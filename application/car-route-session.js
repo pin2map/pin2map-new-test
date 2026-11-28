@@ -40,7 +40,7 @@
    if(!plan||[calculate,getPin,onChange,onError].some(x=>typeof x!=="function"))throw new TypeError("Route session ports required");
    Object.assign(this,{plan,calculate,getPin,onChange,onError,getGuides,transitSearch,onGuideWarning});
    this.mode="car";this.generation=0;this.pending=null;this.variants=[];this.selectedVariant=0;this.failed=false;this.loading=false;this.allVisibleActive=false;
-   this.transitQuery={time:Date.now(),arriveBy:false};
+   this.transitQuery={time:Date.now(),arriveBy:false,when:""};
    this.transitJourneys=[];this.transitComparison=null;
    this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.routeCache=new Map();
    this.factors={...TIME_FACTORS};this.timeProfile="standard";
@@ -74,6 +74,7 @@
   }
   setMode(mode){
    if(!["car","bicycle","pedestrian","transit"].includes(mode)||mode===this.mode)return;
+   if(mode==="transit")this.transitQuery={time:Date.now(),arriveBy:false,when:""};
    this.mode=mode;this.failed=false;void this.recalculate();
   }
   setTransitQuery(query){
@@ -123,9 +124,11 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  clear(){this.cancel();this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
+  clear(){this.cancel();this.transitQuery={time:Date.now(),arriveBy:false,when:""};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
   startTransitSearch(){
-   if(this.mode==="transit"&&this.plan.ready())return this.recalculate({startTransit:true});
+   if(this.mode!=="transit"||!this.plan.ready()||!this.transitQuery.when)return;
+   if(this.transitQuery.when==="now")this.transitQuery={...this.transitQuery,time:Date.now()};
+   return this.recalculate({startTransit:true});
   }
   async recalculate({startTransit=false}={}){
    this.cancel();this.variants=[];this.transitJourneys=[];this.selectedVariant=0;

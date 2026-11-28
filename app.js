@@ -924,7 +924,7 @@
     mapViewControls.bindSettingsAndLayerActions();
     const colorSettings=new window.Pin2MapColorSettingsView({
       document,getElement:$,palette,
-      getProject:()=>state,onChange:()=>save()
+      getProject:()=>state,onChange:()=>{save();transitPanel.renderColors();}
     });
     colorSettings.bind();
     const settingsTabs=new window.Pin2MapSettingsTabsController({
@@ -1017,6 +1017,7 @@
       onLegSelect:index=>{routePanel.selectLeg(index);routeMapView.fit(index);routeMapView.flash(index);},
       onContinue:(index,options)=>routeSession.continueTransit(index,options),
       onCompare:mode=>routeSession.compareTransit(mode),
+      getSignals:()=>palette.colors(state).signals,
       open:url=>window.open(url,"_blank","noopener,noreferrer"),colors:window.Pin2MapCarRouteMapView.COLORS
     });
     routePanel=new window.Pin2MapCarRoutePanel.CarRoutePanel({

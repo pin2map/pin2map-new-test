@@ -23,8 +23,8 @@
   RAIL:["train-front","Zug"],FUNICULAR:["train-front","Standseilbahn"],AERIAL_LIFT:["cable-car","Seilbahn"]
  };
  class TransitRoutePanel{
-  constructor({document:doc,getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors}){
-   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors});
+  constructor({document:doc,getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals}){
+   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals});
   }
   bind(){
    const scroller=this.el("routeScroll");
@@ -33,9 +33,10 @@
    const nativeTime=this.el("transitClock"),desktopTime=this.el("transitClockDesktop");
    const update=()=>{
     const local=this.el("transitDate").value+"T"+nativeTime.value;
-    const query={time:new Date(local).getTime(),arriveBy:this.el("transitWhen").value==="arrive"};
+    const when=this.el("transitWhen").value;
     const current=this.snapshot?.transit?.query;
-    if(Number.isFinite(query.time)&&(query.time!==current?.time||query.arriveBy!==current?.arriveBy))this.onQuery(query);
+    const query={time:when==="now"&&current?.when!=="now"?Date.now():new Date(local).getTime(),arriveBy:when==="arrive",when};
+    if(Number.isFinite(query.time)&&(query.time!==current?.time||query.when!==current?.when))this.onQuery(query);
    };
    for(const id of ["transitDate","transitClock","transitWhen"])this.el(id).addEventListener("change",update);
    desktopTime.addEventListener("blur",()=>{
@@ -49,7 +50,7 @@
     if(event.key==="Enter"){event.preventDefault();desktopTime.blur();}
    });
    this.el("transitSearch").addEventListener("click",()=>{update();this.onSearch();});
-   this.el("transitNow").addEventListener("click",()=>this.onQuery({time:Date.now(),arriveBy:false}));
+   [...this.el("transitAlternatives").children].forEach((button,index)=>button.addEventListener("click",()=>this.onSelect(index)));
    const list=this.el("routeLegs");
    list.addEventListener("keydown",event=>{
     if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
@@ -68,6 +69,14 @@
      this.el("transitDate").value+"T"+this.el("transitClock").value,transit.query.arriveBy);
     if(url)this.open(url);
    });
+  }
+  renderColors(){
+   const signals=this.getSignals();
+   const buttons=[...this.el("transitAlternatives").children];
+   for(const [index,key] of ["yellow","red","green"].entries()){
+    buttons[index].style.setProperty("--transit-signal",signals[key]);
+   }
+   this.el("transitSticky").style.setProperty("--transit-signal",signals[["yellow","red","green"][this.snapshot?.selectedVariant??0]]);
   }
   syncSticky(){
    const panel=this.el("carRoutePanel"),scroller=this.el("routeScroll"),row=panel.querySelector(".car-route-primary");
@@ -91,19 +100,28 @@
    this.snapshot=snapshot;
    const {query,searched,journeys,progress,comparison,continuing,continuationMessage,continuationIndex}=snapshot.transit;
    const selected=snapshot.transit.active||journeys[snapshot.selectedVariant];
-   const endpoint=(id,stop)=>{const pin=this.getPin(id);return pin?.address||pin?.name||readableLocalName(stop?.name);};
-   this.el("transitStickyDeparture").textContent=selected?
-    clock.format(selected.start)+" "+endpoint(snapshot.startId,selected.legs[0]?.from):"";
-   this.el("transitStickyArrival").textContent=selected?
-    clock.format(selected.end)+" "+endpoint(snapshot.targetId,selected.legs.at(-1)?.to):"";
+   const endpoint=(id,stop)=>{
+    const pin=this.getPin(id);
+    const [first,...rest]=(pin?.address||"").split(",").map(part=>part.trim()).filter(Boolean);
+    if(!first)return pin?.name||readableLocalName(stop?.name);
+    const [street,place]=/^\d+[a-z]?$/i.test(first)?rest:[first,...rest];
+    return [place&&!/^\d/.test(place)?place:"",street?.replace(/\s+\d+[a-z]?$/i,"")].filter(Boolean).join(", ");
+   };
+   for(const [key,id,leg,field] of [["Departure",snapshot.startId,selected?.legs[0],"from"],
+    ["Arrival",snapshot.targetId,selected?.legs.at(-1),"to"]]){
+    this.el("transitSticky"+key+"Time").textContent=selected?clock.format(field==="from"?selected.start:selected.end):"";
+    this.el("transitSticky"+key).textContent=selected?endpoint(id,leg?.[field]):"";
+   }
+   this.renderColors();
    this.syncSticky();
    this.el("transitDate").value=date.format(query.time);
    this.el("transitClock").value=clock.format(query.time);
    this.el("transitDateLabel").textContent=displayDate.format(query.time);
    this.el("transitClockLabel").textContent=clock.format(query.time);
-   this.el("transitWhen").value=query.arriveBy?"arrive":"depart";
+   this.el("transitWhen").value=query.when;
+   for(const id of ["transitDate","transitClock","transitClockDesktop"])this.el(id).disabled=query.when==="now";
    if(this.doc.activeElement!==this.el("transitClockDesktop"))this.el("transitClockDesktop").value=clock.format(query.time);
-   this.el("transitSearch").disabled=!snapshot.startId||!snapshot.targetId||snapshot.loading;
+   this.el("transitSearch").disabled=!query.when||!snapshot.startId||!snapshot.targetId||snapshot.loading;
    const status=!searched?"ÖPNV-Verbindungen":snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":
     selected?time(selected.start,selected.start)+" – ["+duration(selected.durationSeconds)+"] – "+
     time(selected.end,selected.start)+" • Route "+(snapshot.selectedVariant+1):query.arriveBy?"Keine passende Ankunft im Suchfenster von 120 Minuten":"Keine passende Abfahrt innerhalb von 120 Minuten";
@@ -122,18 +140,10 @@
    count.textContent=received&&phase!=="review"?(received===1?"1 Ergebnis empfangen":received+" Ergebnisse empfangen"):"";
    count.classList.toggle("hidden",!count.textContent);
    this.el("routeSummary").classList.toggle("car-route-unavailable",snapshot.failed&&!snapshot.loading);
-   const options=this.el("transitAlternatives");
-   if(this.renderedJourneys!==journeys){
-    this.renderedJourneys=journeys;
-    options.replaceChildren(...journeys.map((_,index)=>{
-     const button=this.doc.createElement("button");button.type="button";
-     button.textContent="Route "+(index+1);
-     button.addEventListener("click",()=>this.onSelect(index));
-     return button;
-    }));
-   }
-   [...options.children].forEach((button,index)=>
-    button.setAttribute("aria-pressed",String(index===snapshot.selectedVariant)));
+   [...this.el("transitAlternatives").children].forEach((button,index)=>{
+    button.disabled=!journeys[index];
+    button.setAttribute("aria-pressed",String(!button.disabled&&index===snapshot.selectedVariant));
+   });
    const list=this.el("routeLegs");
    const focused=list.contains(this.doc.activeElement)?this.doc.activeElement.dataset.leg:null;
    const firstTransit=snapshot.legs.findIndex(leg=>!walking(leg.mode));

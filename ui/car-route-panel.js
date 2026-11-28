@@ -228,7 +228,16 @@
    const list=this.el("routeLegs");
    for(const item of list.querySelectorAll(".car-route-selected-leg"))item.classList.remove("car-route-selected-leg");
    const row=list.querySelector('[data-leg="'+index+'"]');
-   row?.scrollIntoView?.({block:"nearest"});row?.classList.add("car-route-selected-leg");
+   if(!row)return;
+   const scroller=this.el("routeScroll");
+   if(row.classList.contains("transit-leg")&&index<2){
+    const view=scroller.getBoundingClientRect();
+    const bottom=row.getBoundingClientRect().bottom;
+    const header=this.el("carRoutePanel").querySelector(".car-route-primary").getBoundingClientRect();
+    if(row.getBoundingClientRect().top<view.top)scroller.scrollTop=0;
+    else if(bottom>view.bottom)scroller.scrollTop+=Math.max(0,Math.min(bottom-view.bottom,header.bottom-view.top-2));
+   }else row.scrollIntoView?.({block:"nearest"});
+   row.classList.add("car-route-selected-leg");
   }
  }
  const api=Object.freeze({CarRoutePanel,fmtDistance,fmtTime});

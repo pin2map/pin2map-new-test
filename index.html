@@ -196,7 +196,7 @@
       <div class="transit-sticky-surface">
         <button type="button" id="transitStickyButton" aria-label="Zurück zum Anfang der Verbindung">
           <span data-pin-icon="tram-front" aria-hidden="true"></span>
-          <span class="transit-sticky-journey"><span id="transitStickyDeparture"></span><span id="transitStickyArrival"></span></span>
+          <span class="transit-sticky-journey"><strong id="transitStickyDepartureTime"></strong><span id="transitStickyDeparture"></span><strong id="transitStickyArrivalTime"></strong><span id="transitStickyArrival"></span></span>
         </button>
         <button id="transitStickyEnd" class="car-route-round car-route-end" type="button" data-pin-icon="route-off" aria-label="Routing beenden"></button>
       </div>
@@ -216,15 +216,14 @@
       <button id="routeReverse" class="car-route-round" type="button" data-pin-icon="arrow-left-right" title="Fahrtrichtung umkehren" aria-label="Fahrtrichtung umkehren"></button>
       <button id="routeEnd" class="car-route-round car-route-end" type="button" data-pin-icon="route-off" aria-label="Routing beenden"></button>
       </div></fieldset>
-      <div class="transit-time-fields">
-        <label class="transit-field"><span id="transitDateLabel" aria-hidden="true"></span><input id="transitDate" type="date" aria-label="Reisedatum"></label>
-        <label class="transit-field"><span id="transitClockLabel" aria-hidden="true"></span><input id="transitClock" type="time" aria-label="Uhrzeit"><input id="transitClockDesktop" type="text" maxlength="5" aria-label="Uhrzeit (Stunden und Minuten)" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
-        <button id="transitNow" class="car-route-round" type="button" data-pin-icon="calendar-clock" title="Jetzt" aria-label="Jetzt"></button>
+      <div id="transitAlternatives" role="group" aria-label="ÖPNV-Routen">
+        <button type="button" disabled>Route 1</button><button type="button" disabled>Route 2</button><button type="button" disabled>Route 3</button>
       </div>
     </div>
     <div class="transit-controls">
-      <label class="transit-field transit-select"><select id="transitWhen" aria-label="Zeitvorgabe"><option value="depart">Abfahrt ab</option><option value="arrive">Ankunft bis</option></select><span data-pin-icon="chevrons-up-down" aria-hidden="true"></span></label>
-      <div id="transitAlternatives" role="group" aria-label="ÖPNV-Routen"></div>
+      <label class="transit-field"><span id="transitDateLabel" aria-hidden="true"></span><input id="transitDate" type="date" aria-label="Reisedatum"></label>
+      <label class="transit-field transit-select"><select id="transitWhen" aria-label="Zeitvorgabe"><option value="">Bitte wählen …</option><option value="now">Abfahrt jetzt</option><option value="depart">Abfahrt ab</option><option value="arrive">Ankunft bis</option></select><span data-pin-icon="chevrons-up-down" aria-hidden="true"></span></label>
+      <label class="transit-field"><span id="transitClockLabel" aria-hidden="true"></span><input id="transitClock" type="time" aria-label="Uhrzeit"><input id="transitClockDesktop" type="text" maxlength="5" aria-label="Uhrzeit (Stunden und Minuten)" inputmode="numeric" autocomplete="off" spellcheck="false"></label>
       <button id="transitSearch" class="car-route-round" type="button" data-pin-icon="search" aria-label="Verbindungen suchen" title="Verbindungen suchen"></button>
     </div>
     <div id="transitSearchActivity" class="hidden">
