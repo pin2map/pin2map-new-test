@@ -172,15 +172,17 @@ test("measured short walks cover local departures without marking good transfers
 });
 
 test("regular search asks for three provider proposals and keeps their order and times",async()=>{
- const proposals=[240,3075,223,241].map(end=>journey([leg(0,"BUS",0,end)]));
+ const proposals=[240,300,223,241].map(end=>journey([leg(0,"BUS",0,end)]));
+ const distant=journey([leg(0,"BUS",121,421)]);
  const calls=[];
- const search=new Search({calculate:async request=>{calls.push(request);return proposals;}});
+ const search=new Search({calculate:async request=>{calls.push(request);return [distant,...proposals];}});
  const signal=new AbortController().signal;
  for(const arriveBy of [false,true]){
-  const result=await search.search({waypoints:[{},{}],query:{time:instant,arriveBy},signal});
+  const time=arriveBy?minutes(300):instant;
+  const result=await search.search({waypoints:[{},{}],query:{time,arriveBy},signal});
   assert.equal(result.selected,0);
   assert.deepEqual(result.journeys.map(route=>route.end),proposals.slice(0,3).map(route=>route.end));
-  assert.deepEqual(calls.at(-1).query,{time:instant,arriveBy,searchMinutes:120,itineraryLimit:3});
+  assert.deepEqual(calls.at(-1).query,{time,arriveBy,searchMinutes:120,itineraryLimit:3});
  }
  assert.equal(calls.length,2);
 });
@@ -212,4 +214,16 @@ test("partial plans preserve the existing side and represent the boundary walk",
  assert.deepEqual(backward.journey.legs[1],original.legs[1]);
  assert.equal(backward.journey.transfers[0].available,14);
  assert.equal(backward.journey.end,original.end);
+ const feeder=await search.continueJourney(original,{index:0,delay:10,origin,target,query:{arriveBy:false},earlierFeeder:true});
+ assert.equal(feeder.journey.start,minutes(-20));
+ assert.deepEqual(feeder.journey.legs.slice(1),original.legs.slice(1));
+ assert.equal(await search.continueJourney(original,{index:2,delay:10,origin,target,query:{arriveBy:false},earlierFeeder:true}),null);
+});
+
+test("no suitable journey is shown when Transitous expands beyond either search boundary",async()=>{
+ const search=new Search({calculate:async()=>[journey([leg(0,"BUS",-300,-121)]),journey([leg(0,"BUS",121,240)])]});
+ for(const arriveBy of [false,true]){
+  const result=await search.search({waypoints:[{},{}],query:{time:instant,arriveBy},signal:new AbortController().signal});
+  assert.deepEqual(result.journeys,[]);
+ }
 });

@@ -556,6 +556,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     });
     const a=params.get("arriveBy")==="true"?-60:0;
     const route=(legs,end)=>({startTime:legs[0].startTime,endTime:at(end),legs});
+    assert.equal(params.get("maxPreTransitTime"),"1800");
+    assert.equal(params.get("maxPostTransitTime"),"1800");
     assert.equal(params.get("numItineraries"),"3");
     assert.equal(params.get("maxItineraries"),"3");
     if(params.get("arriveBy")==="true"&&params.get("toPlace")==="B"){
@@ -696,6 +698,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.keyboard.press("ArrowUp");
    assert.equal(await legs.first().evaluate(node=>node===document.activeElement),true);
    assert.equal(await page.locator(".transit-next-departure").count(),0);
+   const feederChevron=page.locator('summary[aria-label="Zubringer früher starten"]');
+   assert.equal(await feederChevron.count(),1);
+   assert.equal(await feederChevron.locator("xpath=../..").locator(".transit-leg").getAttribute("data-leg"),"0");
+   await feederChevron.click();
+   await page.locator(".transit-transfer-menu[open]").getByRole("button",{name:"−10 min",exact:true}).click();
+   await page.locator(".transit-comparison").waitFor();
+   assert.match(await page.locator("#routeSummary").textContent(),/11:50 .* – 12:45 • Route 1$/);
+   assert.match(await page.locator(".transit-leg-walk .transit-leg-title").first().textContent(),/Umstieg · Fußweg/);
+   await options.nth(1).click();
+   await options.first().click();
    const originalLabel=await page.locator("#routeLegs .transit-leg-title").first().textContent();
    const comparison=page.locator(".transit-comparison");
    const chevron=page.locator('summary[aria-label="Anschluss verpasst"]').first();

@@ -207,7 +207,7 @@
    comparison.active=mode;
    this.publish();
   }
-  async continueTransit(index,{delay}={}){
+  async continueTransit(index,{delay,earlierFeeder=false}={}){
    const journey=this.activeTransitJourney(),target=this.getPin(this.plan.targetId);
    if(this.mode!=="transit"||!journey||!target||![5,10,15,20,30,45,60,90].includes(delay))return;
    this.continueRequest?.abort();
@@ -215,7 +215,7 @@
    this.continueRequest=controller;this.continuationIndex=index;this.continuationMessage="Neue Restverbindung wird gesucht …";this.publish();
    try{
     const result=await this.withTransitDeadline(signal,()=>this.transitSearch.continueJourney(journey,{
-     index,delay,target,origin:this.getPin(this.plan.startId),query:this.transitQuery,signal
+     index,delay,earlierFeeder,target,origin:this.getPin(this.plan.startId),query:this.transitQuery,signal
     }));
     if(signal.aborted||this.continueRequest!==controller)return;
     if(result){

@@ -5,6 +5,11 @@
  const {assignGuides}=root.Pin2MapRouteGuideCorridor||
   (typeof module!=="undefined"?require("../domain/route-guide-corridor.js"):{});
  const minute=60000;
+ const searchMinutes=120;
+ function withinWindow(route,{time,arriveBy}){
+  const offset=arriveBy?time-route.end:route.start-time;
+  return offset>=0&&offset<=searchMinutes*minute;
+ }
  const sameStop=(a,b)=>Boolean(a?.stopId&&a.stopId===b?.stopId);
  const samePlatform=(a,b)=>sameStop(a,b)&&(!a.track&&!b.track||Boolean(a.track&&a.track===b.track));
  function joinTransfer(before,after,oldWalk){
@@ -25,17 +30,17 @@
  class TransitRouteSearch{
   constructor({calculate,stopNear}){Object.assign(this,{calculate,stopNear});}
   async search({waypoints,guides=[],query,signal,onProgress=()=>{}}){
-   const request={waypoints,query:{...query,searchMinutes:120,itineraryLimit:3},signal};
+   const request={waypoints,query:{...query,searchMinutes,itineraryLimit:3},signal};
    let routes,requests=1;
    onProgress({phase:"request",requests});
-   routes=await this.calculate(request);
+   routes=(await this.calculate(request)).filter(route=>withinWindow(route,query));
    if(guides.length&&!routes.slice(0,3).some(route=>this.guideCount(route,guides)===guides.length)){
     try{
      onProgress({phase:"stops",requests,received:routes.length});
      const via=[...new Set((await Promise.all(guides.map(flag=>this.stopNear(flag,signal)))).filter(Boolean))];
      if(via.length){
       onProgress({phase:"request",requests:++requests,received:routes.length});
-      const guided=await this.calculate({...request,via});
+      const guided=(await this.calculate({...request,via})).filter(route=>withinWindow(route,query));
       if(guided.length)routes=guided;
      }
     }catch(error){if(signal.aborted)throw error;}
@@ -47,11 +52,12 @@
   guideCount(route,guides){
    return assignGuides(route.legs,guides).flat().filter(guide=>guide.meters<=guide.radius).length;
   }
-  async continueJourney(journey,{index,delay,target,origin,query,signal}){
+  async continueJourney(journey,{index,delay,target,origin,query,signal,earlierFeeder=false}){
    const leg=journey.legs[index];
    if(!leg||walking(leg.mode))return null;
    const transfer=journey.transfers.find(item=>item.leg.index===index);
-   const backwards=query.arriveBy;
+   if(earlierFeeder&&(query.arriveBy||journey.legs.find(item=>!walking(item.mode))!==leg))return null;
+   const backwards=query.arriveBy||earlierFeeder;
    const stop=backwards?leg.to:transfer?.previous.to;
    if(!stop?.stopId)return null;
    const branch=transfer?transfer.previous.index+1:index;
@@ -61,10 +67,15 @@
    const planned=Number.isFinite(scheduled)?scheduled:leg.start;
    const deadline=backwards?leg.end-delay*minute:
     Math.max(retained.at(-1).end,planned+delay*minute);
+   const partialQuery={time:deadline,arriveBy:backwards,searchMinutes,itineraryLimit:3};
    const routes=await this.calculate({waypoints:backwards?[origin,{stopId:stop.stopId}]:[{stopId:stop.stopId},target],
-    signal,query:{time:deadline,arriveBy:backwards,searchMinutes:120,itineraryLimit:3}});
+    signal,query:partialQuery});
    for(const route of routes){
-    if(!route.legs.length||(backwards?route.end>deadline:route.start<deadline))continue;
+    if(!route.legs.length||!withinWindow(route,partialQuery))continue;
+    if(earlierFeeder){
+     const first=route.legs.find(item=>!walking(item.mode));
+     if(!first||first.start>leg.start-delay*minute)continue;
+    }
     const before=backwards?route.legs:retained;
     const after=backwards?retained:route.legs;
     const transition=after.length?joinTransfer(before,after,originalWalk):[];

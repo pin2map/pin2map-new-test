@@ -87,6 +87,7 @@
     if(!Array.isArray(data.itineraries))throw new Error("Ungültige Fahrplanauskunft");
     return data.itineraries.map(item=>normalize(item,transferFactor,additionalTransferTime)).filter(Boolean);
    };
+   if(query.itineraryLimit)return read(await plan(1800));
    const nearby=read(await plan(900));
    return nearby.length?nearby:read(await plan(1800));
   }

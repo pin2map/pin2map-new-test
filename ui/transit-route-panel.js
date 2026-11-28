@@ -106,7 +106,7 @@
    this.el("transitSearch").disabled=!snapshot.startId||!snapshot.targetId||snapshot.loading;
    const status=!searched?"ÖPNV-Verbindungen":snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":
     selected?time(selected.start,selected.start)+" – ["+duration(selected.durationSeconds)+"] – "+
-    time(selected.end,selected.start)+" • Route "+(snapshot.selectedVariant+1):query.arriveBy?"Keine durchgehende Verbindung gefunden":"Keine passende Abfahrt innerhalb von 120 Minuten";
+    time(selected.end,selected.start)+" • Route "+(snapshot.selectedVariant+1):query.arriveBy?"Keine passende Ankunft im Suchfenster von 120 Minuten":"Keine passende Abfahrt innerhalb von 120 Minuten";
    this.el("routeSummary").textContent=status;
    const received=progress?.received||0;
    const phase=progress?.phase;
@@ -136,6 +136,7 @@
     button.setAttribute("aria-pressed",String(index===snapshot.selectedVariant)));
    const list=this.el("routeLegs");
    const focused=list.contains(this.doc.activeElement)?this.doc.activeElement.dataset.leg:null;
+   const firstTransit=snapshot.legs.findIndex(leg=>!walking(leg.mode));
    const rows=snapshot.legs.flatMap((leg,index)=>{
     const row=this.doc.createElement("div");row.className="transit-leg-row";
     const button=this.doc.createElement("button");button.type="button";
@@ -172,17 +173,19 @@
     button.addEventListener("click",()=>{button.focus({preventScroll:true});this.onLegSelect(index);});
     row.append(button);
     const onward=selected.transfers.find(item=>item.leg.index===index);
-    if(query.arriveBy?!walking(leg.mode)&&leg.to?.stopId:onward?.previous.to?.stopId){
+    const earlierFeeder=!query.arriveBy&&index===firstTransit;
+    const backwards=query.arriveBy||earlierFeeder;
+    if(backwards?!walking(leg.mode)&&leg.to?.stopId:onward?.previous.to?.stopId){
      const menu=this.doc.createElement("details");menu.className="transit-transfer-menu";
      const trigger=text("transit-transfer-trigger","","summary");
-     const actionLabel=query.arriveBy?"Früher an dieser Haltestelle ankommen":"Anschluss verpasst";
+     const actionLabel=earlierFeeder?"Zubringer früher starten":backwards?"Früher an dieser Haltestelle ankommen":"Anschluss verpasst";
      trigger.setAttribute("aria-label",actionLabel);trigger.title=actionLabel;
-     trigger.append(this.icons.svg(query.arriveBy?"chevrons-left":"chevrons-right",this.doc));menu.append(trigger);
+     trigger.append(this.icons.svg(backwards?"chevrons-left":"chevrons-right",this.doc));menu.append(trigger);
      const choices=this.doc.createElement("div");choices.className="transit-transfer-choices";
      for(const delay of [5,10,15,20,30,45,60,90]){
-      const action=text("transit-transfer-delay",(query.arriveBy?"−":"+")+delay+" min","button");
+      const action=text("transit-transfer-delay",(backwards?"−":"+")+delay+" min","button");
       action.type="button";action.disabled=continuing;
-      action.addEventListener("click",()=>this.onContinue(index,{delay}));
+      action.addEventListener("click",()=>this.onContinue(index,{delay,earlierFeeder}));
       choices.append(action);
      }
      menu.append(choices);row.append(menu);

@@ -51,7 +51,12 @@ jobs:
               actualSaturday:{time:"2026-11-28T12:20:00Z",toPlace:"47.8205846,8.9691202"},
               actualSaturdayWalk:{time:"2026-11-28T12:20:00Z",toPlace:"47.8205846,8.9691202",maxPostTransitTime:1800},
               actualSunday:{toPlace:"47.8205846,8.9691202"},
-              actualSundayWalk:{toPlace:"47.8205846,8.9691202",maxPostTransitTime:1800}
+              actualSundayWalk:{toPlace:"47.8205846,8.9691202",maxPostTransitTime:1800},
+              releaseSaturday:{time:"2026-11-28T12:20:00Z",toPlace:"47.8205846,8.9691202",maxPreTransitTime:1800,maxPostTransitTime:1800},
+              releaseSunday:{toPlace:"47.8205846,8.9691202",maxPreTransitTime:1800,maxPostTransitTime:1800},
+              releaseReverse:{time:"2026-11-29T16:00:00Z",arriveBy:true,fromPlace:"47.8205846,8.9691202",toPlace:base.fromPlace,maxPreTransitTime:1800,maxPostTransitTime:1800},
+              releaseUrban:{toPlace:"48.783,9.181",maxPreTransitTime:1800,maxPostTransitTime:1800},
+              releaseOvernight:{time:"2026-11-29T19:20:00Z",toPlace:"47.8205846,8.9691202",maxPreTransitTime:1800,maxPostTransitTime:1800}
             };
             try{
               const stops=await request("/api/v6/map/stops",{min:"47.79,8.93",max:"47.88,9.07",grouped:true,modes:"RAIL"});
