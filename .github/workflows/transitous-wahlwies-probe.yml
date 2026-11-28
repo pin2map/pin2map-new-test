@@ -42,7 +42,12 @@ jobs:
               standardRanking:{timetableView:false},
               withoutRoutedTransfers:{useRoutedTransfers:false},
               longerWalkMoreResults:{maxPostTransitTime:1800,numItineraries:12,maxItineraries:12},
-              noRealtime:{realtimeMode:"OFF"}
+              noRealtime:{realtimeMode:"OFF"},
+              evening1920:{time:"2026-11-29T18:20:00Z"},
+              evening2020:{time:"2026-11-29T19:20:00Z"},
+              evening2050:{time:"2026-11-29T19:50:00Z"},
+              saturday1320:{time:"2026-11-28T12:20:00Z"},
+              saturday2020:{time:"2026-11-28T19:20:00Z"}
             };
             try{
               const stops=await request("/api/v6/map/stops",{min:"47.79,8.93",max:"47.88,9.07",grouped:true,modes:"RAIL"});
@@ -55,7 +60,7 @@ jobs:
                 console.log("PROBE",label,JSON.stringify(data.itineraries.map(item=>({
                   start:item.startTime,end:item.endTime,duration:item.duration,
                   legs:item.legs.map(leg=>[leg.mode,leg.displayName||leg.routeShortName,leg.from?.name,leg.to?.name,
-                    Math.round(leg.distance||0),leg.duration])
+                    Math.round(leg.distance||0),leg.startTime,leg.endTime])
                 }))));
               }catch(error){console.log("PROBE_ERROR",label,String(error));process.exitCode=1;}
             }
