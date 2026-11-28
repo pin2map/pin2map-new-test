@@ -1,0 +1,64 @@
+name: Transitous Wahlwies timetable comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/leaflet-modular-core]
+    paths: [.github/workflows/transitous-wahlwies-probe.yml]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare the exact addresses and the station pair
+        run: |
+          node <<'JS'
+          const host="https://api.transitous.org";
+          async function request(path,query){
+            const url=new URL(path,host);
+            url.search=new URLSearchParams(query);
+            const response=await fetch(url,{signal:AbortSignal.timeout(25000)});
+            if(!response.ok)throw new Error(`HTTP ${response.status} ${await response.text()}`);
+            return response.json();
+          }
+          async function main(){
+            const [starts,ends]=await Promise.all(["Bodelschwinghstraße 64 Stuttgart","Herzog-Erchanger-Straße 6 Wahlwies Stockach"].map(text=>
+              request("/api/v1/geocode",{text,type:"ADDRESS",numResults:8})));
+            const a=starts.find(p=>/bodelschwingh.*\b64\b|\b64\b.*bodelschwingh/i.test(p.name)&&p.lat>48.65&&p.lat<48.88);
+            const b=ends.find(p=>/erchanger/i.test(p.name)&&/\b6\b/.test(p.name)&&p.lat>47.79&&p.lat<47.88);
+            if(!a||!b)throw new Error("Exact addresses missing "+JSON.stringify([starts,ends]));
+            console.log("Exact addresses",JSON.stringify([a,b].map(({name,lat,lon})=>({name,lat,lon}))));
+            const base={fromPlace:a.lat+","+a.lon,toPlace:b.lat+","+b.lon,time:"2026-11-29T12:20:00Z",
+              arriveBy:false,searchWindow:7200,maxPreTransitTime:900,maxPostTransitTime:900,
+              detailedLegs:true,detailedTransfers:true,directModes:"",
+              transitModes:"RAIL,BUS,COACH,TRAM,FERRY,FUNICULAR,AERIAL_LIFT",
+              language:"en",useRoutedTransfers:true,transferTimeFactor:1,
+              timetableView:true,numItineraries:3,maxItineraries:3};
+            const variants={
+              app:{},
+              longerWalk:{maxPostTransitTime:1800},
+              moreResults:{numItineraries:12,maxItineraries:12},
+              standardRanking:{timetableView:false},
+              withoutRoutedTransfers:{useRoutedTransfers:false},
+              longerWalkMoreResults:{maxPostTransitTime:1800,numItineraries:12,maxItineraries:12},
+              noRealtime:{realtimeMode:"OFF"}
+            };
+            try{
+              const stops=await request("/api/v6/map/stops",{min:"47.79,8.93",max:"47.88,9.07",grouped:true,modes:"RAIL"});
+              const station=stops.find(stop=>/wahlwies/i.test(stop.name));
+              if(station)variants.stationDestination={toPlace:station.stopId};
+            }catch(error){console.log("Station lookup",String(error));}
+            for(const [label,params] of Object.entries(variants)){
+              try{
+                const data=await request("/api/v6/plan",{...base,...params});
+                console.log("PROBE",label,JSON.stringify(data.itineraries.map(item=>({
+                  start:item.startTime,end:item.endTime,duration:item.duration,
+                  legs:item.legs.map(leg=>[leg.mode,leg.displayName||leg.routeShortName,leg.from?.name,leg.to?.name,
+                    Math.round(leg.distance||0),leg.duration])
+                }))));
+              }catch(error){console.log("PROBE_ERROR",label,String(error));process.exitCode=1;}
+            }
+          }
+          main().catch(error=>{console.error(error);process.exitCode=1;});
+          JS
