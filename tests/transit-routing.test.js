@@ -195,9 +195,9 @@ test("partial plans preserve the existing side and represent the boundary walk",
  const search=new Search({calculate:async ({waypoints,query})=>{
   assert.equal(query.itineraryLimit,3);
   if(query.arriveBy){
-   assert.deepEqual(waypoints,[origin,{stopId:"b"}]);
-   assert.equal(query.time,minutes(10));
-   return [journey([leg(0,"BUS",-30,9,{to:{stopId:"other"}})])];
+   assert.deepEqual(waypoints,[origin,{stopId:"a"}]);
+   assert.equal(query.time,minutes(16));
+   return [journey([leg(0,"BUS",-30,26,{to:a})]),journey([leg(0,"BUS",-20,16,{to:a})])];
   }
   assert.deepEqual(waypoints,[{stopId:"a"},target]);
   assert.equal(query.time,minutes(50));
@@ -206,8 +206,10 @@ test("partial plans preserve the existing side and represent the boundary walk",
  const forward=await search.continueJourney(original,{index:2,delay:20,origin,target,query:{arriveBy:false}});
  assert.deepEqual(forward.journey.legs[0],original.legs[0]);
  assert.deepEqual(forward.journey.legs[1],original.legs[1]);
- const backward=await search.continueJourney(original,{index:2,delay:20,origin,target,query:{arriveBy:true}});
+ const backward=await search.continueJourney(original,{index:0,delay:10,origin,target,query:{arriveBy:true}});
  assert.deepEqual(backward.journey.legs.at(-1),original.legs[2]);
- assert.equal(backward.journey.legs[1].unknownTransfer,true);
+ assert.equal(backward.journey.legs[0].end,minutes(16));
+ assert.deepEqual(backward.journey.legs[1],original.legs[1]);
+ assert.equal(backward.journey.transfers[0].available,14);
  assert.equal(backward.journey.end,original.end);
 });

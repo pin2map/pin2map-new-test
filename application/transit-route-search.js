@@ -52,14 +52,14 @@
    if(!leg||walking(leg.mode))return null;
    const transfer=journey.transfers.find(item=>item.leg.index===index);
    const backwards=query.arriveBy;
-   const stop=backwards?leg.from:transfer?.previous.to;
+   const stop=backwards?leg.to:transfer?.previous.to;
    if(!stop?.stopId)return null;
    const branch=transfer?transfer.previous.index+1:index;
-   const originalWalk=journey.legs.slice(branch,index);
-   const retained=backwards?journey.legs.slice(index):journey.legs.slice(0,branch);
+   const originalWalk=backwards?[]:journey.legs.slice(branch,index);
+   const retained=backwards?journey.legs.slice(index+1):journey.legs.slice(0,branch);
    const scheduled=Date.parse(leg.from?.scheduledDeparture);
    const planned=Number.isFinite(scheduled)?scheduled:leg.start;
-   const deadline=backwards?Math.min(planned,leg.start)-delay*minute:
+   const deadline=backwards?leg.end-delay*minute:
     Math.max(retained.at(-1).end,planned+delay*minute);
    const routes=await this.calculate({waypoints:backwards?[origin,{stopId:stop.stopId}]:[{stopId:stop.stopId},target],
     signal,query:{time:deadline,arriveBy:backwards,searchMinutes:120,itineraryLimit:3}});
@@ -67,7 +67,7 @@
     if(!route.legs.length||(backwards?route.end>deadline:route.start<deadline))continue;
     const before=backwards?route.legs:retained;
     const after=backwards?retained:route.legs;
-    const transition=joinTransfer(before,after,originalWalk);
+    const transition=after.length?joinTransfer(before,after,originalWalk):[];
     if(!transition)continue;
     const legs=[...before,...transition,...after].map((item,i)=>({...item,index:i}));
     const start=legs[0].start,end=legs.at(-1).end;

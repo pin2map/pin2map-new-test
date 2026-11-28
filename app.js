@@ -1012,7 +1012,8 @@
     };
     const transitPanel=new window.Pin2MapTransitRoutePanel({
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
-      onQuery:query=>routeSession.setTransitQuery(query),onSelect:index=>routeSession.selectVariant(index),
+      onQuery:query=>routeSession.setTransitQuery(query),onSearch:()=>routeSession.startTransitSearch(),
+      onSelect:index=>routeSession.selectVariant(index),
       onLegSelect:index=>{routePanel.selectLeg(index);routeMapView.fit(index);routeMapView.flash(index);},
       onContinue:(index,options)=>routeSession.continueTransit(index,options),
       onCompare:mode=>routeSession.compareTransit(mode),

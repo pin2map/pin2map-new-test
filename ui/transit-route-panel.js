@@ -23,8 +23,8 @@
   RAIL:["train-front","Zug"],FUNICULAR:["train-front","Standseilbahn"],AERIAL_LIFT:["cable-car","Seilbahn"]
  };
  class TransitRoutePanel{
-  constructor({document:doc,getElement,icons,getPin,onQuery,onSelect,onLegSelect,onContinue,onCompare,open,colors}){
-   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSelect,onLegSelect,onContinue,onCompare,open,colors});
+  constructor({document:doc,getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors}){
+   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors});
   }
   bind(){
    const scroller=this.el("routeScroll");
@@ -48,6 +48,7 @@
    desktopTime.addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();desktopTime.blur();}
    });
+   this.el("transitSearch").addEventListener("click",()=>{update();this.onSearch();});
    this.el("transitNow").addEventListener("click",()=>this.onQuery({time:Date.now(),arriveBy:false}));
    const list=this.el("routeLegs");
    list.addEventListener("keydown",event=>{
@@ -88,7 +89,7 @@
   }
   render(snapshot){
    this.snapshot=snapshot;
-   const {query,journeys,progress,comparison,continuing,continuationMessage,continuationIndex}=snapshot.transit;
+   const {query,searched,journeys,progress,comparison,continuing,continuationMessage,continuationIndex}=snapshot.transit;
    const selected=snapshot.transit.active||journeys[snapshot.selectedVariant];
    const endpoint=(id,stop)=>{const pin=this.getPin(id);return pin?.address||pin?.name||readableLocalName(stop?.name);};
    this.el("transitStickyDeparture").textContent=selected?
@@ -102,7 +103,8 @@
    this.el("transitClockLabel").textContent=clock.format(query.time);
    this.el("transitWhen").value=query.arriveBy?"arrive":"depart";
    if(this.doc.activeElement!==this.el("transitClockDesktop"))this.el("transitClockDesktop").value=clock.format(query.time);
-   const status=snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":
+   this.el("transitSearch").disabled=!snapshot.startId||!snapshot.targetId||snapshot.loading;
+   const status=!searched?"ÖPNV-Verbindungen":snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":
     selected?time(selected.start,selected.start)+" – ["+duration(selected.durationSeconds)+"] – "+
     time(selected.end,selected.start)+" • Route "+(snapshot.selectedVariant+1):query.arriveBy?"Keine durchgehende Verbindung gefunden":"Keine passende Abfahrt innerhalb von 120 Minuten";
    this.el("routeSummary").textContent=status;
@@ -170,15 +172,15 @@
     button.addEventListener("click",()=>{button.focus({preventScroll:true});this.onLegSelect(index);});
     row.append(button);
     const onward=selected.transfers.find(item=>item.leg.index===index);
-    if(query.arriveBy?!walking(leg.mode)&&leg.from?.stopId:onward?.previous.to?.stopId){
+    if(query.arriveBy?!walking(leg.mode)&&leg.to?.stopId:onward?.previous.to?.stopId){
      const menu=this.doc.createElement("details");menu.className="transit-transfer-menu";
      const trigger=text("transit-transfer-trigger","","summary");
-     const actionLabel=query.arriveBy?"Zubringer früher planen":"Anschluss verpasst";
+     const actionLabel=query.arriveBy?"Früher an dieser Haltestelle ankommen":"Anschluss verpasst";
      trigger.setAttribute("aria-label",actionLabel);trigger.title=actionLabel;
      trigger.append(this.icons.svg(query.arriveBy?"chevrons-left":"chevrons-right",this.doc));menu.append(trigger);
      const choices=this.doc.createElement("div");choices.className="transit-transfer-choices";
      for(const delay of [5,10,15,20,30,45,60,90]){
-      const action=text("transit-transfer-delay","+"+delay+" min","button");
+      const action=text("transit-transfer-delay",(query.arriveBy?"−":"+")+delay+" min","button");
       action.type="button";action.disabled=continuing;
       action.addEventListener("click",()=>this.onContinue(index,{delay}));
       choices.append(action);

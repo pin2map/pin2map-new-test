@@ -210,7 +210,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(controls.toggleTop>controls.basemapBottom&&Math.abs(controls.toggleRight-controls.basemapRight)<2);
    const toggleBg=()=>page.locator("#routePanelToggle").evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.equal(await toggleBg(),"rgb(23, 100, 191)");
-   const sizes=await page.locator("#carRoutePanel .car-route-round:not(#transitDb,#transitStickyEnd,#transitNow)").evaluateAll(buttons=>
+   const sizes=await page.locator("#carRoutePanel .car-route-round:not(#transitDb,#transitStickyEnd,#transitNow,#transitSearch)").evaluateAll(buttons=>
     buttons.map(button=>{const box=button.getBoundingClientRect();return [box.width,box.height];}));
    assert.ok(sizes.every(([w,h])=>w===h&&w===sizes[0][0]),JSON.stringify(sizes));
    await page.locator("#routeWaypoints").click();
@@ -551,7 +551,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     transitCalls.push([...params.entries()]);
     const at=minute=>new Date(base+minute*60000).toISOString();
     const travel=(mode,start,end,from,to,tripId,lon)=>({
-     mode,startTime:at(start),endTime:at(end),from:{name:from,stopId:from,track:"2"},to:{name:to,stopId:to},
+     mode,startTime:at(start),endTime:at(end),from:{name:from,stopId:from,track:"2"},to:{name:to,stopId:to,track:"2"},
      tripId,legGeometry:{points:encode([{lat:48.7,lon},{lat:48.8,lon:lon+.05}]),precision:6}
     });
     const a=params.get("arriveBy")==="true"?-60:0;
@@ -577,16 +577,20 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     ]},headers:{"Access-Control-Allow-Origin":"*"}});
    });
    await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
+   // Editing the search parameters leaves the search idle until the button is pressed.
+   const searchButton=page.getByRole("button",{name:"Verbindungen suchen",exact:true});
    const progress=page.getByRole("progressbar",{name:"Verbindungen werden gesucht"});
-   await progress.waitFor({state:"visible"});
-   assert.equal(await progress.getAttribute("value"),null,"Pending search has no known percentage");
-   assert.match(await page.locator("#transitSearchPhase").textContent(),/Fahrplanauskunft wird angefragt/);
-   resumeTransit();
-   // Request a daytime departure so the simulated same-day trip cannot cross midnight.
    await page.locator("#transitClock").evaluate(input=>{
     input.value="12:00";
     input.dispatchEvent(new Event("change",{bubbles:true}));
    });
+   assert.equal(await progress.isHidden(),true);
+   assert.equal(transitCalls.length,0);
+   await searchButton.click();
+   await progress.waitFor({state:"visible"});
+   assert.equal(await progress.getAttribute("value"),null,"Pending search has no known percentage");
+   assert.match(await page.locator("#transitSearchPhase").textContent(),/Fahrplanauskunft wird angefragt/);
+   resumeTransit();
    await page.getByRole("button",{name:"Route 1",exact:true}).waitFor();
    assert.equal(await progress.isHidden(),true);
    assert.equal(await page.getByRole("button",{name:"Auto",exact:true}).isVisible(),false);
@@ -598,22 +602,26 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(railLayout.dates[0][1]===railLayout.dates[1][1]&&railLayout.dates[0][2]<railLayout.dates[1][0]);
    assert.equal(await page.locator("#transitVehicle").count(),0);
    const controlGeometry=await page.evaluate(()=>{
-    const [mode,summary,db,date,clock,reverse,now]=[".transit-select","#transitAlternatives","#transitDb",
+    const [mode,summary,search,date,clock,reverse,now]=[".transit-select","#transitAlternatives","#transitSearch",
      ".transit-time-fields .transit-field:first-child",".transit-time-fields .transit-field:nth-child(2)","#routeReverse","#transitNow"]
      .map(selector=>document.querySelector(selector).getBoundingClientRect());
-    return {heights:[mode,db,date,clock,reverse,now].map(rect=>rect.height),
-     row:[mode,summary,db].map(rect=>rect.top+rect.height/2),
+    return {heights:[mode,search,date,clock,reverse,now].map(rect=>rect.height),
+     buttonHeights:[...document.querySelectorAll("#transitAlternatives button")].map(button=>button.getBoundingClientRect().height),
+     headerDb:document.querySelector(".car-route-head #transitDb + #routePanelHide")!==null,
+     row:[mode,summary,search].map(rect=>rect.top+rect.height/2),
      first:[date,clock,reverse,now].map(rect=>rect.top+rect.height/2)};
    });
    assert.equal(new Set(controlGeometry.heights).size,1,JSON.stringify(controlGeometry));
    assert.equal(new Set(controlGeometry.row).size,1);
+   assert.ok(controlGeometry.headerDb);
+   assert.ok(controlGeometry.buttonHeights.every(height=>height===controlGeometry.heights[0]));
    assert.ok(Math.max(...controlGeometry.first)-Math.min(...controlGeometry.first)<1,JSON.stringify(controlGeometry));
    if(!mobile){
     await page.locator("#transitClockDesktop").fill("09:42");
     await page.locator("#transitClockDesktop").press("Enter");
     await page.waitForFunction(()=>document.querySelector("#transitClockLabel").textContent==="09:42");
    }
-   await page.waitForFunction(()=>document.querySelectorAll("#transitAlternatives button").length>=2);
+   assert.equal(transitCalls.length,1);
    const nowButton=page.getByRole("button",{name:"Jetzt",exact:true});
    assert.equal(await nowButton.getAttribute("data-pin-icon"),"calendar-clock");
    const expectedNow=await page.evaluate(()=>new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()));
@@ -622,6 +630,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#transitWhen").inputValue(),"depart");
    await page.locator("#transitClock").evaluate(input=>{input.value="12:00";input.dispatchEvent(new Event("change",{bubbles:true}));});
    await page.locator("#transitWhen").selectOption("arrive");
+   assert.equal(transitCalls.length,1);
+   assert.equal(await progress.isHidden(),true);
+   await searchButton.click();
    const options=page.locator("#transitAlternatives button");
    await options.first().waitFor();
    assert.deepEqual(await options.allTextContents(),["Route 1","Route 2"]);
@@ -630,13 +641,18 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.match(await page.locator("#routeSummary").textContent(),/Route 2$/);
    await options.first().click();
    assert.match(await page.locator("#routeSummary").textContent(),/– \[45 min\] – .* • Route 1$/);
-   const backwardChevron=page.locator('summary[aria-label="Zubringer früher planen"]').last();
+   const backwardChevron=page.locator('summary[aria-label="Früher an dieser Haltestelle ankommen"]').first();
    await backwardChevron.click();
-   await page.locator(".transit-transfer-menu[open]").getByRole("button",{name:"+20 min",exact:true}).click();
+   await page.locator(".transit-transfer-menu[open]").getByRole("button",{name:"−10 min",exact:true}).click();
    await page.locator(".transit-comparison").waitFor();
-   assert.match(await page.locator("#routeSummary").textContent(),/10:45 .* – 11:45 • Route 1$/);
-   assert.ok(transitCalls.some(row=>Object.fromEntries(row).toPlace==="B"&&Object.fromEntries(row).arriveBy==="true"));
+   assert.match(await page.locator("#routeSummary").textContent(),/10:50 .* – 11:45 • Route 1$/);
+   const backwardRequest=transitCalls.map(row=>Object.fromEntries(row)).find(row=>row.toPlace==="B"&&row.arriveBy==="true");
+   const fullRequest=transitCalls.map(row=>Object.fromEntries(row)).find(row=>row.toPlace!=="B"&&row.arriveBy==="true");
+   assert.ok(backwardRequest);
+   assert.equal(Date.parse(backwardRequest.time),Date.parse(fullRequest.time)-45*60000);
+   assert.match(await page.locator(".transit-leg-walk .transit-leg-title").first().textContent(),/Umstieg · Fußweg/);
    await page.locator("#transitWhen").selectOption("depart");
+   await searchButton.click();
    await options.first().waitFor();
    assert.ok((await measureTransitControls()).body>(await measureTransitControls()).view);
    await page.locator("#routeScroll").evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});

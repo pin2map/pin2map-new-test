@@ -201,8 +201,10 @@
         <button id="transitStickyEnd" class="car-route-round car-route-end" type="button" data-pin-icon="route-off" aria-label="Routing beenden"></button>
       </div>
     </div>
-    <div id="routeScroll">    <div class="car-route-head">
+    <div id="routeScroll">
+    <div class="car-route-head">
       <span class="car-route-heading"><span id="routeModeIcon" data-pin-icon="car" aria-hidden="true"></span><strong id="routeSummary" role="status">Route</strong></span>
+      <button id="transitDb" class="car-route-round" type="button" aria-label="Bei der Bahn suchen">DB</button>
       <button id="routePanelHide" class="car-route-round" type="button" data-pin-icon="minimize-2" aria-label="Routingdialog ausblenden"></button>
     </div>
     <div class="car-route-row car-route-primary">
@@ -223,7 +225,7 @@
     <div class="transit-controls">
       <label class="transit-field transit-select"><select id="transitWhen" aria-label="Zeitvorgabe"><option value="depart">Abfahrt ab</option><option value="arrive">Ankunft bis</option></select><span data-pin-icon="chevrons-up-down" aria-hidden="true"></span></label>
       <div id="transitAlternatives" role="group" aria-label="ÖPNV-Routen"></div>
-      <button id="transitDb" class="car-route-round" type="button" aria-label="Bei der Bahn suchen">DB</button>
+      <button id="transitSearch" class="car-route-round" type="button" data-pin-icon="search" aria-label="Verbindungen suchen" title="Verbindungen suchen"></button>
     </div>
     <div id="transitSearchActivity" class="hidden">
       <div id="transitSearchPhase" role="status"></div>

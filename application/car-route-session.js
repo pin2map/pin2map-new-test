@@ -59,7 +59,7 @@
     ({ascentMeters,distanceMeters,durationSeconds})):[];
    const route=this.plan.snapshot();
    return {...route,waypointIds:transit?[]:route.waypointIds,mode:this.mode,
-    transit:transit?{query:this.transitQuery,journeys:this.transitJourneys,progress:this.transitProgress,
+    transit:transit?{query:this.transitQuery,searched:this.transitSearched,journeys:this.transitJourneys,progress:this.transitProgress,
      active:selected,comparison:this.transitComparison,
      continuing:Boolean(this.continueRequest),continuationMessage:this.continuationMessage,continuationIndex:this.continuationIndex}:null,activeProfile:this.activeProfiles[this.mode],
     ascentMeters:selected?.ascentMeters??null,variants,selectedVariant:this.selectedVariant,failed:this.failed,allVisibleActive:this.allVisibleActive,legs,loading:this.loading,
@@ -123,13 +123,18 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  clear(){this.cancel();this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
-  async recalculate(){
+  clear(){this.cancel();this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
+  startTransitSearch(){
+   if(this.mode==="transit"&&this.plan.ready())return this.recalculate({startTransit:true});
+  }
+  async recalculate({startTransit=false}={}){
    this.cancel();this.variants=[];this.transitJourneys=[];this.selectedVariant=0;
    const transit=this.mode==="transit";
    this.plan.removeMissingPins(this.getPin);
    this.plan.updateOrder(this.getPin);
-   const ids=transit&&this.plan.ready()?[this.plan.startId,this.plan.targetId]:this.plan.ids();
+   this.transitSearched=transit&&startTransit&&this.plan.ready();
+   if(transit&&!this.transitSearched){this.failed=false;this.publish();return;}
+   const ids=transit?[this.plan.startId,this.plan.targetId]:this.plan.ids();
    if(!ids.length){this.failed=false;this.publish();return;}
    const points=ids.map(this.getPin);
    if(points.some(p=>!p||!Number.isFinite(p.lat)||!Number.isFinite(p.lng))){
