@@ -924,7 +924,7 @@
     mapViewControls.bindSettingsAndLayerActions();
     const colorSettings=new window.Pin2MapColorSettingsView({
       document,getElement:$,palette,
-      getProject:()=>state,onChange:()=>{save();transitPanel.renderColors();}
+      getProject:()=>state,onChange:()=>{save();routePanel?.transitPanel.renderColors();}
     });
     colorSettings.bind();
     const settingsTabs=new window.Pin2MapSettingsTabsController({
