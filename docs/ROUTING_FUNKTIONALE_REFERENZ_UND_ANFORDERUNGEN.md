@@ -831,3 +831,9 @@ Die reguläre Suche fordert bis zu drei Vorschläge von Transitous an und übern
 Bei „Abfahrt ab“ startet die neue Reststrecke am Ausstieg der vorherigen Fahrt, frühestens um die gewählte Minutenzahl nach der ursprünglich geplanten Abfahrt des Folgefahrzeugs. Bei „Ankunft bis“ sucht die App rückwärts vom Einstieg in die beibehaltene Fahrt zum ursprünglichen Start. Die gewählte Minutenzahl liegt als Puffer vor dem Einstieg in diese Fahrt. Beide Suchen lassen Verkehrsmittel und Strecke des neu geplanten Abschnitts frei. Der Übergang zwischen den Abschnitten bleibt als Fußweg sichtbar. Beim Zusammenfügen wird ein passender vorhandener Fußweg verwendet. Ohne passenden Weg wird der Fußweg als unbekannt ausgewiesen. Pro Route gibt es einen Vergleich zwischen dem zuletzt gewählten Ausgangsstand und seiner Alternative. Karte, Zeiten und Titel folgen der aktiven Fassung.
 
 Die graue Infoleiste belegt Platz oberhalb des scrollbaren Inhalts, sobald die Routingzeile außer Sicht liegt. Die Etappenliste beginnt dann unterhalb der Leiste.
+
+### R-057 – Frühere Ankunft an der gewählten Etappe und manueller ÖPNV-Suchstart (28.11.2026)
+
+Bei „Ankunft bis“ bezieht sich der linke Chevron auf die Ankunft des gewählten Fahrzeugs an seiner Ausstiegshaltestelle. Die gewählte Minutenzahl wird von der bisherigen Ankunftszeit abgezogen. Transitous sucht vom ursprünglichen Start bis zu dieser Haltestelle mit der früheren Ankunft als Frist. Der verbleibende Weg einschließlich Umstiegsfußweg bleibt erhalten. Bei 13:09 Uhr und zehn Minuten Vorlauf lautet die neue Frist 12:59 Uhr.
+
+Änderungen an Datum, Uhrzeit, Zeitvorgabe oder Streckenpunkten starten keine automatische ÖPNV-Suche. Die Lupe löst die Hauptsuche aus. Die Routenschaltflächen haben dieselbe Höhe wie Zeitvorgabe und Suchschaltfläche. Der DB-Button steht neben dem Minimieren-Button im Kopf.
