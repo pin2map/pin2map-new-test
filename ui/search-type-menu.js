@@ -93,7 +93,8 @@
     // Search mode owns this capture event; normal place clear remains untouched.
     event.preventDefault();event.stopImmediatePropagation();
     this.onClearStart();
-    this.returnToStandardChoices();
+    this.exitSearchMode();
+    this.input.blur();
     this.onClearFinish();
    },true);
   }
@@ -298,7 +299,6 @@
    this.open=false;this.menu.classList.add("hidden");
    this.input.setAttribute("aria-expanded","false");
   }
-  returnToStandardChoices(){this.exitSearchMode();this.show();}
   toggle(){this.open?this.close():this.show();}
   choose(index){
    const choice=CHOICES[index];if(!choice)return;

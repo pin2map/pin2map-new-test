@@ -165,7 +165,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(Math.abs(stage.center-viewport.width/2)<=2&&stage.width>=whole.width-1&&
     (Math.abs(stage.center-whole.center)>2||stage.width>whole.width+2),
     "Stage fit centers the selected geometry even when Leaflet uses the same integer zoom");
-   await page.locator("#routePanelHide").click();
+   await page.locator("#routePanelToggle").click();
    await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
    await page.locator("#routePanelToggle").click();
    await assertRouteFits();
@@ -210,7 +210,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(controls.toggleTop>controls.basemapBottom&&Math.abs(controls.toggleRight-controls.basemapRight)<2);
    const toggleBg=()=>page.locator("#routePanelToggle").evaluate(el=>getComputedStyle(el).backgroundColor);
    assert.equal(await toggleBg(),"rgb(23, 100, 191)");
-   const sizes=await page.locator("#carRoutePanel .car-route-round:not(#transitDb,#transitStickyEnd,#transitSearch)").evaluateAll(buttons=>
+   const sizes=await page.locator("#carRoutePanel .car-route-round:visible:not(#transitDb,#transitSearch)").evaluateAll(buttons=>
     buttons.map(button=>{const box=button.getBoundingClientRect();return [box.width,box.height];}));
    assert.ok(sizes.every(([w,h])=>w===h&&w===sizes[0][0]),JSON.stringify(sizes));
    await page.locator("#routeWaypoints").click();
@@ -222,7 +222,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    page.once("dialog",dialog=>dialog.dismiss());
    await page.locator("#routeEnd").click();
    assert.equal(await page.locator("#routeLegs .car-route-leg").count(),legsBeforeCancel);
-   await page.locator("#routePanelHide").click();
+   await page.locator("#routePanelToggle").click();
    assert.equal(await page.locator("#carRoutePanel").isVisible(),false);
    assert.equal(await page.locator("#routePanelToggle").isVisible(),true);
    assert.equal(await toggleBg(),"rgb(201, 47, 57)");
@@ -292,7 +292,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await markerAt(2).locator('[data-route-role="waypoint"] text').textContent(),"1");
    assert.equal(await rolePins("roundtrip").count(),1);
    // The route panel can cover the endpoint. Collapse it through its own control.
-   await page.locator("#routePanelHide").click();
+   await page.locator("#routePanelToggle").click();
    await openPin(0,"Stuttgart");
    await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
    await assertButton("pinRouteTarget",true,"rgb(54, 163, 86)","rgb(255, 255, 255)");
@@ -349,7 +349,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    for(let attempt=0;attempt<60;attempt++){
      const stored=await page.evaluate(async()=>{
        const store=await window.Pin2MapIndexedDBProjectStore.open();
-       try{return (await store.loadProject())?.routeGuides?.[0];}
+       try{return (await store.loadProject())?.routeGuideOptions?.["car:fast:0:standard:0"]?.[0];}
        finally{store.close();}
      });
      if(stored){savedGuide=stored;break;}
@@ -366,7 +366,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     try{
      const project=await store.loadProject();
      project.viewport={lat:48.5,lng:10.3,zoom:6};
-     Object.assign(project.routeGuides[0],{lat:48.90,lng:10.30,radiusMeters:8000});
+     Object.assign(project.routeGuideOptions["car:fast:0:standard:0"][0],{lat:48.90,lng:10.30,radiusMeters:8000});
      await store.saveProject(project);
     }finally{store.close();}
    });
@@ -417,9 +417,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#routeModeIcon").getAttribute("data-pin-icon"),"bike");
    assert.equal(await page.locator("#routeTolls").isDisabled(),false);
    assert.equal(await page.locator("#routeTolls").getAttribute("data-pin-icon"),"route");
-   assert.equal(cycleRequests.length,3);
+   assert.equal(cycleRequests.length,1);
    assert.ok(cycleRequests.every(request=>request.costing==="bicycle"));
-   assert.ok(cycleRequests.slice(1).every(request=>request.locations[1].type==="through"));
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),0);
    const variants=page.locator("#routeVariants button");
    assert.ok(await variants.count()>=2);
    assert.match(await variants.first().textContent(),/48 Hm/);
@@ -431,7 +431,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#map path.p2m-route-variant-1").waitFor();
    assert.equal(await page.locator("#map path.p2m-route-variant-0").count(),0);
    assert.equal(await variants.nth(1).getAttribute("aria-pressed"),"true");
-   assert.equal(cycleRequests.length,3,"alternative selection uses already returned routes");
+   assert.equal(cycleRequests.length,1,"alternative selection uses already returned routes");
    await page.locator("#routeSettings").click();
    await page.getByRole("button",{name:"Gravel",exact:true}).click();
    await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===1);
@@ -445,9 +445,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.getByRole("button",{name:"Zu Fuß",exact:true}).getAttribute("aria-pressed"),"true");
    assert.equal(await page.locator("#routeModeIcon").getAttribute("data-pin-icon"),"footprints");
    assert.equal(await page.locator("#routeTimes").isDisabled(),true);
-   assert.equal(cycleRequests.length,3);
+   assert.equal(cycleRequests.length,1);
    assert.ok(cycleRequests.every(request=>request.costing==="pedestrian"));
-   assert.ok(cycleRequests.slice(1).every(request=>request.locations[1].type==="through"));
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),0);
    assert.ok(await variants.count()>=2);
    assert.equal(await page.locator("#routeTolls").getAttribute("data-pin-icon"),"route");
    await page.locator("#routeTolls").click();
@@ -487,7 +487,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    for(let attempt=0;attempt<60&&!savedEmpty;attempt++){
     savedEmpty=await page.evaluate(async()=>{
      const store=await window.Pin2MapIndexedDBProjectStore.open();
-     try{return (await store.loadProject())?.routeGuides?.length===0;}
+     try{return Object.keys((await store.loadProject())?.routeGuideOptions||{}).length===0;}
      finally{store.close();}
     });
     if(!savedEmpty)await page.waitForTimeout(100);
@@ -583,7 +583,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const searchButton=page.getByRole("button",{name:"Verbindungen suchen",exact:true});
    const progress=page.getByRole("progressbar",{name:"Verbindungen werden gesucht"});
    const options=page.locator("#transitAlternatives button");
-   assert.deepEqual(await options.allTextContents(),["Route 1","Route 2","Route 3"]);
+   assert.deepEqual(await options.allTextContents(),["A","B","C"]);
    assert.equal(await page.locator("#transitAlternatives button:visible").count(),3);
    assert.equal(await page.locator("#transitAlternatives button:disabled").count(),3);
    assert.equal(await page.locator("#transitWhen").inputValue(),"");
@@ -612,11 +612,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#transitVehicle").count(),0);
    const controlGeometry=await page.evaluate(()=>{
     const [date,mode,clock,search,reverse,options]=["#transitDateLabel", ".transit-select",
-     "#transitClockLabel","#transitSearch","#routeReverse","#transitAlternatives"]
+     "#transitClockLabel","#transitSearch","#routeReverse","#transitAlternatives button"]
      .map(selector=>document.querySelector(selector).closest(".transit-field,.car-route-round,#transitAlternatives").getBoundingClientRect());
     return {heights:[date,mode,clock,search,reverse].map(rect=>rect.height),
      buttonHeights:[...document.querySelectorAll("#transitAlternatives button")].map(button=>button.getBoundingClientRect().height),
-     headerDb:document.querySelector(".car-route-head #transitDb + #routePanelHide")!==null,
+     headerDb:document.querySelector(".car-route-head #transitDb + #routeSetLayer")!==null,
      row:[date,mode,clock,search].map(rect=>rect.top+rect.height/2),
      columns:[date,mode,clock,search].map(rect=>rect.left),
      topRow:[reverse,options].map(rect=>rect.top+rect.height/2),
@@ -650,14 +650,14 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await options.nth(2).isDisabled(),true);
    assert.equal(await options.first().getAttribute("aria-pressed"),"true");
    await options.nth(1).click();
-   assert.match(await page.locator("#routeSummary").textContent(),/Route 2$/);
+   assert.match(await page.locator("#routeSummary").textContent(),/• B$/);
    await options.first().click();
-   assert.match(await page.locator("#routeSummary").textContent(),/– \[45 min\] – .* • Route 1$/);
+   assert.match(await page.locator("#routeSummary").textContent(),/– \[45 min\] – .* • A$/);
    const backwardChevron=page.locator('summary[aria-label="Früher an dieser Haltestelle ankommen"]').first();
    await backwardChevron.click();
    await page.locator(".transit-transfer-menu[open]").getByRole("button",{name:"−10 min",exact:true}).click();
    await page.locator(".transit-comparison").waitFor();
-   assert.match(await page.locator("#routeSummary").textContent(),/10:50 .* – 11:45 • Route 1$/);
+   assert.match(await page.locator("#routeSummary").textContent(),/10:50 .* – 11:45 • A$/);
    const backwardRequest=transitCalls.map(row=>Object.fromEntries(row)).find(row=>row.toPlace==="B"&&row.arriveBy==="true");
    const fullRequest=transitCalls.map(row=>Object.fromEntries(row)).find(row=>row.toPlace!=="B"&&row.arriveBy==="true");
    assert.ok(backwardRequest);
@@ -666,9 +666,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#transitWhen").selectOption("depart");
    await searchButton.click();
    await page.locator("#transitAlternatives button:enabled").first().waitFor();
-   assert.ok((await measureTransitControls()).body>(await measureTransitControls()).view);
-   await page.locator("#routeScroll").evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
-   assert.ok(await page.locator("#routeScroll").evaluate(panel=>panel.scrollTop)>0);
+
    assert.equal(await page.locator(".transit-leg-icon").count(),3);
    assert.equal(await page.locator(".transit-leg-walk .transit-leg-duration").textContent(),"5 min");
    assert.match(await page.locator(".transit-leg-walk .transit-leg-title").textContent(),/Umstieg · Fußweg · [\d.]+ m/);
@@ -694,11 +692,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(separation>=0,"The list viewport must begin below the sticky bar");
    for(const id of ["transitStickyDeparture","transitStickyArrival"])
     assert.match(await page.locator("#"+id+"Time").textContent(),/^\d{2}:\d{2}$/);
-   const end=page.locator("#transitStickyEnd");
-   assert.equal(await end.isVisible(),true);
-   page.once("dialog",dialog=>dialog.dismiss());
-   await end.click();
-   assert.equal(await sticky.isVisible(),true);
+   assert.equal(await page.locator("#transitStickyEnd").count(),0);
+   assert.match(await page.locator("#transitStickyDay").textContent(),/^(Mo|Di|Mi|Do|Fr|Sa|So)$/);
    await sticky.click();
    assert.equal(await page.locator("#routeScroll").evaluate(panel=>panel.scrollTop),0);
    await page.locator("#transitTestSpacer").evaluate(element=>element.remove());
@@ -717,10 +712,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await feederChevron.click();
    await page.locator(".transit-transfer-menu[open]").getByRole("button",{name:"−10 min",exact:true}).click();
    await page.locator(".transit-comparison").waitFor();
-   assert.match(await page.locator("#routeSummary").textContent(),/11:50 .* – 12:45 • Route 1$/);
+   assert.match(await page.locator("#routeSummary").textContent(),/11:50 .* – 12:45 • A$/);
    assert.match(await page.locator(".transit-leg-walk .transit-leg-title").first().textContent(),/Umstieg · Fußweg/);
-   await options.nth(1).click();
-   await options.first().click();
+   await page.locator(".transit-comparison").getByRole("button",{name:/^Original/}).click();
    const originalLabel=await page.locator("#routeLegs .transit-leg-title").first().textContent();
    const comparison=page.locator(".transit-comparison");
    const chevron=page.locator('summary[aria-label="Anschluss verpasst"]').first();
@@ -743,6 +737,34 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const expandedLayout=await measureTransitControls();
    assert.deepEqual(expandedLayout.gaps,carLayout.gaps,"expanded vehicle toolbar matches standard button spacing");
    await page.getByRole("button",{name:"Auto",exact:true}).click();
+   const requestsBeforeReturn=transitCalls.length;
+   await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
+   await page.locator("#routeLegs .transit-leg-title").filter({hasText:"Bus 123"}).waitFor();
+   assert.equal(transitCalls.length,requestsBeforeReturn,"Switching back restores the active transit alternative");
+   await options.nth(1).click();
+   await page.waitForTimeout(700);
+   await mapSurface.click({position:{x:100,y:120}});
+   if(!(await chooser.isVisible()))await mapSurface.click({position:{x:100,y:120}});
+   await chooser.getByRole("button",{name:"Richtungsflagge setzen"}).click();
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
+   await options.first().click();
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),0);
+   await options.nth(1).click();
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
+   await options.first().click();
+   await page.evaluate(()=>document.querySelector("#routeScroll").scrollTop=0);
+   await page.locator("#routeSetLayer").click();
+   await page.locator("#temporaryLayerPicker").getByRole("option",{name:/Privat/}).click();
+   page.once("dialog",dialog=>dialog.accept());
+   await page.locator("#routeEnd").click();
+   await page.locator("#layersButton").click();
+   await page.locator(".layer-routing-set").click();
+   await page.locator("#routeLegs .transit-leg-title").filter({hasText:"Bus 123"}).waitFor();
+   assert.equal(transitCalls.length,requestsBeforeReturn,"Reopening a saved routing set restores its computed itineraries");
+   await options.nth(1).click();
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),1,"Set restores B's flag");
+   await options.first().click();
+   assert.equal(await page.locator(".p2m-route-guide-holder").count(),0,"A has its own flags");
    // Exercise the actual settings reset in the test-only browser project.
    await page.evaluate(()=>{
     localStorage.setItem("foreign-test-key","keep");

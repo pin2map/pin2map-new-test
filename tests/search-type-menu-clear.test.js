@@ -8,7 +8,8 @@ function setup(){
  chooser.searchMode=false;chooser.clearBound=false;
  chooser.onClearStart=()=>events.push("reset-search-and-body-mode");
  chooser.onClearFinish=()=>events.push("update-clear");
- chooser.returnToStandardChoices=()=>events.push("return-to-creation");
+ chooser.exitSearchMode=()=>events.push("close-search");
+ chooser.input={blur:()=>events.push("blur")};
  chooser.bindClearButton();chooser.bindClearButton();
  const fire=()=>{const e={preventDefault:()=>events.push("prevent-default"),
   stopImmediatePropagation:()=>events.push("stop-propagation")};
@@ -23,7 +24,7 @@ test("clear binding captures once and leaves ordinary place-search clear untouch
 test("search-mode clear preserves exact reset, exit and refresh ordering",()=>{
  const f=setup();f.chooser.searchMode=true;f.fire();
  assert.deepEqual(f.events,["prevent-default","stop-propagation",
-  "reset-search-and-body-mode","return-to-creation","update-clear"]);
+  "reset-search-and-body-mode","close-search","blur","update-clear"]);
 });
 test("injected UI owner is connected to the existing composition and offline worker",()=>{
  const fs=require("node:fs"),path=require("node:path");
@@ -33,7 +34,7 @@ test("injected UI owner is connected to the existing composition and offline wor
  assert.match(app,/onClearFinish:\(\)=>searchForm\.updateClear\(\)/);
  assert.match(menu,/this\.clear\.addEventListener\("click"/);
  assert.match(menu,/this\.onClearStart\(\);/);
- assert.match(menu,/this\.returnToStandardChoices\(\);/);
+ assert.match(menu,/this\.onClearStart\(\);\s*this\.exitSearchMode\(\);/);
  assert.match(menu,/this\.onClearFinish\(\);/);
  assert.doesNotMatch(app,/\$\("searchClear"\)\.addEventListener\("click"/);
  assert.match(read("sw.js"),/"\.\/ui\/search-type-menu\.js"/);

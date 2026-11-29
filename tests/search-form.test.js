@@ -20,7 +20,8 @@ function fixture(kind="results"){
   const inputListeners=new Map();
   const input={value:" Stuttgart ",addEventListener:(type,fn)=>inputListeners.set(type,fn),
     removeEventListener:(type,fn)=>{if(inputListeners.get(type)===fn)inputListeners.delete(type);},
-    focus(){this.focused=true;},emitInput:()=>inputListeners.get("input")?.()},calls=[],messages=[],results=[];
+    focus(){this.focused=true;},
+  blur(){this.focused=false;},emitInput:()=>inputListeners.get("input")?.()},calls=[],messages=[],results=[];
   let finish;
   let cancelled=0,dismissed=0;
   const controller=new SearchForm({
@@ -130,7 +131,7 @@ test("explicit cross-platform clear button hides when empty and cancels results 
   assert.equal(x.getCancelled(),1);
   assert.equal(x.getDismissed(),1);
   assert.deepEqual(x.calls,[],"clear never submits");
-  assert.equal(x.input.focused,true);
+  assert.equal(x.input.focused,false);
   x.input.value="Berlin";x.input.emitInput();
   assert.equal(x.clear.classList.contains("hidden"),false);
   x.controller.dispose();

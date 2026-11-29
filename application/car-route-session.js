@@ -41,8 +41,8 @@
    Object.assign(this,{plan,calculate,getPin,onChange,onError,getGuides,transitSearch,onGuideWarning});
    this.mode="car";this.generation=0;this.pending=null;this.variants=[];this.selectedVariant=0;this.failed=false;this.loading=false;this.allVisibleActive=false;
    this.transitQuery={time:Date.now(),arriveBy:false,when:""};
-   this.transitJourneys=[];this.transitComparison=null;
-   this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.routeCache=new Map();
+   this.transitJourneys=[];this.transitComparison=null;this.transitComparisons={};
+   this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.routeCache=new Map();this.routeViews=new Map();
    this.factors={...TIME_FACTORS};this.timeProfile="standard";
    for(const key of Object.keys(TIME_FACTORS))if(validTimeFactor(timeFactors[key]))this.factors[key]=timeFactors[key];
   }
@@ -67,15 +67,67 @@
     distanceMeters:legs.reduce((s,l)=>s+l.distanceMeters,0),
     durationSeconds:legs.reduce((s,l)=>s+l.durationSeconds,0)};
   }
-  setTimeProfile(profile){if(Object.hasOwn(TIME_FACTORS,profile)){this.timeProfile=profile;this.publish();}}
+  setTimeProfile(profile){
+   if(!Object.hasOwn(TIME_FACTORS,profile)||profile===this.timeProfile)return;
+   if(this.mode!=="car"){this.timeProfile=profile;this.publish();return;}
+   const oldGuides=this.getGuides(this.guideKey());
+   this.rememberView();
+   this.timeProfile=profile;
+   if(this.routeViews.has(this.viewKey())||oldGuides.length||this.getGuides(this.guideKey()).length)this.restoreView();
+   else this.publish();
+  }
   setTimeFactors(factors){
    for(const key of Object.keys(TIME_FACTORS))if(validTimeFactor(factors[key]))this.factors[key]=factors[key];
    this.publish();
   }
+  viewKey(){
+   if(this.mode==="car")return ["car",this.plan.profile,Number(this.plan.avoidTolls),this.timeProfile].join(":");
+   return this.activeProfiles[this.mode]?this.mode+":"+this.activeProfiles[this.mode]:this.mode;
+  }
+  guideKey(index=this.selectedVariant){return this.viewKey()+":"+index;}
+  pinSignature(){
+   return JSON.stringify([this.plan.startId,this.plan.targetId,this.plan.waypointIds,this.plan.order,
+    ...[this.plan.startId,this.plan.targetId,...this.plan.waypointIds].filter(Boolean).map(id=>{
+     const pin=this.getPin(id);return pin?[pin.lat,pin.lng]:null;
+    })]);
+  }
+  rememberView(){
+   if(this.loading||!this.plan.ready()||this.failed)return;
+   const {variants,selectedVariant,transitQuery,transitJourneys,transitComparison,transitComparisons,transitSearched,failed}=this;
+   this.routeViews.set(this.viewKey(),{variants,selectedVariant,transitQuery,transitJourneys,transitComparison,transitComparisons,transitSearched,failed});
+  }
+  restoreView(){
+   const saved=this.routeViews.get(this.viewKey());
+   if(!saved)return this.recalculate();
+   this.cancel();
+   Object.assign(this,saved);
+   this.publish();
+  }
   setMode(mode){
    if(!["car","bicycle","pedestrian","transit"].includes(mode)||mode===this.mode)return;
-   if(mode==="transit")this.transitQuery={time:Date.now(),arriveBy:false,when:""};
-   this.mode=mode;this.failed=false;void this.recalculate();
+   this.rememberView();
+   this.mode=mode;
+   return this.restoreView();
+  }
+  exportSet(){
+   this.rememberView();
+   const {startId,targetId,waypointIds,order,profile,avoidTolls}=this.plan;
+   return structuredClone({plan:{startId,targetId,waypointIds,order,profile,avoidTolls},mode:this.mode,
+    timeProfile:this.timeProfile,activeProfiles:this.activeProfiles,views:[...this.routeViews],
+    allVisibleActive:this.allVisibleActive,signature:this.pinSignature()});
+  }
+  restoreSet(data){
+   this.cancel();
+   this.plan.reset();
+   Object.assign(this.plan,data.plan);
+   this.plan.removeMissingPins(this.getPin);
+   this.plan.updateOrder(this.getPin);
+   this.mode=data.mode;this.timeProfile=data.timeProfile;
+   this.activeProfiles={...data.activeProfiles};this.allVisibleActive=data.allVisibleActive;
+   this.routeViews=new Map(data.views);
+   this.signature=this.pinSignature();
+   if(data.signature!==this.signature)this.routeViews.clear();
+   return this.restoreView();
   }
   setTransitQuery(query){
    if(this.mode!=="transit"||!Number.isFinite(query.time))return;
@@ -83,7 +135,8 @@
   }
   setActiveProfile(profile){
    if(!ACTIVE_PROFILES[this.mode]?.includes(profile)||profile===this.activeProfiles[this.mode])return;
-   this.activeProfiles[this.mode]=profile;void this.recalculate();
+   this.rememberView();
+   this.activeProfiles[this.mode]=profile;return this.restoreView();
   }
   async calculateLeg(request){
    if(request.mode==="car")return this.calculate(request);
@@ -106,10 +159,12 @@
   selectVariant(index){
    const transit=this.mode==="transit";
    if(!Number.isInteger(index)||!(transit?this.transitJourneys:this.variants)[index]||index===this.selectedVariant)return;
-   this.selectedVariant=index;
    if(transit){
+    this.transitComparisons={...this.transitComparisons,[this.selectedVariant]:this.transitComparison};
     this.cancelTransitContinuation();
+    this.transitComparison=this.transitComparisons[index]||null;
    }
+   this.selectedVariant=index;
    this.publish();
   }
   pinsChanged(){
@@ -124,14 +179,25 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  clear(){this.cancel();this.transitQuery={time:Date.now(),arriveBy:false,when:""};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
+  clear(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:""};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
   startTransitSearch(){
    if(this.mode!=="transit"||!this.plan.ready()||!this.transitQuery.when)return;
    if(this.transitQuery.when==="now")this.transitQuery={...this.transitQuery,time:Date.now()};
-   return this.recalculate({startTransit:true});
+   return this.recalculate({startTransit:true,onlyVariant:this.getGuides(this.guideKey()).length>0});
   }
-  async recalculate({startTransit=false}={}){
-   this.cancel();this.variants=[];this.transitJourneys=[];this.selectedVariant=0;
+  async recalculate({startTransit=false,onlyVariant=false}={}){
+   const signature=this.pinSignature();
+   if(this.signature!==signature){this.routeViews.clear();this.signature=signature;}
+   else this.routeViews.delete(this.viewKey());
+   const previousVariant=this.selectedVariant;
+   const previousVariants=this.mode==="transit"?this.transitJourneys:this.variants;
+   const scoped=onlyVariant&&previousVariants.length>previousVariant;
+   const guides=this.getGuides(this.guideKey(scoped?previousVariant:0));
+   this.cancel();
+   if(this.mode==="transit"){
+    if(scoped)delete this.transitComparisons[previousVariant];else this.transitComparisons={};
+   }
+   if(!scoped){this.variants=[];this.transitJourneys=[];this.selectedVariant=0;}
    const transit=this.mode==="transit";
    this.plan.removeMissingPins(this.getPin);
    this.plan.updateOrder(this.getPin);
@@ -145,7 +211,6 @@
    }
    const generation=this.generation,controller=new AbortController();this.pending=controller;this.loading=true;this.publish();
    const completed=[],choices=[];
-   const guides=this.getGuides();
    const requestFor=i=>({mode:this.mode,waypoints:[points[i],points[i+1]],
     profile:this.plan.profile,activeProfile:this.activeProfiles[this.mode],avoidTolls:this.plan.avoidTolls,signal:controller.signal});
    try{
@@ -154,6 +219,11 @@
      if(generation!==this.generation)return;
      this.transitJourneys=result.journeys;
      this.selectedVariant=result.selected;
+     if(scoped){
+      this.transitJourneys=[...previousVariants];
+      if(result.journeys.length)this.transitJourneys[previousVariant]=result.journeys[0];
+      this.selectedVariant=previousVariant;
+     }
      const selected=this.transitJourneys[this.selectedVariant];
      this.failed=false;
      if(selected&&guides.length>selected.guideCount)this.onGuideWarning(guides.length-selected.guideCount);
@@ -185,6 +255,12 @@
      completed[i]=preferred;
     }
     this.variants=this.mode==="car"?[itinerary(completed)]:combineLegs(choices);
+    if(scoped){
+     const best=this.variants[0];
+     this.variants=[...previousVariants];
+     if(best)this.variants[previousVariant]=best;
+     this.selectedVariant=previousVariant;
+    }
     this.failed=false;
     if(guides.length){
      const missed=assignGuides(completed,guides).flat().filter(guide=>guide.meters>guide.radius).length;
@@ -266,7 +342,14 @@
    return {active:true,count:n};
   }
   reverse(){if(!this.plan.ready())return;this.plan.reverse();void this.recalculate();}
-  options(options){this.plan.setOptions(options);void this.recalculate();}
+  guidesChanged(){
+   if(this.mode==="transit"){
+    this.publish();
+    return;
+   }
+   return this.recalculate({onlyVariant:true});
+  }
+  options(options){this.rememberView();this.plan.setOptions(options);return this.restoreView();}
  }
  const api=Object.freeze({CarRouteSession});
  root.Pin2MapCarRouteSession=api;

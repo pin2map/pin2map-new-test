@@ -3119,7 +3119,7 @@ body.object-search-mode #app #searchClear.search-clear span{
 #app .car-route-round.is-active,#app .car-route-round[aria-pressed="true"],
 #app .car-route-round[aria-expanded="true"]{--p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf}
 #app .car-route-round:disabled,#app .car-route-popover button:disabled{opacity:.46;cursor:not-allowed}
-#app :is(#routeEnd,#transitStickyEnd).car-route-end{--p2m-button-ink:#fff;--p2m-button-bg:#f04438;--p2m-button-border:#f04438}
+#app #routeEnd.car-route-end{--p2m-button-ink:#fff;--p2m-button-bg:#f04438;--p2m-button-border:#f04438}
 #app .car-route-apple .car-route-round{margin:auto}
 #app .car-route-legs{overflow-y:auto;overflow-x:hidden;flex:1 1 auto;min-height:0;
  scrollbar-width:thin;padding:4px 3px;font-size:12px;font-weight:600}
@@ -3250,11 +3250,8 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-route-active .car-route-head{gap:5px}
 #app .transit-route-active .car-route-heading{flex:1}
 #app #carRoutePanel:not(.transit-route-active) #transitDb{display:none}
-#app .transit-route-active #transitAlternatives{display:flex;gap:3px;min-width:0;align-self:end;grid-column:2;grid-row:1;margin-bottom:8px}
-#app #transitAlternatives button{
- flex:1;min-width:0;height:var(--route-control-size);box-sizing:border-box;white-space:nowrap;padding:0 2px;border:1px solid #b9cfe7;
- border-radius:5px;background:#f4f7fb;color:#243447;font-size:clamp(8px,2vw,11px);cursor:pointer
-}
+#app .transit-route-active #transitAlternatives{display:block;grid-column:2;grid-row:1}
+#app #transitAlternatives button{flex:none;font-weight:650}
 #app #transitAlternatives button:disabled{background:#edf0f3;color:#697480;border-color:#cbd3dd;cursor:default}
 #app #transitAlternatives button:enabled,.transit-sticky-surface{--transit-tint:color-mix(in srgb,var(--transit-signal) 27%,white)}
 #app #transitAlternatives button:enabled{background:var(--transit-tint);border-color:color-mix(in srgb,var(--transit-signal) 55%,white)}
@@ -3309,7 +3306,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-sticky-journey{min-width:0;display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:9px}
 #app .transit-sticky-journey strong{font-weight:800;font-variant-numeric:tabular-nums}
 #app .transit-sticky-journey > span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#app #transitStickyEnd{align-self:stretch;height:auto;min-height:var(--route-control-size)}
+#app #transitStickyDay{align-self:center;white-space:nowrap;margin-right:6px;font-weight:750}
 
 
 #app #nameLabelMenu.basemap-menu{
@@ -3380,9 +3377,16 @@ body.pin-open #app #routeToggleHolder{display:none}
 .weather-legend dd{margin:0}
 
 
-#app .transit-leg-row{position:relative;display:flex;align-items:flex-start}
-#app .transit-leg-row>.transit-leg{flex:1;min-width:0}
-#app .transit-transfer-menu{flex:none;margin:4px 0 0 4px}
+#app .transit-leg-row{position:relative}
+#app .transit-leg-row>.transit-leg{width:100%;min-width:0}
+#app .transit-route-active .transit-vehicle-row>.transit-leg{
+ grid-template-areas:"number depart origin origin" ". arrive icon title";
+ grid-template-rows:minmax(25px,auto) auto
+}
+#app .transit-vehicle-row .transit-leg-title{font-weight:500}
+#app .transit-vehicle-row .transit-leg-from{align-self:center}
+#app .transit-vehicle-row.has-chevron .transit-leg-from{padding-right:32px}
+#app .transit-transfer-menu{position:absolute;top:7px;right:3px}
 #app .transit-transfer-trigger{
  display:grid;place-items:center;width:25px;height:25px;box-sizing:border-box;
  border:1px solid #b9cfe7;border-radius:50%;background:#fff;color:#1764bf;cursor:pointer;list-style:none
@@ -3401,3 +3405,5 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-comparison{display:flex;gap:5px;flex-wrap:wrap;padding:5px 0}
 #app .transit-comparison button[aria-pressed="true"]{background:#1764bf;color:#fff;border-color:#1764bf}
 #app .transit-continuation-feedback{padding:4px 0;color:#40546b}
+
+#app .layer-routing-set{display:block;text-align:left;max-width:100%;color:inherit;overflow-wrap:anywhere}

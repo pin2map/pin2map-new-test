@@ -4,7 +4,7 @@
 (function(root){
   const projectFields={
     pins:"Pins und Anhänge",layers:"Ebenen",areas:"Flächen",rivers:"Flüsse",
-    favorites:"Kartenfavoriten",routeGuides:"Richtungsflaggen",geoCache:"Zwischengespeicherte Ortssuche"
+    favorites:"Kartenfavoriten",routeGuides:"Richtungsflaggen (ältere Einträge)",routeGuideOptions:"Richtungsflaggen",routingSets:"Routing-Sets",geoCache:"Zwischengespeicherte Ortssuche"
   };
   const deviceKeys=["pin2map-favorites-search-v1","pin2map-show-yellow-pin-hitboxes-v1"];
   const timeKey="pin2map-route-time-factors:";

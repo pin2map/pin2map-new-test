@@ -43,7 +43,7 @@ test("selected layer trigger uses Lucide icon and colored dot; menu keeps full l
   const {picker,elements,layers}=fixture();
   picker.render({layers,selectedLayerId:"private"});
   const trigger=elements.pinLayerTrigger;
-  assert.equal(trigger.children[0].iconName,"layers-arrow-down");
+  assert.equal(trigger.children[0].iconName,"layers");
   assert.equal(trigger.children[1].style.backgroundColor,"#cc2244");
   assert.match(trigger.attrs["aria-label"],/Privat, Sichtbar/);
   picker.render({layers,selectedLayerId:"work"});

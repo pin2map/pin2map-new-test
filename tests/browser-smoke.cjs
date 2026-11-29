@@ -520,7 +520,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     assert.equal(await page.locator("#routePanelToggle").isVisible(),true);
     await page.locator("#routeReverse").click();
-    await page.locator("#routePanelHide").click();
+    await page.locator("#routePanelToggle").click();
     assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
     await page.locator("#routePanelToggle").click();
     assert.equal(await page.locator("#carRoutePanel").isVisible(),true);

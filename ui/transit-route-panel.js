@@ -3,6 +3,8 @@
  const {dbUrl,walking,readableLocalName}=root.Pin2MapTransitJourney;
  const clock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
  const date=new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"});
+ const weekday=new Intl.DateTimeFormat("de-DE",{weekday:"short"});
+ const letters=["A","B","C"];
  const days=(from,to)=>Math.round((Date.parse(date.format(to))-Date.parse(date.format(from)))/86400000);
  function time(time,reference){
   const offset=days(reference,time);
@@ -50,7 +52,7 @@
     if(event.key==="Enter"){event.preventDefault();desktopTime.blur();}
    });
    this.el("transitSearch").addEventListener("click",()=>{update();this.onSearch();});
-   [...this.el("transitAlternatives").children].forEach((button,index)=>button.addEventListener("click",()=>this.onSelect(index)));
+   [...this.el("transitAlternatives").querySelectorAll("button")].forEach((button,index)=>button.addEventListener("click",()=>this.onSelect(index)));
    const list=this.el("routeLegs");
    list.addEventListener("keydown",event=>{
     if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey)return;
@@ -72,7 +74,7 @@
   }
   renderColors(){
    const signals=this.getSignals();
-   const buttons=[...this.el("transitAlternatives").children];
+   const buttons=[...this.el("transitAlternatives").querySelectorAll("button")];
    for(const [index,key] of ["yellow","red","green"].entries()){
     buttons[index].style.setProperty("--transit-signal",signals[key]);
    }
@@ -112,6 +114,9 @@
     this.el("transitSticky"+key+"Time").textContent=selected?clock.format(field==="from"?selected.start:selected.end):"";
     this.el("transitSticky"+key).textContent=selected?endpoint(id,leg?.[field]):"";
    }
+   const shortDay=timestamp=>weekday.format(timestamp).replace(/\.$/,"");
+   this.el("transitStickyDay").textContent=selected?
+    shortDay(selected.start)+(days(selected.start,selected.end)?"-"+shortDay(selected.end):""):"";
    this.renderColors();
    this.syncSticky();
    this.el("transitDate").value=date.format(query.time);
@@ -124,7 +129,7 @@
    this.el("transitSearch").disabled=!query.when||!snapshot.startId||!snapshot.targetId||snapshot.loading;
    const status=!searched?"ÖPNV-Verbindungen":snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":
     selected?time(selected.start,selected.start)+" – ["+duration(selected.durationSeconds)+"] – "+
-    time(selected.end,selected.start)+" • Route "+(snapshot.selectedVariant+1):query.arriveBy?"Keine passende Ankunft im Suchfenster von 120 Minuten":"Keine passende Abfahrt innerhalb von 120 Minuten";
+    time(selected.end,selected.start)+" • "+letters[snapshot.selectedVariant]:query.arriveBy?"Keine passende Ankunft im Suchfenster von 120 Minuten":"Keine passende Abfahrt innerhalb von 120 Minuten";
    this.el("routeSummary").textContent=status;
    const received=progress?.received||0;
    const phase=progress?.phase;
@@ -140,7 +145,7 @@
    count.textContent=received&&phase!=="review"?(received===1?"1 Ergebnis empfangen":received+" Ergebnisse empfangen"):"";
    count.classList.toggle("hidden",!count.textContent);
    this.el("routeSummary").classList.toggle("car-route-unavailable",snapshot.failed&&!snapshot.loading);
-   [...this.el("transitAlternatives").children].forEach((button,index)=>{
+   [...this.el("transitAlternatives").querySelectorAll("button")].forEach((button,index)=>{
     button.disabled=!journeys[index];
     button.setAttribute("aria-pressed",String(!button.disabled&&index===snapshot.selectedVariant));
    });
@@ -169,17 +174,26 @@
     const title=line+(leg.headsign?" · Ri. "+readableLocalName(leg.headsign):"")+meters;
     const transfer=selected.transfers.find(item=>
      (item.leg.index-item.previous.index>1?item.leg.index-1:item.leg.index)===index);
-    const transferWindow=transfer&&walking(leg.mode)?transfer:null;
+    const foot=walking(leg.mode);
+    const transferWindow=transfer&&foot?transfer:null;
+    row.classList.toggle("transit-vehicle-row",!foot);
     const singleWalk=transferWindow&&transferWindow.leg.index-transferWindow.previous.index===2;
     const marker=text("transit-leg-number",index+1);
     if(leg.unknownTransfer)button.title="Für diesen Übergang liegen keine Fußwegdaten vor.";
     if(transferWindow&&!leg.unknownTransfer)button.title=Math.floor(transferWindow.available)+" min verfügbar · "+
      duration(leg.durationSeconds)+" Fußweg laut Fahrplan";
-    button.append(marker,text("transit-leg-depart",time(singleWalk?transferWindow.previous.end:leg.start,selected.start),"strong"),glyph,
-     text("transit-leg-title",leg.unknownTransfer?"Umstieg · Fußweg unbekannt":transferWindow?"Umstieg · "+title:title,"strong"),
-     text("transit-leg-duration",transferWindow?duration(Math.floor(Math.max(0,transferWindow.available))*60):duration(leg.durationSeconds)),
-     text("transit-leg-from",station(leg.from)),text("transit-leg-arrive",time(singleWalk?transferWindow.leg.start:leg.end,selected.start),"strong"),
-     destination,text("transit-leg-to",station(leg.to)));
+    button.append(marker,text("transit-leg-depart",time(singleWalk?transferWindow.previous.end:leg.start,selected.start),"strong"),glyph);
+    if(foot){
+     button.append(text("transit-leg-title",leg.unknownTransfer?"Umstieg · Fußweg unbekannt":transferWindow?"Umstieg · "+title:title,"strong"),
+      text("transit-leg-duration",transferWindow?duration(Math.floor(Math.max(0,transferWindow.available))*60):duration(leg.durationSeconds)),
+      text("transit-leg-from",station(leg.from)),text("transit-leg-arrive",time(singleWalk?transferWindow.leg.start:leg.end,selected.start),"strong"),
+      destination,text("transit-leg-to",station(leg.to)));
+    }else{
+     button.append(text("transit-leg-from",station(leg.from),"strong"),text("transit-leg-title",title),
+      text("transit-leg-arrive",time(leg.end,selected.start)));
+     button.setAttribute("aria-label",station(leg.from)+", "+title+", "+clock.format(leg.start)+" bis "+clock.format(leg.end));
+     button.title="Ankunft "+clock.format(leg.end)+" · "+station(leg.to);
+    }
     button.addEventListener("click",()=>{button.focus({preventScroll:true});this.onLegSelect(index);});
     row.append(button);
     const onward=selected.transfers.find(item=>item.leg.index===index);
@@ -198,7 +212,7 @@
       action.addEventListener("click",()=>this.onContinue(index,{delay,earlierFeeder}));
       choices.append(action);
      }
-     menu.append(choices);row.append(menu);
+     menu.append(choices);row.classList.add("has-chevron");row.append(menu);
     }
     const items=comparison?.branch===index?[this.comparisonControl(comparison),row]:[row];
     if(continuationMessage&&continuationIndex===index){

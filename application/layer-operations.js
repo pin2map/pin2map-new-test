@@ -25,13 +25,14 @@
     const layer=find(project,id);if(!layer)return null;
     const count=project.pins.filter(pin=>pin.layerId===id).length;
     const privateOnly=id===privateId;
-    return {layer,count,privateOnly,allowed:!privateOnly||count>0};
+    return {layer,count,privateOnly,allowed:!privateOnly||count>0||project.routingSets?.some(set=>set.layerId===id)};
   }
   function deleteLayerOrPins(project,id,privateId){
     const info=deletionInfo(project,id,privateId);
     if(!info||!info.allowed)return null;
     const removedPinIds=project.pins.filter(pin=>pin.layerId===id).map(pin=>pin.id);
     project.pins=project.pins.filter(pin=>pin.layerId!==id);
+    if(Array.isArray(project.routingSets))project.routingSets=project.routingSets.filter(set=>set.layerId!==id);
     if(!info.privateOnly)project.layers=project.layers.filter(layer=>layer.id!==id);
     return {...info,removedPinIds};
   }
@@ -52,7 +53,7 @@
   }
   function deleteContents(project,id){
     if(!find(project,id))return false;
-    for(const key of ["pins","areas","rivers"])
+    for(const key of ["pins","areas","rivers","routingSets"])
       if(Array.isArray(project[key]))project[key]=project[key].filter(x=>x.layerId!==id);
     return true;
   }
@@ -73,6 +74,7 @@
     for(const key of ["pins","areas","rivers"])
       for(const item of project[key]||[])
         if(sources.has(item.layerId)){item.layerId=targetId;moved[key]++;}
+    for(const set of project.routingSets||[])if(sources.has(set.layerId))set.layerId=targetId;
     project.layers=project.layers.filter(layer=>layer.id==="private"||!sources.has(layer.id));
     // Favorites remember layer visibility as objects, not only layer IDs.
     for(const favorite of project.favorites||[]){

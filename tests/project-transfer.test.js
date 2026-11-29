@@ -304,3 +304,24 @@ test("UI explicitly distinguishes replace from add-in-one-layer",()=>{
  assert.match(html,/id="transferAdd"[^>]*>Hinzufügen: Neue Ebene mit Dateinamen/);
  assert.match(html,/id="transferReplace"[^>]*>Alles ersetzen: Gesamtes Projekt laden/);
 });
+
+test("routing sets retain their layers and remap their endpoint and cached leg IDs on import",()=>{
+  const source=base();
+  source.layers.push({id:"routing",name:"Reisen",color:"#1764bf",visible:true});
+  source.pins.push({id:"pinB",lat:51,lng:9,layerId:"work",name:"Ziel"});
+  const plan={startId:"pinA",targetId:"pinB",waypointIds:[],profile:"fast",order:"fixed"};
+  const view={variants:[{legs:[{fromId:"pinA",toId:"pinB"}]}],transitJourneys:[]};
+  source.routingSets=[{id:"saved",name:"Frankfurt → Ziel",layerId:"routing",
+    routing:{plan,mode:"car",activeProfiles:{},views:[["car:fast:0:standard",view]]},guides:{}}];
+  const parsed=transfer.parseProject(transfer.encodeProject(source)).project;
+  assert.ok(parsed.layers.some(layer=>layer.id==="routing"));
+  for(const result of [transfer.merge(base(),parsed),transfer.addInNewLayer(base(),parsed,"Reisen")]){
+    const [set]=result.routingSets;
+    const savedPlan=set.routing.plan;
+    assert.notEqual(savedPlan.startId,"pinA");
+    assert.notEqual(savedPlan.targetId,"pinB");
+    assert.equal(result.pins.find(pin=>pin.id===savedPlan.targetId).name,"Ziel");
+    assert.ok(result.layers.some(layer=>layer.id===set.layerId));
+    assert.deepEqual(set.routing.views[0][1].variants[0].legs[0],{fromId:savedPlan.startId,toId:savedPlan.targetId});
+  }
+});

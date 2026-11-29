@@ -108,7 +108,7 @@
    trigger.replaceChildren();
    if(selected){
     trigger.setAttribute("aria-label","Ebene: "+selected.name+", "+this.visibilityLabel(selected.visible));
-    const icon=this.icons.svg("layers-arrow-down",this.doc);
+    const icon=this.icons.svg("layers",this.doc);
     icon.classList.add("pin-layer-trigger-icon");
     const dot=this.doc.createElement("span");
     dot.className="pin-layer-dot";dot.style.backgroundColor=selected.color;

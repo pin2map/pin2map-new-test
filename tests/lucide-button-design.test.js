@@ -148,7 +148,7 @@ test("framed pin editor retains independent URL popup and active waypoint routin
  const ids=["movePin","pinLayerTrigger","pinUrlButton","pinWikipedia","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const index=section.indexOf('id="'+id+'"');assert.ok(index>last,id);last=index;}
- for(const name of ["layers-arrow-down","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){
+ for(const name of ["layers","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){
    const svg=Icons.svg(name,documentStub());assert.ok(svg.children.length,name);
  }
  // The wanted link-2 is the horizontal three-part glyph, not diagonal Link.

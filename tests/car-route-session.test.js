@@ -360,5 +360,42 @@ test("successive transit continuations keep only the current before/after compar
  session.compareTransit("original");
  assert.equal(session.snapshot().transit.active,journeys[1]);
  session.clear();
- assert.equal(session.snapshot().transit.comparison,null);
+ assert.equal(session.snapshot().transit,null);
+});
+
+test("route views restore the last profile and selection and keep flag scopes distinct",async()=>{
+ const plan=new ActiveCarRoute();
+ plan.setEndpoint("start","a");plan.setEndpoint("target","b");
+ const pins={a:{lat:48,lng:9},b:{lat:49,lng:10}};
+ const requests=[];
+ const session=new CarRouteSession({plan,getPin:id=>pins[id],onChange:()=>{},onError:assert.fail,
+  calculate:async request=>{
+   requests.push([request.mode,request.profile,request.activeProfile]);
+   const leg={geometry:{coordinates:[[9,48],[10,49]]},durationSeconds:120,distanceMeters:200};
+   return {...leg,alternatives:[{...leg,geometry:{coordinates:[[9,48],[9.5,48.1],[10,49]]}}]};
+  }});
+ await session.recalculate();
+ const firstCar=session.guideKey();
+ await session.options({profile:"country"});
+ const country=session.guideKey();
+ assert.notEqual(firstCar,country);
+ await session.setMode("bicycle");
+ await session.setActiveProfile("gravel");
+ const choiceA=session.guideKey();
+ session.selectVariant(1);
+ const choiceB=session.guideKey();
+ assert.notEqual(choiceA,choiceB);
+ const originalRequests=requests.length;
+ await session.setMode("car");
+ assert.equal(session.guideKey(),country);
+ await session.options({profile:"fast"});
+ assert.equal(session.guideKey(),firstCar);
+ await session.setMode("bicycle");
+ assert.equal(session.guideKey(),choiceB);
+ const saved=session.exportSet();
+ session.clear();
+ await session.restoreSet(saved);
+ assert.equal(session.guideKey(),choiceB);
+ assert.equal(session.snapshot().legs.length,1);
+ assert.equal(requests.length,originalRequests);
 });

@@ -44,7 +44,7 @@
   const uiState = new window.Pin2MapUIState();
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker;
-   let routeSession=null,routePanel=null,routeMapView=null;
+   let routeSession=null,routePanel=null,routeMapView=null,activeRoutingSetId=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
   let pendingNewGpsPinId=null,temporaryInfoPin=null;
@@ -127,6 +127,19 @@
       const result=layerCreation.createConfigured(name,color,index);
       if(!result)return;
       renderGeometry();layerView.start(null);showNotice("Ebene hinzugefügt");
+    },
+    onOpenRoutingSet:id=>{
+      const saved=state.routingSets.find(set=>set.id===id);
+      if(!saved)return;
+      if(![saved.routing.plan.startId,saved.routing.plan.targetId].every(id=>pinOps.findPin(state,id))){
+        showNotice("Start oder Ziel des gespeicherten Routing-Sets fehlt.");return;
+      }
+      closeAllMapMenus();
+      activeRoutingSetId=id;
+      state.routeGuideOptions=structuredClone(saved.guides);
+      state.routeGuides=[];
+      routePanel.setVisible(true);
+      routeSession.restoreSet(saved.routing);
     },
     onChooseLayer:id=>{
       if(moveSearchMatches(id))return;
@@ -406,7 +419,7 @@
       setTileLayer();
       mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
         zoom:state.viewport.zoom},{animate:false});
-      routeSession?.clear();
+      activeRoutingSetId=null;routeSession?.clear();
       renderLayers();renderMarkers();renderGeometry();renderPinPanel();renderRouteGuides();updateLabelButton();
       favoritesController.sync();
     },
@@ -621,6 +634,7 @@
       layers:state.layers,
       counts:pinFilter.countByLayer(state.pins,state.layers),
       selectedLayerId:selectedPin()?.layerId??null,
+      routingSets:state.routingSets??[],
       geometryCounts:Object.fromEntries(state.layers.map(layer=>{
         const areas=(state.areas||[]).filter(x=>x.layerId===layer.id);
         const rivers=(state.rivers||[]).filter(x=>x.layerId===layer.id);
@@ -833,7 +847,8 @@
     },
     onResults:renderResults,
     onMessage:searchMessage,
-    onInputChange:()=>{
+    onInputChange:({cleared=false}={})=>{
+      if(cleared)searchTypeMenu?.close();
       searchView.hide();cancelGeometrySearch();
       // SearchTypeMenu re-executes after stale place requests are cancelled.
       if(!searchTypeMenu?.searchMode){
@@ -986,12 +1001,33 @@
     });
     const activePlan=new window.Pin2MapActiveCarRoute.ActiveCarRoute();
     const routePinById=id=>pinOps.findPin(state,id);
+    const guideKey=()=>routeSession?.guideKey()||"car:fast:0:standard:0";
+    const guidesFor=key=>state.routeGuideOptions?.[key]||
+      (key==="car:fast:0:standard:0"?state.routeGuides:[]);
+    const savedGuides=()=>structuredClone({"car:fast:0:standard:0":state.routeGuides,...state.routeGuideOptions});
+    const storeRoutingSet=(layerId=null)=>{
+      if(!activePlan.ready())return;
+      let entry=state.routingSets.find(set=>set.id===activeRoutingSetId);
+      if(!entry){
+        if(!layerId)return;
+        entry={id:uid(),layerId};state.routingSets.push(entry);
+        activeRoutingSetId=entry.id;
+      }
+      if(layerId)entry.layerId=layerId;
+      entry.name=[activePlan.startId,activePlan.targetId].map(id=>routePinById(id)?.name||"Pin").join(" → ");
+      entry.routing=routeSession.exportSet();
+      entry.guides=savedGuides();
+      persistence.save();
+    };
     routeGuideSession=new window.Pin2MapRouteGuideSession.RouteGuideSession({
-      getGuides:()=>state.routeGuides,
-      setGuides:guides=>{state.routeGuides=guides;save();},
+      getGuides:()=>guidesFor(guideKey()),
+      setGuides:guides=>{
+        state.routeGuideOptions[guideKey()]=guides;
+        save();
+      },
       makeId:uid,onChange:()=>{
         renderRouteGuides();
-        if(routeSession?.plan.ready())void routeSession.recalculate();
+        if(routeSession?.plan.ready())void routeSession.guidesChanged();
       }
     });
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
@@ -1028,7 +1064,11 @@
       onActiveProfile:profile=>routeSession.setActiveProfile(profile),
       onVariantSelect:index=>routeSession.selectVariant(index),
       variantColors:window.Pin2MapCarRouteMapView.VARIANT_COLORS,
-      onEnd:()=>{routeSession.clear();routeGuideSession.clear();renderPinPanel();},
+      onAssignLayer:anchor=>temporaryLayerPicker.show({kind:"routingSet",assign:storeRoutingSet},state.layers,anchor),
+      onEnd:()=>{
+        activeRoutingSetId=null;state.routeGuides=[];state.routeGuideOptions={};
+        routeSession.clear();save();renderPinPanel();
+      },
       confirmEnd:()=>window.confirm("Routing wirklich beenden?"),
       onReverse:()=>{routeSession.reverse();renderPinPanel();},
       onOrder:order=>routeSession.setOrder(order),
@@ -1060,11 +1100,13 @@
       onLayoutChange:()=>routeMapView.scheduleFit(),onShowNotice:showNotice
     });
     routeSession=new window.Pin2MapCarRouteSession.CarRouteSession({
-      transitSearch,plan:activePlan,getPin:routePinById,getGuides:()=>routeGuideSession.list(),
+      transitSearch,plan:activePlan,getPin:routePinById,getGuides:guidesFor,
       onGuideWarning:count=>showNotice(count===1?"Eine Richtungsflagge konnte nicht sinnvoll berücksichtigt werden.":
         count+" Richtungsflaggen konnten nicht sinnvoll berücksichtigt werden."),
       calculate:request=>routingCore.calculate(request),
-      onChange:snapshot=>{routeMapView.render(snapshot);renderMarkers();routePanel.render(snapshot);
+      onChange:snapshot=>{
+        if(activeRoutingSetId&&snapshot.ready&&!snapshot.loading&&!snapshot.transit?.continuing)storeRoutingSet();
+        routeMapView.render(snapshot);renderRouteGuides();renderMarkers();routePanel.render(snapshot);
         routePanel.syncPinButtons(selectedPin());},
       onError:showNotice,timeFactors:readRouteTimeFactors()
     });
@@ -1107,6 +1149,13 @@
       onChoose:(entry,layerId)=>{
         const layer=layerById(layerId);
         if(!layer)return;
+        if(entry.kind==="routingSet"){
+          entry.assign(layerId);
+          renderLayers();
+          showNotice("Routing-Set in „"+layer.name+"“ gespeichert");
+          void dbWrite().catch(()=>showNotice("Routing-Set konnte nicht gespeichert werden"));
+          return;
+        }
         // The preview remains untouched unless a real layer was selected.
         clearObjectPreview();
         // Quick save never leaves a previously selected editor open.

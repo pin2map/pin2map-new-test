@@ -213,8 +213,8 @@ const base=process.env.PIN2MAP_TEST_URL||
     assert.equal(await page.locator("#map .leaflet-map-pane").evaluate(el=>el.style.transform),
       viewportBeforeExit,"red X must not restore the pre-search viewport");
     assert.equal(await page.locator("#searchInput").inputValue(),"Karlsruhe","red X preserves query");
-    assert.equal(await page.locator(".search-type-choice:visible").count(),7,
-      "red X returns to standard choices");
+    assert.equal(await page.locator(".search-type-choice:visible").count(),0,
+      "red X closes the search without opening creation choices");
     assert.equal(await page.locator(".object-search-options:visible").count(),0);
     assert.equal(await page.locator(".pin-marker").count(),0,"red X restores normal layer visibility");
     assert.equal(await page.locator("#searchClear span").evaluate(el=>getComputedStyle(el).backgroundColor),

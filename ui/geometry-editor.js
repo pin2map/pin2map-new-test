@@ -81,7 +81,7 @@
       notes.classList.add("geometry-notes");notes.id="geometryNotesRow";
       textarea.id="geometryNotes";expand.classList.add("geometry-expand");
       let actions;
-      const layer=this.makeButton("layers-arrow-down","Ebene ändern",()=>this.toggleLayerPicker(),"geometry-layer");
+      const layer=this.makeButton("layers","Ebene ändern",()=>this.toggleLayerPicker(),"geometry-layer");
       const colorDot=doc.createElement("span");colorDot.className="pin-layer-dot";layer.append(colorDot);this.layerDot=colorDot;
       const color=this.makeButton("palette","Objektfarbe auswählen",()=>this.toggleColorPicker(),"geometry-color");
       const colorDotObject=doc.createElement("span");colorDotObject.className="geometry-color-dot";

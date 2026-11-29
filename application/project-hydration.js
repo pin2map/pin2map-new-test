@@ -16,6 +16,9 @@
     if(!Array.isArray(state.areas))state.areas=[];
     if(!Array.isArray(state.rivers))state.rivers=[];
     if(!Array.isArray(state.routeGuides))state.routeGuides=[];
+    if(!Array.isArray(state.routingSets))state.routingSets=[];
+    if(!state.routeGuideOptions||typeof state.routeGuideOptions!=="object"||Array.isArray(state.routeGuideOptions))
+      state.routeGuideOptions={};
     delete state.activeLayer;
     cleanupSearch(state);
     return state;

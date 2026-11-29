@@ -63,7 +63,7 @@ test("Escape only hides the chooser; red X is the explicit search exit",()=>{
  const source=fs.readFileSync(path.join(__dirname,"../ui/search-type-menu.js"),"utf8");
  assert.match(source,/if\(key==="escape"\)/);
  assert.match(source,/this\.close\(\)/);
- assert.match(source,/returnToStandardChoices\(\)/);
+ assert.match(source,/this\.onClearStart\(\);\s*this\.exitSearchMode\(\);/);
  assert.match(source,/this\.clear\.setAttribute\("aria-label","Markierungssuche verlassen"\)/);
  assert.match(source,/this\.clear\.setAttribute\("aria-label","Suchfeld leeren"\)/);
 });
@@ -114,7 +114,7 @@ test("v295 controls separate type from AND properties with hidden visibility",()
   assert.ok(ui.includes(label));
  assert.match(ui,/object-search-kind/);
  assert.match(ui,/track:checked\("track"\),link:checked\("link"\),note:checked\("note"\)/);
- assert.match(ui,/returnToStandardChoices\(\)/);
+ assert.match(ui,/this\.onClearStart\(\);\s*this\.exitSearchMode\(\);/);
 });
 test("visible place results retain Escape before the object chooser can consume it",()=>{
  const code=fs.readFileSync(path.join(__dirname,"../ui/search-type-menu.js"),"utf8");

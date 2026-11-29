@@ -6,7 +6,7 @@
   (typeof require==="function"?require("./list-dialog-core.js"):null);
  class LayerView extends Core{
   constructor({getElement,document,onVisibility,onDelete,onRename=()=>{},
-   onCreate=()=>{},onChooseLayer=()=>{},onAddLayer=()=>false,onDeleteContents=null,onDeleteLayer=null,onMergeRequest=()=>{},
+   onCreate=()=>{},onChooseLayer=()=>{},onOpenRoutingSet=()=>{},onAddLayer=()=>false,onDeleteContents=null,onDeleteLayer=null,onMergeRequest=()=>{},
    onVisibilityCycle=()=>{},onReorder=()=>{},
    getPalette=()=>[],getSuggestedName=()=>"Ebene 1",getNextIndex=()=>0,
    onClose=()=>{},onOpen=()=>{}}){
@@ -16,7 +16,7 @@
      clearId:"layersSearchClear"});
    this.onVisibility=onVisibility;this.onDelete=onDelete;
    this.onRename=onRename;this.onCreate=onCreate;
-   this.onChooseLayer=onChooseLayer;this.onAddLayer=onAddLayer;
+   this.onChooseLayer=onChooseLayer;this.onOpenRoutingSet=onOpenRoutingSet;this.onAddLayer=onAddLayer;
    this.onDeleteContents=onDeleteContents||onDelete;
    this.onDeleteLayer=onDeleteLayer||onDelete;
    this.onMergeRequest=onMergeRequest;this.onVisibilityCycle=onVisibilityCycle;
@@ -189,11 +189,11 @@
    return null;
   }
   render({layers=this.values,counts=this.counts||{},
-    geometryCounts=this.geometryCounts||{},selectedLayerId=this.selectedLayerId??null}={}){
+    geometryCounts=this.geometryCounts||{},routingSets=this.routingSets||[],selectedLayerId=this.selectedLayerId??null}={}){
    // Private is always the first UI row, independent of any historical
    // project order. Do not mutate/sort the persisted project array.
    layers=[...layers].sort((a,b)=>a.id==="private"?-1:b.id==="private"?1:0);
-   this.values=layers;this.counts=counts;this.geometryCounts=geometryCounts;
+   this.values=layers;this.counts=counts;this.geometryCounts=geometryCounts;this.routingSets=routingSets;
    this.selectedLayerId=selectedLayerId;
    const list=this.el("layersList"),select=this.el("pinLayer");
    if(!list||!select)return;
@@ -275,6 +275,13 @@
      selectedMode:this.mode,selectedIndex:index,itemId:id});
     row.classList.toggle("layer-is-hidden",!layer.visible);
     list.append(row);
+    if(!this.mergeMode){
+     for(const set of routingSets.filter(item=>item.layerId===id)){
+      const open=this.labeledButton(set.name,()=>this.onOpenRoutingSet(set.id),"layer-routing-set");
+      open.title="Routing-Set öffnen · "+set.name;
+      row.querySelector(".list-dialog-details").append(open);
+     }
+    }
     if(this.mode&&this.mode!=="new"&&this.index===index){
      const editor=this.editor(this.mode,index);
      if(editor){list.append(editor.target);pendingFocus=editor.focus;}

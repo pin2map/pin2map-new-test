@@ -10,15 +10,14 @@
  const variantDistance=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
  const fmtTime=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return (h?h+" h ":"")+ (m%60)+" min";};
  class CarRoutePanel {
-  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice}){
+  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer}){
    if(!doc||!getElement||!icons)throw new TypeError("Route panel UI dependencies required");
-   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice});
+   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer});
    this.snapshot=null;this.visible=true;
   }
   bind(){
    this.transitPanel?.bind();
-   for(const id of ["routeEnd","transitStickyEnd"])
-    this.el(id).addEventListener("click",()=>{if(this.confirmEnd())this.onEnd();});
+   this.el("routeEnd").addEventListener("click",()=>{if(this.confirmEnd())this.onEnd();});
    for(const button of this.doc.querySelectorAll("[data-route-mode]"))
     button.addEventListener("click",()=>{
      const mode=button.dataset.routeMode,panel=this.el("carRoutePanel");
@@ -33,7 +32,7 @@
    this.el("routeFixed").addEventListener("click",()=>this.chooseWaypoints("fixed"));
    this.el("routeOptimize").addEventListener("click",()=>this.chooseWaypoints("optimal"));
    this.el("routeApple").addEventListener("click",()=>this.onApple());
-   this.el("routePanelHide").addEventListener("click",()=>this.setVisible(false));
+   this.el("routeSetLayer").addEventListener("click",event=>this.onAssignLayer(event.currentTarget.getBoundingClientRect()));
    this.el("routePanelToggle").addEventListener("click",()=>this.setVisible(!this.visible));
    for(const [id,name] of Object.entries(fixedMenus))
     this.el(id).addEventListener("click",()=>this.toggleSubmenu(id,name));

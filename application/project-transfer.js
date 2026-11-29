@@ -70,6 +70,22 @@
         seen.add(guide.id);point(guide.lat,guide.lng);
       }
     }
+    if(project.routingSets!==undefined){
+      if(!Array.isArray(project.routingSets)||project.routingSets.length>10000)
+        throw Error("Ungültige Routing-Sets.");
+      for(const set of project.routingSets){
+        const routing=set?.routing,plan=routing?.plan;
+        if(!string(set?.id)||objectIds.has(set.id)||!ids.has(set.layerId)||!string(set.name)||
+          !isObj(plan)||typeof plan.startId!=="string"||typeof plan.targetId!=="string"||
+          !Array.isArray(plan.waypointIds)||!plan.waypointIds.every(id=>typeof id==="string")||
+          !["car","bicycle","pedestrian","transit"].includes(routing.mode)||!isObj(routing.activeProfiles)||
+          !Array.isArray(routing.views)||routing.views.length>100||!routing.views.every(pair=>
+            Array.isArray(pair)&&typeof pair[0]==="string"&&isObj(pair[1])&&Array.isArray(pair[1].variants)&&
+            Array.isArray(pair[1].transitJourneys))||!isObj(set.guides))
+          throw Error("Ungültiges Routing-Set.");
+        objectIds.add(set.id);
+      }
+    }
     if(project.favorites!==undefined&&!Array.isArray(project.favorites))
       throw Error("Ungültige Favoriten.");
     return project;
@@ -78,7 +94,7 @@
     // The mandatory private layer is retained even without content. Other
     // layers are transferred only when they own a pin, area, or river.
     const occupied=new Set([...(project.pins||[]),...(project.areas||[]),
-      ...(project.rivers||[])].map(x=>x.layerId));
+      ...(project.rivers||[]),...(project.routingSets||[])].map(x=>x.layerId));
     project.layers=project.layers.filter(layer=>
       layer.id==="private"||occupied.has(layer.id));
     return project;
@@ -192,11 +208,34 @@
     return JSON.stringify({format:"pin2map-new",version:1,created:new Date().toISOString(),
       project});
   }
+  function copyRoutingSets(result,other,nextId,layerIdFor,pinIds){
+    if(!other.routingSets?.length)return;
+    if(!Array.isArray(result.routingSets))result.routingSets=[];
+    for(const saved of other.routingSets){
+      const routing=clone(saved.routing),plan=routing.plan;
+      const start=pinIds.get(plan.startId),target=pinIds.get(plan.targetId);
+      if(!start||!target)continue;
+      const orderedPins=ids=>ids.map(id=>pinIds.get(id)).filter(Boolean);
+      plan.startId=start;plan.targetId=target;plan.waypointIds=orderedPins(plan.waypointIds);
+      try{
+        const signature=JSON.parse(routing.signature);
+        signature[0]=start;signature[1]=target;signature[2]=orderedPins(signature[2]);
+        routing.signature=JSON.stringify(signature);
+      }catch{routing.signature=null;}
+      for(const [,view] of routing.views)
+        for(const route of view.variants)
+          for(const leg of route.legs||[]){
+            if(leg.fromId)leg.fromId=pinIds.get(leg.fromId)||null;
+            if(leg.toId)leg.toId=pinIds.get(leg.toId)||null;
+          }
+      result.routingSets.push({...saved,id:nextId(),layerId:layerIdFor(saved.layerId),routing});
+    }
+  }
   function merge(base,incoming){
     const current=safeProject(base),other=removeEmptyLayers(safeProject(incoming));
     const result=clone(current),layerMap=new Map([["private","private"]]);
     const layerNames=new Set(result.layers.map(l=>l.name.toLocaleLowerCase("de")));
-    const allIds=new Set([...result.layers,...result.pins,...(result.areas||[]),...(result.rivers||[])].map(x=>x.id));
+    const allIds=new Set([...result.layers,...result.pins,...(result.areas||[]),...(result.rivers||[]),...(result.routingSets||[])].map(x=>x.id));
     function nextId(){let k=id();while(allIds.has(k))k=id();allIds.add(k);return k;}
     for(const layer of other.layers){
       if(layer.id==="private")continue;
@@ -206,11 +245,16 @@
       const newId=nextId();layerMap.set(layer.id,newId);
       result.layers.push({...layer,id:newId,name});
     }
+    const pinIds=new Map();
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
-      for(const object of (other[kind]||[]))
-        result[kind].push({...object,id:nextId(),layerId:layerMap.get(object.layerId)||"private"});
+      for(const object of (other[kind]||[])){
+        const objectId=nextId();
+        if(kind==="pins")pinIds.set(object.id,objectId);
+        result[kind].push({...object,id:objectId,layerId:layerMap.get(object.layerId)||"private"});
+      }
     }
+    copyRoutingSets(result,other,nextId,layerId=>layerMap.get(layerId)||"private",pinIds);
     // Favorites are device/project-owned records. Import without overwriting
     // existing favorites; regenerate their IDs if an ID is present.
     if(!Array.isArray(result.favorites))result.favorites=[];
@@ -234,18 +278,23 @@
       name=rawName.slice(0,120-suffix.length)+suffix;
     }
     const ids=new Set([...result.layers,...result.pins,...(result.areas||[]),
-      ...(result.rivers||[])].map(obj=>obj.id));
+      ...(result.rivers||[]),...(result.routingSets||[])].map(obj=>obj.id));
     function uniqueId(){
       let value=id();while(ids.has(value))value=id();
       ids.add(value);return value;
     }
     const layerId=uniqueId();
     result.layers.push({id:layerId,name,color:"#326cc2",visible:true});
+    const pinIds=new Map();
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
-      for(const obj of other[kind]||[])
-        result[kind].push({...obj,id:uniqueId(),layerId});
+      for(const obj of other[kind]||[]){
+        const objectId=uniqueId();
+        if(kind==="pins")pinIds.set(obj.id,objectId);
+        result[kind].push({...obj,id:objectId,layerId});
+      }
     }
+    copyRoutingSets(result,other,uniqueId,()=>layerId,pinIds);
     // Favorites, viewport, basemap and all other project preferences remain
     // owned by the receiving project when importing into a new layer.
     return safeProject(result);
