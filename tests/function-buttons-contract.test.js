@@ -13,7 +13,7 @@ test("all current function launchers share a dialog-safe low stacking level",()=
   assert.ok(rule.includes("#"+id),id+" participates in dialog priority");
  }
  assert.match(rule,/#app#app > button:is\(/,"specificity must defeat old !important rules");
- assert.match(rule,/z-index:1090!important/);
+ assert.match(rule,/z-index:var\(--p2m-launcher-stack,1090\)!important/);
  assert.match(css,/#app #layersPanel\.layers-panel:not\(\.hidden\),[\s\S]*?z-index:1600!important/);
  assert.match(css,/#app #basemapMenu\.basemap-menu\{[\s\S]*?z-index:1200/);
 });

@@ -2602,8 +2602,9 @@ body.pin-open #app #transferPanel{display:none}
    The deliberately repeated #app ID raises specificity above historical
    favorite/layer !important stacking exceptions without changing layout. */
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#labelsToggle,#pinInfoButton,#basemapButton,#refreshButton){
-  z-index:1090!important;
+  z-index:var(--p2m-launcher-stack,1090)!important;
 }
+#app:has(.transit-route-active:not(.hidden)) > #labelsToggle{--p2m-launcher-stack:1360}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#basemapButton)[aria-expanded="true"],
 #app#app > button#labelsToggle[aria-pressed="true"],
 #app#app > button#pinInfoButton[aria-pressed="true"]{
