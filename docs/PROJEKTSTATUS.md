@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-11-29 (Entwicklung **v383 veröffentlicht und verifiziert. Durchfahrt über die B 19 bei weißer Richtungsflagge in Würzburg. 806 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-11-29 (Entwicklung **v385 veröffentlicht und verifiziert. Direkter ÖPNV-Suchstart und Etappendauer bis zum Ziel. 806 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -3622,3 +3622,9 @@ Alle fünf GitHub-Actions-Läufe sind grün. Die HTTPS-Vorschau liefert `pin2map
 „Abfahrt ab“ startet die Suche mit den eingetragenen Daten. Verbindung A und ihre Kurzleiste verwenden das Signalgelb aus den Eigenschaften mit dunkler Schrift. Die Etappenliste zeigt die Startzeit und die Dauer. Bei der letzten Etappe erscheint die Ankunftszeit. Diese Ausnahme wird in v385 aufgehoben. 806 Node-Tests sind lokal grün. [Funktionscommit fabcc5b](https://github.com/pin2map/pin2map-new-test/commit/fabcc5ba11598bc9db2f50bf479643ac7daba847)
 
 Die veröffentlichte Vorschau v384 wurde in Chromium und WebKit geprüft. [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46298157986) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/46298158278)
+
+### v385 – Direkte ÖPNV-Suche und Dauer der letzten Etappe (29.11.2026)
+
+„Abfahrt jetzt“ lädt den aktuellen Zeitpunkt und startet die Routensuche direkt. Auch die letzte Etappe zeigt in der zweiten Zeile die Dauer. Die Routenübersicht zeigt weiterhin die Zielankunft. 806 Node-Tests sowie die lokalen Routing-Browsertests unter Chromium und WebKit sind grün. [Funktionscommit 7a69a27](https://github.com/pin2map/pin2map-new-test/commit/7a69a27ad8bad2955764393debe67c683e6dca49)
+
+Alle fünf GitHub-Actions-Läufe sind grün. Die HTTPS-Vorschau liefert `pin2map-preview-v385` und die geprüften, bytegleichen Routing-Assets. Die Routing-Oberfläche wurde in Chromium und WebKit bei 390 und 1280 px Breite auf der veröffentlichten Version geprüft. [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46298864591) · [Chromium und Modulintegration](https://github.com/pin2map/pin2map-new-test/actions/runs/46298864567) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/46298864521) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46298864687) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/46298864541)
