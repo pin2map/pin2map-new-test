@@ -92,7 +92,22 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         '<gpx><rte><name>Weststrecke</name><rtept lat="47" lon="8"/><rtept lat="48" lon="9"/></rte></gpx>');
       fs.writeFileSync(path.join(folder,"Notizen.txt"),"Kein Track");
       await page.locator("#transferButton").click();
-      await page.locator("#transferFolderInput").setInputFiles(folder);
+      const folderInput=page.locator("#transferFolderInput");
+      if(view.mobile&&process.env.PIN2MAP_CHROMIUM_EXECUTABLE){
+       // A host Chrome directory dialog can block in the CI mobile emulation.
+       // Deliver the same browser FileList to the actual change listener.
+       const paths=["Ost.gpx","Etappen/West.GPX","Notizen.txt"];
+       await folderInput.evaluate((input,entries)=>{
+        const transfer=new DataTransfer();
+        for(const [relative,content] of entries){
+         const file=new File([content],relative.split("/").at(-1));
+         Object.defineProperty(file,"webkitRelativePath",{value:"Radtouren/"+relative});
+         transfer.items.add(file);
+        }
+        input.files=transfer.files;
+        input.dispatchEvent(new Event("change",{bubbles:true}));
+       },paths.map(relative=>[relative,fs.readFileSync(path.join(folder,relative),"utf8")]));
+      }else await folderInput.setInputFiles(folder);
       await page.locator("#transferConfirm").waitFor({state:"visible"});
       assert.equal(await page.locator("#transferFileInfo").textContent(),"Radtouren");
       assert.match(await page.locator("#transferFileSummary").textContent(),/2 Pins, 0 Flächen, 0 Flüsse/);

@@ -2605,6 +2605,7 @@ body.pin-open #app #transferPanel{display:none}
   z-index:var(--p2m-launcher-stack,1090)!important;
 }
 #app:has(.transit-route-active:not(.hidden)) > #labelsToggle{--p2m-launcher-stack:1360}
+#app:has(#searchTypeMenu:not(.hidden)) > #layersButton{--p2m-launcher-stack:1660}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#basemapButton)[aria-expanded="true"],
 #app#app > button#labelsToggle[aria-pressed="true"],
 #app#app > button#pinInfoButton[aria-pressed="true"]{
