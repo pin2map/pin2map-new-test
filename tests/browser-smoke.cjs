@@ -114,6 +114,18 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await legend.locator(".p2m-wx-darkblue").evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(37, 77, 216)");
     await page.locator("#settingsButton").click();
     console.log("[browser] PASS – predecessor scale visible, centered, metric and zoom-responsive");
+    step("zoom level appears beside autozoom and tracks zoom changes");
+    const zoomLevel=page.locator(".pin-zoom-level");
+    const fitButton=page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"});
+    const levelRect=await zoomLevel.boundingBox(),fitRect=await fitButton.boundingBox();
+    assert.ok(levelRect.x>fitRect.x+fitRect.width);
+    assert.ok(Math.abs(levelRect.y+levelRect.height/2-fitRect.y-fitRect.height/2)<1);
+    const oldZoom=await zoomLevel.textContent();
+    await page.getByRole("button",{name:"Vergrößern",exact:true}).click();
+    await page.waitForFunction(previous=>document.querySelector(".pin-zoom-level").textContent!==previous,oldZoom);
+    await page.getByRole("button",{name:"Verkleinern",exact:true}).click();
+    await page.waitForFunction(previous=>document.querySelector(".pin-zoom-level").textContent===previous,oldZoom);
+
     step("search form: disabled geocoder message without network");
     assert.equal(await page.locator("#allowGeocode").isChecked(),false);
     await page.locator("#searchInput").fill("Berlin");

@@ -31,7 +31,7 @@ test("binding common map-control rule inherits automatically; search and dialogs
   for(const id of ["settingsButton","refreshButton","layersButton","labelsToggle","basemapButton"]){
     assert.ok(outside.includes('id="'+id+'"'),"map overlay outside header: "+id);
   }
-  assert.ok(map.includes('L.DomUtil.create("button","pin-zoom-button",holder)'));
+  assert.ok(map.includes('L.DomUtil.create("button","pin-zoom-button",parent)'));
 });
 test("click flash works for future map buttons, but ignores search, dialogs and disabled",()=>{
   let handle,timeout,callback;

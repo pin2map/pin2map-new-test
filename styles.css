@@ -149,6 +149,13 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
   border:0!important;box-shadow:none!important;background:transparent!important;
   display:flex;flex-direction:column;gap:7px
 }
+#map .pin-autozoom-row{position:relative}
+#map .pin-zoom-level{
+  position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);
+  padding:3px 6px;border:1px solid #b7c5d4;border-radius:5px;
+  background:#fff;color:#193757;font:600 12px/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none
+}
 .pin-zoom-button{
   appearance:none;display:flex;justify-content:center;align-items:center;
   width:43px;height:43px;padding:0;border:1px solid #b7c5d4!important;
@@ -157,7 +164,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
   font-size:27px!important;font-weight:600!important;line-height:1!important;
   box-shadow:0 2px 8px #12253a36!important;cursor:pointer
 }
-.pin-zoom-button:last-child{font-size:25px!important}
+.pin-autozoom-row .pin-zoom-button{font-size:25px!important}
 .pin-zoom-button:active{background:#e6f0ff!important}
 @media(max-width:630px){
   .leaflet-top.leaflet-left{top:8px;left:6px}

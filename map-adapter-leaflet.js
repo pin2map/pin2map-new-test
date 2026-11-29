@@ -377,10 +377,11 @@
     addZoomControls({onFitAll,onUndo,onRedo}) {
       const adapter=this;
       const control=window.L.control({position:"bottomleft"});
+      let refreshZoom;
       control.onAdd=function(){
         const holder=window.L.DomUtil.create("div","pin-zoom-buttons leaflet-bar");
-        const add=(symbol,title,action,icon)=>{
-          const button=window.L.DomUtil.create("button","pin-zoom-button",holder);
+        const add=(symbol,title,action,icon,parent=holder)=>{
+          const button=window.L.DomUtil.create("button","pin-zoom-button",parent);
           button.type="button";button.textContent=symbol;button.title=title;
           window.Pin2MapIcons?.mount(button,icon|| (symbol==="+"?"plus":symbol==="−"?"minus":"scan"));
           button.setAttribute("aria-label",title);
@@ -393,11 +394,22 @@
         adapter.zoomRedoButton.disabled=true;
         add("+","Vergrößern",()=>adapter.zoomIn());
         add("−","Verkleinern",()=>adapter.zoomOut());
-        add("◎","Alle sichtbaren Pins anzeigen",onFitAll);
+        const fitRow=window.L.DomUtil.create("div","pin-autozoom-row",holder);
+        add("◎","Alle sichtbaren Pins anzeigen",onFitAll,null,fitRow);
+        const level=window.L.DomUtil.create("span","pin-zoom-level",fitRow);
+        const format=new Intl.NumberFormat("de-DE",{maximumFractionDigits:2});
+        refreshZoom=()=>{
+          const zoom=adapter.map.getZoom();
+          level.textContent=format.format(Math.floor(zoom*100)/100);
+          level.setAttribute("aria-label","Zoomstufe "+level.textContent);
+        };
+        refreshZoom();
+        adapter.map.on("zoom",refreshZoom);
         window.L.DomEvent.disableClickPropagation(holder);
         window.L.DomEvent.disableScrollPropagation(holder);
         return holder;
       };
+      control.onRemove=()=>adapter.map.off("zoom",refreshZoom);
       control.addTo(this.map);
       return ()=>control.remove();
     }

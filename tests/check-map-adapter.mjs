@@ -4,9 +4,9 @@ import {runInNewContext} from 'node:vm';
 const source=readFileSync(new URL('../map-adapter-leaflet.js',import.meta.url),'utf8');
 const markerEvents={};
 const marker={options:{},addTo:()=>marker,setLatLng:p=>calls.push(['markerPos',p]),getLatLng:()=>({lat:5,lng:6}),setIcon:icon=>calls.push(['markerIcon',icon]),getElement:()=>({id:'pin'}),on:(name,cb)=>{markerEvents[name]=cb;},off:(name)=>calls.push(['markerOff',name]),setZIndexOffset:value=>calls.push(['zIndex',value])};
-const buttons=[];
+const elements=[];
 const control={onAdd:null,addTo(){this.onAdd();return this;},remove(){}};
-const L={map:()=>map,control:()=>control,DomUtil:{create:(tag,classes,parent)=>{const e={tag,classes,setAttribute(){},style:{}};if(parent)buttons.push(e);return e;}},tileLayer:(url,options)=>({addTo(){calls.push(['basemap',url,options]);return this;}}),marker:()=>marker,divIcon:options=>options,polyline:()=>({addTo(){return this;},setLatLngs:p=>calls.push(['linePos',p])}),DomEvent:{disableClickPropagation:()=>calls.push(['stopClick']),disableScrollPropagation:()=>calls.push(['stopScroll']),on:()=>calls.push(['stopDown']),stopPropagation:()=>{},stop:()=>{}}};
+const L={map:()=>map,control:()=>control,DomUtil:{create:(tag,classes,parent)=>{const e={tag,classes,setAttribute(){},style:{}};if(parent)elements.push(e);return e;}},tileLayer:(url,options)=>({addTo(){calls.push(['basemap',url,options]);return this;}}),marker:()=>marker,divIcon:options=>options,polyline:()=>({addTo(){return this;},setLatLngs:p=>calls.push(['linePos',p])}),DomEvent:{disableClickPropagation:()=>calls.push(['stopClick']),disableScrollPropagation:()=>calls.push(['stopScroll']),on:()=>calls.push(['stopDown']),stopPropagation:()=>{},stop:()=>{}}};
 const scope={window:{L}};
 runInNewContext(source,scope);
 const Adapter=scope.window.Pin2MapLeafletAdapter;
@@ -14,11 +14,12 @@ assert.equal(typeof Adapter,'function');
 const calls=[];
 const events={};
 const center={lat:48.8,lng:9.2};
+let zoom=12;
 const map={
   setView:(p,z,options)=>calls.push(['setView',p,z,options]),
   dragging:{enabled:()=>true,disable:()=>calls.push(['panDisabled']),enable:()=>calls.push(['panEnabled'])},
   hasLayer:()=>true,removeLayer:()=>calls.push(['removeLayer']),setZoomAround:()=>calls.push(['zoomAround']),
-  getCenter:()=>center,getZoom:()=>12,
+  getCenter:()=>center,getZoom:()=>zoom,
   getContainer:()=>({id:'map'}),getSize:()=>({x:400,y:300}),
   latLngToContainerPoint:p=>({x:p.lat*2,y:p.lng*3}),
   containerPointToLatLng:p=>({lat:p.x/2,lng:p.y/3}),
@@ -84,7 +85,13 @@ assert.equal(calls.at(-1)[0],'basemap');
 assert.ok(calls.some(c=>c[0]==='removeLayer'));
 assert.throws(()=>adapter.setBasemap('invalid'),/Unknown basemap/);
 adapter.addZoomControls({onFitAll:()=>{},onUndo:()=>calls.push(['undo']),onRedo:()=>calls.push(['redo'])});
+const buttons=elements.filter(el=>el.tag==="button");
 assert.equal(buttons.length,5);
+const indicator=elements.find(el=>el.classes==="pin-zoom-level");
+assert.equal(indicator.textContent,"12");
+zoom=15.75;
+events.zoom();
+assert.equal(indicator.textContent,"15,75");
 assert.equal(buttons[0].title,'Zurück zur letzten Ansicht');
 assert.equal(buttons[0].disabled,true);
 assert.equal(buttons[1].disabled,true);
