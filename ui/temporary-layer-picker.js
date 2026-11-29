@@ -37,7 +37,7 @@
    this.box.replaceChildren();
    const heading=this.doc.createElement("h3");
    heading.className="temporary-layer-heading";
-   heading.textContent=entry.kind==="routingSet"?"Routing-Set zuweisen":entry.kind==="point"?"Pin hinzufügen zu:":
+   heading.textContent=entry.kind==="routeGpx"?"GPX-Pfad speichern":entry.kind==="point"?"Pin hinzufügen zu:":
      entry.kind==="river"?"Fluss hinzufügen zu:":
      entry.featureKind==="lake"?"See hinzufügen zu:":"Fläche hinzufügen zu:";
    this.box.append(heading);

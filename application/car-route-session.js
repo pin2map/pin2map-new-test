@@ -238,7 +238,8 @@
      choices.push([completed[i],...alternatives.map(label)]);
     }
     if(generation!==this.generation)return;
-    const assigned=assignGuides(completed,guides);
+    const guideOptions={precise:this.mode==="car"};
+    const assigned=assignGuides(completed,guides,guideOptions);
     for(let i=0;i<completed.length;i++){
      if(ids[i]===ids[i+1])continue;
      const alternatives=choices[i].slice(1);
@@ -263,7 +264,7 @@
     }
     this.failed=false;
     if(guides.length){
-     const missed=assignGuides(completed,guides).flat().filter(guide=>guide.meters>guide.radius).length;
+     const missed=assignGuides(completed,guides,guideOptions).flat().filter(guide=>guide.meters>guide.radius).length;
      if(missed)this.onGuideWarning(missed);
     }
    }catch(error){

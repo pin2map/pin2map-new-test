@@ -399,3 +399,17 @@ test("route views restore the last profile and selection and keep flag scopes di
  assert.equal(session.snapshot().legs.length,1);
  assert.equal(requests.length,originalRequests);
 });
+
+test("city auto guide uses its exact coordinate and rejects a nearby parallel street",()=>{
+ const {assignGuides,candidates,selectLeg}=require("../domain/route-guide-corridor.js");
+ const make=(coords,seconds=90)=>({durationSeconds:seconds,distanceMeters:1000,geometry:{coordinates:coords}});
+ const baseline=make([[9,48],[9.01,48]]);
+ const flag={lat:48.001,lng:9.005,radiusMeters:350,precise:true};
+ const guides=assignGuides([baseline],[flag],{precise:true})[0];
+ assert.deepEqual(candidates(guides),[[{lat:flag.lat,lng:flag.lng}]]);
+ const nearby=make([[9,48.0007],[9.01,48.0007]]);
+ const exact=make([[9,48],[flag.lng,flag.lat],[9.01,48]],1000);
+ assert.equal(selectLeg(baseline,[nearby],guides),baseline);
+ assert.equal(selectLeg(baseline,[nearby,exact],guides),exact);
+ assert.deepEqual(candidates(assignGuides([baseline],[flag])[0]),[]);
+});

@@ -44,7 +44,7 @@
   const uiState = new window.Pin2MapUIState();
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker;
-   let routeSession=null,routePanel=null,routeMapView=null,activeRoutingSetId=null;
+   let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
   let pendingNewGpsPinId=null,temporaryInfoPin=null;
@@ -135,7 +135,6 @@
         showNotice("Start oder Ziel des gespeicherten Routing-Sets fehlt.");return;
       }
       closeAllMapMenus();
-      activeRoutingSetId=id;
       state.routeGuideOptions=structuredClone(saved.guides);
       state.routeGuides=[];
       routePanel.setVisible(true);
@@ -419,7 +418,7 @@
       setTileLayer();
       mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
         zoom:state.viewport.zoom},{animate:false});
-      activeRoutingSetId=null;routeSession?.clear();
+      routeSession?.clear();
       renderLayers();renderMarkers();renderGeometry();renderPinPanel();renderRouteGuides();updateLabelButton();
       favoritesController.sync();
     },
@@ -1003,21 +1002,6 @@
     const guideKey=()=>routeSession?.guideKey()||"car:fast:0:standard:0";
     const guidesFor=key=>state.routeGuideOptions?.[key]||
       (key==="car:fast:0:standard:0"?state.routeGuides:[]);
-    const savedGuides=()=>structuredClone({"car:fast:0:standard:0":state.routeGuides,...state.routeGuideOptions});
-    const storeRoutingSet=(layerId=null)=>{
-      if(!activePlan.ready())return;
-      let entry=state.routingSets.find(set=>set.id===activeRoutingSetId);
-      if(!entry){
-        if(!layerId)return;
-        entry={id:uid(),layerId};state.routingSets.push(entry);
-        activeRoutingSetId=entry.id;
-      }
-      if(layerId)entry.layerId=layerId;
-      entry.name=[activePlan.startId,activePlan.targetId].map(id=>routePinById(id)?.name||"Pin").join(" → ");
-      entry.routing=routeSession.exportSet();
-      entry.guides=savedGuides();
-      persistence.save();
-    };
     routeGuideSession=new window.Pin2MapRouteGuideSession.RouteGuideSession({
       getGuides:()=>guidesFor(guideKey()),
       setGuides:guides=>{
@@ -1063,9 +1047,16 @@
       onActiveProfile:profile=>routeSession.setActiveProfile(profile),
       onVariantSelect:index=>routeSession.selectVariant(index),
       variantColors:window.Pin2MapCarRouteMapView.VARIANT_COLORS,
-      onAssignLayer:anchor=>temporaryLayerPicker.show({kind:"routingSet",assign:storeRoutingSet},state.layers,anchor),
+      onAssignLayer:anchor=>{
+        const route=routeSession.snapshot();
+        if(route.loading||!route.legs.some(leg=>leg.geometry)){
+          showNotice("Bitte zuerst eine Route mit Kartenverlauf berechnen.");return;
+        }
+        temporaryLayerPicker.show({kind:"routeGpx",route,start:routePinById(route.startId),
+          target:routePinById(route.targetId)},state.layers,anchor);
+      },
       onEnd:()=>{
-        activeRoutingSetId=null;state.routeGuides=[];state.routeGuideOptions={};
+        state.routeGuides=[];state.routeGuideOptions={};
         routeSession.clear();save();renderPinPanel();
       },
       confirmEnd:()=>window.confirm("Routing wirklich beenden?"),
@@ -1104,7 +1095,6 @@
         count+" Richtungsflaggen konnten nicht sinnvoll berücksichtigt werden."),
       calculate:request=>routingCore.calculate(request),
       onChange:snapshot=>{
-        if(activeRoutingSetId&&snapshot.ready&&!snapshot.loading&&!snapshot.transit?.continuing)storeRoutingSet();
         routeMapView.render(snapshot);renderRouteGuides();renderMarkers();routePanel.render(snapshot);
         routePanel.syncPinButtons(selectedPin());},
       onError:showNotice,timeFactors:readRouteTimeFactors()
@@ -1127,7 +1117,8 @@
         if(routeSession.mode==="transit"&&routeGuideSession.list().length>=2){
           showNotice("Für ÖPNV sind bis zu zwei Richtungsflaggen möglich.");return;
         }
-        routeGuideSession.add({...point,radiusMeters:mapAdapter.metersForPixels(point,40)});
+        routeGuideSession.add({...point,radiusMeters:mapAdapter.metersForPixels(point,40),
+          precise:routeSession.mode==="car"&&mapAdapter.getViewport().zoom>=16});
         showNotice("Richtungsflagge gesetzt.");
       }
     });
@@ -1148,11 +1139,16 @@
       onChoose:(entry,layerId)=>{
         const layer=layerById(layerId);
         if(!layer)return;
-        if(entry.kind==="routingSet"){
-          entry.assign(layerId);
-          renderLayers();
-          showNotice("Routing-Set in „"+layer.name+"“ gespeichert");
-          void dbWrite().catch(()=>showNotice("Routing-Set konnte nicht gespeichert werden"));
+        if(entry.kind==="routeGpx"){
+          const gpx=window.Pin2MapGpxAttachmentExport.prepareRoute(
+            entry.route,entry.start,entry.target,state.pins,layerId);
+          if(!gpx){showNotice("Für diese Route ist kein GPX-Pfad verfügbar.");return;}
+          const pin=pinOps.createPin(state,{id:uid(),...gpx,layerId},
+            {validatePosition:projectModel.position,cleanText});
+          pin.gpxAttachment=gpx.attachment;
+          save();renderLayers();renderMarkers();
+          showNotice("GPX-Pfad in „"+layer.name+"“ gespeichert");
+          void dbWrite().catch(()=>showNotice("GPX-Pfad konnte nicht gespeichert werden"));
           return;
         }
         // The preview remains untouched unless a real layer was selected.

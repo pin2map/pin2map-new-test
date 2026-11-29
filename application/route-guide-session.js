@@ -11,13 +11,13 @@
     throw new TypeError("Guide state, storage and presentation ports required");
    Object.assign(this,{getGuides,setGuides,makeId,onChange});
   }
-  list(){const data=this.getGuides();return Array.isArray(data)?data.map(({id,lat,lng,radiusMeters})=>({id,lat,lng,radiusMeters:radiusForScale(radiusMeters)})):[];}
+  list(){const data=this.getGuides();return Array.isArray(data)?data.map(({id,lat,lng,radiusMeters,precise})=>({id,lat,lng,radiusMeters:radiusForScale(radiusMeters),...(precise===true?{precise:true}:{})})):[];}
   add(point){
    if(!point||!Number.isFinite(point.lat)||!Number.isFinite(point.lng)||
       Math.abs(point.lat)>90||Math.abs(point.lng)>180)
     throw new RangeError("Invalid direction flag coordinate");
    const current=this.list();
-   const flag={id:this.makeId(),lat:point.lat,lng:point.lng,radiusMeters:radiusForScale(point.radiusMeters)};
+   const flag={id:this.makeId(),lat:point.lat,lng:point.lng,radiusMeters:radiusForScale(point.radiusMeters),...(point.precise===true?{precise:true}:{})};
    if(typeof flag.id!=="string"||!flag.id||current.some(item=>item.id===flag.id))
     throw new Error("Nonunique direction flag ID");
    this.setGuides([...current,flag]);this.onChange();return flag;

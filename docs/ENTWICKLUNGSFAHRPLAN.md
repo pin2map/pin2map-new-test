@@ -66,6 +66,7 @@ Jede Domänenfunktion erhält Unit-Tests ohne Kartenbibliothek; UI- und Kartenin
 
 - Ports und Metadaten für späteren Sync dürfen frühzeitig im Datenmodell berücksichtigt werden (stabile IDs, Änderungsversionen, lokale Änderungsereignisse), **aber keine vorgezogene Server- oder Sync-Implementierung**.
 - Dann erst Server, Nutzer- und Projektzuordnung, Authentifizierung, Offline-Änderungsjournal, Synchronisationsprotokoll, Konflikterkennung und -auflösung implementieren.
+- Bei Einführung der Synchronisation wird auch ein **aktives Routing** geräteübergreifend synchronisiert. Dazu gehören Start, Ziel, echte Zwischenziele, Routing-Art, Profile, gewählte Variante, Richtungsflaggen und der aktive ÖPNV-Vergleich. Gespeicherte GPX-Pfade werden als Ebenenobjekte synchronisiert.
 - Synchronisation darf lokale Objektbearbeitung nicht blockieren. Konflikte betreffen die jeweiligen Datensätze; alte und neue Objektgeometrien bei Positionskonflikten visuell vergleichen.
 - Vor Übernahme: Offline-/Online-Wechsel, Datenverlustschutz, Berechtigungen, Reconnect und Migrationen separat abnehmen.
 

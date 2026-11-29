@@ -26,17 +26,18 @@
   return nearest;
  }
 
- function assignGuides(legs,flags){
+ function assignGuides(legs,flags,{precise=false}={}){
   const assigned=legs.map(()=>[]);
   for(const flag of flags){
    if(!Number.isFinite(flag?.lat)||!Number.isFinite(flag?.lng))continue;
-   const radius=validRadius(flag.radiusMeters)?flag.radiusMeters:DEFAULT_RADIUS;
+   const exact=precise&&flag.precise===true;
+   const radius=exact?20:validRadius(flag.radiusMeters)?flag.radiusMeters:DEFAULT_RADIUS;
    let best,index;
    for(let i=0;i<legs.length;i++){
     const match=locate(legs[i].geometry,flag);
     if(!best||match.meters<best.meters){best=match;index=i;}
    }
-   if(Number.isFinite(best?.meters))assigned[index].push({flag,radius,...best});
+   if(Number.isFinite(best?.meters))assigned[index].push({flag,radius,exact,...best});
   }
   return assigned;
  }
@@ -48,25 +49,30 @@
    .sort((a,b)=>a.position-b.position);
   // Probe on each side of the flag, inside its area. A candidate may pass
   // anywhere inside the area and can be rejected without changing the route.
-  return [.55,-.55].map(offset=>selected.map(({flag,radius,meters,east,north})=>({
+  return [.55,-.55].map(offset=>selected.map(({flag,radius,meters,east,north,exact})=>exact?{lat:flag.lat,lng:flag.lng}:({
    lat:Math.max(-89.999,Math.min(89.999,flag.lat+offset*radius*north/meters/METERS_PER_DEGREE)),
    lng:wrap(flag.lng+offset*radius*east/meters/longitudeScale(flag.lat))
-  })));
+  }))).filter((points,index,list)=>index===0||JSON.stringify(points)!==JSON.stringify(list[0]));
  }
 
  function selectLeg(baseline,alternatives,guides){
   let best=baseline;
   const penalty=meters=>meters.reduce((sum,meters,index)=>sum+Math.max(0,meters-guides[index].radius),0);
-  const initial=penalty(guides.map(guide=>guide.meters));
+  const initial=penalty(guides.map(guide=>guide.exact?0:guide.meters));
   let bestPenalty=initial;
+  const exactMisses=distances=>distances.filter((distance,index)=>guides[index].exact&&distance>guides[index].radius).length;
+  let bestExact=exactMisses(guides.map(guide=>guide.meters));
   for(const option of alternatives){
-   if(option.durationSeconds>baseline.durationSeconds*2+600||
-      option.distanceMeters>baseline.distanceMeters*2+10000)continue;
    const misses=guides.map(guide=>locate(option.geometry,guide.flag).meters);
+   const followsExact=guides.some((guide,index)=>guide.exact&&guide.meters>guide.radius&&misses[index]<=guide.radius);
+   if(!followsExact&&(option.durationSeconds>baseline.durationSeconds*2+600||
+      option.distanceMeters>baseline.distanceMeters*2+10000))continue;
    if(misses.some((meters,index)=>guides[index].meters<=guides[index].radius&&meters>guides[index].radius))continue;
-   const remaining=penalty(misses);
-   if(remaining<bestPenalty||(remaining===bestPenalty&&remaining<initial&&option.durationSeconds<best.durationSeconds)){
-    best=option;bestPenalty=remaining;
+   const exact=exactMisses(misses);
+   const remaining=penalty(misses.map((meters,index)=>guides[index].exact?0:meters));
+   if(exact<bestExact||exact===bestExact&&(remaining<bestPenalty||
+     remaining===bestPenalty&&best!==baseline&&option.durationSeconds<best.durationSeconds)){
+    best=option;bestPenalty=remaining;bestExact=exact;
    }
   }
   return best;

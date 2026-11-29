@@ -753,18 +753,43 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
    await options.first().click();
    await page.evaluate(()=>document.querySelector("#routeScroll").scrollTop=0);
-   await page.locator("#routeSetLayer").click();
-   await page.locator("#temporaryLayerPicker").getByRole("option",{name:/Privat/}).click();
-   page.once("dialog",dialog=>dialog.accept());
-   await page.locator("#routeEnd").click();
-   await page.locator("#layersButton").click();
-   await page.locator(".layer-routing-set").click();
-   await page.locator("#routeLegs .transit-leg-title").filter({hasText:"Bus 123"}).waitFor();
-   assert.equal(transitCalls.length,requestsBeforeReturn,"Reopening a saved routing set restores its computed itineraries");
-   await options.nth(1).click();
-   assert.equal(await page.locator(".p2m-route-guide-holder").count(),1,"Set restores B's flag");
-   await options.first().click();
-   assert.equal(await page.locator(".p2m-route-guide-holder").count(),0,"A has its own flags");
+   const routeLabels=await page.locator(".transit-leg").evaluateAll(rows=>rows.map(row=>({
+    tracks:getComputedStyle(row).gridTemplateRows.split(" ").length,
+    color:row.querySelector(".transit-leg-from")?.textContent
+   })));
+   assert.ok(routeLabels.every(row=>row.tracks===2&&row.color));
+   assert.equal(await options.first().evaluate(node=>getComputedStyle(node).color),"rgb(255, 255, 255)");
+   assert.notEqual(await options.first().evaluate(node=>getComputedStyle(node).backgroundColor),
+    await options.nth(1).evaluate(node=>getComputedStyle(node).backgroundColor));
+   for(let i=0;i<2;i++){
+    await page.locator("#routeSetLayer").click();
+    await page.locator("#temporaryLayerPicker").getByRole("option",{name:/Privat/}).click();
+   }
+   const waitForGpxSaves=async()=>{
+    for(let attempt=0;attempt<50;attempt++){
+     const count=await page.evaluate(async()=>{
+      const store=await window.Pin2MapIndexedDBProjectStore.open();
+      try{return (await store.loadProject()).pins.filter(pin=>pin.gpxAttachment).length;}
+      finally{store.close();}
+     });
+     if(count>=2)return;
+     await page.waitForTimeout(100);
+    }
+    assert.fail("GPX route was not saved. "+await page.locator("#notice").textContent());
+   };
+   await waitForGpxSaves();
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator(".pin-zoom-buttons").waitFor();
+   const exported=await page.evaluate(async()=>{
+    const store=await window.Pin2MapIndexedDBProjectStore.open();
+    try{
+     const saved=await store.loadProject();
+     return {pins:saved.pins.filter(pin=>pin.gpxAttachment),savedSets:saved.routingSets.length};
+    }finally{store.close();}
+   });
+   assert.equal(exported.savedSets,0);
+   assert.deepEqual(exported.pins.map(pin=>pin.name),["Stuttgart - München\nÖPNV","Stuttgart - München (2)\nÖPNV"]);
+   assert.ok(exported.pins.every(pin=>pin.layerId==="private"&&pin.gpxAttachment.chains.length>0));
    // Exercise the actual settings reset in the test-only browser project.
    await page.evaluate(()=>{
     localStorage.setItem("foreign-test-key","keep");
@@ -773,11 +798,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#settingsButton").click();
    const storageDetails=page.locator("#settingsStorageDetails");
    await storageDetails.getByText("Pins und Anhänge",{exact:true}).waitFor();
-   assert.match(await storageDetails.getByText("Pins und Anhänge",{exact:true}).locator("..").textContent(),/· 3/);
+   assert.match(await storageDetails.getByText("Pins und Anhänge",{exact:true}).locator("..").textContent(),/· 5/);
    const reset=page.locator("#settingsResetData");
    page.once("dialog",dialog=>dialog.dismiss());
    await reset.click();
-   assert.equal(await page.locator("#map .pin-icon").count(),3);
+   assert.equal(await page.locator("#map .pin-icon").count(),5);
    page.once("dialog",dialog=>dialog.accept());
    await Promise.all([page.waitForEvent("framenavigated"),reset.click()]);
    await page.locator(".pin-zoom-buttons").waitFor();

@@ -456,6 +456,7 @@
       }
       const content=document.createElement("span");
       content.textContent=name;
+      if(name.includes("\n"))content.className="multiline";
       if(marker.getTooltip())marker.setTooltipContent(content);
       else{
         marker.bindTooltip(content,{
