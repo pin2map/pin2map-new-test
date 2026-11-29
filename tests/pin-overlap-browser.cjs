@@ -226,7 +226,7 @@ async function zoom(page){
         await favoriteTrigger.click();
         assert.equal(await page.locator("#favoritesPanel").isVisible(),true);
         assert.equal(await favoriteTrigger.isVisible(),true,
-          "Active favorite trigger remains visible below Layers");
+          "Active favorite trigger remains visible above Layers");
         assert.equal(await favoriteTrigger.getAttribute("aria-expanded"),"true");
         assert.equal(await favoriteTrigger.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(23, 100, 191)",
           "Expanded favorite trigger uses the shared blue active toggle tone");
@@ -234,8 +234,8 @@ async function zoom(page){
         const circle=await favoriteTrigger.boundingBox();
         assert.ok(circle&&Math.abs(circle.width-circle.height)<1,
           "Upper-right favorite trigger must be exactly circular");
-        assert.ok(layerButtonBounds&&circle.y>layerButtonBounds.y+layerButtonBounds.height,
-          "Favorites trigger must be below the Layers control");
+        assert.ok(layerButtonBounds&&circle.y+circle.height<layerButtonBounds.y,
+          "Favorites trigger must be above the Layers control");
         assert.equal(await page.locator(".pin-icon").count(),1);
         for(const control of [
           "#basemapButton","#layersButton","#settingsButton","#pinInfoButton",
