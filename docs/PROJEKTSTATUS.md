@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-11-29 (Entwicklung **v376 veröffentlicht und verifiziert. Aktuelle Zoomstufe neben Autozoom. 801 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-11-29 (Entwicklung **v377 veröffentlicht und verifiziert. Verpflichtende gelbe und weiche weiße Richtungsflaggen. 801 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -3584,3 +3584,9 @@ Flusslabels zeigen die Länge der eingezeichneten Geometrie. Namensvorschläge i
 Die kleine Anzeige rechts neben „Alle sichtbaren Pins anzeigen“ folgt dem Zoomereignis der Leaflet-Karte. Sie zeigt ganze Zoomstufen als Ganzzahl und Zwischenstufen mit bis zu zwei Nachkommastellen. [Funktionscommit b3766de](https://github.com/pin2map/pin2map-new-test/commit/b3766deebb15fc105d6fbfe0a63bfa0ee65b0cdb)
 
 801 Node-Tests und der Leaflet-Adaptercheck sind grün. Im veröffentlichten Chromium und WebKit wurden Position und Aktualisierung auf Mobil- und Desktop-Viewport geprüft. Preview-Worker und geänderte Assets wurden über HTTPS geprüft. [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46261654090) · [Chromium und Modulintegration](https://github.com/pin2map/pin2map-new-test/actions/runs/46261653965) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/46261653938) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46261653942) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/46261653950)
+
+### v377 – Verpflichtende Zwischenpunkte für Auto, Fahrrad und Fuß (29.11.2026)
+
+Bei Zoomstufe 16 oder höher gesetzte Flaggen werden gelb dargestellt und in eigenen Abschnitten als verpflichtende Zwischenpunkte für Auto, Fahrrad und Fußgänger geroutet. Unterhalb von 16 gesetzte Flaggen sind weiß und behalten die weiche Richtungswirkung. Die Art der Flagge wird beim Setzen bestimmt. [Funktionscommit 5e2ea4b](https://github.com/pin2map/pin2map-new-test/commit/5e2ea4b81f57b098b41428843d83e792a15bed98)
+
+801 Node-Tests und der Leaflet-Adaptercheck sind grün. Die Tests für alle drei Routing-Arten prüfen verpflichtende Endpunkte und das Verhalten bei einem verfehlten Punkt. Chromium und WebKit prüften die veröffentlichte Routing-Oberfläche mit Testantworten und die Flaggenfarben unterhalb sowie auf Zoomstufe 16. [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46262813151) · [Chromium und Modulintegration](https://github.com/pin2map/pin2map-new-test/actions/runs/46262813183) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/46262813145) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46262813173) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/46262813158)
