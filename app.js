@@ -879,6 +879,7 @@
       state.labelsVisible=visible;
       state.labelTypes=types;
       save();renderMarkers();renderGeometry();updateLabelButton();
+      if(routeMapView?.snapshot?.mode==="transit")routeMapView.render(routeMapView.snapshot);
     }
   });
   const updateLabelButton = () => {
@@ -1022,6 +1023,7 @@
           .filter(element=>element.getClientRects().length&&getComputedStyle(element).visibility==="visible")
           .map(element=>element.getBoundingClientRect())
       }),
+      showTransitLabels:()=>state.labelsVisible!==false&&state.labelTypes?.transit!==false,
       onLineClick:index=>routePanel?.focusLeg(index),
       confirmRemove:message=>window.confirm(message),
       onGuideRemoveRequest:id=>routeGuideSession.remove(id)

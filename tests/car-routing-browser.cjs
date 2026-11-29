@@ -678,6 +678,14 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await legs.locator(".transit-leg-arrive").count(),0);
    assert.equal(await legs.last().locator(".transit-leg-depart").textContent(),"12:30");
    assert.deepEqual(await page.locator(".p2m-route-line-label small").allTextContents(),["12:00 – 12:25","12:30 – 12:45"]);
+   await page.locator("#labelsToggle").click();
+   const transitLabels=page.locator('[data-name-label="transit"]');
+   await transitLabels.uncheck();
+   assert.equal(await page.locator(".p2m-route-line-label").count(),0);
+   assert.equal(await legs.count(),3);
+   await transitLabels.check();
+   assert.equal(await page.locator(".p2m-route-line-label").count(),2);
+   await page.keyboard.press("Escape");
    const selectedYellow=await options.first().evaluate(button=>getComputedStyle(button).backgroundColor);
    assert.match(selectedYellow,/^rgb(?:\(255, 196, 0\))$|^color\(srgb 1 0\.7686\d* 0\)$/);
    await page.locator("#routeLegs").evaluate(list=>{

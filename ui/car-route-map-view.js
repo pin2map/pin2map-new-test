@@ -32,10 +32,11 @@
   return (centered.length&&!fill?centered:[...centered,...candidates]).reduce((best,rect)=>!best||compare(rect,best)>0?rect:best,null);
  }
  class CarRouteMapView {
-  constructor({mapPort,onLineClick,onGuideRemoveRequest=null,confirmRemove=null,getLayout=null,scheduleFrame=null}){
+  constructor({mapPort,onLineClick,onGuideRemoveRequest=null,confirmRemove=null,getLayout=null,scheduleFrame=null,showTransitLabels=()=>true}){
    if(!mapPort||typeof onLineClick!=="function")
     throw new TypeError("Route map ports required");
    this.map=mapPort;this.onLineClick=onLineClick;this.onGuideRemoveRequest=onGuideRemoveRequest;this.confirmRemove=confirmRemove;this.handles=[];
+   this.showTransitLabels=showTransitLabels;
    this.getLayout=getLayout;this.scheduleFrame=scheduleFrame;this.coordinates=[];this.geometries=[];
    this.map.onViewportResize?.(()=>this.scheduleFit());
   }
@@ -78,7 +79,7 @@
      if(connector)this.lines[index].push(connector);
     }
     const labelPath=leg.geometry?.coordinates||leg.geometryGaps?.[0];
-    if(transit&&!walk&&labelPath&&this.map.createRouteLabel){
+    if(transit&&!walk&&labelPath&&this.map.createRouteLabel&&this.showTransitLabels()){
      const name=leg.line||leg.operator||"ÖPNV";
      this.handles.push(this.map.createRouteLabel(labelPath,name,
       routeClock.format(leg.start)+" – "+routeClock.format(leg.end),color,select,this.getLayout));

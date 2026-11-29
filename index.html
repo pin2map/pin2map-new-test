@@ -292,27 +292,34 @@
   <aside id="transferPanel" class="panel transfer-panel hidden" role="dialog" aria-label="Daten importieren und exportieren">
     <div class="panel-head"><h2>Daten importieren / exportieren</h2><button type="button" id="transferClose" class="close" data-pin-icon="x" aria-label="Schließen">×</button></div>
     <div id="transferMain">
-      <p class="muted small">Das vollständige Projekt einschließlich Pins, Ebenen, Flächen, Flüssen und Favoriten als Datei sichern oder Daten aus einer Datei übernehmen.</p>
-      <button type="button" id="transferImport" class="secondary full">Projekt oder GPX-Datei importieren</button>
-      <button type="button" id="transferImportHike" class="secondary full">GPX-Route als Start-Pin mit Track importieren</button>
-      <label for="transferExportName">Dateiname <input id="transferExportName" type="text" maxlength="100" autocomplete="off" placeholder="pin2map"></label>
-      <fieldset class="transfer-scope"><legend>Exportumfang</legend>
-        <label><input type="radio" name="transferScope" value="all" checked> Alle Elemente</label>
-        <label><input type="radio" name="transferScope" value="visible"> Nur gerade sichtbare Elemente</label>
-      </fieldset>
-      <button type="button" id="transferExport" class="secondary full">Projekt herunterladen (.pin2map)</button>
-      <button type="button" id="transferExportGpx" class="secondary full">Pins und Tracks als GPX exportieren</button>
-      <p class="muted small">Beim Export „Nur sichtbare Elemente“ werden ausgeblendete Ebenen und Objekte sowie Favoriten und ungeklärte Altdaten nicht mit exportiert. Für eine vollständige Sicherung „Alle Elemente“ wählen.</p>
+      <section class="transfer-section" aria-labelledby="transferImportTitle">
+        <h3 id="transferImportTitle">Daten importieren</h3>
+        <button type="button" id="transferImport" class="secondary full">Projekt oder GPX-Datei importieren</button>
+        <button type="button" id="transferImportHike" class="secondary full">GPX-Route als Start-Pin mit Track importieren</button>
+        <button type="button" id="transferImportFolder" class="secondary full">GPX-Ordner als Start-Pins mit Tracks importieren</button>
+      </section>
+      <section class="transfer-section" aria-labelledby="transferExportTitle">
+        <h3 id="transferExportTitle">Daten exportieren</h3>
+        <p class="muted small">Beim Export „Nur sichtbare Elemente“ werden ausgeblendete Ebenen und Objekte sowie Favoriten und ungeklärte Altdaten nicht mit exportiert. Für eine vollständige Sicherung „Alle Elemente“ wählen.</p>
+        <fieldset class="transfer-scope"><legend>Exportumfang</legend>
+          <label><input type="radio" name="transferScope" value="all" checked> Alle Elemente</label>
+          <label><input type="radio" name="transferScope" value="visible"> Nur sichtbare Elemente</label>
+        </fieldset>
+        <label class="transfer-export-name" for="transferExportName">Dateiname <input id="transferExportName" type="text" maxlength="100" autocomplete="off" placeholder="pin2map"></label>
+        <button type="button" id="transferExport" class="secondary full">Projekt herunterladen (.pin2map)</button>
+        <button type="button" id="transferExportGpx" class="secondary full">Pins und Tracks als GPX exportieren</button>
+      </section>
     </div>
     <div id="transferConfirm" class="hidden">
       <strong id="transferFileInfo"></strong><p id="transferFileSummary" class="muted small"></p>
-      <button type="button" id="transferAdd" class="secondary full">Hinzufügen: Neue Ebene mit Dateinamen</button>
+      <button type="button" id="transferAdd" class="secondary full">Hinzufügen: Neue Ebene mit Importnamen</button>
       <button type="button" id="transferReplace" class="danger full">Alles ersetzen: Gesamtes Projekt laden</button>
       <button type="button" id="transferBack" class="secondary full">Abbrechen</button>
-      <p class="muted small">Hinzufügen importiert sämtliche Pins, Flächen und Flüsse/Tracks in eine neue Ebene, benannt nach der Datei. Bei „Alles ersetzen“ werden auch Ebenen, Favoriten und Projekteinstellungen aus der Projektdatei übernommen. Das bestehende Projekt wird ersetzt und kann nicht rückgängig gemacht werden. Sichere es bei Bedarf zuvor über Export.</p>
+      <p class="muted small">Hinzufügen importiert sämtliche Pins, Flächen und Flüsse in eine neue Ebene, benannt nach der Datei oder dem Ordner. Bei „Alles ersetzen“ werden auch Ebenen, Favoriten und Projekteinstellungen aus der Projektdatei übernommen. Das bestehende Projekt wird ersetzt und kann nicht rückgängig gemacht werden. Sichere es bei Bedarf zuvor über Export.</p>
     </div>
     <p id="transferFeedback" class="muted small" role="status" aria-live="polite"></p>
     <input type="file" id="transferFileInput" class="sr-only" tabindex="-1">
+    <input type="file" id="transferFolderInput" class="sr-only" tabindex="-1" webkitdirectory multiple>
   </aside>
   <button id="refreshButton" data-pin-icon="refresh-cw" class="refresh-map-button" type="button" title="Neueste Version laden" aria-label="Neueste Version laden">⟳</button>
   <button id="layersButton" data-pin-icon="layers" class="layers-bottom-button" type="button" title="Ebenen auswählen" aria-label="Ebenen auswählen" aria-expanded="false" aria-pressed="false">☷</button>
@@ -346,6 +353,7 @@
     <label><input type="checkbox" data-name-label="areas"> Gebiete</label>
     <label><input type="checkbox" data-name-label="lakes"> Seen</label>
     <label><input type="checkbox" data-name-label="rivers"> Flüsse</label>
+    <label><input type="checkbox" data-name-label="transit"> ÖPNV-Verbindungen</label>
   </section>
   <button id="basemapButton" data-pin-icon="map" class="basemap-map-button" type="button" title="Kartendarstellung auswählen" aria-label="Kartendarstellung auswählen" aria-haspopup="true" aria-expanded="false" aria-controls="basemapMenu">▱</button>
   <section id="basemapMenu" class="basemap-menu hidden" aria-label="Darstellung">
@@ -447,8 +455,8 @@
       </div>
     </fieldset>
     <div class="pin-actions">
-      <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
       <div id="pinLayerPicker" class="pin-layer-picker"><span id="pinLayerLabel" class="sr-only">Ebene auswählen</span><select id="pinLayer" class="pin-layer-native-select" aria-hidden="true" tabindex="-1"></select><button id="pinLayerTrigger" type="button" class="pin-layer-trigger" aria-labelledby="pinLayerLabel" aria-haspopup="listbox" aria-expanded="false"></button><div id="pinLayerMenu" class="pin-layer-menu hidden" role="listbox" aria-labelledby="pinLayerLabel"></div></div>
+      <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
       <button id="pinUrlButton" type="button" data-pin-icon="link-2" title="URL zum Pin" aria-label="URL zum Pin" aria-expanded="false" aria-controls="pinUrlBlock"></button>
       <button id="pinWikipedia" type="button" title="Wikipedia zum Pin-Namen suchen" aria-label="Wikipedia zum Pin-Namen suchen"><img class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg" alt="" aria-hidden="true"></button>
       <button id="pinWeather" type="button" data-pin-icon="thermometer-snowflake" title="Wetteransicht" aria-label="Wetteransicht anzeigen" aria-pressed="false"></button>

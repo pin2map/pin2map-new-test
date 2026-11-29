@@ -182,7 +182,7 @@
       if(!Array.isArray(chain)||chain.length<2)continue;
       try{
         const valid=chain.map(p=>{const v=point(p[0],p[1]);return [v.lat,v.lng]});
-        rivers.push({id:id(),name:"GPX-Track (Vorgänger)",layerId:"private",chains:[valid],note:"",url:""});
+        pins.push(trackPin({name:"GPX-Track (Vorgänger)",chains:[valid]},"GPX-Track (Vorgänger).gpx"));
       }catch(_){}
     }
     const incoming={layers,pins,areas,rivers,favorites:[],...(viewport?{viewport}:{})};
@@ -299,7 +299,12 @@
     // owned by the receiving project when importing into a new layer.
     return safeProject(result);
   }
-  function gpxRead(text,DOMParserApi=root.DOMParser,{attachTracks=false,filename="Route.gpx"}={}){
+  function trackPin(track,filename,sourceGpx,label=track.name){
+    const [lat,lng]=track.chains[0][0];
+    return {id:id(),name:label.slice(0,120),lat,lng,layerId:"private",
+      gpxAttachment:{filename,name:track.name,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
+  }
+  function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx"}={}){
     if(!DOMParserApi)throw Error("GPX/XML-Parser nicht verfügbar.");
     const doc=new DOMParserApi().parseFromString(text,"application/xml");
     if(doc.getElementsByTagName("parsererror").length||
@@ -312,34 +317,25 @@
       return {id:id(),name:(names(w)||"GPX-Punkt "+(i+1)).slice(0,120),
         ...p,layerId:"private"};
     });
-    const rivers=[],attachments=[];
+    const attachments=[];
     for(const trk of elements(doc,"trk")){
       const chains=elements(trk,"trkseg").map(seg=>elements(seg,"trkpt").map(pt=>{
         const p=point(pt.getAttribute("lat"),pt.getAttribute("lon"));return [p.lat,p.lng];
       })).filter(chain=>chain.length>=2);
-      if(chains.length){
-        if(attachTracks)attachments.push({name:names(trk),chains});
-        else rivers.push({id:id(),layerId:"private",name:names(trk),chains,note:"",url:""});
-      }
+      if(chains.length)attachments.push({name:names(trk),chains});
     }
     for(const route of elements(doc,"rte")){
       const chain=elements(route,"rtept").map(pt=>{const p=point(pt.getAttribute("lat"),pt.getAttribute("lon"));return [p.lat,p.lng]});
-      if(chain.length>=2){
-        if(attachTracks)attachments.push({name:names(route),chains:[chain]});
-        else rivers.push({id:id(),layerId:"private",name:names(route),chains:[chain],note:"",url:""});
-      }
+      if(chain.length>=2)attachments.push({name:names(route),chains:[chain]});
     }
-    if(attachTracks){
-      for(const track of attachments){
-        const first=track.chains[0][0],label=string(filename).replace(/\.gpx$/i,"")||track.name;
-        pins.push({id:id(),name:label.slice(0,120),lat:first[0],lng:first[1],
-          layerId:"private",gpxAttachment:{filename:String(filename),name:track.name,chains:track.chains,
-            ...(attachments.length===1?{sourceGpx:text}:{})}});
-      }
+    for(const track of attachments){
+      const single=attachments.length===1;
+      const label=single?(string(filename).replace(/\.gpx$/i,"")||track.name):track.name;
+      pins.push(trackPin(track,filename,single?text:undefined,label));
     }
-    if(!pins.length&&!rivers.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
+    if(!pins.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
     return {project:safeProject({layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
-      pins,areas:[],rivers,favorites:[]}),unresolved:0,gpx:true};
+      pins,areas:[],rivers:[],favorites:[]}),unresolved:0,gpx:true};
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
     .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");

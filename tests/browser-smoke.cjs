@@ -544,7 +544,7 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#deletePin").isVisible(),true);
     assert.equal(await page.locator("#cancelPin").count(),0);
-    const footerIds=["movePin","pinLayerTrigger","pinUrlButton","pinWikipedia","pinWeather","closePin"];
+    const footerIds=["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"];
     const footerLayout=await page.locator("#pinPanel .pin-actions").evaluate(row=>
       [...row.querySelectorAll(":scope > button, :scope > .pin-layer-picker > .pin-layer-trigger")].map(b=>({id:b.id,left:b.getBoundingClientRect().left,
         width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));

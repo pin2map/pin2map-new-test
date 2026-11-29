@@ -149,7 +149,7 @@ async function metrics(page){
     }
     assert.equal(m.footerItems.length,6,JSON.stringify(m));
     assert.deepEqual(m.footerItems.map(item=>item.id),
-     ["movePin","pinLayerTrigger","pinUrlButton","pinWikipedia","pinWeather","closePin"]);
+     ["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"]);
     assert.ok(m.panel.x>=4&&m.panel.right<=viewport.width-4,JSON.stringify(m));
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
@@ -425,8 +425,10 @@ async function metrics(page){
     await page.locator("#pinNoteEditorText").fill("VorNach");
     await page.locator("#pinNoteEditorText").evaluate(el=>{el.focus();el.setSelectionRange(3,3);el.dispatchEvent(new Event("select"));});
     await page.locator("#pinNoteInsertDate").click();
+    assert.match(await page.locator("#pinNoteEditorText").inputValue(),/^Vor\d{2}\.\d{2}\.\d{4} - Nach$/);
+    await page.locator("#pinNoteInsertTime").click();
     const text=await page.locator("#pinNoteEditorText").inputValue();
-    assert.match(text,/^Vor\d{2}\.\d{2}\.\d{4}Nach$/);
+    assert.match(text,/^Vor\d{2}\.\d{2}\.\d{4} - \d{2}:\d{2} - Nach$/);
     const toolbar=await page.locator("#pinNoteEditorDone").boundingBox();
     assert.ok(toolbar.y>=0&&toolbar.y+toolbar.height<=viewport.height+2,
       "Mobile editor toolbar is not below the visible screen");

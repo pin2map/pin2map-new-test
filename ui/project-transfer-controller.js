@@ -7,7 +7,7 @@
       onCloseOtherMenus,onSave,onApplied,onNotice,onError}){
       Object.assign(this,{getElement,document,windowPort,transfer,session,getProject,
         filterPins,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
-      this.pending=null;this.busy=false;this.gpxMode="normal";
+      this.pending=null;this.busy=false;this.readGeneration=0;
     }
     el(id){return this.getElement(id);}
     close(){
@@ -15,8 +15,9 @@
       this.el("transferButton").setAttribute("aria-expanded","false");
       this.el("transferConfirm").classList.add("hidden");
       this.el("transferMain").classList.remove("hidden");
-      this.pending=null;
+      this.pending=null;this.readGeneration++;
       this.el("transferFileInput").value="";
+      this.el("transferFolderInput").value="";
     }
     open(){
       this.onCloseOtherMenus();
@@ -59,21 +60,42 @@
         this.el("transferFeedback").textContent="Export fehlgeschlagen: "+String(error?.message||error);
       }
     }
-    choose(file){
-      if(!file)return;
+    async read(file){
+      if(file.size>50*1024*1024)throw Error("Maximale Dateigröße: 50 MB.");
+      const contents=await file.text();
+      return /\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,{filename:file.name}):
+        this.transfer.parseProject(contents,file.name);
+    }
+    async readFolder(files){
+      const entries=Array.from(files).filter(file=>/\.gpx$/i.test(file.name));
+      if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
+      let project;
+      const pins=[];
+      for(const file of entries){
+        try{
+          const result=await this.read(file);
+          project??=result.project;
+          for(const pin of result.project.pins)pins.push(pin);
+        }catch(error){
+          throw Error((file.webkitRelativePath||file.name)+" · "+error.message);
+        }
+      }
+      return {project:this.transfer.safeProject({...project,pins}),gpx:true,unresolved:0};
+    }
+    choose(file,folderFiles=null){
+      if(this.busy||(!file&&!folderFiles?.length))return;
+      const filename=file?.name||folderFiles[0].webkitRelativePath?.split("/")[0]||"GPX-Ordner";
+      const generation=++this.readGeneration;
       this.busy=true;
-      this.el("transferFeedback").textContent="Datei wird geprüft …";
-      (async()=>{
-        if(file.size>50*1024*1024)throw Error("Maximale Dateigröße: 50 MB.");
-        const contents=await file.text();
-        const result=/\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,
-          {attachTracks:this.gpxMode==="start",filename:file.name}):
-          this.transfer.parseProject(contents,file.name);
-        this.pending={...result,filename:file.name};
-        this.el("transferFileInfo").textContent=file.name;
+      this.el("transferFeedback").textContent=file?"Datei wird geprüft …":"GPX-Ordner wird geprüft …";
+      return (async()=>{
+        const result=file?await this.read(file):await this.readFolder(folderFiles);
+        if(generation!==this.readGeneration)return;
+        this.pending={...result,filename};
+        this.el("transferFileInfo").textContent=filename;
         const project=result.project;
         const counts=project.pins.length+" Pins, "+(project.areas||[]).length+
-          " Flächen, "+(project.rivers||[]).length+" Flüsse/Tracks, "+
+          " Flächen, "+(project.rivers||[]).length+" Flüsse, "+
           project.layers.length+" Ebenen";
         this.el("transferFileSummary").textContent=counts+
           (result.unresolved?" · "+result.unresolved+" alte Orts-/Gebietsabfragen konnten ohne Geodaten nicht übernommen werden. Bitte die Originaldatei aufbewahren.":"")+
@@ -83,9 +105,14 @@
         this.el("transferConfirm").classList.remove("hidden");
         this.el("transferFeedback").textContent="Bitte vollständiges Ersetzen oder Import in eine neue Ebene auswählen.";
       })().catch(error=>{
+        if(generation!==this.readGeneration)return;
         this.pending=null;
         this.el("transferFeedback").textContent="Import nicht möglich: "+String(error?.message||error);
-      }).finally(()=>{this.busy=false;this.el("transferFileInput").value="";});
+      }).finally(()=>{
+        this.busy=false;
+        this.el("transferFileInput").value="";
+        this.el("transferFolderInput").value="";
+      });
     }
     async apply(choice){
       if(this.busy||!this.pending)return;
@@ -119,12 +146,16 @@
         if(event.key==="Escape"){event.preventDefault();this.close();}
       });
       this.el("transferImport").addEventListener("click",()=>{
-        this.gpxMode="normal";this.el("transferFileInput").click();
+        const input=this.el("transferFileInput");
+        input.accept="";input.click();
       });
       this.el("transferImportHike").addEventListener("click",()=>{
-        this.gpxMode="start";this.el("transferFileInput").click();
+        const input=this.el("transferFileInput");
+        input.accept=".gpx";input.click();
       });
       this.el("transferFileInput").addEventListener("change",event=>this.choose(event.target.files?.[0]));
+      this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
+      this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
       this.el("transferExport").addEventListener("click",()=>this.export("project"));
       this.el("transferExportGpx").addEventListener("click",()=>this.export("gpx"));
       this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));

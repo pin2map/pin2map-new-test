@@ -55,7 +55,7 @@ test("URL editing and deletion are shared controllers, not parallel business log
 test("single green OK label and four-part footer can be changed in one place",()=>{
  assert.match(core,/const OK_LABEL="OK"/);
  assert.match(core,/static arrangeFooter\(/);
- assert.match(core,/\[move,layer,url,wiki,meteo,ok\]/);
+ assert.match(core,/\[layer,move,url,wiki,meteo,ok\]/);
  assert.match(pin,/core\.configureOk\(this\.element\("closePin"\)\)/);
  assert.match(geometry,/this\.core\.configureOk\(ok\)/);
  assert.match(geometry,/this\.core\.makeNotes\(/);

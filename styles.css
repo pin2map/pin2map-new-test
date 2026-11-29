@@ -1263,7 +1263,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #settingsButton.settings-map-button.p2m-icon-control,
 #app #layersButton.layers-bottom-button{
   position:absolute!important;
-  top:calc(var(--p2m-top-corner-offset) + env(safe-area-inset-top,0px))!important;
+  top:calc(var(--p2m-top-corner-offset) + var(--p2m-launcher-row-offset,0px) + env(safe-area-inset-top,0px))!important;
   bottom:auto!important;
   transform:none!important;
 }
@@ -1274,6 +1274,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersButton.layers-bottom-button{
   left:auto!important;
   right:var(--p2m-top-corner-inset)!important;
+  --p2m-launcher-row-offset:calc(var(--p2m-map-circle-size) + 8px);
   z-index:1190!important;
 }
 /* On narrow screens the search input occupies the space between the two
@@ -1295,10 +1296,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel{
   left:auto!important;
   right:var(--p2m-top-corner-inset)!important;
-  top:var(--p2m-layer-panel-top,calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px)))!important;
+  top:var(--p2m-layer-panel-top,calc(var(--p2m-top-corner-offset) + 2 * var(--p2m-map-circle-size) + 16px + env(safe-area-inset-top,0px)))!important;
   bottom:auto!important;
   transform:none!important;
-  max-height:var(--p2m-layer-panel-height,min(65dvh,calc(100dvh - 85px - env(safe-area-inset-top,0px))))!important;
+  max-height:var(--p2m-layer-panel-height,min(65dvh,calc(100dvh - var(--p2m-top-corner-offset) - 2 * var(--p2m-map-circle-size) - 24px - env(safe-area-inset-top,0px))))!important;
 }
 #app #layersPanel.layers-panel.is-editing{
   position:fixed;
@@ -1535,7 +1536,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #favoritesButton.favorites-map-button.p2m-icon-control{
   position:absolute;z-index:1190;
   left:auto!important;right:var(--p2m-top-corner-inset)!important;
-  top:calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px))!important;
+  top:calc(var(--p2m-top-corner-offset) + env(safe-area-inset-top,0px))!important;
   bottom:auto!important;
   /* Same invariant circle diameter as all other map controls. */
   width:var(--p2m-map-circle-size)!important;height:var(--p2m-map-circle-size)!important;
@@ -2256,6 +2257,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel .favorite-confirm-actions.hidden{display:none}
 #app .settings-tabs{display:flex;gap:6px;margin:10px 0}
 #app .settings-tabs button{flex:1;border-radius:8px;border:1px solid #a7bacf;padding:8px;background:#edf3fa;color:#263a51}
+#app #settingsPanel button:not(.close){font-size:12px;font-weight:700}
 #app .settings-tabs button[aria-selected="true"]{background:#1764bf;color:#fff}
 #app #settingsColorsContent.hidden{display:none}
 #app .color-settings-section{margin:12px 0;padding:8px 0}
@@ -2588,6 +2590,10 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 #app #transferPanel .full{display:block;width:100%;margin:9px 0;text-align:left;font-weight:600}
 #app #transferPanel .danger{background:#ae3030;color:white}
 #app #transferPanel .panel-head h2{font-size:17px}
+#app #transferMain .transfer-section + .transfer-section{border-top:1px solid #cbd5df;margin-top:14px;padding-top:10px}
+#app #transferMain h3{margin:4px 0 8px;font-size:15px}
+#app #transferMain .transfer-scope{display:grid;gap:4px;border:1px solid #c4ceda;border-radius:8px;margin:0;padding:6px 10px 9px}
+#app #transferMain .transfer-export-name{display:grid;gap:4px;margin-top:10px;font-weight:750}
 #app #transferFileInfo{display:block;overflow-wrap:anywhere}
 body.pin-open #app #transferButton,
 body.pin-open #app #transferPanel{display:none}
@@ -3326,7 +3332,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 
 
 #app #nameLabelMenu.basemap-menu{
-  position:absolute;z-index:1200;
+  position:absolute;z-index:1400;
   right:calc(var(--p2m-top-corner-inset) + var(--p2m-map-circle-size) + 8px);
   bottom:calc(var(--p2m-bottom-control-baseline) + 2 * (var(--p2m-map-circle-size) + 8px) - 4px);
   padding:7px;

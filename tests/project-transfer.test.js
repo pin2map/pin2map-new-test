@@ -100,9 +100,9 @@ test("new GPX input contains strict waypoints and tracks",()=>{
     }
   }
   const read=transfer.gpxRead("<gpx/>",Parser);
-  assert.equal(read.project.pins.length,1);
-  assert.equal(read.project.rivers.length,1);
-  assert.equal(read.project.rivers[0].chains[0].length,2);
+  assert.equal(read.project.pins.length,2);
+  assert.equal(read.project.rivers.length,0);
+  assert.deepEqual(read.project.pins[1].gpxAttachment.chains,[[[49,8],[50,9]]]);
   assert.equal(read.project.pins[0].name,"Wegpunkt");
 });
 
@@ -178,7 +178,7 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
     getElementsByTagNameNS:(ns,name)=>root.getElementsByTagNameNS(ns,name)
   };}}
   const data=transfer.gpxRead("<gpx/>",Parser,
-    {attachTracks:true,filename:"PV_Tour_4.gpx"});
+    {filename:"PV_Tour_4.gpx"});
   assert.equal(data.project.rivers.length,0);
   assert.equal(data.project.pins.length,1);
   const pin=data.project.pins[0];
@@ -299,9 +299,9 @@ test("UI explicitly distinguishes replace from add-in-one-layer",()=>{
  const app=fs.readFileSync(path.join(__dirname,"../ui/project-transfer-controller.js"),"utf8");
  const session=fs.readFileSync(path.join(__dirname,"../application/project-transfer-session.js"),"utf8");
  const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
- assert.match(app,/this\.pending=\{\.\.\.result,filename:file\.name\}/);
+ assert.match(app,/this\.pending=\{\.\.\.result,filename\}/);
  assert.match(session,/this\.transfer\.addInNewLayer\(previous,incoming,filename\)/);
- assert.match(html,/id="transferAdd"[^>]*>Hinzufügen: Neue Ebene mit Dateinamen/);
+ assert.match(html,/id="transferAdd"[^>]*>Hinzufügen: Neue Ebene mit Importnamen/);
  assert.match(html,/id="transferReplace"[^>]*>Alles ersetzen: Gesamtes Projekt laden/);
 });
 

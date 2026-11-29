@@ -40,7 +40,7 @@
         ?now.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})
         :now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
       const field=this.el("pinNoteEditorText");
-      const result=PinNoteEditor.insertAtSelection(field.value,this.selection,insert);
+      const result=PinNoteEditor.insertAtSelection(field.value,this.selection,insert+" - ");
       field.value=result.text;
       field.focus();
       field.setSelectionRange(result.caret,result.caret);

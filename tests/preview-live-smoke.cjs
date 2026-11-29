@@ -343,7 +343,7 @@ if(!/^https:\/\//.test(base))throw Error("Set PIN2MAP_LIVE_PREVIEW");
           const attribution=document.querySelector(".leaflet-control-attribution");
           const a=attribution?.getBoundingClientRect();
           return {
-            settings:rect("settingsButton"),layers:rect("layersButton"),
+            settings:rect("settingsButton"),favorites:rect("favoritesButton"),layers:rect("layersButton"),
             search:rect("searchForm"),info:rect("labelsToggle"),
             basemap:rect("basemapButton"),refresh:rect("refreshButton"),
             attribution:a?{x:a.x,y:a.y,right:a.right,bottom:a.bottom,
@@ -351,12 +351,14 @@ if(!/^https:\/\//.test(base))throw Error("Set PIN2MAP_LIVE_PREVIEW");
             window:{width:innerWidth,height:innerHeight}
           };
         });
-        assert.ok(Math.abs(geometry.settings.y-geometry.layers.y)<=2,
-          "Settings and Layers must share the top baseline: "+JSON.stringify(geometry));
+        assert.ok(Math.abs(geometry.settings.y-geometry.favorites.y)<=2,
+          "Settings and Favorites must share the top baseline: "+JSON.stringify(geometry));
         assert.ok(geometry.settings.right<=geometry.search.x+2,
           "Search must not overlap Settings: "+JSON.stringify(geometry));
-        assert.ok(geometry.search.right<=geometry.layers.x+2,
-          "Search must not overlap Layers: "+JSON.stringify(geometry));
+        assert.ok(geometry.search.right<=geometry.favorites.x+2,
+          "Search must not overlap Favorites: "+JSON.stringify(geometry));
+        assert.ok(geometry.favorites.bottom<geometry.layers.y&&Math.abs(geometry.favorites.x-geometry.layers.x)<=2,
+          "Favorites sit above Layers on the right: "+JSON.stringify(geometry));
         assert.ok(Math.abs(geometry.info.x-geometry.basemap.x)<=2,
           "Info and Map must be stacked at the same right position");
         assert.ok(geometry.basemap.bottom<=geometry.info.y-4,

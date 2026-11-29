@@ -107,7 +107,7 @@ test("layer picker uses fixed popup outside the scrolling panel and a circular t
  assert.match(css,/#pinLayerMenu\.pin-layer-menu\{[^}]*overflow-x:hidden/);
  const section=html.split('<section id="pinPanel"')[1]?.split("</section>")[0]||"";
  const footer=section.split('<div class="pin-actions">')[1]||"";
- const ids=["movePin","pinLayerPicker","pinUrlButton","pinWikipedia","pinWeather","closePin"];
+ const ids=["pinLayerPicker","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const next=footer.indexOf('id="'+id+'"');assert.ok(next>last,"Footer action order: "+id);last=next;}
 });

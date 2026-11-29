@@ -55,7 +55,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
  const c=new Controller({
   getElement:element,document:{querySelector:()=>null},windowPort:{confirm:()=>true},
   transfer:{gpxRead:(content,dom,opts)=>{
-   assert.equal(content,"<gpx/>");assert.equal(opts.attachTracks,true);
+   assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);
    return {project:imported,gpx:true,unresolved:0};
   }},
   session,getProject:()=>imported,filterPins:()=>true,
@@ -63,7 +63,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
   onNotice:x=>notice.push(x),onError:()=>{}
  });
  c.bind();events["transferImportHike:click"]();
- assert.equal(c.gpxMode,"start");assert.equal(element("transferFileInput").clickCount,1);
+ assert.equal(element("transferFileInput").accept,".gpx");assert.equal(element("transferFileInput").clickCount,1);
  c.choose({size:7,name:"route.gpx",text:async()=>"<gpx/>"});
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(c.pending.filename,"route.gpx");

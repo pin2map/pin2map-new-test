@@ -145,7 +145,7 @@ test("framed pin editor retains independent URL popup and active waypoint routin
  const popup=html.slice(html.indexOf('<div id="pinUrlBlock"'));
  assert.match(popup,/class="pin-url-popup hidden"/);
  for(const id of ["pinUrlSave","pinUrlOpen"])assert.ok(popup.includes('id="'+id+'"'));
- const ids=["movePin","pinLayerTrigger","pinUrlButton","pinWikipedia","pinWeather","closePin"];
+ const ids=["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const index=section.indexOf('id="'+id+'"');assert.ok(index>last,id);last=index;}
  for(const name of ["layers","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){

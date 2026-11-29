@@ -4,6 +4,8 @@
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const fs=require("node:fs");
+const os=require("node:os");
+const path=require("node:path");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.PIN2MAP_CHROMIUM_EXECUTABLE?
@@ -73,8 +75,39 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     },null,{timeout:15000});
     current=await snapshot();
     assert.equal(current.pins[0].note,"Beibehalten");
+    const gpx='<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Testweg</name>'+
+      '<trkseg><trkpt lat="48.1" lon="9.2"/><trkpt lat="48.2" lon="9.3"/></trkseg></trk></gpx>';
+    await page.locator("#transferButton").click();
+    await upload("Einzelroute.gpx",gpx);
+    await page.locator("#transferConfirm").waitFor({state:"visible"});
+    assert.match(await page.locator("#transferFileSummary").textContent(),/1 Pins, 0 Flächen, 0 Flüsse/);
+    await page.locator("#transferAdd").click();
+    await page.locator("#transferPanel").waitFor({state:"hidden"});
+    const temporary=fs.mkdtempSync(path.join(os.tmpdir(),"pin2map-gpx-"));
+    const folder=path.join(temporary,"Radtouren");
+    try{
+      fs.mkdirSync(path.join(folder,"Etappen"),{recursive:true});
+      fs.writeFileSync(path.join(folder,"Ost.gpx"),gpx);
+      fs.writeFileSync(path.join(folder,"Etappen","West.GPX"),
+        '<gpx><rte><name>Weststrecke</name><rtept lat="47" lon="8"/><rtept lat="48" lon="9"/></rte></gpx>');
+      fs.writeFileSync(path.join(folder,"Notizen.txt"),"Kein Track");
+      await page.locator("#transferButton").click();
+      await page.locator("#transferFolderInput").setInputFiles(folder);
+      await page.locator("#transferConfirm").waitFor({state:"visible"});
+      assert.equal(await page.locator("#transferFileInfo").textContent(),"Radtouren");
+      assert.match(await page.locator("#transferFileSummary").textContent(),/2 Pins, 0 Flächen, 0 Flüsse/);
+      await page.locator("#transferAdd").click();
+      await page.locator("#transferPanel").waitFor({state:"hidden"});
+    }finally{fs.rmSync(temporary,{recursive:true,force:true});}
+    current=await snapshot();
+    assert.equal(current.rivers.length,0);
+    const pins=current.pins.filter(pin=>pin.gpxAttachment);
+    assert.deepEqual(pins.map(pin=>pin.name).sort(),["Einzelroute","Ost","West"]);
+    const layer=current.layers.find(item=>item.name==="Radtouren");
+    assert.equal(pins.filter(pin=>pin.layerId===layer.id).length,2);
+    assert.deepEqual(pins.find(pin=>pin.name==="West").gpxAttachment.chains,[[[47,8],[48,9]]]);
     assert.equal(errors.length,0,errors.join("; "));
-    console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace");
+    console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace, GPX single file and folder");
    }finally{await context.close();}
   }
  }finally{await browser.close();}

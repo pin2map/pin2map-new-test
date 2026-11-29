@@ -95,7 +95,7 @@
   }
   static arrangeFooter(footer,{move=null,layer,url,wiki,meteo=null,ok}){
    // One footer ordering contract, with two Pin-only extensions.
-   for(const node of [move,layer,url,wiki,meteo,ok])
+   for(const node of [layer,move,url,wiki,meteo,ok])
     if(node)footer.append(node);
   }
   static configureName({legend,input,type,name}){
