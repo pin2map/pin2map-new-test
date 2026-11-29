@@ -453,3 +453,16 @@ test("putting a white flag on the actively selected route keeps the route and se
  assert.equal(session.snapshot().selectedVariant,1);
  assert.equal(session.snapshot().legs[0].geometry,alternative.geometry);
 });
+
+test("white direction flags reject a new loop back to a junction but allow a through route",()=>{
+ const {assignGuides,selectLeg}=require("../domain/route-guide-corridor.js");
+ const a=[9,48],junction=[9.01,48],b=[9.02,48],near=[9.01,48.01];
+ const make=coordinates=>({geometry:{coordinates},durationSeconds:120,distanceMeters:2000});
+ const baseline=make([a,junction,b]);
+ const flag={lat:near[1],lng:near[0],radiusMeters:350};
+ const [guides]=assignGuides([baseline],[flag]);
+ const loop=make([a,junction,near,[9.013,48.012],junction,b]);
+ const through=make([a,near,b]);
+ assert.equal(selectLeg(baseline,[loop],guides),baseline);
+ assert.equal(selectLeg(baseline,[loop,through],guides),through);
+});

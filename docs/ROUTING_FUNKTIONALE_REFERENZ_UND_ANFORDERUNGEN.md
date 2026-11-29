@@ -881,3 +881,5 @@ Präzise Richtungsflaggen bleiben verpflichtende Hilfspunkte für die Berechnung
 ### R-064 – Weiße Flaggen im Korridor der ausgewählten Route (29.11.2026)
 
 Liegt eine neu gesetzte weiße Flagge bereits im Korridor der gerade ausgewählten und fertig berechneten Route, wird sie gespeichert und dargestellt. Die Route bleibt unverändert und pin2map sendet keine neue Routinganfrage. Dies gilt auch für eine ausgewählte Fahrrad- oder Fußvariante abseits der Standardroute. Außerhalb des Korridors kann eine weiße Richtungsflagge wie bisher eine weiche Routensuche auslösen.
+
+Bei einer weichen Korridorsuche werden Vorschläge verworfen, wenn sie dieselbe Einmündung oder denselben Geometriepunkt erneut anfahren und die Ausgangsroute dort keine Wiederholung hat. Damit kann ein durchgehender Vorschlag weiterhin näher an die weiße Flagge führen, während die im Götzinger Beispiel sichtbare Rückkehr zur Einmündung im Regressionstest verworfen wird.

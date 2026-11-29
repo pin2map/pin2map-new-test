@@ -54,11 +54,25 @@
   })));
  }
 
+ function repeatedPoints(geometry){
+  const visited=new Set(),repeated=new Set();
+  let previous;
+  for(const [lng,lat] of geometry?.coordinates||[]){
+   const point=lng.toFixed(5)+","+lat.toFixed(5);
+   if(point===previous)continue;
+   if(visited.has(point))repeated.add(point);
+   visited.add(point);
+   previous=point;
+  }
+  return repeated;
+ }
  function selectLeg(baseline,alternatives,guides){
   let best=baseline;
   const penalty=meters=>meters.reduce((sum,meters,index)=>sum+Math.max(0,meters-guides[index].radius),0);
   const initial=penalty(guides.map(guide=>guide.meters));
+  if(initial===0)return baseline;
   let bestPenalty=initial;
+  const baselineRepeats=repeatedPoints(baseline.geometry);
   for(const option of alternatives){
    if(option.durationSeconds>baseline.durationSeconds*2+600||
       option.distanceMeters>baseline.distanceMeters*2+10000)continue;
@@ -66,6 +80,7 @@
    if(misses.some((meters,index)=>guides[index].meters<=guides[index].radius&&meters>guides[index].radius))continue;
    const remaining=penalty(misses);
    if(remaining<bestPenalty||(remaining===bestPenalty&&remaining<initial&&option.durationSeconds<best.durationSeconds)){
+    if([...repeatedPoints(option.geometry)].some(point=>!baselineRepeats.has(point)))continue;
     best=option;bestPenalty=remaining;
    }
   }
