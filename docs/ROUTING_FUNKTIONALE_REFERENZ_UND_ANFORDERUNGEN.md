@@ -873,3 +873,7 @@ Die Ebenenschaltfläche speichert die aktuell angezeigte Route als GPX-Trackanha
 ### R-062 – Verpflichtende und weiche Richtungsflaggen (29.11.2026)
 
 Bei Auto-, Fahrrad- und Fußrouten werden ab Zoomstufe 16 gesetzte Richtungsflaggen als verpflichtende Zwischenpunkte behandelt. Die Routensuche plant getrennte Etappen bis zur Flagge und ab der Flagge. Sie prüft die Ankunft und Abfahrt an der Flagge mit 20 m Toleranz für das Einrasten auf die Wegmittellinie. Kann der Punkt nicht angefahren werden, wird die betroffene Variante als nicht verfügbar angezeigt. Die Flagge wird gelb dargestellt und bleibt von den Projekt-Pins getrennt. Unterhalb von Zoomstufe 16 gesetzte Flaggen bleiben weiche Richtungsempfehlungen und erscheinen weiß. Die Einstufung gilt ab dem Setzen und bleibt beim späteren Zoomen erhalten. Die ÖPNV-Planung behandelt Richtungsflaggen weiterhin als Empfehlungen.
+
+### R-063 – Richtungsflaggen als unsichtbare Etappengrenzen und kurze GPX-Namen (29.11.2026)
+
+Präzise Richtungsflaggen bleiben verpflichtende Hilfspunkte für die Berechnung. Die Teilstücke vor und nach einer Flagge werden für die Etappenliste, Kartenfarben und den GPX-Pfad wieder zusammengeführt. Echte Zwischenziele bleiben sichtbare Etappengrenzen. Der Flaggenbutton im Kartentipp-Dialog zeigt vor dem Setzen dieselbe Einstufung wie die Flagge: gelb für einen präzisen Hilfspunkt, weiß für eine weiche Empfehlung. Der Ebenenbutton speichert die GPX-Route unter einem Namen wie „Route - Auto“. Weitere gleichnamige GPX-Pfade derselben Ebene erhalten einen Nummernzusatz.

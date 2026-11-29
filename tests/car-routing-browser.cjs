@@ -788,7 +788,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     }finally{store.close();}
    });
    assert.equal(exported.savedSets,0);
-   assert.deepEqual(exported.pins.map(pin=>pin.name),["Stuttgart - München\nÖPNV","Stuttgart - München (2)\nÖPNV"]);
+   assert.deepEqual(exported.pins.map(pin=>pin.name),["Route - ÖPNV","Route - ÖPNV (2)"]);
    assert.ok(exported.pins.every(pin=>pin.layerId==="private"&&pin.gpxAttachment.chains.length>0));
    // Exercise the actual settings reset in the test-only browser project.
    await page.evaluate(()=>{

@@ -33,6 +33,26 @@
   }
   return order;
  }
+ function joinFlagLegs(legs){
+  const joined=[];
+  const sections=leg=>leg.timeSections?.length?leg.timeSections:[{
+   coordinates:leg.geometry.coordinates,seconds:leg.durationSeconds,
+   distanceMeters:leg.distanceMeters,ferry:leg.ferry,ferryName:leg.ferryName
+  }];
+  for(const leg of legs){
+   const previous=joined.at(-1);
+   if(!previous?.toFlag||!leg.fromFlag){joined.push(leg);continue;}
+   const left=previous.geometry.coordinates,right=leg.geometry.coordinates;
+   const last=left.at(-1),first=right[0];
+   const shared=last&&first&&last[0]===first[0]&&last[1]===first[1];
+   joined[joined.length-1]={...previous,toId:leg.toId,toFlag:leg.toFlag,
+    durationSeconds:previous.durationSeconds+leg.durationSeconds,
+    distanceMeters:previous.distanceMeters+leg.distanceMeters,
+    geometry:{...previous.geometry,coordinates:[...left,...right.slice(shared?1:0)]},
+    timeSections:[...sections(previous),...sections(leg)]};
+  }
+  return joined;
+ }
  function splitFerryLegs(legs){
   return legs.flatMap(leg=>{
    const sections=(leg.timeSections||[]).filter(section=>section.coordinates?.length>=2&&
@@ -148,7 +168,7 @@
   snapshot(){return {startId:this.startId,targetId:this.targetId,waypointIds:[...this.orderedWaypoints()],
    profile:this.profile,avoidTolls:this.avoidTolls,order:this.order,ready:this.ready(),ids:this.ids()};}
  }
- const api=Object.freeze({ActiveCarRoute,coord,distance,TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs});
+ const api=Object.freeze({ActiveCarRoute,coord,distance,TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs,joinFlagLegs});
  root.Pin2MapActiveCarRoute=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

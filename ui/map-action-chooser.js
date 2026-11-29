@@ -4,13 +4,13 @@
  */
 (function(root){
   class MapActionChooser{
-    constructor({document:doc,getElement,icons,onPin,onArea,onGuide=null}){
+    constructor({document:doc,getElement,icons,onPin,onArea,onGuide=null,isPreciseGuide=()=>false}){
       this.doc=doc;this.el=getElement;this.icons=icons;
       this.onPin=onPin;this.onArea=onArea;this.onGuide=onGuide;
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.box=this.el("mapActionChooser");
-      this.point=null;
+      this.point=null;this.isPreciseGuide=isPreciseGuide;
     }
     bind(){
       if(this.bound)return;
@@ -23,6 +23,9 @@
       if(typeof this.onGuide==="function")rows.push(["flag-triangle-right","Richtungsflagge setzen",()=>this.onGuide(this.point)]);
       for(const [icon,label,action] of rows){
         const button=this.doc.createElement("button");
+        if(icon==="flag-triangle-right"){
+          this.guideButton=button;button.className="route-guide-option";
+        }
         button.type="button";button.title=label;button.setAttribute("aria-label",label);
         // Icon-only, but retain accessible text via title and aria-label.
         button.append(this.objectIcons.descriptor(icon)?
@@ -38,7 +41,15 @@
       });
       this.bound=true;
     }
+    updateGuide(){
+      if(!this.guideButton)return;
+      const precise=this.isPreciseGuide();
+      this.guideButton.classList.toggle("precise-route-guide",precise);
+      this.guideButton.title=precise?"Richtungsflagge setzen · verpflichtender Hilfspunkt":
+        "Richtungsflagge setzen · weiche Empfehlung";
+    }
     open(point,screen){
+      this.updateGuide();
       this.point=point;
       this.box.classList.remove("hidden");
       // Place beside the actual click, then clamp to the visible viewport.

@@ -1052,8 +1052,7 @@
         if(route.loading||!route.legs.some(leg=>leg.geometry)){
           showNotice("Bitte zuerst eine Route mit Kartenverlauf berechnen.");return;
         }
-        temporaryLayerPicker.show({kind:"routeGpx",route,start:routePinById(route.startId),
-          target:routePinById(route.targetId)},state.layers,anchor);
+        temporaryLayerPicker.show({kind:"routeGpx",route},state.layers,anchor);
       },
       onEnd:()=>{
         state.routeGuides=[];state.routeGuideOptions={};
@@ -1109,20 +1108,23 @@
         document.body.append(a);a.click();a.remove();
       }
     });
+    const isPreciseGuide=()=>routeSession.mode!=="transit"&&mapAdapter.getViewport().zoom>=16;
     mapActionChooser=new window.Pin2MapMapActionChooser({
       document,getElement:$,icons:window.Pin2MapIcons,
       onPin:point=>addPin(point.lat,point.lng,"","map"),
       onArea:point=>void findAreaAt(point),
+      isPreciseGuide,
       onGuide:point=>{
         if(routeSession.mode==="transit"&&routeGuideSession.list().length>=2){
           showNotice("Für ÖPNV sind bis zu zwei Richtungsflaggen möglich.");return;
         }
         routeGuideSession.add({...point,radiusMeters:mapAdapter.metersForPixels(point,40),
-          precise:routeSession.mode!=="transit"&&mapAdapter.getViewport().zoom>=16});
+          precise:isPreciseGuide()});
         showNotice("Richtungsflagge gesetzt.");
       }
     });
     mapActionChooser.bind();
+    mapAdapter.on("zoom",()=>mapActionChooser.updateGuide());
     gpsLocation=new window.Pin2MapGpsLocationController({
       document,getElement:$,geolocation:navigator.geolocation,
       mapPort:mapAdapter,onNotice:showNotice,
@@ -1141,7 +1143,7 @@
         if(!layer)return;
         if(entry.kind==="routeGpx"){
           const gpx=window.Pin2MapGpxAttachmentExport.prepareRoute(
-            entry.route,entry.start,entry.target,state.pins,layerId);
+            entry.route,state.pins,layerId);
           if(!gpx){showNotice("Für diese Route ist kein GPX-Pfad verfügbar.");return;}
           const pin=pinOps.createPin(state,{id:uid(),...gpx,layerId},
             {validatePosition:projectModel.position,cleanText});

@@ -191,8 +191,8 @@
     });
     const dot=this.doc.createElement("span");dot.className="car-route-dot";dot.style.background=snapshot.variants.length?this.variantColors[snapshot.selectedVariant]:["#ff3930","#1987f5","#27a855","#fa9b22","#8754bf"][index%5];
     const from=this.getPin(leg.fromId),to=this.getPin(leg.toId);
-    const origin=leg.fromFlag?"Richtungsflagge":leg.fromId?(from?.name||"Pin"):(leg.ferry?"Abfahrtshafen":"Ankunftshafen");
-    const destination=leg.toFlag?"Richtungsflagge":leg.toId?(to?.name||"Pin"):(leg.ferry?"Ankunftshafen":"Abfahrtshafen");
+    const origin=leg.fromId?(from?.name||"Pin"):(leg.ferry?"Abfahrtshafen":"Ankunftshafen");
+    const destination=leg.toId?(to?.name||"Pin"):(leg.ferry?"Ankunftshafen":"Abfahrtshafen");
     const crossing=leg.ferry?"Fähre"+(leg.ferryName?" "+leg.ferryName:"")+" · ":"";
     const label=this.doc.createElement("span");
     label.textContent=(index+1)+". "+crossing+origin+" → "+destination+" · "+

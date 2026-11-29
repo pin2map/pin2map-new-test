@@ -418,8 +418,12 @@ test("precise flags are required route endpoints in car, bicycle and pedestrian 
   await session.recalculate();
   assert.deepEqual(requests.map(x=>x.waypoints),[[pins.a,pins.b],[pins.a,flag],[flag,pins.b]]);
   assert.ok(requests.every(request=>request.shapePoints===undefined));
-  assert.equal(session.snapshot().legs[0].toFlag,true);
-  assert.equal(session.snapshot().legs[1].fromFlag,true);
+  const [leg]=session.snapshot().legs;
+  assert.equal(session.snapshot().legs.length,1);
+  assert.deepEqual(leg.geometry.coordinates,[[9,48],[flag.lng,flag.lat],[9.01,48]]);
+  assert.equal(leg.fromId,"a");
+  assert.equal(leg.toId,"b");
+  assert.equal(leg.durationSeconds,180);
   assert.deepEqual(session.plan.ids(),["a","b"]);
   badConnection=true;
   session.routeCache.clear();

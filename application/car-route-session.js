@@ -4,7 +4,7 @@
  * and a distinct color. Soft guide flags are deliberately NOT hard waypoints.
  */
 (function(root){
- const {TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs,distance}=root.Pin2MapActiveCarRoute||
+ const {TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs,joinFlagLegs,distance}=root.Pin2MapActiveCarRoute||
   (typeof module!=="undefined"?require("../domain/active-car-route.js"):{});
  const {assignGuides,candidates,selectLeg}=root.Pin2MapRouteGuideCorridor||
   (typeof module!=="undefined"?require("../domain/route-guide-corridor.js"):{});
@@ -22,7 +22,7 @@
  }
  function itinerary(legs){
   const ascents=legs.map(leg=>leg.ascentMeters);
-  return {legs:splitFerryLegs(legs),
+  return {legs,
    ascentMeters:ascents.length&&ascents.every(Number.isFinite)?ascents.reduce((sum,m)=>sum+m,0):null,
    distanceMeters:legs.reduce((sum,leg)=>sum+leg.distanceMeters,0),
    durationSeconds:legs.reduce((sum,leg)=>sum+leg.durationSeconds,0)};
@@ -59,7 +59,8 @@
    const factor=this.mode==="car"?this.factors[this.timeProfile]:1;
    const transit=this.mode==="transit";
    const selected=transit?this.activeTransitJourney():this.variants[this.selectedVariant];
-   const legs=(selected?.legs||[]).map(leg=>({...leg,durationSeconds:leg.durationSeconds*(leg.ferry?1:factor)}));
+   const raw=selected?.legs||[];
+   const legs=(transit?raw:splitFerryLegs(joinFlagLegs(raw))).map(leg=>({...leg,durationSeconds:leg.durationSeconds*(leg.ferry?1:factor)}));
    const variants=this.variants.length>1?this.variants.map(route=>route&&
     ({ascentMeters:route.ascentMeters,distanceMeters:route.distanceMeters,durationSeconds:route.durationSeconds})):[];
    const route=this.plan.snapshot();

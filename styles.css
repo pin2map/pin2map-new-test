@@ -1890,6 +1890,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   width:22px;height:22px;flex:none;
 }
 #app .map-action-chooser button:hover{background:#e4eef9}
+#app .map-action-chooser button.route-guide-option{background:#fff}
+#app .map-action-chooser button.precise-route-guide{background:#fff8d6;border-color:#edb92b}
 #app .map-action-chooser button:focus-visible{
   outline:3px solid #5b99e5;outline-offset:2px;
 }
