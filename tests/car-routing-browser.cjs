@@ -579,7 +579,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     ]},headers:{"Access-Control-Allow-Origin":"*"}});
    });
    await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
-   // Editing the search parameters leaves the search idle until the button is pressed.
+   // The departure mode immediately searches using the prefilled date and time.
    const searchButton=page.getByRole("button",{name:"Verbindungen suchen",exact:true});
    const progress=page.getByRole("progressbar",{name:"Verbindungen werden gesucht"});
    const options=page.locator("#transitAlternatives button");
@@ -588,14 +588,13 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#transitAlternatives button:disabled").count(),3);
    assert.equal(await page.locator("#transitWhen").inputValue(),"");
    assert.equal(await searchButton.isDisabled(),true);
-   await page.locator("#transitWhen").selectOption("depart");
    await page.locator("#transitClock").evaluate(input=>{
     input.value="12:00";
     input.dispatchEvent(new Event("change",{bubbles:true}));
    });
    assert.equal(await progress.isHidden(),true);
    assert.equal(transitCalls.length,0);
-   await searchButton.click();
+   await page.locator("#transitWhen").selectOption("depart");
    await progress.waitFor({state:"visible"});
    assert.equal(await progress.getAttribute("value"),null,"Pending search has no known percentage");
    assert.match(await page.locator("#transitSearchPhase").textContent(),/Fahrplanauskunft wird angefragt/);
@@ -664,20 +663,20 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(Date.parse(backwardRequest.time),Date.parse(fullRequest.time)-45*60000);
    assert.match(await page.locator(".transit-leg-walk .transit-leg-title").first().textContent(),/Umstieg · Fußweg/);
    await page.locator("#transitWhen").selectOption("depart");
-   await searchButton.click();
    await page.locator("#transitAlternatives button:enabled").first().waitFor();
 
    assert.equal(await page.locator(".transit-leg-icon").count(),3);
-   assert.equal(await page.locator(".transit-leg-walk .transit-leg-duration").textContent(),"5 min");
+   assert.equal(await page.locator(".transit-leg-walk .transit-leg-duration").textContent(),"5 Min.");
    assert.match(await page.locator(".transit-leg-walk .transit-leg-title").textContent(),/Umstieg · Fußweg · [\d.]+ m/);
-   assert.equal(await page.locator(".transit-leg-walk .transit-leg-arrive").textContent(),
-    await page.locator(".transit-leg").last().locator(".transit-leg-depart").textContent());
    assert.equal(await page.locator(".transit-leg-number").first().textContent(),"1");
    assert.match(await page.locator("#routeLegs").textContent(),/Gleis 2/);
    const legs=page.locator("#routeLegs .transit-leg");
-   assert.deepEqual(await page.locator(".p2m-route-line-label small").allTextContents(),
-    (await page.locator(".transit-leg:not(.transit-leg-walk)").evaluateAll(rows=>rows.map(row=>
-      row.querySelector(".transit-leg-depart").textContent+" – "+row.querySelector(".transit-leg-arrive").textContent))));
+   assert.deepEqual(await legs.locator(".transit-leg-duration").allTextContents(),["25 Min.","5 Min."]);
+   assert.deepEqual(await legs.locator(".transit-leg-arrive").allTextContents(),["12:45"]);
+   assert.equal(await legs.last().locator(".transit-leg-depart").textContent(),"12:30");
+   assert.deepEqual(await page.locator(".p2m-route-line-label small").allTextContents(),["12:00 – 12:25","12:30 – 12:45"]);
+   const selectedYellow=await options.first().evaluate(button=>getComputedStyle(button).backgroundColor);
+   assert.match(selectedYellow,/^rgb(?:\(255, 196, 0\))$|^color\(srgb 1 0\.7686\d* 0\)$/);
    await page.locator("#routeLegs").evaluate(list=>{
     const spacer=document.createElement("div");
     spacer.id="transitTestSpacer";spacer.style.height="300px";list.append(spacer);
@@ -758,7 +757,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     color:row.querySelector(".transit-leg-from")?.textContent
    })));
    assert.ok(routeLabels.every(row=>row.tracks===2&&row.color));
-   assert.equal(await options.first().evaluate(node=>getComputedStyle(node).color),"rgb(255, 255, 255)");
+   assert.equal(await options.first().evaluate(node=>getComputedStyle(node).color),"rgb(29, 40, 52)");
    assert.notEqual(await options.first().evaluate(node=>getComputedStyle(node).backgroundColor),
     await options.nth(1).evaluate(node=>getComputedStyle(node).backgroundColor));
    for(let i=0;i<2;i++){

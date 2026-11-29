@@ -38,9 +38,15 @@
     const when=this.el("transitWhen").value;
     const current=this.snapshot?.transit?.query;
     const query={time:when==="now"&&current?.when!=="now"?Date.now():new Date(local).getTime(),arriveBy:when==="arrive",when};
-    if(Number.isFinite(query.time)&&(query.time!==current?.time||query.when!==current?.when))this.onQuery(query);
+    if(!Number.isFinite(query.time))query.time=current?.time??Date.now();
+    if(query.time!==current?.time||query.when!==current?.when)this.onQuery(query);
    };
-   for(const id of ["transitDate","transitClock","transitWhen"])this.el(id).addEventListener("change",update);
+   for(const id of ["transitDate","transitClock"])this.el(id).addEventListener("change",update);
+   this.el("transitWhen").addEventListener("change",event=>{
+    const depart=event.target.value==="depart";
+    update();
+    if(depart)this.onSearch();
+   });
    desktopTime.addEventListener("blur",()=>{
     const match=/^([0-9]{1,2}):?([0-9]{2})$/.exec(desktopTime.value.trim());
     if(match&&Number(match[1])<24&&Number(match[2])<60){
@@ -81,7 +87,8 @@
    const selected=this.snapshot?.selectedVariant??0;
    const sticky=this.el("transitSticky");
    sticky.style.setProperty("--transit-signal",signals[["yellow","red","green"][selected]]);
-   sticky.style.setProperty("--route-signal-strength",selected===0?"58%":"74%");
+   sticky.style.setProperty("--route-signal-ink",selected===0?"#1d2834":"#fff");
+   sticky.style.setProperty("--route-signal-strength",selected===0?"100%":"74%");
   }
   syncSticky(){
    const panel=this.el("carRoutePanel"),scroller=this.el("routeScroll"),row=panel.querySelector(".car-route-primary");
@@ -184,19 +191,20 @@
     if(leg.unknownTransfer)button.title="Für diesen Übergang liegen keine Fußwegdaten vor.";
     if(transferWindow&&!leg.unknownTransfer)button.title=Math.floor(transferWindow.available)+" min verfügbar · "+
      duration(leg.durationSeconds)+" Fußweg laut Fahrplan";
-    button.append(marker,text("transit-leg-depart",time(singleWalk?transferWindow.previous.end:leg.start,selected.start),"strong"),glyph);
+    const departure=time(singleWalk?transferWindow.previous.end:leg.start,selected.start);
+    button.append(marker,text("transit-leg-depart",departure,"strong"),glyph);
     const from=station(leg.from),to=station(leg.to);
     const endpoint=foot?from+" → "+to:from;
     const description=foot?(leg.unknownTransfer?"Umstieg · Fußweg unbekannt":transferWindow?"Umstieg · "+title:title):title;
     const detail=text("transit-leg-title",description);
-    if(foot){
-     const elapsed=transferWindow?Math.floor(Math.max(0,transferWindow.available))*60:leg.durationSeconds;
-     detail.append(" · ",text("transit-leg-duration",duration(elapsed)));
-    }
+    const elapsed=transferWindow?Math.floor(Math.max(0,transferWindow.available))*60:leg.durationSeconds;
+    const last=index===snapshot.legs.length-1;
+    const arrival=time(leg.end,selected.start);
+    const length=duration(elapsed).replace(" min"," Min.");
     button.append(text("transit-leg-from",endpoint,"strong"),detail,
-     text("transit-leg-arrive",time(singleWalk?transferWindow.leg.start:leg.end,selected.start)));
-    button.setAttribute("aria-label",from+", "+description+", "+to);
-    button.title=[from,detail.textContent,"Ankunft "+clock.format(leg.end)+" · "+to,
+     text(last?"transit-leg-arrive":"transit-leg-duration",last?arrival:length));
+    button.setAttribute("aria-label",[departure,from,description,last?"Ankunft "+arrival:length,to].join(", "));
+    button.title=[from,description+" · "+length,"Ankunft "+arrival+" · "+to,
      button.title].filter(Boolean).join("\n");
     button.addEventListener("click",()=>{button.focus({preventScroll:true});this.onLegSelect(index);});
     row.append(button);

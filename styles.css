@@ -3267,19 +3267,20 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app #transitAlternatives button:enabled{background:var(--transit-tint);color:#111;border-color:color-mix(in srgb,var(--transit-signal) 55%,white)}
 #app #transitAlternatives button:enabled[aria-pressed="true"]{
  background:color-mix(in srgb,var(--transit-signal) var(--route-signal-strength,74%),black);
- color:#fff;border-color:transparent;font-weight:750
+ color:var(--route-signal-ink,#fff);border-color:transparent;font-weight:750
 }
-#app #transitAlternatives button:first-child{--route-signal-strength:58%}
+#app #transitAlternatives button:first-child{--route-signal-strength:100%;--route-signal-ink:#1d2834}
 #app .transit-route-active .transit-leg{
  display:grid;grid-template-columns:1.75em minmax(4.9em,max-content) 1.25em minmax(0,1fr);
- grid-template-areas:"number depart origin origin" ". arrive icon title";
+ grid-template-areas:"number depart origin origin" ". timing icon title";
  grid-template-rows:minmax(25px,auto) auto;
  gap:3px 7px;padding:7px 2px;align-items:start
 }
 #app .transit-leg-number{grid-area:number;border:1px solid var(--leg-color);color:var(--leg-color);
  border-radius:50%;width:1.65em;height:1.65em;display:grid;place-items:center;line-height:1;font-weight:750}
 #app .transit-leg-walk .transit-leg-number{border-color:transparent;color:#68727d}
-#app .transit-leg-depart{grid-area:depart} #app .transit-leg-arrive{grid-area:arrive}
+#app .transit-leg-depart{grid-area:depart}
+#app :is(.transit-leg-arrive,.transit-leg-duration){grid-area:timing}
 #app .transit-leg-duration{color:#657080}
 #app .transit-leg-icon{grid-area:icon;color:var(--leg-color)}
 #app .transit-leg svg{width:1.2em;height:1.2em}
@@ -3311,7 +3312,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app #carRoutePanel:not(.transit-route-active) .transit-sticky{display:none}
 #app .transit-sticky-surface{
   width:100%;display:flex;align-items:stretch;
-  gap:6px;padding:4px;background:color-mix(in srgb,var(--transit-signal) var(--route-signal-strength),black);color:#fff;box-sizing:border-box;
+  gap:6px;padding:4px;background:color-mix(in srgb,var(--transit-signal) var(--route-signal-strength),black);color:var(--route-signal-ink,#fff);box-sizing:border-box;
   border:1px solid #afbfce;border-radius:8px;box-shadow:0 3px 8px #25364a30;
 }
 #app #transitStickyButton{
