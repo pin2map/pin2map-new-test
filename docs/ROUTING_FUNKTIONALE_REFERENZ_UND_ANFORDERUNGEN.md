@@ -915,3 +915,9 @@ Auf Stuttgart–Hamburg lieferte v382 bei einer weißen Richtungsflagge östlich
 Anfahrt und Ausfahrt für die endgültige Anfrage liegen jetzt in der Regel je zwei Zielradien entlang der erkundeten Route vor und nach deren nächster Annäherung an die Flagge. Befindet sich ein verpflichtender Endpunkt näher, ist je Seite ein Zielradius als Rückfall möglich. Die Anbieterberechnung kann dadurch von der Anfahrt zur Ausfahrt über die geeignete Durchgangsstraße führen.
 
 Mit OSRM lief die ausgewählte Route bei acht Kombinationen aus angenäherten Flaggenkoordinaten und gespeicherten Radien in Würzburg über die B 19 ohne den Ausflug über Martin-Luther-Straße und Beethovenstraße. In einem reproduzierten Fall spart die Durchfahrt 3:28 min gegenüber der v382-Variante. Beide Referenzstrecken über Amorbach behalten den Durchgang über B 47 und B 469. Ein neuer Test reproduziert den Nebenstraßenbogen mit der v382-Logik und prüft den Durchgang mit v383.
+
+### R-067 – ÖPNV-Suchstart und Etappenzeiten (29.11.2026)
+
+Die Auswahl „Abfahrt ab“ übernimmt Datum und Uhrzeit aus den Suchfeldern und startet die Suche, sobald Start und Ziel gesetzt sind. „Abfahrt jetzt“ setzt Datum und Uhrzeit auf den aktuellen Zeitpunkt und startet ebenfalls direkt. Änderungen an Datum oder Uhrzeit allein werden über den Suchbutton bestätigt. Die aktive Verbindung A und ihre Kurzleiste verwenden das volle Signalgelb aus den Eigenschaften mit dunkler Schrift.
+
+Jede Etappe zeigt die Startzeit. In der zweiten Zeile steht die Dauer, bei einem Umstieg mit Fußweg die verfügbare Umstiegszeit. Das gilt auch für die letzte Etappe. Die Kartenbeschriftungen behalten den Zeitbereich der jeweiligen Fahrt.

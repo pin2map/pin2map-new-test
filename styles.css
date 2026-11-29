@@ -3280,8 +3280,7 @@ body.pin-open #app #routeToggleHolder{display:none}
  border-radius:50%;width:1.65em;height:1.65em;display:grid;place-items:center;line-height:1;font-weight:750}
 #app .transit-leg-walk .transit-leg-number{border-color:transparent;color:#68727d}
 #app .transit-leg-depart{grid-area:depart}
-#app :is(.transit-leg-arrive,.transit-leg-duration){grid-area:timing}
-#app .transit-leg-duration{color:#657080}
+#app .transit-leg-duration{grid-area:timing;color:#657080}
 #app .transit-leg-icon{grid-area:icon;color:var(--leg-color)}
 #app .transit-leg svg{width:1.2em;height:1.2em}
 #app .transit-leg-title{grid-area:title;font-weight:500}

@@ -636,13 +636,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(transitCalls.length,1);
    const expectedNow=await page.evaluate(()=>new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()));
    await page.locator("#transitWhen").selectOption("now");
+   await page.locator("#transitAlternatives button:enabled").first().waitFor();
+   assert.equal(transitCalls.length,2);
+   assert.ok(Math.abs(Date.parse(Object.fromEntries(transitCalls.at(-1)).time)-Date.now())<60000);
    assert.equal(await page.locator("#transitDate").inputValue(),expectedNow);
    assert.equal(await page.locator("#transitClock").isDisabled(),true);
    assert.equal(await page.locator("#transitWhen").inputValue(),"now");
    await page.locator("#transitWhen").selectOption("arrive");
    await page.locator("#transitClock").evaluate(input=>{input.value="12:00";input.dispatchEvent(new Event("change",{bubbles:true}));});
    await page.locator("#transitWhen").selectOption("arrive");
-   assert.equal(transitCalls.length,1);
+   assert.equal(transitCalls.length,2);
    assert.equal(await progress.isHidden(),true);
    await searchButton.click();
    await page.locator("#transitAlternatives button:enabled").first().waitFor();
@@ -671,8 +674,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator(".transit-leg-number").first().textContent(),"1");
    assert.match(await page.locator("#routeLegs").textContent(),/Gleis 2/);
    const legs=page.locator("#routeLegs .transit-leg");
-   assert.deepEqual(await legs.locator(".transit-leg-duration").allTextContents(),["25 Min.","5 Min."]);
-   assert.deepEqual(await legs.locator(".transit-leg-arrive").allTextContents(),["12:45"]);
+   assert.deepEqual(await legs.locator(".transit-leg-duration").allTextContents(),["25 Min.","5 Min.","15 Min."]);
+   assert.equal(await legs.locator(".transit-leg-arrive").count(),0);
    assert.equal(await legs.last().locator(".transit-leg-depart").textContent(),"12:30");
    assert.deepEqual(await page.locator(".p2m-route-line-label small").allTextContents(),["12:00 – 12:25","12:30 – 12:45"]);
    const selectedYellow=await options.first().evaluate(button=>getComputedStyle(button).backgroundColor);
