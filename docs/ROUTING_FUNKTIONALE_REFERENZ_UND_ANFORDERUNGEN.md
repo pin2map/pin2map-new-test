@@ -907,3 +907,11 @@ Der Nutzer hat den Neuaufbau freigegeben. R-066 ersetzt die Einzelpunkt-Suche au
 Bei fehlender geeigneter Alternative bleibt die Ausgangsroute verfügbar. Eine weiße Flagge im Korridor der gerade gewählten Route löst beim Setzen weiterhin keine Anbieteranfrage aus. Gelbe Flaggen bleiben verpflichtende Hilfspunkte. Echte Zwischenziele definieren weiterhin eigene Etappen. Die ÖPNV-Suche behält ihren bisherigen Vertrag.
 
 Die App-Routinglogik wurde mit echten OSRM-Antworten und den angenäherten Punkten aus der Analyse geprüft. Stuttgart und Osterburken nutzen den Durchgang über B 47 und B 469 ohne Neudorfer Straße beziehungsweise MIL 10. Beide Routen verlängern sich um etwa 1,3 km und 2:25 min. Der Abstand zur Flagge sinkt von etwa 6,8 km auf 331 m. Auch Walldürn–Kleinheubach nutzt diesen Durchgang. Der Test der Originalkonfiguration mit den exakten gesetzten Punkten und dem ursprünglichen Profil bleibt offen.
+
+### R-066 – Prüfung am Würzburger Ortsdetail (29.11.2026)
+
+Auf Stuttgart–Hamburg lieferte v382 bei einer weißen Richtungsflagge östlich der B 19 in Würzburg je nach angenähertem Flaggenpunkt einen Bogen über Nebenstraßen. Die Suchpunkte erkunden zwar nur vorläufig eine Durchfahrt, doch die anschließend aus dieser Geometrie gewonnenen Straßenpunkte lagen zu nah am Ortsdetail und befestigten damit einen Teil des Ausflugs. Der großräumige Vergleich mit der Ausgangsroute konnte diesen lokalen Ausflug nicht erkennen.
+
+Anfahrt und Ausfahrt für die endgültige Anfrage liegen jetzt in der Regel je zwei Zielradien entlang der erkundeten Route vor und nach deren nächster Annäherung an die Flagge. Befindet sich ein verpflichtender Endpunkt näher, ist je Seite ein Zielradius als Rückfall möglich. Die Anbieterberechnung kann dadurch von der Anfahrt zur Ausfahrt über die geeignete Durchgangsstraße führen.
+
+Mit OSRM lief die ausgewählte Route bei acht Kombinationen aus angenäherten Flaggenkoordinaten und gespeicherten Radien in Würzburg über die B 19 ohne den Ausflug über Martin-Luther-Straße und Beethovenstraße. In einem reproduzierten Fall spart die Durchfahrt 3:28 min gegenüber der v382-Variante. Beide Referenzstrecken über Amorbach behalten den Durchgang über B 47 und B 469. Ein neuer Test reproduziert den Nebenstraßenbogen mit der v382-Logik und prüft den Durchgang mit v383.
