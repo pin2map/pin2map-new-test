@@ -847,8 +847,7 @@
     },
     onResults:renderResults,
     onMessage:searchMessage,
-    onInputChange:({cleared=false}={})=>{
-      if(cleared)searchTypeMenu?.close();
+    onInputChange:()=>{
       searchView.hide();cancelGeometrySearch();
       // SearchTypeMenu re-executes after stale place requests are cancelled.
       if(!searchTypeMenu?.searchMode){

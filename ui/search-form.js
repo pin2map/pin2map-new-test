@@ -47,10 +47,8 @@
       const input=this.element("searchInput");
       if(!input.value)return;
       input.value="";
-      this.cancel();
-      this.updateClear();
-      this.onInputChange({cleared:true});
-      input.blur();
+      this.inputChanged();
+      input.focus();
     }
     inputChanged(){
       this.cancel();
