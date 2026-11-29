@@ -883,3 +883,9 @@ Präzise Richtungsflaggen bleiben verpflichtende Hilfspunkte für die Berechnung
 Liegt eine neu gesetzte weiße Flagge bereits im Korridor der gerade ausgewählten und fertig berechneten Route, wird sie gespeichert und dargestellt. Die Route bleibt unverändert und pin2map sendet keine neue Routinganfrage. Dies gilt auch für eine ausgewählte Fahrrad- oder Fußvariante abseits der Standardroute. Außerhalb des Korridors kann eine weiße Richtungsflagge wie bisher eine weiche Routensuche auslösen.
 
 Bei einer weichen Korridorsuche werden Vorschläge verworfen, wenn sie dieselbe Einmündung oder denselben Geometriepunkt erneut anfahren und die Ausgangsroute dort keine Wiederholung hat. Damit kann ein durchgehender Vorschlag weiterhin näher an die weiße Flagge führen, während die im Götzinger Beispiel sichtbare Rückkehr zur Einmündung im Regressionstest verworfen wird.
+
+### R-065 – Zusätzliche Durchgangsrouten für weiße Flaggen (29.11.2026)
+
+Für Auto, Fahrrad und Fuß wird bei sehr breiten Suchgebieten eine engere Zielnähe bevorzugt. Der Zielradius ist der kleinere Wert aus dem gespeicherten Radius und dem größeren Wert aus 1,5 km und einem Viertel des gespeicherten Radius. Liegt die gewählte Route bereits in dieser Nähe, bleibt sie erhalten. Außerhalb davon prüft die Suche zuerst Punkte quer zum Korridor. Erreicht kein geeigneter Vorschlag die bevorzugte Nähe, werden zwei weitere Punkte längs des Korridors geprüft. Die Prüfung auf neue Schleifen bleibt aktiv. Gibt es keinen geeigneten Vorschlag, bleibt die bisherige Route möglich.
+
+Live-Stichprobe mit näherungsweisen Punkten bei Walldürn, Amorbach und Klingenberg: OSRM lieferte für die Ausgangsroute rund 35,3 km, 32:47 min und 6,2 km Abstand zur Flagge. Eine schleifenfreie Längsvariante führte bis auf 39 m an den getesteten Flaggenpunkt heran. Sie maß rund 34,3 km und dauerte 37:25 min. Die vollständigen Originalkoordinaten aus dem Screenshot lagen nicht vor.

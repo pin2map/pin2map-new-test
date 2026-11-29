@@ -277,21 +277,32 @@
      completed.splice(0,completed.length,...routed);
      choices.splice(0,choices.length,...routedChoices);
     }
-    const assigned=assignGuides(completed,soft);
+    const guidance={preferNearby:true};
+    const assigned=assignGuides(completed,soft,guidance);
     for(let i=0;i<completed.length;i++){
      const [from,to]=[stops[i],stops[i+1]];
      if(from.id&&from.id===to.id)continue;
      const alternatives=choices[i].slice(1);
-     for(const shapePoints of candidates(assigned[i])){
-      try{
-       const probe=await this.calculateLeg({...requestFor(from,to),shapePoints});
-       if(reachesFlags(probe,from,to))alternatives.push({...probe,fromId:from.id,toId:to.id,
-        fromFlag:Boolean(from.flag),toFlag:Boolean(to.flag)});
+     const probeAll=async proposals=>{
+      for(const shapePoints of proposals){
+       try{
+        const probe=await this.calculateLeg({...requestFor(from,to),shapePoints});
+        if(reachesFlags(probe,from,to))alternatives.push({...probe,fromId:from.id,toId:to.id,
+         fromFlag:Boolean(from.flag),toFlag:Boolean(to.flag)});
+       }catch{/* An optional corridor probe can fail while the baseline remains usable. */}
+       if(generation!==this.generation)return;
       }
-      catch{/* An optional corridor probe can fail while the baseline remains usable. */}
+     };
+     await probeAll(candidates(assigned[i]));
+     if(generation!==this.generation)return;
+     let preferred=selectLeg(completed[i],alternatives,assigned[i]);
+     const stillDistant=assignGuides([preferred],assigned[i].map(guide=>guide.flag),guidance)[0]
+      .some(guide=>guide.meters>guide.radius);
+     if(stillDistant){
+      await probeAll(candidates(assigned[i],{along:true}));
       if(generation!==this.generation)return;
+      preferred=selectLeg(completed[i],alternatives,assigned[i]);
      }
-     const preferred=selectLeg(completed[i],alternatives,assigned[i]);
      if(this.mode!=="car")choices[i]=distinctRoutes([preferred,...choices[i],...alternatives]).slice(0,3);
      completed[i]=preferred;
     }
@@ -304,7 +315,7 @@
     }
     this.failed=false;
     if(soft.length){
-     const missed=assignGuides(completed,soft).flat().filter(guide=>guide.meters>guide.radius).length;
+     const missed=assignGuides(completed,soft,guidance).flat().filter(guide=>guide.meters>guide.radius).length;
      if(missed)this.onGuideWarning(missed);
     }
    }catch(error){
@@ -391,7 +402,7 @@
    }
    if(added&&!added.precise&&!this.loading&&!this.failed){
     const legs=this.variants[this.selectedVariant]?.legs||[];
-    const matches=assignGuides(legs,[added]).flat();
+    const matches=assignGuides(legs,[added],{preferNearby:true}).flat();
     if(matches.some(match=>match.meters<=match.radius))return;
    }
    return this.recalculate({onlyVariant:true});

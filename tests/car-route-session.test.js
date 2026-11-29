@@ -466,3 +466,24 @@ test("white direction flags reject a new loop back to a junction but allow a thr
  assert.equal(selectLeg(baseline,[loop],guides),baseline);
  assert.equal(selectLeg(baseline,[loop,through],guides),through);
 });
+
+test("regional white flag tries along-route approaches when cross-route probes are unusable",async()=>{
+ const plan=new ActiveCarRoute();
+ plan.setEndpoint("start","a");plan.setEndpoint("target","b");
+ const pins={a:{lat:48,lng:9},b:{lat:48,lng:9.2}};
+ const flag={lat:48.055,lng:9.1,radiusMeters:8500};
+ const requests=[];
+ const route=(coordinates,durationSeconds)=>({geometry:{type:"LineString",coordinates},durationSeconds,distanceMeters:18000});
+ const ends=[[9,48],[9.2,48]];
+ const session=new CarRouteSession({plan,getPin:id=>pins[id],getGuides:()=>[flag],
+  onChange:()=>{},onError:assert.fail,onGuideWarning:assert.fail,calculate:async({shapePoints})=>{
+   if(!shapePoints)return route(ends,1200);
+   const point=shapePoints[0];requests.push(point);
+   return route([ends[0],[point.lng,point.lat],ends[1]],requests.length<=2?5000:1300);
+  }});
+ await session.recalculate();
+ assert.equal(requests.length,4);
+ assert.ok(requests.slice(0,2).every(point=>Math.abs(point.lng-flag.lng)<1e-6));
+ assert.ok(requests.slice(2).every(point=>Math.abs(point.lat-flag.lat)<1e-6));
+ assert.equal(session.snapshot().legs[0].durationSeconds,1300);
+});

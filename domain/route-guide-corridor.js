@@ -26,11 +26,12 @@
   return nearest;
  }
 
- function assignGuides(legs,flags){
+ function assignGuides(legs,flags,{preferNearby=false}={}){
   const assigned=legs.map(()=>[]);
   for(const flag of flags){
    if(!Number.isFinite(flag?.lat)||!Number.isFinite(flag?.lng))continue;
-   const radius=validRadius(flag.radiusMeters)?flag.radiusMeters:DEFAULT_RADIUS;
+   const area=validRadius(flag.radiusMeters)?flag.radiusMeters:DEFAULT_RADIUS;
+   const radius=preferNearby?Math.min(area,Math.max(1500,area/4)):area;
    let best,index;
    for(let i=0;i<legs.length;i++){
     const match=locate(legs[i].geometry,flag);
@@ -41,16 +42,16 @@
   return assigned;
  }
 
- function candidates(guides){
+ function candidates(guides,{along=false}={}){
   const unsatisfied=guides.filter(guide=>guide.meters>guide.radius);
   if(!unsatisfied.length)return [];
   const selected=unsatisfied.sort((a,b)=>a.meters-b.meters).slice(0,MAX_SHAPE_POINTS)
    .sort((a,b)=>a.position-b.position);
-  // Probe on each side of the flag, inside its area. A candidate may pass
-  // anywhere inside the area and can be rejected without changing the route.
-  return [.55,-.55].map(offset=>selected.map(({flag,radius,meters,east,north})=>({
-   lat:Math.max(-89.999,Math.min(89.999,flag.lat+offset*radius*north/meters/METERS_PER_DEGREE)),
-   lng:wrap(flag.lng+offset*radius*east/meters/longitudeScale(flag.lat))
+  // Prefer the near and far sides first. A second pass tries through roads
+  // along the corridor when these points snap to side roads or dead ends.
+  return (along?[.35,-.35]:[.55,-.55]).map(offset=>selected.map(({flag,radius,meters,east,north})=>({
+   lat:Math.max(-89.999,Math.min(89.999,flag.lat+offset*radius*(along?east:north)/meters/METERS_PER_DEGREE)),
+   lng:wrap(flag.lng+offset*radius*(along?-north:east)/meters/longitudeScale(flag.lat))
   })));
  }
 
