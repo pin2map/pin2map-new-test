@@ -157,13 +157,14 @@ test("direction flags can select an acceptable corridor without adding an itiner
   calculate:async request=>{
    calls.push(request);
    if(!request.shapePoints)return baseline;
-   const shape=request.shapePoints[0];
-   return route([coords[0],[shape.lng,shape.lat],coords[1]],6000,150000);
+   const via=request.shapePoints.map(point=>[point.lng,point.lat]);
+   return route([coords[0],...via,coords[1]],6000,150000);
   },onChange:()=>{},onError:assert.fail,onGuideWarning:assert.fail});
  await session.recalculate();
- assert.equal(calls.length,3);
- assert.deepEqual(calls.map(call=>call.waypoints),Array(3).fill([pins.a,pins.z]));
- assert.ok(calls.slice(1).every(call=>call.shapePoints[0].lng!==flag.lng));
+ assert.equal(calls.length,5);
+ assert.deepEqual(calls.map(call=>call.waypoints),Array(5).fill([pins.a,pins.z]));
+ assert.ok(calls.slice(1).every(call=>call.shapePoints.length===2));
+ assert.notDeepEqual(calls[1].shapePoints,calls[2].shapePoints);
  const result=session.snapshot();
  assert.deepEqual(result.ids,["a","z"]);
  assert.equal(result.legs.length,1);
@@ -229,15 +230,15 @@ test("ferries form their own stages and restart the driving clock after each cro
  assert.deepEqual(session.snapshot().legs.map(leg=>leg.durationSeconds),[4680,900,4680,900,4680]);
 });
 
-test("a longer route that approaches a distant direction flag can win outside its radius",()=>{
+test("a partial approach outside the white flag corridor keeps the baseline",()=>{
  const {assignGuides,selectLeg}=require("../domain/route-guide-corridor.js");
  const baseline={mode:"bicycle",multiLaneMeters:0,geometry:{coordinates:[[9,48],[10,48]]},
   durationSeconds:3600,distanceMeters:80000};
  const closer={...baseline,geometry:{coordinates:[[9,48],[9.5,48.22],[10,48]]},
   durationSeconds:5600,distanceMeters:120000};
  const guides=assignGuides([baseline],[{lat:48.30,lng:9.5,radiusMeters:4000}])[0];
- assert.equal(selectLeg(baseline,[closer],guides),closer);
- assert.equal(selectLeg(baseline,[{...closer,multiLaneMeters:300}],guides).geometry,closer.geometry);
+ assert.equal(selectLeg(baseline,[closer],guides),baseline);
+ assert.equal(selectLeg(baseline,[{...closer,multiLaneMeters:300}],guides),baseline);
 });
 
 test("ferry with its own time marks resets the road clock on either side",()=>{
@@ -456,7 +457,7 @@ test("putting a white flag on the actively selected route keeps the route and se
 
 test("white direction flags reject a new loop back to a junction but allow a through route",()=>{
  const {assignGuides,selectLeg}=require("../domain/route-guide-corridor.js");
- const a=[9,48],junction=[9.01,48],b=[9.02,48],near=[9.01,48.01];
+ const a=[9,48],junction=[9.01,48],b=[9.02,48],near=[9.01,48.006];
  const make=coordinates=>({geometry:{coordinates},durationSeconds:120,distanceMeters:2000});
  const baseline=make([a,junction,b]);
  const flag={lat:near[1],lng:near[0],radiusMeters:350};
@@ -467,23 +468,38 @@ test("white direction flags reject a new loop back to a junction but allow a thr
  assert.equal(selectLeg(baseline,[loop,through],guides),through);
 });
 
-test("regional white flag tries along-route approaches when cross-route probes are unusable",async()=>{
+test("white flag searches a different heading when the first pair of probes misses",async()=>{
  const plan=new ActiveCarRoute();
  plan.setEndpoint("start","a");plan.setEndpoint("target","b");
- const pins={a:{lat:48,lng:9},b:{lat:48,lng:9.2}};
- const flag={lat:48.055,lng:9.1,radiusMeters:8500};
+ const pins={a:{lat:48,lng:9},b:{lat:48,lng:9.4}};
+ const flag={lat:48.035,lng:9.2,radiusMeters:8500};
  const requests=[];
- const route=(coordinates,durationSeconds)=>({geometry:{type:"LineString",coordinates},durationSeconds,distanceMeters:18000});
- const ends=[[9,48],[9.2,48]];
+ const route=(coordinates,durationSeconds)=>({geometry:{type:"LineString",coordinates},durationSeconds,distanceMeters:30000});
+ const ends=[[9,48],[9.4,48]];
  const session=new CarRouteSession({plan,getPin:id=>pins[id],getGuides:()=>[flag],
   onChange:()=>{},onError:assert.fail,onGuideWarning:assert.fail,calculate:async({shapePoints})=>{
    if(!shapePoints)return route(ends,1200);
-   const point=shapePoints[0];requests.push(point);
-   return route([ends[0],[point.lng,point.lat],ends[1]],requests.length<=2?5000:1300);
+   requests.push(shapePoints);
+   if(requests.length<=2)return route(ends,1200);
+   return route([ends[0],...shapePoints.map(point=>[point.lng,point.lat]),ends[1]],1300);
   }});
  await session.recalculate();
- assert.equal(requests.length,4);
- assert.ok(requests.slice(0,2).every(point=>Math.abs(point.lng-flag.lng)<1e-6));
- assert.ok(requests.slice(2).every(point=>Math.abs(point.lat-flag.lat)<1e-6));
+ assert.equal(requests.length,6);
+ assert.ok(requests.every(points=>points.length===2));
  assert.equal(session.snapshot().legs[0].durationSeconds,1300);
+});
+
+test("a white flag rejects a side road between different junctions on both long and short routes",()=>{
+ const {assignGuides,selectLeg}=require("../domain/route-guide-corridor.js");
+ const entry=[9.098,48],exit=[9.102,48],flag={lat:48.019,lng:9.1,radiusMeters:2000};
+ for(const start of [[9,48],[8,48]]){
+  const finish=[9.2,48],near=[flag.lng,flag.lat];
+  const route=coordinates=>({geometry:{coordinates},durationSeconds:1500,distanceMeters:25000});
+  const baseline=route([start,entry,exit,finish]);
+  const [guides]=assignGuides([baseline],[flag],{preferNearby:true});
+  const excursion=route([start,entry,near,exit,finish]);
+  const through=route([start,[9.06,48.012],near,[9.14,48.012],finish]);
+  assert.equal(selectLeg(baseline,[excursion],guides),baseline);
+  assert.equal(selectLeg(baseline,[excursion,through],guides),through);
+ }
 });

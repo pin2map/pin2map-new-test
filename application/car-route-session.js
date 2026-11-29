@@ -6,7 +6,7 @@
 (function(root){
  const {TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs,joinFlagLegs,distance}=root.Pin2MapActiveCarRoute||
   (typeof module!=="undefined"?require("../domain/active-car-route.js"):{});
- const {assignGuides,candidates,selectLeg}=root.Pin2MapRouteGuideCorridor||
+ const {assignGuides,candidates,passageAnchors,selectLeg}=root.Pin2MapRouteGuideCorridor||
   (typeof module!=="undefined"?require("../domain/route-guide-corridor.js"):{});
  const ACTIVE_PROFILES={bicycle:["everyday","gravel","mountain","road"],
   pedestrian:["normal","shortest","stroll","hike","accessible"]};
@@ -283,25 +283,35 @@
      const [from,to]=[stops[i],stops[i+1]];
      if(from.id&&from.id===to.id)continue;
      const alternatives=choices[i].slice(1);
+     const guides=assigned[i];
      const probeAll=async proposals=>{
       for(const shapePoints of proposals){
        try{
-        const probe=await this.calculateLeg({...requestFor(from,to),shapePoints});
-        if(reachesFlags(probe,from,to))alternatives.push({...probe,fromId:from.id,toId:to.id,
+        const sample=await this.calculateLeg({...requestFor(from,to),shapePoints});
+        if(generation!==this.generation)return;
+        const anchors=passageAnchors(sample,guides);
+        if(!anchors.length)continue;
+        const probe=await this.calculateLeg({...requestFor(from,to),shapePoints:anchors});
+        if(generation!==this.generation)return;
+        if(!reachesFlags(probe,from,to))continue;
+        alternatives.push({...probe,fromId:from.id,toId:to.id,
          fromFlag:Boolean(from.flag),toFlag:Boolean(to.flag)});
-       }catch{/* An optional corridor probe can fail while the baseline remains usable. */}
+       }catch{/* A failed optional passage leaves the existing route available. */}
        if(generation!==this.generation)return;
       }
      };
-     await probeAll(candidates(assigned[i]));
-     if(generation!==this.generation)return;
-     let preferred=selectLeg(completed[i],alternatives,assigned[i]);
-     const stillDistant=assignGuides([preferred],assigned[i].map(guide=>guide.flag),guidance)[0]
+     const stillDistant=route=>assignGuides([route],guides.map(guide=>guide.flag),guidance)[0]
       .some(guide=>guide.meters>guide.radius);
-     if(stillDistant){
-      await probeAll(candidates(assigned[i],{along:true}));
+     let preferred=selectLeg(completed[i],alternatives,guides);
+     if(stillDistant(preferred)){
+      await probeAll(candidates(guides));
       if(generation!==this.generation)return;
-      preferred=selectLeg(completed[i],alternatives,assigned[i]);
+      preferred=selectLeg(completed[i],alternatives,guides);
+     }
+     if(stillDistant(preferred)){
+      await probeAll(candidates(guides,{alternate:true}));
+      if(generation!==this.generation)return;
+      preferred=selectLeg(completed[i],alternatives,guides);
      }
      if(this.mode!=="car")choices[i]=distinctRoutes([preferred,...choices[i],...alternatives]).slice(0,3);
      completed[i]=preferred;

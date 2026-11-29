@@ -377,8 +377,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await openPin(2,"München");
    await setRole("pinRouteTarget");
    await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===1);
-   assert.equal(shapeRequests.length,2);
-   assert.ok(shapeRequests.every(({coords,stops})=>coords.length===3&&stops==="0;2"&&
+   assert.equal(shapeRequests.length,4);
+   assert.ok(shapeRequests.every(({coords,stops})=>coords.length===4&&stops==="0;3"&&
     (coords[1][0]!==10.30||coords[1][1]!==48.90)));
    assert.equal(await rolePins("waypoint").count(),0);
    assert.match(await page.locator("#routeLegs").textContent(),/Stuttgart → München/);
