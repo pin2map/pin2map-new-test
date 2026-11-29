@@ -84,8 +84,10 @@
    .filter(({guide,match})=>match.meters<=guide.radius)
    .sort((a,b)=>a.match.position-b.match.position)
    .slice(0,MAX_SHAPE_POINTS/2).flatMap(({guide,match})=>{
-   const gap=guide.radius;
-   const roadPoint=(index,direction)=>{
+   // Give the router room to undo local deviations introduced by the
+   // exploratory points. Near a hard endpoint, keep the closer road point
+   // if there is insufficient road for the wider approach or exit.
+   const roadPoint=(index,direction,gap)=>{
     let remaining=gap;
     while(index+direction>=0&&index+direction<coordinates.length){
      const current=coordinates[index],next=coordinates[index+direction];
@@ -99,8 +101,9 @@
      index+=direction;
     }
    };
-   const entry=roadPoint(Math.floor(match.position),-1);
-   const exit=roadPoint(Math.ceil(match.position),1);
+   const start=Math.floor(match.position),end=Math.ceil(match.position);
+   const entry=roadPoint(start,-1,2*guide.radius)||roadPoint(start,-1,guide.radius);
+   const exit=roadPoint(end,1,2*guide.radius)||roadPoint(end,1,guide.radius);
    return entry&&exit?[entry,exit]:[];
   });
  }

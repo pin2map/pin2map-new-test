@@ -503,3 +503,25 @@ test("a white flag rejects a side road between different junctions on both long 
   assert.equal(selectLeg(baseline,[excursion,through],guides),through);
  }
 });
+
+test("a regional white flag lets the router bypass local side streets between its approach and exit",async()=>{
+ const plan=new ActiveCarRoute();
+ plan.setEndpoint("start","a");plan.setEndpoint("target","b");
+ const start=[9,48],finish=[10,48],pins={a:{lng:start[0],lat:start[1]},b:{lng:finish[0],lat:finish[1]}};
+ const flag={lat:48.03,lng:9.5,radiusMeters:8000};
+ const approach=[9.44,48.025],exit=[9.56,48.025];
+ const baseline=[start,finish];
+ const through=[start,approach,[9.5,48.025],exit,finish];
+ const sideStreets=[start,approach,[9.48,48.037],[9.5,48.03],[9.52,48.037],exit,finish];
+ const route=(coordinates,durationSeconds)=>({geometry:{type:"LineString",coordinates},
+  durationSeconds,distanceMeters:75000});
+ const session=new CarRouteSession({plan,getPin:id=>pins[id],getGuides:()=>[flag],
+  onChange:()=>{},onError:assert.fail,onGuideWarning:assert.fail,calculate:async({shapePoints})=>{
+   if(!shapePoints)return route(baseline,3600);
+   const [before,after]=shapePoints;
+   return before.lng<9.46&&after.lng>9.54?route(through,3630):route(sideStreets,3800);
+  }});
+ await session.recalculate();
+ assert.equal(session.snapshot().legs.length,1);
+ assert.deepEqual(session.snapshot().legs[0].geometry.coordinates,through);
+});
