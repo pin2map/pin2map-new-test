@@ -33,9 +33,9 @@
       Object.entries(attrs).map(([key,value])=>' '+key+'="'+escapeHtml(value)+'"').join("")+"/>").join("");
     return '<g class="pin-route-symbol" data-route-icon="'+name+'" transform="translate(5 4) scale(.833333)" fill="none" stroke="'+stroke+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">'+nodes+'</g>';
   }
-  function guideAppearance(){
+  function guideAppearance(precise=false){
     return '<svg class="p2m-route-guide-pin" viewBox="0 0 30 40" aria-hidden="true">'+
-      '<path d="'+PIN_PATH+'" fill="#fff8d6" stroke="#edb92b" stroke-width="2.4" stroke-linejoin="round"/>'+
+      '<path d="'+PIN_PATH+'" fill="'+(precise?'#fff8d6':'#fff')+'" stroke="'+(precise?'#edb92b':'#8a9aaa')+'" stroke-width="2.4" stroke-linejoin="round"/>'+
       routeIcon("flag-triangle-right","currentColor")+'</svg>';
   }
   function routeAppearance({pin,selected,routeRole}){

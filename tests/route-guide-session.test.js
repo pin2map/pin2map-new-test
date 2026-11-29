@@ -29,7 +29,8 @@ test("Map scale sets the radius and legacy flags receive a stable default",()=>{
 
 test("Pin flag uses the regular silhouette with existing yellow fills and flag symbol",()=>{
  const {guideAppearance,appearance}=require("../ui/pin-marker-view.js");
- const html=guideAppearance();
+ const html=guideAppearance(true);
+ assert.match(guideAppearance(false),/fill="#fff" stroke="#8a9aaa"/);
  const body=markup=>markup.match(/<path d="([^"]+)"/)[1];
  assert.equal(body(html),body(appearance({pin:{},color:"#123456"}).html));
  assert.match(html,/fill="#fff8d6" stroke="#edb92b"/);

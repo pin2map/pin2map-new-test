@@ -627,9 +627,10 @@
       for(const guide of guides||[]){
         const p=latLng(guide);
         if(!Number.isFinite(p.lat)||!Number.isFinite(p.lng)||Math.abs(p.lat)>90||Math.abs(p.lng)>180)continue;
-        const symbol=window.Pin2MapPinMarkerView.guideAppearance();
+        const symbol=window.Pin2MapPinMarkerView.guideAppearance(guide.precise===true);
         const marker=window.L.marker([p.lat,p.lng],{
-          title:"Richtungsflagge",alt:"Richtungsflagge",
+          title:guide.precise?"Richtungsflagge · Zwischenziel":"Richtungsflagge · Empfehlung",
+          alt:guide.precise?"Richtungsflagge · Zwischenziel":"Richtungsflagge · Empfehlung",
           icon:window.L.divIcon({className:"p2m-route-guide-holder",html:symbol,
             iconSize:[30,40],iconAnchor:[15,38]})}).addTo(this.map);
         marker.on("click",e=>{if(e.originalEvent)window.L.DomEvent.stop(e.originalEvent);onClick?.(guide.id);});

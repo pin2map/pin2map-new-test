@@ -358,7 +358,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(savedGuide?.radiusMeters>=350&&savedGuide.radiusMeters<=80000,"Direction flag persists its placement radius");
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.querySelectorAll("#map .p2m-route-guide-holder").length===1,null,{timeout:20000});
-   assert.equal(await page.locator('.p2m-route-guide-pin > path[fill="#fff8d6"][stroke="#edb92b"]').count(),1);
+   assert.equal(await page.locator('.p2m-route-guide-pin > path[fill="#fff"][stroke="#8a9aaa"]').count(),1);
    assert.equal(await page.locator('.p2m-route-guide-pin [data-route-icon="flag-triangle-right"]').count(),1);
    // Set a repeatable geographic corridor for the browser transport fixture.
    await page.evaluate(async()=>{

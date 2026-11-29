@@ -1118,7 +1118,7 @@
           showNotice("Für ÖPNV sind bis zu zwei Richtungsflaggen möglich.");return;
         }
         routeGuideSession.add({...point,radiusMeters:mapAdapter.metersForPixels(point,40),
-          precise:routeSession.mode==="car"&&mapAdapter.getViewport().zoom>=16});
+          precise:routeSession.mode!=="transit"&&mapAdapter.getViewport().zoom>=16});
         showNotice("Richtungsflagge gesetzt.");
       }
     });

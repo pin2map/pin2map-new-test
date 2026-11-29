@@ -56,6 +56,7 @@
    return groups.map((group,index)=>({
     ...leg,ferry:group.ferry,ferryName:group.ferryName,
     fromId:index===0?leg.fromId:null,toId:index===groups.length-1?leg.toId:null,
+    ...(leg.fromFlag?{fromFlag:index===0}:{}),...(leg.toFlag?{toFlag:index===groups.length-1}:{}),
     distanceMeters:group.distance,durationSeconds:group.seconds,timeSections:group.sections,
     geometry:{type:"LineString",coordinates:group.coordinates}
    }));

@@ -4,7 +4,7 @@
  * and a distinct color. Soft guide flags are deliberately NOT hard waypoints.
  */
 (function(root){
- const {TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs}=root.Pin2MapActiveCarRoute||
+ const {TIME_FACTORS,validTimeFactor,timeMarkers,splitFerryLegs,distance}=root.Pin2MapActiveCarRoute||
   (typeof module!=="undefined"?require("../domain/active-car-route.js"):{});
  const {assignGuides,candidates,selectLeg}=root.Pin2MapRouteGuideCorridor||
   (typeof module!=="undefined"?require("../domain/route-guide-corridor.js"):{});
@@ -35,6 +35,11 @@
    seen.add(key);return true;
   });
  }
+ function reachesFlags(route,from,to){
+  const coordinates=route.geometry?.coordinates;
+  const reaches=(flag,pair)=>!flag||(pair&&distance(flag,{lat:pair[1],lng:pair[0]})<=20);
+  return reaches(from.flag,coordinates?.[0])&&reaches(to.flag,coordinates?.at(-1));
+ }
  class CarRouteSession {
   constructor({plan,calculate,getPin,onChange,onError,getGuides=()=>[],transitSearch=null,onGuideWarning=()=>{},timeFactors={}}){
    if(!plan||[calculate,getPin,onChange,onError].some(x=>typeof x!=="function"))throw new TypeError("Route session ports required");
@@ -55,8 +60,8 @@
    const transit=this.mode==="transit";
    const selected=transit?this.activeTransitJourney():this.variants[this.selectedVariant];
    const legs=(selected?.legs||[]).map(leg=>({...leg,durationSeconds:leg.durationSeconds*(leg.ferry?1:factor)}));
-   const variants=this.variants.length>1?this.variants.map(({ascentMeters,distanceMeters,durationSeconds})=>
-    ({ascentMeters,distanceMeters,durationSeconds})):[];
+   const variants=this.variants.length>1?this.variants.map(route=>route&&
+    ({ascentMeters:route.ascentMeters,distanceMeters:route.distanceMeters,durationSeconds:route.durationSeconds})):[];
    const route=this.plan.snapshot();
    return {...route,waypointIds:transit?[]:route.waypointIds,mode:this.mode,
     transit:transit?{query:this.transitQuery,searched:this.transitSearched,journeys:this.transitJourneys,progress:this.transitProgress,
@@ -92,13 +97,19 @@
     })]);
   }
   rememberView(){
-   if(this.loading||!this.plan.ready()||this.failed)return;
+   if(this.loading||!this.plan.ready()||(this.failed&&!this.variants.length))return;
    const {variants,selectedVariant,transitQuery,transitJourneys,transitComparison,transitComparisons,transitSearched,failed}=this;
    this.routeViews.set(this.viewKey(),{variants,selectedVariant,transitQuery,transitJourneys,transitComparison,transitComparisons,transitSearched,failed});
   }
   restoreView(){
    const saved=this.routeViews.get(this.viewKey());
    if(!saved)return this.recalculate();
+   if(this.mode!=="transit"&&saved.variants[saved.selectedVariant]&&
+     this.getGuides(this.guideKey(saved.selectedVariant)).some(flag=>flag.precise)&&
+     !saved.variants[saved.selectedVariant].legs.some(leg=>leg.fromFlag||leg.toFlag)){
+    this.variants=saved.variants;this.selectedVariant=saved.selectedVariant;
+    return this.recalculate({onlyVariant:true});
+   }
    this.cancel();
    Object.assign(this,saved);
    this.publish();
@@ -158,13 +169,15 @@
   }
   selectVariant(index){
    const transit=this.mode==="transit";
-   if(!Number.isInteger(index)||!(transit?this.transitJourneys:this.variants)[index]||index===this.selectedVariant)return;
+   const routes=transit?this.transitJourneys:this.variants;
+   if(!Number.isInteger(index)||index<0||index>=routes.length||index===this.selectedVariant)return;
    if(transit){
     this.transitComparisons={...this.transitComparisons,[this.selectedVariant]:this.transitComparison};
     this.cancelTransitContinuation();
     this.transitComparison=this.transitComparisons[index]||null;
    }
    this.selectedVariant=index;
+   this.failed=!transit&&!routes[index];
    this.publish();
   }
   pinsChanged(){
@@ -211,7 +224,10 @@
    }
    const generation=this.generation,controller=new AbortController();this.pending=controller;this.loading=true;this.publish();
    const completed=[],choices=[];
-   const requestFor=i=>({mode:this.mode,waypoints:[points[i],points[i+1]],
+   const stops=points.map((point,index)=>({point,id:ids[index]}));
+   const precise=transit?[]:guides.filter(flag=>flag.precise);
+   const soft=guides.filter(flag=>!flag.precise);
+   const requestFor=(from,to)=>({mode:this.mode,waypoints:[from.point,to.point],
     profile:this.plan.profile,activeProfile:this.activeProfiles[this.mode],avoidTolls:this.plan.avoidTolls,signal:controller.signal});
    try{
     if(transit){
@@ -229,24 +245,47 @@
      if(selected&&guides.length>selected.guideCount)this.onGuideWarning(guides.length-selected.guideCount);
      return;
     }
-    for(let i=0;i<points.length-1;i++){
-     const result=await this.calculateLeg(requestFor(i));
+    const loadLeg=async(from,to)=>{
+     const result=await this.calculateLeg(requestFor(from,to));
+     const options=[result,...(result.alternatives||[])].filter(route=>reachesFlags(route,from,to));
+     if(!options.length)throw Error("Eine verpflichtende Richtungsflagge konnte nicht angefahren werden.");
+     return options.map(({alternatives,...route})=>({...route,fromId:from.id,toId:to.id,
+      fromFlag:Boolean(from.flag),toFlag:Boolean(to.flag)}));
+    };
+    for(let i=0;i<stops.length-1;i++){
+     const options=await loadLeg(stops[i],stops[i+1]);
      if(generation!==this.generation)return;
-     const {alternatives=[],...primary}=result;
-     const label=route=>({...route,fromId:ids[i],toId:ids[i+1]});
-     completed.push(label(primary));
-     choices.push([completed[i],...alternatives.map(label)]);
+     completed.push(options[0]);choices.push(options);
     }
-    if(generation!==this.generation)return;
-    const guideOptions={precise:this.mode==="car"};
-    const assigned=assignGuides(completed,guides,guideOptions);
+    if(precise.length){
+     const groups=assignGuides(completed,precise);
+     const routed=[],routedChoices=[],waypoints=[];
+     if(groups.flat().length!==precise.length)throw Error("Richtungsflaggen konnten der Route nicht zugeordnet werden.");
+     for(let i=0;i<groups.length;i++){
+      const flags=groups[i].sort((a,b)=>a.position-b.position).map(({flag})=>({point:flag,flag}));
+      const local=[stops[i],...flags,stops[i+1]];
+      waypoints.push(...local.slice(0,-1));
+      for(let j=0;j<local.length-1;j++){
+       const options=flags.length?await loadLeg(local[j],local[j+1]):choices[i];
+       if(generation!==this.generation)return;
+       routed.push(options[0]);routedChoices.push(options);
+      }
+     }
+     waypoints.push(stops.at(-1));
+     stops.splice(0,stops.length,...waypoints);
+     completed.splice(0,completed.length,...routed);
+     choices.splice(0,choices.length,...routedChoices);
+    }
+    const assigned=assignGuides(completed,soft);
     for(let i=0;i<completed.length;i++){
-     if(ids[i]===ids[i+1])continue;
+     const [from,to]=[stops[i],stops[i+1]];
+     if(from.id&&from.id===to.id)continue;
      const alternatives=choices[i].slice(1);
      for(const shapePoints of candidates(assigned[i])){
       try{
-       const probe=await this.calculateLeg({...requestFor(i),shapePoints});
-       alternatives.push({...probe,fromId:ids[i],toId:ids[i+1]});
+       const probe=await this.calculateLeg({...requestFor(from,to),shapePoints});
+       if(reachesFlags(probe,from,to))alternatives.push({...probe,fromId:from.id,toId:to.id,
+        fromFlag:Boolean(from.flag),toFlag:Boolean(to.flag)});
       }
       catch{/* An optional corridor probe can fail while the baseline remains usable. */}
       if(generation!==this.generation)return;
@@ -263,12 +302,13 @@
      this.selectedVariant=previousVariant;
     }
     this.failed=false;
-    if(guides.length){
-     const missed=assignGuides(completed,guides,guideOptions).flat().filter(guide=>guide.meters>guide.radius).length;
+    if(soft.length){
+     const missed=assignGuides(completed,soft).flat().filter(guide=>guide.meters>guide.radius).length;
      if(missed)this.onGuideWarning(missed);
     }
    }catch(error){
     if(generation!==this.generation)return;
+    if(precise.length&&scoped){this.variants=[...previousVariants];this.variants[previousVariant]=null;}
     if(!controller.signal.aborted){if(transit)controller.abort();this.failed=true;this.onError(({car:"Autoroute",bicycle:"Fahrradroute",pedestrian:"Fußroute",transit:"ÖPNV-Verbindung"}[this.mode])+" konnte nicht berechnet werden: "+String(error?.message||error));}
    }finally{
     if(generation===this.generation){

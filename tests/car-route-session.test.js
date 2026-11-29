@@ -400,16 +400,32 @@ test("route views restore the last profile and selection and keep flag scopes di
  assert.equal(requests.length,originalRequests);
 });
 
-test("city auto guide uses its exact coordinate and rejects a nearby parallel street",()=>{
- const {assignGuides,candidates,selectLeg}=require("../domain/route-guide-corridor.js");
- const make=(coords,seconds=90)=>({durationSeconds:seconds,distanceMeters:1000,geometry:{coordinates:coords}});
- const baseline=make([[9,48],[9.01,48]]);
- const flag={lat:48.001,lng:9.005,radiusMeters:350,precise:true};
- const guides=assignGuides([baseline],[flag],{precise:true})[0];
- assert.deepEqual(candidates(guides),[[{lat:flag.lat,lng:flag.lng}]]);
- const nearby=make([[9,48.0007],[9.01,48.0007]]);
- const exact=make([[9,48],[flag.lng,flag.lat],[9.01,48]],1000);
- assert.equal(selectLeg(baseline,[nearby],guides),baseline);
- assert.equal(selectLeg(baseline,[nearby,exact],guides),exact);
- assert.deepEqual(candidates(assignGuides([baseline],[flag])[0]),[]);
+test("precise flags are required route endpoints in car, bicycle and pedestrian modes",async()=>{
+ for(const mode of ["car","bicycle","pedestrian"]){
+  const plan=new ActiveCarRoute();
+  plan.setEndpoint("start","a");plan.setEndpoint("target","b");
+  const pins={a:{lat:48,lng:9},b:{lat:48,lng:9.01}};
+  const flag={id:"flag",lat:48.001,lng:9.005,radiusMeters:350,precise:true};
+  const requests=[],errors=[];
+  let badConnection=false;
+  const session=new CarRouteSession({plan,getPin:id=>pins[id],onChange:()=>{},onError:error=>errors.push(error),
+   getGuides:()=>[flag],calculate:async({waypoints,shapePoints})=>{
+    requests.push({waypoints,shapePoints});
+    return {durationSeconds:90,distanceMeters:1000,geometry:{type:"LineString",
+     coordinates:waypoints.map(point=>[point.lng,point.lat+(badConnection&&point===flag?.001:0)])}};
+   }});
+  session.mode=mode;
+  await session.recalculate();
+  assert.deepEqual(requests.map(x=>x.waypoints),[[pins.a,pins.b],[pins.a,flag],[flag,pins.b]]);
+  assert.ok(requests.every(request=>request.shapePoints===undefined));
+  assert.equal(session.snapshot().legs[0].toFlag,true);
+  assert.equal(session.snapshot().legs[1].fromFlag,true);
+  assert.deepEqual(session.plan.ids(),["a","b"]);
+  badConnection=true;
+  session.routeCache.clear();
+  await session.guidesChanged();
+  assert.equal(session.snapshot().failed,true);
+  assert.deepEqual(session.snapshot().legs,[]);
+  assert.match(errors[0],/verpflichtende Richtungsflagge/);
+ }
 });
