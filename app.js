@@ -1008,9 +1008,9 @@
         state.routeGuideOptions[guideKey()]=guides;
         save();
       },
-      makeId:uid,onChange:()=>{
+      makeId:uid,onChange:change=>{
         renderRouteGuides();
-        if(routeSession?.plan.ready())void routeSession.guidesChanged();
+        if(routeSession?.plan.ready())void routeSession.guidesChanged(change);
       }
     });
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({

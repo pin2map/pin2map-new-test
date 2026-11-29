@@ -433,3 +433,23 @@ test("precise flags are required route endpoints in car, bicycle and pedestrian 
   assert.match(errors[0],/verpflichtende Richtungsflagge/);
  }
 });
+
+test("putting a white flag on the actively selected route keeps the route and sends no requests",async()=>{
+ const plan=new ActiveCarRoute();
+ plan.setEndpoint("start","a");plan.setEndpoint("target","b");
+ const pins={a:{lat:48,lng:9},b:{lat:48,lng:9.02}};
+ let flags=[],requests=0;
+ const geometry=coordinates=>({type:"LineString",coordinates});
+ const baseline={durationSeconds:90,distanceMeters:1500,geometry:geometry([[9,48],[9.02,48]])};
+ const alternative={durationSeconds:150,distanceMeters:2000,geometry:geometry([[9,48],[9.01,48.01],[9.02,48]])};
+ const session=new CarRouteSession({plan,getPin:id=>pins[id],getGuides:()=>flags,onChange:()=>{},onError:assert.fail,
+  calculate:async()=>{requests++;return {...baseline,alternatives:[alternative]};}});
+ await session.setMode("bicycle");
+ session.selectVariant(1);
+ const flag={lat:48.01,lng:9.01,radiusMeters:350};
+ flags=[flag];
+ await session.guidesChanged({added:flag});
+ assert.equal(requests,1);
+ assert.equal(session.snapshot().selectedVariant,1);
+ assert.equal(session.snapshot().legs[0].geometry,alternative.geometry);
+});

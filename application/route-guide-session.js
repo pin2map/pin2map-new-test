@@ -20,7 +20,7 @@
    const flag={id:this.makeId(),lat:point.lat,lng:point.lng,radiusMeters:radiusForScale(point.radiusMeters),...(point.precise===true?{precise:true}:{})};
    if(typeof flag.id!=="string"||!flag.id||current.some(item=>item.id===flag.id))
     throw new Error("Nonunique direction flag ID");
-   this.setGuides([...current,flag]);this.onChange();return flag;
+   this.setGuides([...current,flag]);this.onChange({added:flag});return flag;
   }
   clear(){
    if(!this.list().length)return;

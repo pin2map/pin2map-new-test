@@ -384,10 +384,15 @@
    return {active:true,count:n};
   }
   reverse(){if(!this.plan.ready())return;this.plan.reverse();void this.recalculate();}
-  guidesChanged(){
+  guidesChanged({added}={}){
    if(this.mode==="transit"){
     this.publish();
     return;
+   }
+   if(added&&!added.precise&&!this.loading&&!this.failed){
+    const legs=this.variants[this.selectedVariant]?.legs||[];
+    const matches=assignGuides(legs,[added]).flat();
+    if(matches.some(match=>match.meters<=match.radius))return;
    }
    return this.recalculate({onlyVariant:true});
   }

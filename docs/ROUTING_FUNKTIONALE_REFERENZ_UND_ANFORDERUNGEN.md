@@ -877,3 +877,7 @@ Bei Auto-, Fahrrad- und Fußrouten werden ab Zoomstufe 16 gesetzte Richtungsflag
 ### R-063 – Richtungsflaggen als unsichtbare Etappengrenzen und kurze GPX-Namen (29.11.2026)
 
 Präzise Richtungsflaggen bleiben verpflichtende Hilfspunkte für die Berechnung. Die Teilstücke vor und nach einer Flagge werden für die Etappenliste, Kartenfarben und den GPX-Pfad wieder zusammengeführt. Echte Zwischenziele bleiben sichtbare Etappengrenzen. Der Flaggenbutton im Kartentipp-Dialog zeigt vor dem Setzen dieselbe Einstufung wie die Flagge: gelb für einen präzisen Hilfspunkt, weiß für eine weiche Empfehlung. Der Ebenenbutton speichert die GPX-Route unter einem Namen wie „Route - Auto“. Weitere gleichnamige GPX-Pfade derselben Ebene erhalten einen Nummernzusatz.
+
+### R-064 – Weiße Flaggen im Korridor der ausgewählten Route (29.11.2026)
+
+Liegt eine neu gesetzte weiße Flagge bereits im Korridor der gerade ausgewählten und fertig berechneten Route, wird sie gespeichert und dargestellt. Die Route bleibt unverändert und pin2map sendet keine neue Routinganfrage. Dies gilt auch für eine ausgewählte Fahrrad- oder Fußvariante abseits der Standardroute. Außerhalb des Korridors kann eine weiße Richtungsflagge wie bisher eine weiche Routensuche auslösen.
