@@ -1041,6 +1041,7 @@
       getSignals:()=>palette.colors(state).signals,
       open:url=>window.open(url,"_blank","noopener,noreferrer"),colors:window.Pin2MapCarRouteMapView.COLORS
     });
+    const clearRouteGuides=()=>{state.routeGuides=[];state.routeGuideOptions={};};
     routePanel=new window.Pin2MapCarRoutePanel.CarRoutePanel({
       transitPanel,
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
@@ -1057,7 +1058,7 @@
         temporaryLayerPicker.show({kind:"routeGpx",route},state.layers,anchor);
       },
       onEnd:()=>{
-        state.routeGuides=[];state.routeGuideOptions={};
+        clearRouteGuides();
         routeSession.clear();save();renderPinPanel();
       },
       confirmEnd:()=>window.confirm("Routing wirklich beenden?"),
@@ -1112,6 +1113,7 @@
     });
     const isPreciseGuide=()=>routeSession.mode!=="transit"&&mapAdapter.getViewport().zoom>=16;
     mapActionChooser=new window.Pin2MapMapActionChooser({
+      onQuickRoute:point=>void quickMapRoute.run(point),
       document,getElement:$,icons:window.Pin2MapIcons,
       onPin:point=>addPin(point.lat,point.lng,"","map"),
       onArea:point=>void findAreaAt(point),
@@ -1134,6 +1136,20 @@
       onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps")
     });
     gpsLocation.bind();
+    const quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
+      searchPins:(pins,query)=>window.Pin2MapObjectSearch.search({pins},{kind:"pins",query,texts:false}).map(hit=>hit.object)
+    });
+    const quickMapRoute=new window.Pin2MapQuickMapRoute({
+      chooseTarget:(pins,position)=>quickRouteDialog.choose(pins,position),
+      locate:()=>gpsLocation.currentPosition(),listPins:()=>state.pins,
+      createMapPin:point=>addPin(point.lat,point.lng,"","map"),
+      createGpsPin:point=>gpsLocation.save(point),
+      startFast:(start,target)=>{
+        clearRouteGuides();save();routePanel.setVisible(true);
+        return routeSession.startFast(start,target);
+      },
+      onError:error=>showNotice("Routing konnte nicht gestartet werden: "+error.message)
+    });
     // Selecting a layer is the ONLY commit action. Merely pressing the
     // green preview check opens the isolated layer menu without saving.
     temporaryLayerPicker=new window.Pin2MapTemporaryLayerPicker({

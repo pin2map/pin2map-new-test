@@ -54,6 +54,13 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .inline-button{background:none;color:#1764a9;text-decoration:underline;padding:0}
 .notice{position:absolute;z-index:1400;left:12px;max-width:65vw;background:#263e60;color:white;padding:10px 14px;border-radius:9px;box-shadow:var(--shadow);font-size:13px}
 dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max-width:90vw}
+#quickMapRouteTarget{width:min(360px,calc(100vw - 24px))}
+#quickMapRouteTarget label{display:block;margin:10px 0 5px;font-weight:650}
+#quickMapRouteLocation:not([hidden]){display:flex;align-items:center;gap:8px;width:100%}
+#quickMapRouteTarget .p2m-lucide{width:18px;height:18px;display:block}
+#quickMapRouteSearch{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px}
+#quickMapRoutePins{display:grid;grid-auto-rows:40px;gap:6px;max-height:178px;overflow:auto;margin:8px 0}
+#quickMapRoutePins button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog::backdrop{background:#1629457a}
 dialog h2{font-size:18px;margin:0 0 24px}
 .dialog-actions{display:flex;justify-content:end;gap:10px}
@@ -1874,7 +1881,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   width:19px;height:19px;display:block;flex:none;
 }
 #app .map-action-chooser{
-  position:fixed;z-index:1550;display:flex;gap:6px;align-items:center;
+  position:fixed;z-index:1550;display:grid;grid-template-columns:repeat(2,42px);gap:6px;
   padding:6px;border:1px solid #c3ccd5;border-radius:28px;
   background:var(--p2m-pin-dialog-surface,#f7f8fa);
   box-shadow:0 7px 25px #152b4266;max-width:calc(100vw - 16px);

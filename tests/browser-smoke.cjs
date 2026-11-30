@@ -462,12 +462,12 @@ async function longPress(page,x,y,ms=725){
     assert.deepEqual(viewReloaded,viewAfter,"Viewport must survive reload");
     console.log("[browser] PASS – viewport moveend persistence and reload");
     const center={x:box.x+box.width*.5,y:box.y+box.height*.57};
-    step("single map click opens two-action chooser, then creates a private pin");
+    step("single map click opens four-action chooser, then creates a private pin");
     await page.mouse.click(center.x,center.y);
     await page.locator("#mapActionChooser").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#pinPanel").isHidden(),true,
       "Long press must never create a pin before user chooses");
-    assert.equal(await page.locator("#mapActionChooser button").count(),3);
+    assert.equal(await page.locator("#mapActionChooser button").count(),4);
     assert.equal(await page.locator('#mapActionChooser button[aria-label="Richtungsflagge setzen"]').count(),1);
     await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
     await page.locator(".pin-marker").waitFor({state:"visible",timeout});

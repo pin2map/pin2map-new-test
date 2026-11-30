@@ -4,9 +4,9 @@
  */
 (function(root){
   class MapActionChooser{
-    constructor({document:doc,getElement,icons,onPin,onArea,onGuide=null,isPreciseGuide=()=>false}){
+    constructor({document:doc,getElement,icons,onPin,onArea,onGuide=null,onQuickRoute=null,isPreciseGuide=()=>false}){
       this.doc=doc;this.el=getElement;this.icons=icons;
-      this.onPin=onPin;this.onArea=onArea;this.onGuide=onGuide;
+      this.onPin=onPin;this.onArea=onArea;this.onGuide=onGuide;this.onQuickRoute=onQuickRoute;
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.box=this.el("mapActionChooser");
@@ -16,12 +16,12 @@
       if(this.bound)return;
       const b=this.box;
       b.replaceChildren();
-      const rows=[
-        ["area","Gebiet suchen",()=>this.onArea(this.point)],
-        ["map-pin-plus-inside","Pin setzen",()=>this.onPin(this.point)]
-      ];
-      if(typeof this.onGuide==="function")rows.push(["flag-triangle-right","Richtungsflagge setzen",()=>this.onGuide(this.point)]);
-      for(const [icon,label,action] of rows){
+      const actions=[];
+      if(this.onQuickRoute)actions.push(["route-arrow-right","Sofortrouting",()=>this.onQuickRoute(this.point)]);
+      if(this.onGuide)actions.push(["flag-triangle-right","Richtungsflagge setzen",()=>this.onGuide(this.point)]);
+      actions.push(["area","Gebiet suchen",()=>this.onArea(this.point)],
+        ["map-pin-plus-inside","Pin setzen",()=>this.onPin(this.point)]);
+      for(const [icon,label,action] of actions){
         const button=this.doc.createElement("button");
         if(icon==="flag-triangle-right"){
           this.guideButton=button;button.className="route-guide-option";

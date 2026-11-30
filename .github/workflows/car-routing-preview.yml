@@ -21,6 +21,12 @@ on:
       - application/transit-route-search.js
       - adapters/routing/transit-routing-provider.js
       - ui/transit-route-panel.js
+      - application/quick-map-route.js
+      - ui/quick-map-route-dialog.js
+      - ui/map-action-chooser.js
+      - ui/lucide-icons.js
+      - ui/gps-location.js
+      - tests/quick-map-route-browser.cjs
       - tests/car-routing-browser.cjs
       - .github/workflows/car-routing-preview.yml
   pull_request:
@@ -53,7 +59,9 @@ jobs:
       - name: REQUIRED actual Chromium and WebKit auto routing interactions
         env:
           PIN2MAP_ROUTING_URL: http://127.0.0.1:8765/
-        run: node tests/car-routing-browser.cjs
+        run: |
+          node tests/car-routing-browser.cjs
+          node tests/quick-map-route-browser.cjs
       - name: REQUIRED verify deployed Preview assets and isolated service worker byte-exact over HTTPS
         run: |
           python3 - <<'PY'
@@ -68,7 +76,8 @@ jobs:
           assets=['app.js','styles.css','domain/active-car-route.js','domain/route-guide-corridor.js',
              'map-adapter-leaflet.js','ui/pin-marker-view.js',
              'application/routing-service.js','adapters/routing/car-routing-provider.js','adapters/routing/bicycle-routing-provider.js',
-             'application/car-route-session.js','application/route-guide-session.js',
+             'application/car-route-session.js','application/route-guide-session.js','application/quick-map-route.js',
+             'ui/quick-map-route-dialog.js','ui/map-action-chooser.js','ui/gps-location.js','ui/lucide-icons.js',
              'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js',
              'application/transit-route-search.js','adapters/routing/transit-routing-provider.js','ui/transit-route-panel.js']
           expected={p:Path(p).read_bytes() for p in assets}
@@ -124,7 +133,9 @@ jobs:
       - name: REQUIRED actual Chromium and WebKit auto routing interactions on HTTPS Preview
         env:
           PIN2MAP_ROUTING_URL: https://pin2map.github.io/pin2map-new-test/preview/
-        run: node tests/car-routing-browser.cjs
+        run: |
+          node tests/car-routing-browser.cjs
+          node tests/quick-map-route-browser.cjs
 
       - name: Live Transitous browser sample on HTTPS Preview
         continue-on-error: true

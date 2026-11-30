@@ -1,0 +1,115 @@
+"use strict";
+const assert=require("node:assert/strict");
+const {chromium,webkit}=require("playwright");
+const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
+const point={x:100,y:460};
+const gps={lat:48.7758,lng:9.1829};
+
+async function check(engine){
+ const browser=await engine.launch();
+ try{
+  const mobile=engine===webkit;
+  const context=await browser.newContext({viewport:{width:390,height:844},
+   isMobile:mobile,hasTouch:true,serviceWorkers:"block",
+   ignoreHTTPSErrors:process.env.PIN2MAP_IGNORE_HTTPS_ERRORS==="1"});
+  await context.addInitScript(coordinates=>{
+   window.testGps={calls:0,denied:true};
+   navigator.geolocation.getCurrentPosition=(resolve,reject)=>{
+    window.testGps.calls++;
+    if(window.testGps.denied)reject({code:1});
+    else resolve({coords:{latitude:coordinates.lat,longitude:coordinates.lng}});
+   };
+  },gps);
+  const page=await context.newPage(),requests=[],errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  await page.route(/router\.project-osrm\.org\/route\/v1\/driving\//,entry=>{
+   const coordinates=new URL(entry.request().url()).pathname.split("/").at(-1)
+    .split(";").map(pair=>pair.split(",").map(Number));
+   requests.push(coordinates);
+   return entry.fulfill({json:{code:"Ok",routes:[{distance:2000,duration:400,
+    geometry:{type:"LineString",coordinates}}]},headers:{"Access-Control-Allow-Origin":"*"}});
+  });
+  await page.goto(base,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  const readPins=()=>page.evaluate(async()=>{
+   const store=await window.Pin2MapIndexedDBProjectStore.open();
+   try{return (await store.loadProject())?.pins||[];}finally{store.close();}
+  });
+  const chooser=page.locator("#mapActionChooser");
+  const dialog=page.getByRole("dialog",{name:"Sofortnavigation"});
+  const location=dialog.getByRole("button",{name:"Aktueller Standort"});
+  const search=dialog.getByRole("searchbox",{name:"Ziel-Pin suchen"});
+  const choices=dialog.locator("#quickMapRoutePins button");
+  const open=async(at=point)=>{
+   if(mobile)await page.touchscreen.tap(at.x,at.y);
+   else await page.mouse.click(at.x,at.y);
+   await chooser.waitFor();
+   assert.deepEqual(await chooser.getByRole("button").evaluateAll(buttons=>
+    buttons.map(button=>button.getAttribute("aria-label"))),
+    ["Sofortrouting","Richtungsflagge setzen","Gebiet suchen","Pin setzen"]);
+   const [route,flag,area,pin]=await Promise.all((await chooser.getByRole("button").all())
+    .map(button=>button.boundingBox()));
+   assert.equal(route.y,flag.y);
+   assert.equal(area.y,pin.y);
+   assert.ok(route.y<area.y&&route.x<flag.x);
+   assert.equal(route.x,area.x);
+   await chooser.getByRole("button",{name:"Sofortrouting"}).click();
+   await dialog.waitFor();
+  };
+  await open();
+  assert.equal(await location.isHidden(),true);
+  assert.equal(await choices.count(),0);
+  await dialog.getByRole("button",{name:"Abbrechen",exact:true}).click();
+  assert.equal((await readPins()).length,0);
+  assert.equal(requests.length,0);
+  assert.equal(await chooser.isHidden(),true);
+
+  await page.evaluate(()=>{window.testGps.denied=false;});
+  await open();
+  await location.waitFor();
+  await dialog.getByRole("button",{name:"Sofortnavigation schließen"}).click();
+  assert.equal((await readPins()).length,0);
+  await open();
+  await location.click();
+  await page.locator("#routeLegs .car-route-leg").first().waitFor();
+  const saved=await readPins();
+  assert.equal(saved.length,2);
+  const target=saved.find(pin=>pin.name.startsWith("GPS - "));
+  const start=saved.find(pin=>pin.id!==target.id);
+  assert.deepEqual(requests[0],[[start.lng,start.lat],[target.lng,target.lat]]);
+  assert.deepEqual([target.lat,target.lng],[gps.lat,gps.lng]);
+
+  await page.evaluate(async()=>{
+   const store=await window.Pin2MapIndexedDBProjectStore.open();
+   try{
+    const project=await store.loadProject();
+    for(let i=0;i<4;i++)project.pins.push({id:"test-destination-"+i,name:"Testziel "+i,
+     createdAt:"2026-11-27T12:00:00Z",layerId:"private",lat:55+i,lng:18+i});
+    await store.saveProject(project);
+   }finally{store.close();}
+  });
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  assert.equal((await readPins()).length,6);
+  await open({x:180,y:200});
+  assert.equal(await location.isHidden(),true);
+  assert.equal(await choices.count(),6);
+  const listBox=await dialog.locator("#quickMapRoutePins").boundingBox();
+  const fourth=await choices.nth(3).boundingBox();
+  const fifth=await choices.nth(4).boundingBox();
+  assert.ok(fourth.y+fourth.height<=listBox.y+listBox.height);
+  assert.ok(fifth.y>=listBox.y+listBox.height);
+  await search.fill("GPS");
+  assert.equal(await choices.count(),1);
+  assert.equal(await choices.first().textContent(),target.name);
+  await choices.first().click();
+  await page.locator("#routeLegs .car-route-leg").first().waitFor();
+  assert.equal((await readPins()).length,7);
+  assert.deepEqual(requests.at(-1).at(-1),[gps.lng,gps.lat]);
+  assert.deepEqual(errors,[]);
+  console.log("PASS quick map route "+engine.name(),"(cancel, no-GPS fallback, route direction and persisted pins)");
+ }finally{await browser.close();}
+}
+
+(async()=>{for(const engine of [chromium,webkit])await check(engine);})()
+ .catch(error=>{console.error(error);process.exitCode=1;});

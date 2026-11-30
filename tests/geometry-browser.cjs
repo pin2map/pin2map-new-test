@@ -714,7 +714,7 @@ const viewports=[
    assert.ok(await inViewport(areaLabels.nth(0)), "Area label inside current viewport");
    assert.ok(await inViewport(areaLabels.nth(1)), "Lake label inside current viewport");
 
-   // The free map surface uses one click/tap to open the two-icon chooser.
+   // The free map surface uses one click/tap to open the four-icon chooser.
    // If any menu is open, the FIRST map tap closes it and MUST NOT reopen.
    const contextMenu=page.locator("#mapActionChooser");
    const mapBox=await page.locator("#map").boundingBox();
@@ -727,13 +727,13 @@ const viewports=[
    await contextMenu.waitFor({state:"visible",timeout:5000});
    const labels=await contextMenu.locator("button").evaluateAll(buttons=>
      buttons.map(button=>button.getAttribute("aria-label")));
-   assert.deepEqual(labels,["Gebiet suchen","Pin setzen","Richtungsflagge setzen"]);
+   assert.deepEqual(labels,["Sofortrouting","Richtungsflagge setzen","Gebiet suchen","Pin setzen"]);
    assert.equal(await contextMenu.locator('button[aria-label="Gebiet suchen"] img[src$="region.svg"]').count(),1,
      "Map area action must reuse the central Gebiet icon");
    assert.equal(await contextMenu.locator("button span").count(),0);
    const chooserRect=await contextMenu.boundingBox();
-   assert.ok(chooserRect&&chooserRect.width<=185&&chooserRect.height<=65,
-     "Three touch actions must remain compact");
+   assert.ok(chooserRect&&chooserRect.width<=110&&chooserRect.height<=110,
+     "Four touch actions must remain compact");
    await clickMap();
    assert.equal(await contextMenu.isHidden(),true,
      "First outside click closes chooser without reopening it");

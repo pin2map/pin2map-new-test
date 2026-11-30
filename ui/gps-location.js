@@ -18,33 +18,42 @@
       this.box.classList.add("hidden");
       this.bound=true;
     }
+    requestPosition(onFix,onError){
+      if(!this.geolocation||typeof this.geolocation.getCurrentPosition!=="function"){
+        onError("GPS-Standortermittlung ist nicht verfügbar.");return;
+      }
+      try{
+        this.geolocation.getCurrentPosition(position=>{
+          const lat=position?.coords?.latitude,lng=position?.coords?.longitude;
+          if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lng)||Math.abs(lng)>180){
+            onError("GPS hat keine gültigen Koordinaten geliefert.");return;
+          }
+          onFix({lat,lng});
+        },error=>onError(error?.code===1?"Standortzugriff nicht erlaubt. Bitte die Standortberechtigung prüfen.":
+          "GPS-Standort konnte nicht ermittelt werden. Bitte erneut versuchen."),
+        {enableHighAccuracy:true,timeout:15000,maximumAge:0});
+      }catch(_){onError("Standortzugriff nicht möglich. Bitte Geräteeinstellungen prüfen.");}
+    }
+    currentPosition(){
+      return new Promise(resolve=>this.requestPosition(resolve,()=>resolve(null)));
+    }
+    save(point){
+      const date=this.now(),pad=n=>String(n).padStart(2,"0");
+      const name="GPS - "+date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+
+        " "+pad(date.getHours())+":"+pad(date.getMinutes());
+      return this.onAccept(point,name);
+    }
     locate(){
       this.close();
       const token=++this.request;
-      if(!this.geolocation||typeof this.geolocation.getCurrentPosition!=="function"){
-        this.onNotice("GPS-Standortermittlung ist nicht verfügbar.");return;
-      }
-      this.onNotice("GPS-Standort wird ermittelt …");
-      try{
-        this.geolocation.getCurrentPosition(position=>{
-          if(token!==this.request)return;
-          const lat=Number(position?.coords?.latitude),lng=Number(position?.coords?.longitude);
-          if(!Number.isFinite(lat)||Math.abs(lat)>90||!Number.isFinite(lng)||Math.abs(lng)>180){
-            this.onNotice("GPS hat keine gültigen Koordinaten geliefert.");return;
-          }
-          this.point={lat,lng};
-          const view=this.mapPort.getViewport();
-          this.mapPort.setView({center:this.point,zoom:Math.max(view.zoom,15)},{animate:false});
-          const date=this.now(),pad=n=>String(n).padStart(2,"0");
-          const name="GPS - "+date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+
-            " "+pad(date.getHours())+":"+pad(date.getMinutes());
-          this.onAccept(this.point,name);
-        },error=>{
-          if(token!==this.request)return;
-          this.onNotice(error?.code===1?"Standortzugriff nicht erlaubt. Bitte die Standortberechtigung prüfen.":
-            "GPS-Standort konnte nicht ermittelt werden. Bitte erneut versuchen.");
-        },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
-      }catch(_){this.onNotice("Standortzugriff nicht möglich. Bitte Geräteeinstellungen prüfen.");}
+      if(this.geolocation?.getCurrentPosition)this.onNotice("GPS-Standort wird ermittelt …");
+      this.requestPosition(point=>{
+        if(token!==this.request)return;
+        this.point=point;
+        const view=this.mapPort.getViewport();
+        this.mapPort.setView({center:point,zoom:Math.max(view.zoom,15)},{animate:false});
+        this.save(point);
+      },message=>{if(token===this.request)this.onNotice(message);});
     }
     close(){
       ++this.request; // invalidate a GPS callback from an abandoned search

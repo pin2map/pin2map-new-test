@@ -941,3 +941,11 @@ Im ÖPNV-Routingdialog stehen in einer Zeile die Felder **Datum, Uhrzeit, Abfahr
 ### R-070 – Schmalere Abfahrt-/Ankunft-Auswahl im ÖPNV-Dialog (30.11.2026)
 
 Der vom Nutzer in v390 abgenommene Abfahrt/Ankunft-Schalter wird **etwas schmaler** und der sichtbare Zwischenraum zur runden Suchlupe wird vergrößert. Die Felder bleiben in derselben Reihenfolge mit unveränderten Optionen, Höhen, Suchstart, Langdruck-Gesten und Funktionsparametern. Messbare Desktop-/Mobil-Geometrie ist im Routing-Browsertest zu prüfen. Keine allgemeine Layoutänderung an anderen Routingmodi.
+
+### R-069 – Sofortnavigation aus dem Kartenklick-Menü (30.11.2026)
+
+Die zuletzt bestätigte Bedienung verwendet das Kartenklick-Menü auf freien Kartenstellen. Das Menü bildet zwei Zeilen mit je zwei Symbolen. Oben stehen Sofortrouting und Richtungsflagge, unten Flächensuche und Pin setzen. Die vorgeschlagene Langdruck-Auslösung entfällt. Die bestehenden Kartengesten behalten ihre Aufgaben.
+
+„Sofortnavigation“ bietet die Suche in vorhandenen Pins. Ohne Eingabe stehen die zuletzt gesetzten Pins zuerst. Die Liste zeigt bis zu vier Zeilen gleichzeitig und kann gescrollt werden. Sobald ein gültiger GPS-Standort vorliegt, erscheint „Aktueller Standort“. Ein gespeicherter Pin kann unabhängig von der Standortfreigabe gewählt werden. Abbrechen und das X schließen die Auswahl, ohne Pins oder das laufende Routing zu ändern.
+
+Nach einer Auswahl wird der Kartenpunkt mit dem regulären Pin-Erstellungsweg gespeichert und zum Startpunkt einer schnellen Autoroute. Das Ziel ist der gewählte Pin oder der nächstgelegene bereits gespeicherte Pin innerhalb von einschließlich 20 m um den GPS-Standort. Gibt es dort keinen Pin, erzeugt die App den GPS-Pin mit demselben Speicher- und Namenspfad wie „GPS-Location“. Die neue Route übernimmt die üblichen Markierungen und öffnet den Routingdialog.

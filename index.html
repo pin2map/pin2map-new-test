@@ -128,6 +128,7 @@
 <script defer src="./ui/license-plate-panel.js"></script>
 <script defer src="./ui/temporary-layer-picker.js"></script>
 <script defer src="./ui/gps-location.js"></script>
+<script defer src="./ui/quick-map-route-dialog.js"></script>
 <script defer src="./ui/map-action-chooser.js"></script>
 <script defer src="./ui/geometry-editor.js"></script>
 <script defer src="./ui/ui-state.js"></script>
@@ -174,6 +175,7 @@
 <script defer src="./application/transit-journey-selection.js"></script>
 <script defer src="./application/transit-route-search.js"></script>
 <script defer src="./application/car-route-session.js"></script>
+<script defer src="./application/quick-map-route.js"></script>
 <script defer src="./application/route-guide-session.js"></script>
 <script defer src="./ui/car-route-map-view.js"></script>
 <script defer src="./ui/transit-route-panel.js"></script>
@@ -486,6 +488,19 @@
   
   <div id="pinDialogTip" class="pin-dialog-tip hidden" aria-hidden="true"></div>
   <div id="moveBar" class="move-bar hidden" role="group" aria-label="Neue Pin-Position bestätigen"><span id="moveText">Neue Position</span><button id="confirmMove" data-pin-icon="check" type="button" disabled aria-label="Neue Position übernehmen" title="Neue Position übernehmen">✓</button><button id="cancelMove" data-pin-icon="x" type="button" aria-label="Verschieben abbrechen" title="Verschieben abbrechen">×</button></div>
+  <dialog id="quickMapRouteTarget" aria-labelledby="quickMapRouteTargetTitle">
+    <form method="dialog" class="panel-head">
+      <h2 id="quickMapRouteTargetTitle">Sofortnavigation</h2>
+      <button class="close" data-pin-icon="x" aria-label="Sofortnavigation schließen" autofocus>×</button>
+    </form>
+    <button id="quickMapRouteLocation" type="button" class="secondary" hidden>
+      <span data-pin-icon="locate-fixed" aria-hidden="true"></span> Aktueller Standort
+    </button>
+    <label for="quickMapRouteSearch">Ziel-Pin suchen</label>
+    <input id="quickMapRouteSearch" type="search" autocomplete="off" placeholder="Pin suchen">
+    <div id="quickMapRoutePins" role="group" aria-label="Ziel-Pins"></div>
+    <form method="dialog" class="dialog-actions"><button class="secondary">Abbrechen</button></form>
+  </dialog>
   <dialog id="bulkDialog"><form method="dialog"><h2 id="bulkTitle"></h2><p id="bulkDescription"></p><div class="dialog-actions"><button value="cancel" class="secondary">Abbrechen</button><button value="confirm" class="danger">Löschen</button></div></form></dialog>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
   <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" class="danger">Löschen</button><button value="cancel" class="secondary">Abbrechen</button></div></form></dialog>

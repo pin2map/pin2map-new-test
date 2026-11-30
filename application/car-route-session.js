@@ -193,7 +193,14 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  clear(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
+  reset(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;}
+  clear(){this.reset();this.publish();}
+  startFast(startId,targetId){
+   this.reset();
+   this.plan.setEndpoint("start",startId);
+   this.plan.setEndpoint("target",targetId);
+   return this.recalculate();
+  }
   startTransitSearch(){
    if(this.mode!=="transit"||!this.plan.ready()||!this.transitQuery.when)return;
    return this.recalculate({startTransit:true,onlyVariant:this.getGuides(this.guideKey()).length>0});

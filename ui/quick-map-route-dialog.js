@@ -1,0 +1,51 @@
+"use strict";
+/* Presentation only. Target selection does not create or modify pins. */
+(function(root){
+ class QuickMapRouteDialog{
+  constructor({document,getElement,searchPins}){
+   this.doc=document;
+   this.dialog=getElement("quickMapRouteTarget");
+   this.list=getElement("quickMapRoutePins");
+   this.search=getElement("quickMapRouteSearch");
+   this.location=getElement("quickMapRouteLocation");
+   this.searchPins=searchPins;
+  }
+  render(pins){
+   const query=this.search.value.trim();
+   const matches=query?this.searchPins(pins,query):pins;
+   this.list.replaceChildren();
+   for(const pin of matches){
+    const button=this.doc.createElement("button");
+    button.type="button";
+    button.className="secondary";
+    button.textContent=pin.name||pin.address||"Pin ohne Namen";
+    button.title=button.textContent;
+    button.addEventListener("click",()=>this.select({pinId:pin.id}));
+    this.list.append(button);
+   }
+   this.list.scrollTop=0;
+  }
+  choose(pins,position){
+   this.search.value="";
+   this.location.hidden=true;
+   this.render(pins);
+   return new Promise(resolve=>{
+    let selection=null,open=true;
+    const onInput=()=>this.render(pins);
+    const onLocation=()=>this.select({useLocation:true});
+    this.select=value=>{selection=value;this.dialog.close();};
+    this.search.addEventListener("input",onInput);
+    this.location.addEventListener("click",onLocation);
+    this.dialog.addEventListener("close",()=>{
+     open=false;
+     this.search.removeEventListener("input",onInput);
+     this.location.removeEventListener("click",onLocation);
+     resolve(selection);
+    },{once:true});
+    this.dialog.showModal();
+    position.then(point=>{if(open&&this.dialog.open)this.location.hidden=!point;});
+   });
+  }
+ }
+ root.Pin2MapQuickMapRouteDialog=QuickMapRouteDialog;
+})(typeof window!=="undefined"?window:globalThis);
