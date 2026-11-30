@@ -732,7 +732,6 @@ body.pin-relocation-picking #map .leaflet-interactive{
           calc(12px + env(safe-area-inset-bottom,0px));
   background:#fff;color:#26394c;
 }
-.pin-note-editor:not(.is-desktop){overflow:auto;overscroll-behavior:contain}
 .pin-note-editor-header{display:flex;align-items:center;min-height:32px;font-size:17px}
 .pin-note-editor-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .pin-note-editor > textarea{
@@ -749,7 +748,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   background:#c9eecb;color:#245b30;border-color:#a6ceaa;
 }
 .pin-note-editor-spacer{flex:1}
-body.pin-note-editor-open{overflow:hidden;--p2m-touch-app-overflow:clip}
+body.pin-note-editor-open{overflow:hidden}
 /* One dialog-owned mouse hover contract; no sticky hover on touch. The
    explicit selector beats earlier global and component color overrides. */
 @media(hover:hover) and (pointer:fine){
@@ -1210,7 +1209,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     height:100dvh!important;
     max-height:100dvh!important;
-    overflow:var(--p2m-touch-app-overflow,hidden)!important;
+    overflow:hidden!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
@@ -2628,7 +2627,6 @@ body.pin-open #app #transferPanel{display:none}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#labelsToggle,#pinInfoButton,#basemapButton,#refreshButton){
   z-index:var(--p2m-launcher-stack,1090)!important;
 }
-#app:has(#searchTypeMenu:not(.hidden)) > #layersButton{--p2m-launcher-stack:1660}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#basemapButton)[aria-expanded="true"],
 #app#app > button#labelsToggle[aria-pressed="true"],
 #app#app > button#pinInfoButton[aria-pressed="true"]{

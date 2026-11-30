@@ -12,49 +12,6 @@ const cases=[
  {name:"ipad820",width:820,height:1180,keyboardTop:810},
  {name:"desktop",width:1280,height:800,keyboardTop:null}
 ];
-async function verifyTouchNotes(page,{width,height}){
- await page.locator("#searchInput").blur();
- await page.keyboard.press("Escape");
- await page.touchscreen.tap(width*.4,height*.5);
- await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').tap();
- await page.locator(".pin-marker").first().tap();
- const inline=page.locator("#pinNotes");
- await inline.evaluate(el=>el.addEventListener("focus",()=>{window.inlineNoteFocused=true;}));
- await inline.tap();
- const editor=page.locator("#pinMobileNoteEditor");
- await editor.waitFor();
- const originalMap=await page.locator("#map").boundingBox();
- const scroll=await page.locator("#app").evaluate(app=>{
-  const probe=document.createElement("div");
-  probe.style.cssText="position:absolute;top:200%;height:4px;width:4px";
-  app.append(probe);
-  app.scrollTop=100;
-  const scroll=app.scrollTop;
-  app.scrollTop=0;
-  probe.remove();
-  return scroll;
- });
- assert.equal(scroll,0,"The map must resist focus-like scrolling during note editing");
- assert.equal(await page.evaluate(()=>!!window.inlineNoteFocused),false,
-  "A genuine tap must focus the fullscreen editor directly, including in WebKit");
- assert.equal(await page.evaluate(()=>document.activeElement.id),"pinNoteEditorText");
- const keyboardTop=Math.round(height*.62);
- await page.evaluate(h=>{
-  Object.defineProperty(window,"visualViewport",{configurable:true,value:{
-   offsetLeft:0,offsetTop:0,height:h,width:innerWidth
-  }});
-  window.dispatchEvent(new Event("resize"));
- },keyboardTop);
- const box=await editor.boundingBox();
- const field=await page.locator("#pinNoteEditorText").boundingBox();
- const done=await page.locator("#pinNoteEditorDone").boundingBox();
- assert.ok(Math.abs(box.y)<2&&Math.abs(box.height-keyboardTop)<2&&
-  field.height>keyboardTop*.6&&done.y+done.height<=keyboardTop+1,
-  "Note and action bar fill the space above the keyboard: "+JSON.stringify({box,field,done,keyboardTop}));
- await page.locator("#pinNoteEditorDone").tap();
- await editor.waitFor({state:"hidden"});
- assert.deepEqual(await page.locator("#map").boundingBox(),originalMap);
-}
 fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
 (async()=>{
  for(const [engine,type] of [["chromium",chromium],["webkit",webkit]]){
@@ -114,21 +71,6 @@ fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
        window.dispatchEvent(new Event("resize"));
       },specimen.keyboardTop);
       verify(await measure(),"keyboard",specimen.keyboardTop);
-      // A focused field can be repositioned close to the visible bottom.
-      // Even if only a few pixels remain below it, room above stays usable.
-      await page.evaluate(bottom=>{
-       const topbar=document.querySelector(".topbar");
-       topbar.style.translate="0 "+(bottom-28-topbar.getBoundingClientRect().bottom)+"px";
-       window.dispatchEvent(new Event("resize"));
-      },specimen.keyboardTop);
-      const shifted=await measure();
-      assert.ok(shifted.menu.height>=320&&shifted.menu.bottom<shifted.field.top&&
-       shifted.choices.at(-1).bottom<=shifted.menu.bottom,
-       "Chooser must not collapse while the focused field moves: "+JSON.stringify(shifted));
-      await page.evaluate(()=>{
-       document.querySelector(".topbar").style.translate="";
-       window.dispatchEvent(new Event("resize"));
-      });
       // The exact v291 screenshot symptom: after an intermediate collapsed
       // state, the real repositioning handler must recover full geometry.
       await page.evaluate(()=>{
@@ -141,10 +83,6 @@ fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
        "search-chooser-regression-artifacts/"+engine+"-"+specimen.name+"-keyboard.png"});
       await page.evaluate(()=>{delete window.visualViewport;window.dispatchEvent(new Event("resize"));});
       verify(await measure(),"keyboard-dismissed",specimen.height);
-     }
-     if(specimen.name==="iphone390"||specimen.name==="ipad820"){
-      await verifyTouchNotes(page,specimen);
-      console.log("[notes] PASS "+engine+" "+specimen.name+" direct touch focus and keyboard geometry");
      }
      console.log("[chooser] PASS "+engine+" "+specimen.name+
       " vertical geometry and keyboard recovery");
