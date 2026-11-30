@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-11-30 (Entwicklung **v391 veröffentlicht und verifiziert. Abfahrt/Ankunft schmaler, iPad-Touch-Viewport-Korrektur, Objekt-Suchmodus endet nach 20 Sekunden. 824 Node-Tests und alle Freigabegates bestanden. Echte iPad-Sichtabnahme der Oberkante bestätigt.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-11-30 (Entwicklung **v392 veröffentlicht und verifiziert. Sofortnavigation aus dem Kartenklick-Menü. 831 Node-Tests und alle Freigabegates bestanden. Echte iPad-Sichtabnahme der Oberkante in v391 bestätigt.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -3698,3 +3698,9 @@ Der Transferdialog trennt Import und Export. Namenslabels können separat für �
 - [Safari/WebKit-Sondergate `46429832750`](https://github.com/pin2map/pin2map-new-test/actions/runs/46429832750): completed/success; gleiche unveränderte App-Assets wie Endstand.
 
 **Geräteabnahme am 30.11.2026:** Der Nutzer hat bestätigt, dass die verschwommene Oberkante auf dem iPad in v391 behoben ist. Persönliche Abnahmen anderer Funktionen bleiben davon getrennt.
+
+### v392 – Sofortnavigation aus dem Kartenklick-Menü (30.11.2026)
+
+Das Kartenklick-Menü zeigt vier Aktionen im Raster. Sofortrouting öffnet die Ziel-Pin-Suche mit vier sichtbaren Trefferzeilen. Bei verfügbarem GPS erscheint „Aktueller Standort“. Die App übernimmt hierfür den nächstgelegenen gespeicherten Pin innerhalb von einschließlich 20 m oder legt einen GPS-Pin über den bestehenden Erstellungsweg an. Erst eine Zielauswahl speichert den Kartenpin und berechnet die schnelle Autoroute von dort aus. Der Fachvertrag steht in R-070.
+
+831 Node-Tests und die Architekturprüfungen sind grün. Die HTTPS-Vorschau liefert den Worker `pin2map-preview-v392` sowie die bytegenau geprüften App-Assets. Chromium und WebKit haben das Kartenmenü, die beiden Abbruchwege, die scrollbare Trefferliste, die Standortverfügbarkeit, die Routingrichtung und die Persistenz der angelegten Pins auf der Vorschau mit Testdaten geprüft. Die neue Funktion bleibt für reale Mobilgeräte gesondert abzunehmen. [Funktionscommit](https://github.com/pin2map/pin2map-new-test/commit/2f9ff25179be55e2a5e65f777bf63179c37c76bd) · [Teststand](https://github.com/pin2map/pin2map-new-test/commit/dbd7dfca7460fafb0c72f70194d1d02cfd1043ae) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46446580625) · [Chromium und Modulintegration](https://github.com/pin2map/pin2map-new-test/actions/runs/46446580623) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46446580636/attempts/2) · [WebKit und Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/46446580619)

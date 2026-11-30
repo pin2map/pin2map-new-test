@@ -942,7 +942,7 @@ Im ÖPNV-Routingdialog stehen in einer Zeile die Felder **Datum, Uhrzeit, Abfahr
 
 Der vom Nutzer in v390 abgenommene Abfahrt/Ankunft-Schalter wird **etwas schmaler** und der sichtbare Zwischenraum zur runden Suchlupe wird vergrößert. Die Felder bleiben in derselben Reihenfolge mit unveränderten Optionen, Höhen, Suchstart, Langdruck-Gesten und Funktionsparametern. Messbare Desktop-/Mobil-Geometrie ist im Routing-Browsertest zu prüfen. Keine allgemeine Layoutänderung an anderen Routingmodi.
 
-### R-069 – Sofortnavigation aus dem Kartenklick-Menü (30.11.2026)
+### R-070 – Sofortnavigation aus dem Kartenklick-Menü (30.11.2026)
 
 Die zuletzt bestätigte Bedienung verwendet das Kartenklick-Menü auf freien Kartenstellen. Das Menü bildet zwei Zeilen mit je zwei Symbolen. Oben stehen Sofortrouting und Richtungsflagge, unten Flächensuche und Pin setzen. Die vorgeschlagene Langdruck-Auslösung entfällt. Die bestehenden Kartengesten behalten ihre Aufgaben.
 
