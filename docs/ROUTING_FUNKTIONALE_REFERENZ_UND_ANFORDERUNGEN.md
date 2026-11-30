@@ -949,3 +949,9 @@ Die zuletzt bestätigte Bedienung verwendet das Kartenklick-Menü auf freien Kar
 „Sofortnavigation“ bietet die Suche in vorhandenen Pins. Ohne Eingabe stehen die zuletzt gesetzten Pins zuerst. Die Liste zeigt bis zu vier Zeilen gleichzeitig und kann gescrollt werden. Sobald ein gültiger GPS-Standort vorliegt, erscheint „Aktueller Standort“. Ein gespeicherter Pin kann unabhängig von der Standortfreigabe gewählt werden. Abbrechen und das X schließen die Auswahl, ohne Pins oder das laufende Routing zu ändern.
 
 Nach einer Auswahl wird der Kartenpunkt mit dem regulären Pin-Erstellungsweg gespeichert und zum Startpunkt einer schnellen Autoroute. Das Ziel ist der gewählte Pin oder der nächstgelegene bereits gespeicherte Pin innerhalb von einschließlich 20 m um den GPS-Standort. Gibt es dort keinen Pin, erzeugt die App den GPS-Pin mit demselben Speicher- und Namenspfad wie „GPS-Location“. Die neue Route übernimmt die üblichen Markierungen und öffnet den Routingdialog.
+
+### R-071 – Sofortrouting beenden und Routingrichtung direkt umkehren (30.11.2026)
+
+Beim Sofortrouting bietet „Routing beenden“ die Auswahl „Pin + Route löschen“, „Nur Route löschen“ und „Abbrechen“. Der zu löschende Pin ist der ursprünglich am Kartenpunkt erzeugte Pin. Diese Zuordnung gilt auch nach einer Richtungsumkehr und schützt dadurch den zuvor ausgewählten oder neu erzeugten GPS-Zielpin. Der reguläre Bestätigungsdialog für andere Routen bleibt gültig.
+
+Die Richtungsumkehr tauscht Start und Ziel und startet eine neue Berechnung, auch bei ÖPNV. Datum, Uhrzeit, der Abfahrt-/Ankunftsmodus, Routingoptionen und Richtungsflaggen bleiben erhalten. Die Suche verwendet die Flags der bei der Umkehr gewählten Variante. Vorhandene Zwischenziele behalten ihre umgekehrte Reihenfolge nach dem bisherigen Vertrag.
