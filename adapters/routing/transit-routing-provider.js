@@ -4,6 +4,8 @@
   (typeof module!=="undefined"?require("./car-routing-provider.js"):{});
  const {distance:groundDistanceMeters}=root.Pin2MapActiveCarRoute||
   (typeof module!=="undefined"?require("../../domain/active-car-route.js"):{});
+ const {assignGuides}=root.Pin2MapRouteGuideCorridor||
+  (typeof module!=="undefined"?require("../../domain/route-guide-corridor.js"):{});
  const {walking,paddedTransfer}=root.Pin2MapTransitJourney||
   (typeof module!=="undefined"?require("../../domain/transit-journey.js"):{});
  function serviceName(leg){
@@ -23,10 +25,18 @@
  const meters=(a,b)=>groundDistanceMeters(...[a,b].map(([lng,lat])=>({lat,lng})));
  const rail=mode=>["RAIL","SUBURBAN","REGIONAL_RAIL","REGIONAL_FAST_RAIL","LONG_DISTANCE","HIGHSPEED_RAIL","NIGHT_RAIL","SUBWAY"].includes(mode);
  function sparseRail(coordinates){
-  if(coordinates.length>4)return false;
   const lengths=coordinates.slice(1).map((point,index)=>meters(coordinates[index],point));
-  const longest=Math.max(...lengths);
-  return longest>2500&&longest>=.65*lengths.reduce((sum,length)=>sum+length,0);
+  const longest=Math.max(...lengths),total=lengths.reduce((sum,length)=>sum+length,0);
+  return longest>2500&&longest>=.65*total||longest>4500&&total/lengths.length>1600;
+ }
+ function matchesObservedPath(geometry,leg){
+  const points=leg.geometry?.coordinates||[];
+  const step=Math.max(1,Math.floor(points.length/8));
+  const samples=points.filter((_,index)=>index%step===0);
+  const stops=(leg.intermediateStops||[]).map(coordinate).filter(validPoint);
+  const match=coordinates=>assignGuides([{geometry}],coordinates.map(([lng,lat])=>({lng,lat})))[0];
+  return (samples.length>0||stops.length>0)&&match(samples).every(item=>item.meters<=350)&&
+   match(stops).every((item,index,items)=>item.meters<=250&&(!index||item.position>=items[index-1].position));
  }
  function tripSegment(coordinates,from,to){
   if(!validPoint(from)||!validPoint(to))return null;
@@ -76,7 +86,7 @@
    const distance=points?points.slice(1).reduce((sum,point,i)=>sum+groundDistanceMeters(point,points[i]),0):
     Number.isFinite(leg.distance)&&leg.distance>0?leg.distance:null;
    return {index,mode:leg.mode,...displayGeometry(leg,shape),start,end,durationSeconds:(end-start)/1000,
-    distanceMeters:distance??0,measured:distance!==null,tripId:leg.tripId,stayOnBoard:leg.interlineWithPreviousLeg,
+    distanceMeters:distance??0,measured:distance!==null,tripId:leg.tripId,intermediateStops:leg.intermediateStops,stayOnBoard:leg.interlineWithPreviousLeg,
     walkBaselineMinutes:walking(leg.mode)&&Number.isFinite(leg.duration)?
       Math.max(0,(leg.duration/60-additionalTransferTime)/transferFactor):undefined,
     cancelled:leg.cancelled,from:leg.from,to:leg.to,ferry:leg.mode==="FERRY",
@@ -115,26 +125,35 @@
    const nearby=read(await plan(900));
    return nearby.length?nearby:read(await plan(1800));
   }
-  async completeGeometry(routes,signal){
+  async completeGeometry(routes,signal,available=routes){
    const trips=new Map();
+   const observed=[...new Set(available.flatMap(route=>route.legs))].filter(leg=>
+    rail(leg.mode)&&leg.geometry&&!leg.geometryGaps?.length&&!sparseRail(leg.geometry.coordinates));
+   const candidate=(leg,source)=>{
+    const coordinates=source&&tripSegment(source.coordinates,coordinate(leg.from),coordinate(leg.to));
+    if(!coordinates||sparseRail(coordinates))return null;
+    const display=displayGeometry(leg,{...source,coordinates});
+    return display.geometry&&!display.geometryGaps.length?display:null;
+   };
    const patch=async leg=>{
-    if(!rail(leg.mode)||!leg.tripId||
-     (leg.geometry&&!leg.geometryGaps?.length&&!sparseRail(leg.geometry.coordinates)))return leg;
-    if(!trips.has(leg.tripId)){
+    if(!rail(leg.mode)||(leg.geometry&&!leg.geometryGaps?.length&&!sparseRail(leg.geometry.coordinates)))return leg;
+    if(leg.tripId&&!trips.has(leg.tripId)&&trips.size<6){
      // One bounded lookup per distinct trip in this set of displayed journeys.
-     if(trips.size>=6)return leg;
      const deadline=AbortSignal.timeout?.(5000);
      const requestSignal=signal&&deadline&&AbortSignal.any?AbortSignal.any([signal,deadline]):signal||deadline;
      trips.set(leg.tripId,this.request("trip",{tripId:leg.tripId,detailedLegs:true},requestSignal)
       .then(detail=>Array.isArray(detail?.legs)?detail.legs:[]).catch(()=>[]));
     }
-    for(const part of await trips.get(leg.tripId)){
+    for(const part of await trips.get(leg.tripId)||[]){
      if(part.tripId&&part.tripId!==leg.tripId)continue;
-     const shape=geometry(part);
-     const coordinates=shape&&tripSegment(shape.coordinates,coordinate(leg.from),coordinate(leg.to));
-     if(!coordinates||sparseRail(coordinates))continue;
-     const display=displayGeometry(leg,{...shape,coordinates});
-     if(display.geometry&&!display.geometryGaps.length)return {...leg,...display};
+     const display=candidate(leg,geometry(part));
+     if(display)return {...leg,...display};
+    }
+    // Reuse provider track data from another offered train only when its
+    // oriented corridor also fits the stops and the known part of this leg.
+    for(const source of observed){
+     const display=candidate(leg,source.geometry);
+     if(display&&matchesObservedPath(display.geometry,leg))return {...leg,...display};
     }
     // A sparse straight line is a fallback, even when Transitous supplied it.
     return leg.geometry&&sparseRail(leg.geometry.coordinates)?

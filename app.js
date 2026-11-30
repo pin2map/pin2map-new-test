@@ -997,7 +997,7 @@
     routingCore.register("transit",transitProvider);
     const transitSearch=new window.Pin2MapTransitRouteSearch({
       calculate:request=>routingCore.calculate({mode:"transit",...request}),
-      completeGeometry:(routes,signal)=>transitProvider.completeGeometry(routes,signal),
+      completeGeometry:(routes,signal,available)=>transitProvider.completeGeometry(routes,signal,available),
       stopNear:(flag,signal)=>transitProvider.stopNear(flag,signal)
     });
     const activePlan=new window.Pin2MapActiveCarRoute.ActiveCarRoute();

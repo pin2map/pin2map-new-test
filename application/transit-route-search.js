@@ -48,7 +48,7 @@
     }catch(error){if(signal.aborted)throw error;}
    }
    onProgress({phase:"review",requests,received:routes.length});
-   const finalists=await this.completeGeometry(choose(routes,query),signal);
+   const finalists=await this.completeGeometry(choose(routes,query),signal,routes);
    return {selected:0,journeys:finalists.map(route=>({...route,transfers:transitTransfers(route),
     guideCount:this.guideCount(route,guides)}))};
   }
@@ -79,7 +79,7 @@
      const first=route.legs.find(item=>!walking(item.mode));
      if(!first||first.start>leg.start-delay*minute)continue;
     }
-    const [completed]=await this.completeGeometry([route],signal);
+    const [completed]=await this.completeGeometry([route],signal,routes);
     const before=backwards?completed.legs:retained;
     const after=backwards?retained:completed.legs;
     const transition=after.length?joinTransfer(before,after,originalWalk):[];

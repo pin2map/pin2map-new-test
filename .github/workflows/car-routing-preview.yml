@@ -184,7 +184,7 @@ jobs:
                       itineraryLimit:15,searchMinutes:120},signal});
                     const legs=routes.flatMap(route=>route.legs).filter(match);
                     const unique=[...new Map(legs.map(leg=>[leg.tripId||leg.start,leg])).values()].slice(0,6);
-                    const [completed]=await provider.completeGeometry([{legs:unique}],signal);
+                    const [completed]=await provider.completeGeometry([{legs:unique}],signal,routes);
                     const shape=leg=>({points:leg.geometry?.coordinates.length||0,gaps:leg.geometryGaps.length});
                     return {name,connections:routes.length,legs:unique.map((leg,index)=>({
                       line:leg.line,start:new Date(leg.start).toISOString(),
