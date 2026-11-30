@@ -167,9 +167,18 @@
     }
    },true);
    const view=this.doc.defaultView;
-   view?.addEventListener("resize",()=>{if(this.open)this.position();});
-   view?.visualViewport?.addEventListener("resize",()=>{if(this.open)this.position();});
-   view?.visualViewport?.addEventListener("scroll",()=>{if(this.open)this.position();});
+   const reposition=()=>{
+    if(!this.open)return;
+    this.position();
+    if(this.positionFrame)return;
+    this.positionFrame=view.requestAnimationFrame(()=>{
+     this.positionFrame=0;
+     if(this.open)this.position();
+    });
+   };
+   view?.addEventListener("resize",reposition);
+   view?.visualViewport?.addEventListener("resize",reposition);
+   view?.visualViewport?.addEventListener("scroll",reposition);
    this.bound=true;
   }
   searchOptions(){
@@ -254,9 +263,14 @@
    const centered=form.left+form.width/2-menuWidth/2;
    const left=Math.max(leftEdge+inset,Math.min(centered,rightEdge-inset-menuWidth));
    const top=Math.max(topEdge+inset,form.bottom+gap);
+   const maxHeight=Math.max(0,bottomEdge-inset-top);
+   // During focus scrolling the input can be close to the visible bottom.
+   // If a row cannot fit below it, use the space above it instead.
+   const above=Math.min(form.top-gap,bottomEdge-inset)-(topEdge+inset);
+   if(maxHeight<44&&above>maxHeight)return {left,top:topEdge+inset,maxHeight:above};
    // Maximum available space, NOT the current/collapsed menu height.
    // CSS flex:0 0 auto keeps the seven choices at their approved natural size.
-   return {left,top,maxHeight:Math.max(0,bottomEdge-inset-top)};
+   return {left,top,maxHeight};
   }
   position(){
    const form=this.form.getBoundingClientRect(),view=this.doc.defaultView;

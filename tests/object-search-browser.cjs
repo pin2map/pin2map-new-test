@@ -435,16 +435,24 @@ const base=process.env.PIN2MAP_TEST_URL||
     const html=getComputedStyle(document.documentElement),body=getComputedStyle(document.body),
      app=document.querySelector("#app"),appStyle=getComputedStyle(app),
      topbar=getComputedStyle(document.querySelector(".topbar"));
-    return {htmlOverflow:html.overflow,bodyOverflow:body.overflow,
+    const probe=document.createElement("div");
+    probe.style.cssText="position:absolute;top:200%;height:4px;width:4px";
+    app.append(probe);
+    app.scrollTop=100;
+    const appScroll=app.scrollTop;
+    app.scrollTop=0;
+    probe.remove();
+    return {htmlOverflow:html.overflow,bodyOverflow:body.overflow,appScroll,
       appPosition:appStyle.position,appOverflow:appStyle.overflow,
       mapTop:document.querySelector("#map").getBoundingClientRect().top,
       bodyScroll:document.scrollingElement.scrollHeight,
       viewport:innerHeight,topbarBackdrop:topbar.backdropFilter||topbar.webkitBackdropFilter};
    });
-   assert.equal(surface.htmlOverflow,"hidden","iPad document must not scroll under Safari status area");
-   assert.equal(surface.bodyOverflow,"hidden","iPad body must not scroll under Safari status area");
+   assert.equal(surface.htmlOverflow,"clip","iPad document must not scroll under Safari status area");
+   assert.equal(surface.bodyOverflow,"clip","iPad body must not scroll under Safari status area");
    assert.equal(surface.appPosition,"fixed","iPad app occupies the visual viewport");
-   assert.equal(surface.appOverflow,"hidden");
+   assert.equal(surface.appOverflow,"clip");
+   assert.equal(surface.appScroll,0,"The iPad map surface must resist focus-like programmatic scrolling");
    assert.ok(Math.abs(surface.mapTop)<1,"iPad map reaches upper edge: "+JSON.stringify(surface));
    assert.ok(surface.bodyScroll<=surface.viewport+2,"iPad outer document must not overscroll: "+JSON.stringify(surface));
    assert.equal(surface.topbarBackdrop,"none","iPad search capsule must not blur the map");

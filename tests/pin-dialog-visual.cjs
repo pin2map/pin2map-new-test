@@ -420,8 +420,25 @@ async function metrics(page){
     assert.equal(await page.locator("#pinUrlBlock").isHidden(),true);
     // On touch devices, the editor must have its own focused area and
     // bottom toolbar; timestamps insert at the captured caret, not the end.
+    await page.evaluate(()=>{
+     window.inlineNoteFocuses=0;
+     document.querySelector("#pinNotes").addEventListener("focus",()=>window.inlineNoteFocuses++);
+    });
     await page.locator("#pinNotes").click();
     assert.equal(await page.locator("#pinMobileNoteEditor").isVisible(),true);
+    assert.equal(await page.evaluate(()=>window.inlineNoteFocuses),0,
+      "A touch launch must not send native focus through the small map note");
+    const keyboardBottom=Math.round(viewport.height*.62);
+    await page.evaluate(bottom=>{
+     Object.defineProperty(window,"visualViewport",{configurable:true,value:{
+      offsetLeft:0,offsetTop:0,width:innerWidth,height:bottom
+     }});
+     window.dispatchEvent(new Event("resize"));
+    },keyboardBottom);
+    const editor=await page.locator("#pinMobileNoteEditor").boundingBox();
+    assert.ok(Math.abs(editor.y)<2&&Math.abs(editor.y+editor.height-keyboardBottom)<2,
+      "Editor fills the actual visible viewport: "+JSON.stringify(editor));
+    await page.evaluate(()=>{delete window.visualViewport;window.dispatchEvent(new Event("resize"));});
     await page.locator("#pinNoteEditorText").fill("VorNach");
     await page.locator("#pinNoteEditorText").evaluate(el=>{el.focus();el.setSelectionRange(3,3);el.dispatchEvent(new Event("select"));});
     await page.locator("#pinNoteInsertDate").click();

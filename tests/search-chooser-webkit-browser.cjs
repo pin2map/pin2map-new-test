@@ -71,6 +71,21 @@ fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
        window.dispatchEvent(new Event("resize"));
       },specimen.keyboardTop);
       verify(await measure(),"keyboard",specimen.keyboardTop);
+      // A focused field can be repositioned close to the visible bottom.
+      // Even if only a few pixels remain below it, room above stays usable.
+      await page.evaluate(bottom=>{
+       const topbar=document.querySelector(".topbar");
+       topbar.style.translate="0 "+(bottom-28-topbar.getBoundingClientRect().bottom)+"px";
+       window.dispatchEvent(new Event("resize"));
+      },specimen.keyboardTop);
+      const shifted=await measure();
+      assert.ok(shifted.menu.height>=320&&shifted.menu.bottom<shifted.field.top&&
+       shifted.choices.at(-1).bottom<=shifted.menu.bottom,
+       "Chooser must not collapse while the focused field moves: "+JSON.stringify(shifted));
+      await page.evaluate(()=>{
+       document.querySelector(".topbar").style.translate="";
+       window.dispatchEvent(new Event("resize"));
+      });
       // The exact v291 screenshot symptom: after an intermediate collapsed
       // state, the real repositioning handler must recover full geometry.
       await page.evaluate(()=>{

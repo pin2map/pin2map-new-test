@@ -7,7 +7,15 @@
         throw new TypeError("Note editor ports required");
       this.el=getElement;this.document=doc;this.onChange=onChange;this.onClose=onClose;
       this.open=false;this.selection={start:0,end:0};this.desktop=false;
-      this.onViewport=()=>this.layoutViewport();
+      this.onViewport=()=>{
+        this.layoutViewport();
+        if(!this.open||this.desktop||this.viewportFrame)return;
+        this.viewportFrame=doc.defaultView.requestAnimationFrame(()=>{
+          this.viewportFrame=0;
+          this.layoutViewport();
+        });
+      };
+      doc.defaultView?.addEventListener?.("resize",this.onViewport);
       doc.defaultView?.visualViewport?.addEventListener?.("resize",this.onViewport);
       doc.defaultView?.visualViewport?.addEventListener?.("scroll",this.onViewport);
     }
@@ -42,7 +50,7 @@
       const field=this.el("pinNoteEditorText");
       const result=PinNoteEditor.insertAtSelection(field.value,this.selection,insert+" - ");
       field.value=result.text;
-      field.focus();
+      field.focus({preventScroll:true});
       field.setSelectionRange(result.caret,result.caret);
       this.selection={start:result.caret,end:result.caret};
       this.onChange(result.text);
@@ -56,7 +64,7 @@
       if(!vv)return;
       // iOS changes the visual viewport when the software keyboard opens.
       // Match its *visible* top and bottom, with no extra home-area padding.
-      const keyboard=win.innerHeight-vv.height>90;
+      const keyboard=Math.max(win.innerHeight,this.document.documentElement.clientHeight)-vv.height>90;
       node.classList.toggle("is-keyboard-visible",keyboard);
       node.classList.toggle("is-tablet-keyboard",keyboard&&vv.width>=700);
       node.style.top=(vv.offsetTop||0)+"px";
@@ -77,14 +85,16 @@
       this.open=true;
       this.layoutViewport();
       this.selection={start:field.value.length,end:field.value.length};
-      field.focus();
+      field.focus({preventScroll:true});
       field.setSelectionRange(this.selection.start,this.selection.end);
+      this.onViewport();
     }
     close(){
       if(!this.open)return;
       this.captureSelection();
       this.onChange(this.el("pinNoteEditorText").value);
       this.open=false;
+      this.el("pinNoteEditorText").blur();
       const node=this.el("pinMobileNoteEditor");
       node.classList.add("hidden");
       node.style.top="";node.style.height="";node.style.bottom="";

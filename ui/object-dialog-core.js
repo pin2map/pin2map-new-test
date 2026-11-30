@@ -79,10 +79,19 @@
     closeTransient();
     editor.show({name:getName(),note:getNote(),desktop});
    };
+   const usesMobileEditor=()=>matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches;
    expand.addEventListener("click",()=>open(true));
+   // On touch, the original field must not ask Safari to reveal it first.
+   // Focus the large field synchronously from the click to open the keyboard.
+   textarea.addEventListener("pointerdown",event=>{
+    if(event.button===0&&usesMobileEditor())event.preventDefault();
+   });
+   textarea.addEventListener("click",()=>{
+    if(usesMobileEditor())open(false);
+   });
    textarea.addEventListener("focus",()=>{
     if(editor.open)return;
-    if(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches){
+    if(usesMobileEditor()){
      textarea.blur();
      open(false);
     }

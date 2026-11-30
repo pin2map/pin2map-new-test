@@ -732,6 +732,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
           calc(12px + env(safe-area-inset-bottom,0px));
   background:#fff;color:#26394c;
 }
+.pin-note-editor:not(.is-desktop){overflow:auto;overscroll-behavior:contain}
 .pin-note-editor-header{display:flex;align-items:center;min-height:32px;font-size:17px}
 .pin-note-editor-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .pin-note-editor > textarea{
@@ -1198,7 +1199,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     width:100%!important;
     margin:0!important;
-    overflow:hidden!important;
+    overflow:hidden;
+    overflow:clip!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
@@ -1209,7 +1211,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     height:100dvh!important;
     max-height:100dvh!important;
-    overflow:hidden!important;
+    overflow:hidden;
+    overflow:clip!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
@@ -1900,6 +1903,20 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   width:22px;height:22px;flex:none;
 }
 #app .map-action-chooser button:hover{background:#e4eef9}
+#app .map-action-chooser button.private-pin-option{
+  background:var(--p2m-private-action-color,#fff);
+  border-color:var(--p2m-private-action-color,#c2cbd6);
+  color:#fff;
+  filter:drop-shadow(0 1px 1px #17253c33);
+}
+#app .map-action-chooser button.private-pin-option svg{
+  filter:drop-shadow(0 0 1px #17253c);
+}
+#app .map-action-chooser button.private-area-option{
+  /* A stored area paints the layer color at 24% opacity. */
+  background:color-mix(in srgb,var(--p2m-private-action-color,#fff) 24%,white);
+  border-color:color-mix(in srgb,var(--p2m-private-action-color,#c2cbd6) 55%,white);
+}
 #app .map-action-chooser button.route-guide-option{background:#fff}
 #app .map-action-chooser button.precise-route-guide{background:#fff8d6;border-color:#edb92b}
 #app .map-action-chooser button:focus-visible{

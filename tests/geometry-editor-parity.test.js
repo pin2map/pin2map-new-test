@@ -33,6 +33,7 @@ class Element{
   getAttribute(k){return this.attrs[k];}
   getBoundingClientRect(){return {left:90,right:440,top:90,bottom:380,width:350,height:290};}
   focus(){this.focused=true;}
+  blur(){this.focused=false;}
   setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;}
   click(){this.listeners.click?.({preventDefault(){},stopPropagation(){}});}
   closest(){return null;}

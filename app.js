@@ -1125,6 +1125,7 @@
       document,getElement:$,icons:window.Pin2MapIcons,
       onPin:point=>addPin(point.lat,point.lng,"","map"),
       onArea:point=>void findAreaAt(point),
+      getPrivateColor:()=>layerById(PRIVATE_ID).color,
       isPreciseGuide,
       onGuide:point=>{
         if(routeSession.mode==="transit"&&routeGuideSession.list().length>=2){

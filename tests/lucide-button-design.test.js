@@ -299,7 +299,7 @@ test("iPhone and iPad touch viewport: no scroll-edge wash or obsolete bottom-pos
   const section=css.slice(start,end);
   assert.ok(section.includes("@media (hover:none) and (pointer:coarse)"));
    assert.ok(!section.includes("max-width:430px"),"iPad touch viewport must also be protected");
-  assert.ok(section.includes("overflow:hidden!important"));
+  assert.ok(section.includes("overflow:clip!important"));
   assert.ok(section.includes("overscroll-behavior:none!important"));
   assert.ok(section.includes("backdrop-filter:none!important"));
   assert.ok(!section.includes("bottom:calc(2px"),"No iPhone-specific button offset");

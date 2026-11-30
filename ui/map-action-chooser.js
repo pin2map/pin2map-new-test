@@ -4,13 +4,13 @@
  */
 (function(root){
   class MapActionChooser{
-    constructor({document:doc,getElement,icons,onPin,onArea,onGuide=null,onQuickRoute=null,isPreciseGuide=()=>false}){
+    constructor({document:doc,getElement,icons,onPin,onArea,getPrivateColor=()=>null,onGuide=null,onQuickRoute=null,isPreciseGuide=()=>false}){
       this.doc=doc;this.el=getElement;this.icons=icons;
       this.onPin=onPin;this.onArea=onArea;this.onGuide=onGuide;this.onQuickRoute=onQuickRoute;
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.box=this.el("mapActionChooser");
-      this.point=null;this.isPreciseGuide=isPreciseGuide;
+      this.point=null;this.isPreciseGuide=isPreciseGuide;this.getPrivateColor=getPrivateColor;
     }
     bind(){
       if(this.bound)return;
@@ -26,6 +26,8 @@
         if(icon==="flag-triangle-right"){
           this.guideButton=button;button.className="route-guide-option";
         }
+        if(icon==="area")button.className="private-area-option";
+        if(icon==="map-pin-plus-inside")button.className="private-pin-option";
         button.type="button";button.title=label;button.setAttribute("aria-label",label);
         // Icon-only, but retain accessible text via title and aria-label.
         button.append(this.objectIcons.descriptor(icon)?
@@ -51,6 +53,7 @@
     open(point,screen){
       this.updateGuide();
       this.point=point;
+      this.box.style.setProperty("--p2m-private-action-color",this.getPrivateColor()||"");
       this.box.classList.remove("hidden");
       // Place beside the actual click, then clamp to the visible viewport.
       const width=this.box.offsetWidth,height=this.box.offsetHeight;

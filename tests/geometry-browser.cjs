@@ -728,6 +728,22 @@ const viewports=[
    const labels=await contextMenu.locator("button").evaluateAll(buttons=>
      buttons.map(button=>button.getAttribute("aria-label")));
    assert.deepEqual(labels,["Sofortrouting","Richtungsflagge setzen","Gebiet suchen","Pin setzen"]);
+   const privateColor=(await readStoredProject()).layers.find(layer=>layer.id==="private").color;
+   const actionColors=await contextMenu.locator("button").evaluateAll((buttons,color)=>{
+     const probe=document.createElement("span");
+     const canvas=document.createElement("canvas").getContext("2d");
+     document.body.append(probe);
+     const normalized=css=>{
+       probe.style.color=css;
+       canvas.fillStyle=getComputedStyle(probe).color;
+       return canvas.fillStyle;
+     };
+     const actual=buttons.slice(2).map(button=>normalized(getComputedStyle(button).backgroundColor));
+     const expected=[normalized("color-mix(in srgb,"+color+" 24%,white)"),normalized(color)];
+     probe.remove();
+     return {actual,expected};
+   },privateColor);
+   assert.deepEqual(actionColors.actual,actionColors.expected,"Map actions use current private layer color and area fill");
    assert.equal(await contextMenu.locator('button[aria-label="Gebiet suchen"] img[src$="region.svg"]').count(),1,
      "Map area action must reuse the central Gebiet icon");
    assert.equal(await contextMenu.locator("button span").count(),0);
