@@ -4,6 +4,8 @@
   (typeof module!=="undefined"?require("../domain/transit-journey.js"):{});
  const {assignGuides}=root.Pin2MapRouteGuideCorridor||
   (typeof module!=="undefined"?require("../domain/route-guide-corridor.js"):{});
+ const {choose}=root.Pin2MapTransitJourneySelection||
+  (typeof module!=="undefined"?require("./transit-journey-selection.js"):{});
  const minute=60000;
  const searchMinutes=120;
  function withinWindow(route,{time,arriveBy}){
@@ -30,11 +32,11 @@
  class TransitRouteSearch{
   constructor({calculate,stopNear}){Object.assign(this,{calculate,stopNear});}
   async search({waypoints,guides=[],query,signal,onProgress=()=>{}}){
-   const request={waypoints,query:{...query,searchMinutes,itineraryLimit:3},signal};
+   const request={waypoints,query:{...query,searchMinutes,itineraryLimit:15},signal};
    let routes,requests=1;
    onProgress({phase:"request",requests});
    routes=(await this.calculate(request)).filter(route=>withinWindow(route,query));
-   if(guides.length&&!routes.slice(0,3).some(route=>this.guideCount(route,guides)===guides.length)){
+   if(guides.length&&!choose(routes,query).some(route=>this.guideCount(route,guides)===guides.length)){
     try{
      onProgress({phase:"stops",requests,received:routes.length});
      const via=[...new Set((await Promise.all(guides.map(flag=>this.stopNear(flag,signal)))).filter(Boolean))];
@@ -46,7 +48,7 @@
     }catch(error){if(signal.aborted)throw error;}
    }
    onProgress({phase:"review",requests,received:routes.length});
-   return {selected:0,journeys:routes.slice(0,3).map(route=>({...route,transfers:transitTransfers(route),
+   return {selected:0,journeys:choose(routes,query).map(route=>({...route,transfers:transitTransfers(route),
     guideCount:this.guideCount(route,guides)}))};
   }
   guideCount(route,guides){

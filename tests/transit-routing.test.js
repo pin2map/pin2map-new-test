@@ -171,7 +171,7 @@ test("measured short walks cover local departures without marking good transfers
  }
 });
 
-test("regular search asks for three provider proposals and keeps their order and times",async()=>{
+test("regular search obtains 15 provider proposals and ranks safer faster options",async()=>{
  const proposals=[240,300,223,241].map(end=>journey([leg(0,"BUS",0,end)]));
  const distant=journey([leg(0,"BUS",121,421)]);
  const calls=[];
@@ -181,8 +181,9 @@ test("regular search asks for three provider proposals and keeps their order and
   const time=arriveBy?minutes(300):instant;
   const result=await search.search({waypoints:[{},{}],query:{time,arriveBy},signal});
   assert.equal(result.selected,0);
-  assert.deepEqual(result.journeys.map(route=>route.end),proposals.slice(0,3).map(route=>route.end));
-  assert.deepEqual(calls.at(-1).query,{time,arriveBy,searchMinutes:120,itineraryLimit:3});
+  assert.deepEqual(result.journeys.map(route=>route.end),
+   (arriveBy?[proposals[0],proposals[1],proposals[2]]:[proposals[2],proposals[0],proposals[3]]).map(route=>route.end));
+  assert.deepEqual(calls.at(-1).query,{time,arriveBy,searchMinutes:120,itineraryLimit:15});
  }
  assert.equal(calls.length,2);
 });
