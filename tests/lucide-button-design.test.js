@@ -291,13 +291,14 @@ test("Leaflet and OSM attribution is horizontally centered at the screen bottom"
   assert.ok(!rule.includes("58px"),"Attribution must no longer float above map button");
 });
 
-test("iPhone only: fixed viewport without obsolete bottom-position overrides",()=>{
+test("iPhone and iPad touch viewport: no scroll-edge wash or obsolete bottom-position overrides",()=>{
   const css=read("styles.css");
-  const start=css.indexOf("/* iPhone viewport corrections (2026-11-10).");
+  const start=css.indexOf("/* Touch iOS viewport correction, extended to iPad (2026-11-30).");
   const end=css.indexOf("/* BOTTOM MAP CONTROL BASELINE",start);
   assert.ok(start>=0&&end>start);
   const section=css.slice(start,end);
-  assert.ok(section.includes("@media (max-width:430px) and (hover:none) and (pointer:coarse)"));
+  assert.ok(section.includes("@media (hover:none) and (pointer:coarse)"));
+   assert.ok(!section.includes("max-width:430px"),"iPad touch viewport must also be protected");
   assert.ok(section.includes("overflow:hidden!important"));
   assert.ok(section.includes("overscroll-behavior:none!important"));
   assert.ok(section.includes("backdrop-filter:none!important"));
