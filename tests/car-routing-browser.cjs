@@ -552,14 +552,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     const at=minute=>new Date(base+minute*60000).toISOString();
     const travel=(mode,start,end,from,to,tripId,lon)=>({
      mode,startTime:at(start),endTime:at(end),from:{name:from,stopId:from,track:"2"},to:{name:to,stopId:to,track:"2"},
-     tripId,legGeometry:{points:encode([{lat:48.7,lon},{lat:48.8,lon:lon+.05}]),precision:6}
+     tripId,legGeometry:{points:encode(mode==="WALK"?[{lat:48.7,lon},{lat:48.7001,lon:lon+.0001}]:[{lat:48.7,lon},{lat:48.8,lon:lon+.05}]),precision:6}
     });
     const a=params.get("arriveBy")==="true"?-60:0;
     const route=(legs,end)=>({startTime:legs[0].startTime,endTime:at(end),legs});
     assert.equal(params.get("maxPreTransitTime"),"1800");
     assert.equal(params.get("maxPostTransitTime"),"1800");
-    assert.equal(params.get("numItineraries"),"3");
-    assert.equal(params.get("maxItineraries"),"3");
+    const partial=(params.get("toPlace")==="B"&&params.get("arriveBy")==="true")||
+      (params.get("fromPlace")==="B"&&params.get("searchWindow")==="7200");
+     assert.equal(params.get("numItineraries"),partial?"3":"15");
+     assert.equal(params.get("maxItineraries"),partial?"3":"15");
     if(params.get("arriveBy")==="true"&&params.get("toPlace")==="B"){
      await entry.fulfill({json:{itineraries:[route([travel("BUS",-25,0,"A","B","earlier",9)],0)]},
       headers:{"Access-Control-Allow-Origin":"*"}});
@@ -574,8 +576,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     await entry.fulfill({json:{itineraries:[
      route([travel("LONG_DISTANCE",a,a+25,"A","B","ICE1",9),travel("WALK",a+25,a+28,"B","B","WALK1",9.05),travel("LONG_DISTANCE",a+30,a+45,"B","C","ICE2",9.05)],a+45),
      params.get("arriveBy")==="true"&&!params.get("additionalTransferTime")
-      ?route([travel("BUS",a+5,a+25,"A","B","BUS1",9),travel("BUS",a+30,a+50,"B","C","BUS2",9.05)],a+50)
-      :route([travel("BUS",a+5,a+50,"A","C","BUS",9)],a+50)
+      ?route([travel("BUS",a-20,a+25,"A","B","BUS1",9),travel("BUS",a+30,a+50,"B","C","BUS2",9.05)],a+50)
+      :route([travel("BUS",a+5,a+90,"A","C","BUS",9)],a+90)
     ]},headers:{"Access-Control-Allow-Origin":"*"}});
    });
    await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
