@@ -422,6 +422,45 @@ const base=process.env.PIN2MAP_TEST_URL||
     assert.deepEqual(errors,[],width+" browser errors");
     console.log("PASS v295 search scope, AND filters, contextual markers, dialogs:",width);
    }finally{await context.close();}
+
   }
+  // Regression for iPadOS: the former anti-blur fix only applied up to 430 px.
+  // A coarse-pointer tablet must also clamp the outer document to the viewport.
+  const tablet=await browser.newContext({viewport:{width:820,height:1180},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+  try{
+   const page=await tablet.newPage();
+   await page.goto(base,{waitUntil:"domcontentloaded",timeout:35000});
+   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
+   const surface=await page.evaluate(()=>{
+    const html=getComputedStyle(document.documentElement),body=getComputedStyle(document.body),
+     app=document.querySelector("#app"),appStyle=getComputedStyle(app),
+     topbar=getComputedStyle(document.querySelector(".topbar"));
+    return {htmlOverflow:html.overflow,bodyOverflow:body.overflow,
+      appPosition:appStyle.position,appOverflow:appStyle.overflow,
+      mapTop:document.querySelector("#map").getBoundingClientRect().top,
+      bodyScroll:document.scrollingElement.scrollHeight,
+      viewport:innerHeight,topbarBackdrop:topbar.backdropFilter||topbar.webkitBackdropFilter};
+   });
+   assert.equal(surface.htmlOverflow,"hidden","iPad document must not scroll under Safari status area");
+   assert.equal(surface.bodyOverflow,"hidden","iPad body must not scroll under Safari status area");
+   assert.equal(surface.appPosition,"fixed","iPad app occupies the visual viewport");
+   assert.equal(surface.appOverflow,"hidden");
+   assert.ok(Math.abs(surface.mapTop)<1,"iPad map reaches upper edge: "+JSON.stringify(surface));
+   assert.ok(surface.bodyScroll<=surface.viewport+2,"iPad outer document must not overscroll: "+JSON.stringify(surface));
+   assert.equal(surface.topbarBackdrop,"none","iPad search capsule must not blur the map");
+   // Browser proof: expiry ends the entire object-search mode, not only its CSS tint.
+   await page.clock.install();
+   await page.locator("#searchInput").click();
+   await page.locator("#searchInput").fill("Test");
+   await page.locator('.search-type-choice[data-search-type="objects"]').click();
+   assert.equal(await page.locator(".object-search-options:visible").count(),1);
+   await page.clock.fastForward(20050);
+   assert.equal(await page.locator(".object-search-options:visible").count(),0);
+   assert.equal(await page.locator("#searchInput").inputValue(),"");
+   assert.equal(await page.locator("#objectSearchCount").textContent(),"0 Pins · 0 Flächen · 0 Gewässer");
+   assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-mode")),false);
+   assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-active")),false);
+   console.log("PASS iPad touch viewport: no top-edge scroll wash, full map and 20-second search end");
+  }finally{await tablet.close();}
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

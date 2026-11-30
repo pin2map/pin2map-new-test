@@ -3675,3 +3675,11 @@ Der Transferdialog trennt Import und Export. Namenslabels können separat für �
 - [Preview-/Pages-Gate 46395560712](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560712): completed/success; WebKit-Vorprüfung, Pages-Veröffentlichung und WebKit-/Chromium-Nachveröffentlichungsprüfung in allen Jobs grün. Die tatsächlich ausgelieferte Preview `https://pin2map.github.io/pin2map-new-test/preview/` ist mit Service Worker geprüft.
 
 **Offen:** persönliche Abnahme der Langdruck-Geste auf echtem iPhone/iPad bzw. Safari-Gerät; Browser-Emulation und CI ersetzen diese Geräteprüfung nicht.
+
+### v391 – iPad-Oberkante, schmalerer ÖPNV-Modusschalter, automatisches Objekt-Suchende (30.11.2026; Veröffentlichung zunächst offen)
+
+**Nutzerfreigabe:** Auf iPad erkennbare weiche/verschwommene Oberkante entfernen (wie früher iPhone), Abfahrt/Ankunft-Feld etwas schmaler und mehr Abstand zur ÖPNV-Lupe schaffen, Suchhervorhebung („Markierungen Suchen“) samt aktivem Suchmodus nach 20 Sekunden automatisch beenden. iPhone-Langdruck-Funktion aus v390 wurde am echten Gerät als funktionierend gemeldet.
+
+**Ursachenbefund:** Bisherige iOS-Scroll-Edge-Gegenmaßnahme in `styles.css` gilt nur bei `max-width:430px` und schließt iPad-Breiten deshalb aus. Die aktive Objektsuche in `ui/object-search-controller.js` besaß keinen Ablauf-Timer. Ein neues Benutzer-Suchereignis erneuert 20.000 ms, Abbruch beendet den Timer, Ablauf setzt Suchmodus, Trefferhervorhebung und Suchtext zurück. Nur ÖPNV-Layout-Spaltenverhältnis und direkter Lupenabstand werden angepasst. Daten/Pins, sonstige Suche, ÖPNV-Algorithmen und andere Dialoge bleiben unberührt.
+
+**Vorläufige Implementierung:** `styles.css`, `ui/object-search-controller.js`, `sw.js` (v391), gezielte Node- und iPad-Browserregressionen sowie Vertragsdokumentation. **Node-, Architektur-, Chromium-, WebKit-, HTTPS-/Pages-, Service-Worker- und reale Safari-Geräteabnahme zunächst offen**; keine technische Fertigmeldung vor tatsächlichen Prüfnachweisen.

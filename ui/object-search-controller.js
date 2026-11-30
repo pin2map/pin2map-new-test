@@ -5,20 +5,36 @@
   class ObjectSearchController{
     constructor({document,getElement,searchDomain,getProject,getSpotlight,
       getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,
-      updateClear}){
+      updateClear,schedule=(fn,ms)=>setTimeout(fn,ms),cancelSchedule=handle=>clearTimeout(handle)}){
       Object.assign(this,{doc:document,getElement,searchDomain,getProject,getSpotlight,
         getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,updateClear});
       this.view=null;
+      this.schedule=schedule;this.cancelSchedule=cancelSchedule;this.expiryTimer=null;
     }
     input(){return this.getElement("searchInput");}
     spotlight(){return this.getSpotlight();}
     reset(){
+      this.clearExpiry();
       if(!this.view)return;
       this.view=null;
       this.doc.body.classList.remove("object-search-active");
       this.render();
       this.spotlight()?.setActive(false);
       // Preserve the exact camera position.
+    }
+    clearExpiry(){
+      if(this.expiryTimer!==null){this.cancelSchedule(this.expiryTimer);this.expiryTimer=null;}
+    }
+    armExpiry(){
+      this.clearExpiry();
+      this.expiryTimer=this.schedule(()=>{
+        this.expiryTimer=null;
+        if(!this.view)return;
+        this.end();
+        this.getMenu()?.exitSearchMode();
+        this.input().value="";
+        this.getMenu()?.setResults([]);
+      },20000);
     }
     refresh(){
       const view=this.view;
@@ -61,6 +77,7 @@
       this.render();
       this.spotlight()?.setActive(matches.length>0&&!this.view.onlyHits);
       if(!displayOnlyChanged)this.fit(matches);
+      this.armExpiry();
     }
     end(){
       this.reset();

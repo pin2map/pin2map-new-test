@@ -1179,12 +1179,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-map-control-ink:#fff;
 }
 
-/* iPhone viewport corrections (2026-11-10).
-   Do not change desktop / iPad mini. iOS WebKit can render a translucent
+/* Touch iOS viewport correction, extended to iPad (2026-11-30).
+   Keep desktop unchanged. iOS WebKit can render a translucent
    scroll-edge wash when the page itself, rather than only Leaflet, scrolls.
    Fix the outer document to its visual viewport; actual content scrolling
    remains available inside dialogs and panels. */
-@media (max-width:430px) and (hover:none) and (pointer:coarse){
+@media (hover:none) and (pointer:coarse){
   html,body{
     height:100%!important;
     width:100%!important;
@@ -3242,7 +3242,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-route-active .car-route-primary{grid-template-columns:calc(50% + 7px) minmax(0,1fr);align-items:center;position:relative}
 #app .transit-route-active .car-route-transport{grid-column:1;grid-row:1}
 #app .transit-route-active .transit-controls{
- display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.83fr) minmax(0,1.25fr) calc(var(--route-control-size) + 5px);
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.83fr) minmax(0,1.05fr) calc(var(--route-control-size) + 10px);
  gap:5px;align-items:center
 }
 #app .transit-route-active .car-route-secondary-row,
@@ -3262,7 +3262,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-select>span{position:absolute;right:5px;pointer-events:none}
 #app .transit-select .p2m-lucide{height:12px;width:12px}
 #app .transit-controls .transit-field{padding-inline:2px;font-size:clamp(10px,2.8vw,13px)}
-#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d;margin-left:5px}
+#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d;margin-left:10px}
 #app .transit-mode-picker .car-route-transport{grid-column:1/-1;z-index:3;background:#fff}
 #app .transit-route-active #routeSummary{font-size:clamp(10px,3vw,13px)}
 #app .transit-route-active .car-route-head{gap:5px}

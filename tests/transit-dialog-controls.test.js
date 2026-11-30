@@ -34,5 +34,17 @@ test("Changing fields never requests a search and departure mode is initial stat
 });
 test("Search button has larger gap from the arrival/departure select",()=>{
  const css=source("styles.css");
- assert.match(css,/#app \.transit-route-active #transitSearch\{[^}]*margin-left:5px/);
+ assert.match(css,/#app \.transit-route-active #transitSearch\{[^}]*margin-left:10px/);
+});
+
+test("iPad touch viewport inherits fixed document and disabled top-edge blur",()=>{
+ const css=source("styles.css");
+ assert.match(css,/@media \(hover:none\) and \(pointer:coarse\)\{/);
+ assert.doesNotMatch(css,/@media \(max-width:430px\) and \(hover:none\) and \(pointer:coarse\)\{/);
+ assert.match(css,/#app::before,#app::after\{\s*content:none!important/);
+ assert.match(css,/#app\{\s*position:fixed!important/);
+});
+test("departure or arrival mode leaves more visible space before magnifier",()=>{
+ const css=source("styles.css");
+ assert.match(css,/grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.83fr\) minmax\(0,1\.05fr\) calc\(var\(--route-control-size\) \+ 10px\)/);
 });
