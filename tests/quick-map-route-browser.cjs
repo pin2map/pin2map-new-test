@@ -79,6 +79,20 @@ async function check(engine){
   assert.deepEqual(requests[0],[[start.lng,start.lat],[target.lng,target.lat]]);
   assert.deepEqual([target.lat,target.lng],[gps.lat,gps.lng]);
 
+  const end=page.getByRole("dialog",{name:"Sofortrouting abbrechen"});
+  const openEnd=async()=>{
+   await page.locator("#routeEnd").click();
+   await end.waitFor();
+  };
+  await openEnd();
+  await end.getByRole("button",{name:"Abbrechen",exact:true}).click();
+  assert.equal((await readPins()).length,2);
+  assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
+  await openEnd();
+  await end.getByRole("button",{name:"Nur Route löschen",exact:true}).click();
+  await page.locator("#carRoutePanel").waitFor({state:"hidden"});
+  assert.equal((await readPins()).length,2);
+
   await page.evaluate(async()=>{
    const store=await window.Pin2MapIndexedDBProjectStore.open();
    try{
@@ -117,6 +131,23 @@ async function check(engine){
   await page.locator("#routeLegs .car-route-leg").first().waitFor();
   assert.equal((await readPins()).length,7);
   assert.deepEqual(requests.at(-1).at(-1),[gps.lng,gps.lat]);
+  const secondStart=(await readPins()).find(pin=>
+   ![start.id,target.id].includes(pin.id)&&!pin.id.startsWith("test-destination-"));
+  assert.ok(secondStart);
+  await page.locator("#routeReverse").click();
+  await page.locator("#routeLegs .car-route-leg").first().waitFor();
+  assert.deepEqual(requests.at(-1),[[gps.lng,gps.lat],[secondStart.lng,secondStart.lat]]);
+  await openEnd();
+  await end.getByRole("button",{name:"Pin + Route löschen",exact:true}).click();
+  await page.locator("#carRoutePanel").waitFor({state:"hidden"});
+  let remaining=await readPins();
+  for(let attempt=0;attempt<30&&remaining.some(pin=>pin.id===secondStart.id);attempt++){
+   await page.waitForTimeout(50);
+   remaining=await readPins();
+  }
+  assert.equal(remaining.length,6);
+  assert.ok(!remaining.some(pin=>pin.id===secondStart.id));
+  assert.ok(remaining.some(pin=>pin.id===target.id));
   assert.deepEqual(errors,[]);
   console.log("PASS quick map route "+engine.name(),"(cancel, no-GPS fallback, route direction and persisted pins)");
  }finally{await browser.close();}

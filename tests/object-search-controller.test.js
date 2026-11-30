@@ -72,18 +72,18 @@ test("reset is inert without active search and preserves camera",()=>{
  assert.equal(logs.filter(x=>x==="render").length,2);
 });
 
-test("saved-marker search expires after twenty seconds and actually exits search mode",()=>{
+test("saved-marker search expires after fifteen seconds and keeps the search input",()=>{
  const {controller,project,classes,logs,input,menu,timers}=setup();
  project.pins.push({id:"a",name:"Saale",layerId:"shown"});
  controller.run({kind:"pins"});
  assert.equal(timers.size,1);
  const [timerId,timer]=[...timers.entries()][0];
- assert.equal(timer.delay,20000);
+ assert.equal(timer.delay,15000);
  assert.ok(classes.has("object-search-active"));
  timers.delete(timerId);timer.callback();
  assert.equal(controller.view,null);
  assert.equal(menu.searchMode,false);
- assert.equal(input.value,"");
+ assert.equal(input.value,"saale");
  assert.equal(timers.size,0);
  assert.ok(!classes.has("object-search-active"));
  assert.ok(!classes.has("object-search-mode"));
@@ -98,7 +98,7 @@ test("new search renews expiration and prior callback cannot cancel it",()=>{
  assert.equal(timers.size,1);
  assert.ok(!timers.has(id));
  const [activeId,active]=[...timers.entries()][0];
- assert.equal(active.delay,20000);
+ assert.equal(active.delay,15000);
  // A canceled timeout must not be delivered by the scheduler.
  assert.ok(![...timers.values()].includes(initial));
  timers.delete(activeId);active.callback();

@@ -525,3 +525,33 @@ test("a regional white flag lets the router bypass local side streets between it
  assert.equal(session.snapshot().legs.length,1);
  assert.deepEqual(session.snapshot().legs[0].geometry.coordinates,through);
 });
+
+test("reversing transit starts a fresh search with the same query and active flags",async()=>{
+ const plan=new ActiveCarRoute();
+ plan.setEndpoint("start","a");
+ plan.setEndpoint("target","b");
+ plan.setOptions({profile:"country",avoidTolls:true});
+ const pins={a:{lat:48,lng:9},b:{lat:49,lng:10}};
+ const flags=[{lat:48.2,lng:9.1}];
+ const calls=[];
+ const session=new CarRouteSession({plan,getPin:id=>pins[id],calculate:assert.fail,
+  getGuides:key=>key==="transit:1"?flags:[],onChange(){},onError:assert.fail,
+  transitSearch:{search:async request=>{
+   calls.push(request);
+   return {journeys:[{legs:[],guideCount:0},{legs:[],guideCount:1}],selected:0};
+  }}
+ });
+ await session.setMode("transit");
+ const query={time:Date.UTC(2026,10,30,12),arriveBy:true,when:"arrive"};
+ session.setTransitQuery(query);
+ await session.startTransitSearch();
+ session.selectVariant(1);
+ await session.reverse();
+ assert.equal(calls.length,2);
+ assert.deepEqual(calls[1].waypoints,[pins.b,pins.a]);
+ assert.deepEqual(calls[1].query,query);
+ assert.deepEqual(calls[1].guides,flags);
+ assert.equal(session.snapshot().selectedVariant,1);
+ assert.equal(plan.profile,"country");
+ assert.equal(plan.avoidTolls,true);
+});

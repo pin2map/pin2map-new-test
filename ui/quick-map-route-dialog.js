@@ -9,6 +9,16 @@
    this.search=getElement("quickMapRouteSearch");
    this.location=getElement("quickMapRouteLocation");
    this.searchPins=searchPins;
+   this.endDialog=getElement("quickMapRouteEnd");
+  }
+  confirmEnd(){
+   if(this.endDialog.open)return null;
+   this.endDialog.returnValue="";
+   this.endDialog.showModal();
+   return new Promise(resolve=>this.endDialog.addEventListener("close",()=>{
+    const choice=this.endDialog.returnValue;
+    resolve(choice==="pin"||choice==="route"?choice:null);
+   },{once:true}));
   }
   render(pins){
    const query=this.search.value.trim();

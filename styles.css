@@ -54,6 +54,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .inline-button{background:none;color:#1764a9;text-decoration:underline;padding:0}
 .notice{position:absolute;z-index:1400;left:12px;max-width:65vw;background:#263e60;color:white;padding:10px 14px;border-radius:9px;box-shadow:var(--shadow);font-size:13px}
 dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max-width:90vw}
+#quickMapRouteEnd .quick-route-end-actions{display:grid;gap:8px}
+#quickMapRouteEndTitle{margin:0 0 4px}
 #quickMapRouteTarget{width:min(360px,calc(100vw - 24px))}
 #quickMapRouteTarget label{display:block;margin:10px 0 5px;font-weight:650}
 #quickMapRouteLocation:not([hidden]){display:flex;align-items:center;gap:8px;width:100%}
@@ -2611,7 +2613,6 @@ body.pin-open #app #transferPanel{display:none}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#labelsToggle,#pinInfoButton,#basemapButton,#refreshButton){
   z-index:var(--p2m-launcher-stack,1090)!important;
 }
-#app:has(.transit-route-active:not(.hidden)) > #labelsToggle{--p2m-launcher-stack:1360}
 #app:has(#searchTypeMenu:not(.hidden)) > #layersButton{--p2m-launcher-stack:1660}
 #app#app > button:is(#layersButton,#favoritesButton,#settingsButton,#basemapButton)[aria-expanded="true"],
 #app#app > button#labelsToggle[aria-pressed="true"],

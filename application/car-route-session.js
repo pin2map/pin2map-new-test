@@ -44,7 +44,7 @@
   constructor({plan,calculate,getPin,onChange,onError,getGuides=()=>[],transitSearch=null,onGuideWarning=()=>{},timeFactors={}}){
    if(!plan||[calculate,getPin,onChange,onError].some(x=>typeof x!=="function"))throw new TypeError("Route session ports required");
    Object.assign(this,{plan,calculate,getPin,onChange,onError,getGuides,transitSearch,onGuideWarning});
-   this.mode="car";this.generation=0;this.pending=null;this.variants=[];this.selectedVariant=0;this.failed=false;this.loading=false;this.allVisibleActive=false;
+   this.mode="car";this.quickStartId=null;this.generation=0;this.pending=null;this.variants=[];this.selectedVariant=0;this.failed=false;this.loading=false;this.allVisibleActive=false;
    this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};
    this.transitJourneys=[];this.transitComparison=null;this.transitComparisons={};
    this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.routeCache=new Map();this.routeViews=new Map();
@@ -64,7 +64,7 @@
    const variants=this.variants.length>1?this.variants.map(route=>route&&
     ({ascentMeters:route.ascentMeters,distanceMeters:route.distanceMeters,durationSeconds:route.durationSeconds})):[];
    const route=this.plan.snapshot();
-   return {...route,waypointIds:transit?[]:route.waypointIds,mode:this.mode,
+   return {...route,quickStartId:this.quickStartId,waypointIds:transit?[]:route.waypointIds,mode:this.mode,
     transit:transit?{query:this.transitQuery,searched:this.transitSearched,journeys:this.transitJourneys,progress:this.transitProgress,
      active:selected,comparison:this.transitComparison,
      continuing:Boolean(this.continueRequest),continuationMessage:this.continuationMessage,continuationIndex:this.continuationIndex}:null,activeProfile:this.activeProfiles[this.mode],
@@ -131,6 +131,7 @@
   restoreSet(data){
    this.cancel();
    this.plan.reset();
+   this.quickStartId=null;
    Object.assign(this.plan,data.plan);
    this.plan.removeMissingPins(this.getPin);
    this.plan.updateOrder(this.getPin);
@@ -193,10 +194,11 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  reset(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;}
+  reset(){this.cancel();this.quickStartId=null;this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;}
   clear(){this.reset();this.publish();}
   startFast(startId,targetId){
    this.reset();
+   this.quickStartId=startId;
    this.plan.setEndpoint("start",startId);
    this.plan.setEndpoint("target",targetId);
    return this.recalculate();
@@ -205,14 +207,14 @@
    if(this.mode!=="transit"||!this.plan.ready()||!this.transitQuery.when)return;
    return this.recalculate({startTransit:true,onlyVariant:this.getGuides(this.guideKey()).length>0});
   }
-  async recalculate({startTransit=false,onlyVariant=false}={}){
+  async recalculate({startTransit=false,onlyVariant=false,preserveVariant=false}={}){
    const signature=this.pinSignature();
    if(this.signature!==signature){this.routeViews.clear();this.signature=signature;}
    else this.routeViews.delete(this.viewKey());
    const previousVariant=this.selectedVariant;
    const previousVariants=this.mode==="transit"?this.transitJourneys:this.variants;
    const scoped=onlyVariant&&previousVariants.length>previousVariant;
-   const guides=this.getGuides(this.guideKey(scoped?previousVariant:0));
+   const guides=this.getGuides(this.guideKey(scoped||preserveVariant?previousVariant:0));
    this.cancel();
    if(this.mode==="transit"){
     if(scoped)delete this.transitComparisons[previousVariant];else this.transitComparisons={};
@@ -241,7 +243,7 @@
      const result=await this.searchTransit(points,guides.slice(0,2),generation,controller.signal);
      if(generation!==this.generation)return;
      this.transitJourneys=result.journeys;
-     this.selectedVariant=result.selected;
+     this.selectedVariant=preserveVariant&&result.journeys[previousVariant]?previousVariant:result.selected;
      if(scoped){
       this.transitJourneys=[...previousVariants];
       if(result.journeys.length)this.transitJourneys[previousVariant]=result.journeys[0];
@@ -323,6 +325,7 @@
      completed[i]=preferred;
     }
     this.variants=this.mode==="car"?[itinerary(completed)]:combineLegs(choices);
+    if(preserveVariant&&this.variants[previousVariant])this.selectedVariant=previousVariant;
     if(scoped){
      const best=this.variants[0];
      this.variants=[...previousVariants];
@@ -410,7 +413,11 @@
    this.allVisibleActive=true;void this.recalculate();
    return {active:true,count:n};
   }
-  reverse(){if(!this.plan.ready())return;this.plan.reverse();void this.recalculate();}
+  reverse(){
+   if(!this.plan.ready())return;
+   this.plan.reverse();
+   return this.recalculate({startTransit:this.mode==="transit",preserveVariant:true});
+  }
   guidesChanged({added}={}){
    if(this.mode==="transit"){
     this.publish();

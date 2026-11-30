@@ -454,13 +454,15 @@ const base=process.env.PIN2MAP_TEST_URL||
    await page.locator("#searchInput").fill("Test");
    await page.locator('.search-type-choice[data-search-type="objects"]').click();
    assert.equal(await page.locator(".object-search-options:visible").count(),1);
-   await page.clock.fastForward(20050);
+   await page.clock.fastForward(14500);
+   assert.equal(await page.locator(".object-search-options:visible").count(),1);
+   await page.clock.fastForward(550);
    assert.equal(await page.locator(".object-search-options:visible").count(),0);
-   assert.equal(await page.locator("#searchInput").inputValue(),"");
+   assert.equal(await page.locator("#searchInput").inputValue(),"Test");
    assert.equal(await page.locator("#objectSearchCount").textContent(),"0 Pins · 0 Flächen · 0 Gewässer");
    assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-mode")),false);
    assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-active")),false);
-   console.log("PASS iPad touch viewport: no top-edge scroll wash, full map and 20-second search end");
+   console.log("PASS iPad touch viewport: no top-edge scroll wash, full map and 15-second search end with retained input");
   }finally{await tablet.close();}
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

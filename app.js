@@ -361,14 +361,15 @@
       renderMarkers();renderPinPanel();updateModeUI();
     }
   });
+  function deleteProjectPin(id){
+    if(!pinOps.deletePin(state,id))return;
+    if(uiState.selectedPinId===id)uiState.clearSelection();
+    save();renderMarkers();renderLayers();renderPinPanel();updateModeUI();showNotice("Pin gelöscht");
+  }
   const pinDeleteDialog = new window.Pin2MapPinDeleteDialog({
     getElement:$,
     getSelectedPinId:()=>selectedPin()?.id??null,
-    onConfirm:id=>{
-      if(!pinOps.deletePin(state,id))return;
-      if(uiState.selectedPinId===id)uiState.clearSelection();
-      save();renderMarkers();renderLayers();renderPinPanel();updateModeUI();showNotice("Pin gelöscht");
-    }
+    onConfirm:deleteProjectPin
   });
   const pinSession = new window.Pin2MapPinSession({
     getProject:()=>state,getSelectedPinId:()=>uiState.selectedPinId,
@@ -1057,11 +1058,14 @@
         }
         temporaryLayerPicker.show({kind:"routeGpx",route},state.layers,anchor);
       },
-      onEnd:()=>{
+      onEnd:choice=>{
+        const pinId=routeSession.snapshot().quickStartId;
         clearRouteGuides();
         routeSession.clear();save();renderPinPanel();
+        if(choice==="pin"&&pinId)deleteProjectPin(pinId);
       },
-      confirmEnd:()=>window.confirm("Routing wirklich beenden?"),
+      confirmEnd:snapshot=>snapshot?.quickStartId?quickRouteDialog.confirmEnd():
+        window.confirm("Routing wirklich beenden?"),
       onReverse:()=>{routeSession.reverse();renderPinPanel();},
       onOrder:order=>routeSession.setOrder(order),
       onTimeProfile:profile=>routeSession.setTimeProfile(profile),

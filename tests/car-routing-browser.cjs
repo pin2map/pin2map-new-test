@@ -704,6 +704,15 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await legs.locator(".transit-leg-arrive").count(),0);
    assert.equal(await legs.last().locator(".transit-leg-depart").textContent(),"12:30");
    assert.deepEqual(await page.locator(".p2m-route-line-label small").allTextContents(),["12:00 – 12:25","12:30 – 12:45"]);
+   const toggleStacks=await page.evaluate(()=>{
+    const labels=document.querySelector("#labelsToggle");
+    const button=document.querySelector("#pinInfoButton");
+    const panel=document.querySelector("#carRoutePanel");
+    return [labels,button,panel].map(el=>Number(getComputedStyle(el).zIndex));
+   });
+   assert.equal(toggleStacks[0],toggleStacks[1]);
+   assert.ok(toggleStacks[0]<toggleStacks[2]);
+   await page.locator("#routePanelToggle").click();
    await page.locator("#labelsToggle").click();
    const transitLabels=page.locator('[data-name-label="transit"]');
    await transitLabels.uncheck();
@@ -712,6 +721,19 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await transitLabels.check();
    assert.equal(await page.locator(".p2m-route-line-label").count(),2);
    await page.keyboard.press("Escape");
+   await page.locator("#routePanelToggle").click();
+   const originalDirection=Object.fromEntries(transitCalls.at(-1));
+   const callsBeforeReverse=transitCalls.length;
+   await page.locator("#routeReverse").click();
+   await page.waitForFunction(()=>document.querySelectorAll(".transit-leg").length===3);
+   assert.equal(transitCalls.length,callsBeforeReverse+1);
+   const reverseDirection=Object.fromEntries(transitCalls.at(-1));
+   assert.equal(reverseDirection.fromPlace,originalDirection.toPlace);
+   assert.equal(reverseDirection.toPlace,originalDirection.fromPlace);
+   assert.equal(reverseDirection.time,originalDirection.time);
+   assert.equal(reverseDirection.arriveBy,originalDirection.arriveBy);
+   await page.locator("#routeReverse").click();
+   await page.waitForFunction(()=>document.querySelectorAll(".transit-leg").length===3);
    const selectedYellow=await options.first().evaluate(button=>getComputedStyle(button).backgroundColor);
    assert.match(selectedYellow,/^rgb(?:\(255, 196, 0\))$|^color\(srgb 1 0\.7686\d* 0\)$/);
    await page.locator("#routeLegs").evaluate(list=>{

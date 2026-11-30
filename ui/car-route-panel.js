@@ -17,7 +17,10 @@
   }
   bind(){
    this.transitPanel?.bind();
-   this.el("routeEnd").addEventListener("click",()=>{if(this.confirmEnd())this.onEnd();});
+   this.el("routeEnd").addEventListener("click",async()=>{
+    const choice=await this.confirmEnd(this.snapshot);
+    if(choice)this.onEnd(choice);
+   });
    for(const button of this.doc.querySelectorAll("[data-route-mode]"))
     button.addEventListener("click",()=>{
      const mode=button.dataset.routeMode,panel=this.el("carRoutePanel");

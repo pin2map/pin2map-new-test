@@ -32,9 +32,8 @@
         if(!this.view)return;
         this.end();
         this.getMenu()?.exitSearchMode();
-        this.input().value="";
         this.getMenu()?.setResults([]);
-      },20000);
+      },15000);
     }
     refresh(){
       const view=this.view;
