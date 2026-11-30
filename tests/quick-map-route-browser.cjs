@@ -91,7 +91,18 @@ async function check(engine){
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   assert.equal((await readPins()).length,6);
-  await open({x:180,y:200});
+  const freePoint=await page.evaluate(()=>{
+   for(const y of [210,280,355,430,500]){
+    for(const x of [95,160,235,295]){
+     const hit=document.elementFromPoint(x,y);
+     if(hit?.closest("#map")&&!hit.closest(".leaflet-control,.leaflet-marker-icon,.leaflet-popup,.leaflet-tooltip,.leaflet-interactive"))
+      return {x,y};
+    }
+   }
+   return null;
+  });
+  assert.ok(freePoint,"The persisted map still offers an unobstructed test point.");
+  await open(freePoint);
   assert.equal(await location.isHidden(),true);
   assert.equal(await choices.count(),6);
   const listBox=await dialog.locator("#quickMapRoutePins").boundingBox();
