@@ -182,7 +182,7 @@
      if(display&&matchesObservedPath(display.geometry,leg,source))return {...leg,...display};
     }
     // A sparse straight line is a fallback, even when Transitous supplied it.
-    return leg.geometry&&sparseRail(leg.geometry.coordinates)?
+    return leg.geometry&&!leg.geometryGaps?.length&&sparseRail(leg.geometry.coordinates)?
      { ...leg,geometry:null,geometryGaps:[...leg.geometryGaps||[],leg.geometry.coordinates] }:leg;
    };
    return Promise.all(routes.map(async route=>({...route,legs:await Promise.all(route.legs.map(patch))})));
