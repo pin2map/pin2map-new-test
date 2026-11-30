@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-11-30 (Entwicklung **v389 veröffentlicht und verifiziert. Anschlussbewusste ÖPNV-Routenauswahl aus 15 Kandidaten. 814 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-11-30 (Entwicklung **v390 veröffentlicht und verifiziert. ÖPNV-Suchfelder neu angeordnet, Datum/Uhrzeit per Langdruck auf aktuell, Suchstart nur per Lupe. 819 Node-Tests und alle Freigabegates bestanden. Persönliche Geräteabnahme offen.**). · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -3662,3 +3662,16 @@ Der Transferdialog trennt Import und Export. Namenslabels können separat für �
 **Implementierungsumfang:** `index.html`, `styles.css`, `ui/transit-route-panel.js`, `application/car-route-session.js`, `sw.js` und passende Node-/Chromium-/WebKit-Regressionen. Die ÖPNV-Such-/Ranking-Parameter aus v389, Datenhaltung und andere Routingmodi bleiben geschützt. Die neue Preview-Kennung soll `pin2map-preview-v390` sein; sie ist erst nach tatsächlicher HTTPS-Veröffentlichung nachgewiesen.
 
 **Status bei Implementierung:** Änderung vorbereitet, Node-/Architektur-/Chromium-/WebKit-/Deployment-/HTTPS-/Service-Worker-Gates für den maßgeblichen Commit noch offen. Keine Freigabebehauptung vor Abschluss aller Prüfungen. Reale iPhone-/iPad-Abnahme bleibt gesondert offen.
+
+### Abschlussnachweis v390 – ÖPNV-Suchdialog (30.11.2026)
+
+**Status: technisch veröffentlicht und verifiziert.** Funktionscommit [`7f27f06`](https://github.com/pin2map/pin2map-new-test/commit/7f27f064c2ea976475534ff527cae2514e5c0247), Feature-Branch `feature/leaflet-modular-core`; `main` und `reference/*` unverändert. Die vom Nutzer freigegebene Bedienänderung: Reihenfolge Datum → Uhrzeit → Abfahrt/Ankunft → Suche, nur zwei Modusoptionen, aktueller Tag bzw. aktuelle lokale Uhrzeit durch 650-ms-Langdruck, **kein automatischer Suchstart** bei Feld-/Modusänderungen und größerer Abstand zur Lupe. Bestehende ÖPNV-Verbindungsberechnung, Anschlussbewertung aus v389, Routingvarianten, andere Modi und Datenhaltung bleiben unverändert. Fachvertrag R-069.
+
+**Alle verbindlichen Gates für den Funktionscommit:**
+- [Node und Chromium 46395560731](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560731): completed/success, **819/819 Node-Tests**, 0 fehlgeschlagen; allgemeiner Chromium-Smoke erfolgreich.
+- [Architektur 46395560747](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560747): completed/success.
+- [Safari/WebKit-Regression 46395560745](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560745): completed/success.
+- [Routing-Gate 46395560754](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560754): initialer Lauf schlug nach erfolgreich lokalen Chromium-/WebKit-Läufen bei einem **nicht zum Routing gehörenden** Kennzeichen-Skriptstart nach WebKit-HTTPS-Reload fehl (Ausnahme `Plate search ports required`). Der betroffene Job wurde bei unverändertem Anwendungscode **gezielt einmal wiederholt**; zweiter Versuch completed/success. Tatsächliche Dialogbedienung und Routinginteraktionen lokal und im veröffentlichten HTTPS-Kontext in Chromium und WebKit bei 390/1280 px grün, einschließlich Langdruck-, Feldreihenfolge-, Moduswechsel- und Lupen-Suchtest. Bytegenauer HTTPS-Nachweis von `pin2map-preview-v390`, index.html, CSS, Routingmodulen und isoliertem Service Worker erfolgreich; Live-Transitous-Abruf via veröffentlichter Browserversion erfolgreich. Ein einmaliger Fremdmodul-Ladefehler wird nicht als Ursache der Dialogänderung ausgegeben.
+- [Preview-/Pages-Gate 46395560712](https://github.com/pin2map/pin2map-new-test/actions/runs/46395560712): completed/success; WebKit-Vorprüfung, Pages-Veröffentlichung und WebKit-/Chromium-Nachveröffentlichungsprüfung in allen Jobs grün. Die tatsächlich ausgelieferte Preview `https://pin2map.github.io/pin2map-new-test/preview/` ist mit Service Worker geprüft.
+
+**Offen:** persönliche Abnahme der Langdruck-Geste auf echtem iPhone/iPad bzw. Safari-Gerät; Browser-Emulation und CI ersetzen diese Geräteprüfung nicht.
