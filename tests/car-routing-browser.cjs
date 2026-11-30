@@ -581,22 +581,27 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     ]},headers:{"Access-Control-Allow-Origin":"*"}});
    });
    await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
-   // The departure mode immediately searches using the prefilled date and time.
+   // Only the magnifier starts a search after time, date and mode edits.
    const searchButton=page.getByRole("button",{name:"Verbindungen suchen",exact:true});
    const progress=page.getByRole("progressbar",{name:"Verbindungen werden gesucht"});
    const options=page.locator("#transitAlternatives button");
    assert.deepEqual(await options.allTextContents(),["A","B","C"]);
    assert.equal(await page.locator("#transitAlternatives button:visible").count(),3);
    assert.equal(await page.locator("#transitAlternatives button:disabled").count(),3);
-   assert.equal(await page.locator("#transitWhen").inputValue(),"");
-   assert.equal(await searchButton.isDisabled(),true);
+   assert.deepEqual(await page.locator("#transitWhen option").allTextContents(),["Abfahrt","Ankunft"]);
+   assert.equal(await page.locator("#transitWhen").inputValue(),"depart");
+   assert.equal(await searchButton.isDisabled(),false);
    await page.locator("#transitClock").evaluate(input=>{
     input.value="12:00";
     input.dispatchEvent(new Event("change",{bubbles:true}));
    });
    assert.equal(await progress.isHidden(),true);
    assert.equal(transitCalls.length,0);
+   await page.locator("#transitWhen").selectOption("arrive");
+   assert.equal(transitCalls.length,0);
    await page.locator("#transitWhen").selectOption("depart");
+   assert.equal(transitCalls.length,0);
+   await searchButton.click();
    await progress.waitFor({state:"visible"});
    assert.equal(await progress.getAttribute("value"),null,"Pending search has no known percentage");
    assert.match(await page.locator("#transitSearchPhase").textContent(),/Fahrplanauskunft wird angefragt/);
@@ -612,20 +617,22 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(railLayout.dates[0][1]===railLayout.dates[1][1]&&railLayout.dates[0][2]<railLayout.dates[1][0]);
    assert.equal(await page.locator("#transitVehicle").count(),0);
    const controlGeometry=await page.evaluate(()=>{
-    const [date,mode,clock,search,reverse,options]=["#transitDateLabel", ".transit-select",
-     "#transitClockLabel","#transitSearch","#routeReverse","#transitAlternatives button"]
+    const [date,clock,mode,search,reverse,options]=["#transitDateLabel","#transitClockLabel",
+     ".transit-select","#transitSearch","#routeReverse","#transitAlternatives button"]
      .map(selector=>document.querySelector(selector).closest(".transit-field,.car-route-round,#transitAlternatives").getBoundingClientRect());
     return {heights:[date,mode,clock,search,reverse].map(rect=>rect.height),
      buttonHeights:[...document.querySelectorAll("#transitAlternatives button")].map(button=>button.getBoundingClientRect().height),
      headerDb:document.querySelector(".car-route-head #transitDb + #routeSetLayer")!==null,
      row:[date,mode,clock,search].map(rect=>rect.top+rect.height/2),
-     columns:[date,mode,clock,search].map(rect=>rect.left),
+     columns:[date,clock,mode,search].map(rect=>rect.left),
+     searchGap:search.left-mode.right,
      topRow:[reverse,options].map(rect=>rect.top+rect.height/2),
      searchColor:getComputedStyle(document.querySelector("#transitSearch")).color};
    });
    assert.equal(new Set(controlGeometry.heights).size,1,JSON.stringify(controlGeometry));
    assert.equal(new Set(controlGeometry.row).size,1);
    assert.deepEqual(controlGeometry.columns,[...controlGeometry.columns].sort((a,b)=>a-b));
+   assert.ok(controlGeometry.searchGap>=8,JSON.stringify(controlGeometry));
    assert.ok(controlGeometry.headerDb);
    assert.ok(controlGeometry.buttonHeights.every(height=>height===controlGeometry.heights[0]));
    assert.ok(Math.abs(controlGeometry.topRow[0]-controlGeometry.topRow[1])<1);
@@ -637,16 +644,30 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    }
    assert.equal(transitCalls.length,1);
    const expectedNow=await page.evaluate(()=>new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"}).format(Date.now()));
-   await page.locator("#transitWhen").selectOption("now");
+   const longHold=async selector=>{
+    await page.locator(selector).evaluate(async element=>{
+     const props={bubbles:true,pointerId:9,pointerType:"touch",isPrimary:true,button:0,clientX:15,clientY:15};
+     element.dispatchEvent(new PointerEvent("pointerdown",props));
+     await new Promise(resolve=>setTimeout(resolve,730));
+     element.dispatchEvent(new PointerEvent("pointerup",props));
+    });
+   };
+   await longHold("#transitDate");
+   assert.equal(await page.locator("#transitDate").inputValue(),expectedNow);
+   assert.equal(transitCalls.length,1,"Date long press must not search");
+   await longHold("#transitClock");
+   assert.equal(await page.locator("#transitClock").inputValue(),
+    await page.evaluate(()=>new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"}).format(Date.now())));
+   assert.equal(transitCalls.length,1,"Time long press must not search");
+   await searchButton.click();
    await page.locator("#transitAlternatives button:enabled").first().waitFor();
    assert.equal(transitCalls.length,2);
    assert.ok(Math.abs(Date.parse(Object.fromEntries(transitCalls.at(-1)).time)-Date.now())<60000);
    assert.equal(await page.locator("#transitDate").inputValue(),expectedNow);
-   assert.equal(await page.locator("#transitClock").isDisabled(),true);
-   assert.equal(await page.locator("#transitWhen").inputValue(),"now");
+   assert.equal(await page.locator("#transitClock").isDisabled(),false);
+   assert.equal(await page.locator("#transitWhen").inputValue(),"depart");
    await page.locator("#transitWhen").selectOption("arrive");
    await page.locator("#transitClock").evaluate(input=>{input.value="12:00";input.dispatchEvent(new Event("change",{bubbles:true}));});
-   await page.locator("#transitWhen").selectOption("arrive");
    assert.equal(transitCalls.length,2);
    assert.equal(await progress.isHidden(),true);
    await searchButton.click();
@@ -668,6 +689,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(Date.parse(backwardRequest.time),Date.parse(fullRequest.time)-45*60000);
    assert.match(await page.locator(".transit-leg-walk .transit-leg-title").first().textContent(),/Umstieg · Fußweg/);
    await page.locator("#transitWhen").selectOption("depart");
+   const beforeDepart=transitCalls.length;
+   assert.equal(transitCalls.length,beforeDepart);
+   await searchButton.click();
    await page.locator("#transitAlternatives button:enabled").first().waitFor();
 
    assert.equal(await page.locator(".transit-leg-icon").count(),3);

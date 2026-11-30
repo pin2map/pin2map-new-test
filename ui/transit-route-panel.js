@@ -33,20 +33,16 @@
    scroller.addEventListener("scroll",()=>this.syncSticky());
    this.el("transitStickyButton").addEventListener("click",()=>scroller.scrollTo({top:0,behavior:"instant"}));
    const nativeTime=this.el("transitClock"),desktopTime=this.el("transitClockDesktop");
+   const dayInput=this.el("transitDate"),modeInput=this.el("transitWhen");
    const update=()=>{
-    const local=this.el("transitDate").value+"T"+nativeTime.value;
-    const when=this.el("transitWhen").value;
+    const local=dayInput.value+"T"+nativeTime.value;
     const current=this.snapshot?.transit?.query;
-    const query={time:when==="now"&&current?.when!=="now"?Date.now():new Date(local).getTime(),arriveBy:when==="arrive",when};
+    const when=modeInput.value;
+    const query={time:new Date(local).getTime(),arriveBy:when==="arrive",when};
     if(!Number.isFinite(query.time))query.time=current?.time??Date.now();
     if(query.time!==current?.time||query.when!==current?.when)this.onQuery(query);
    };
-   for(const id of ["transitDate","transitClock"])this.el(id).addEventListener("change",update);
-   this.el("transitWhen").addEventListener("change",event=>{
-    const departure=["now","depart"].includes(event.target.value);
-    update();
-    if(departure)this.onSearch();
-   });
+   for(const field of [dayInput,nativeTime,modeInput])field.addEventListener("change",update);
    desktopTime.addEventListener("blur",()=>{
     const match=/^([0-9]{1,2}):?([0-9]{2})$/.exec(desktopTime.value.trim());
     if(match&&Number(match[1])<24&&Number(match[2])<60){
@@ -57,7 +53,43 @@
    desktopTime.addEventListener("keydown",event=>{
     if(event.key==="Enter"){event.preventDefault();desktopTime.blur();}
    });
-   this.el("transitSearch").addEventListener("click",()=>{update();this.onSearch();});
+   // A sustained press on either field resets only that field. The normal short
+   // tap continues to open the native date/time picker or desktop clock editor.
+   const longPress=(field,apply)=>{
+    let timer=null,triggered=false,origin=null;
+    const clear=()=>{if(timer!==null){clearTimeout(timer);timer=null;}origin=null;};
+    field.addEventListener("pointerdown",event=>{
+     if(event.button!==0||!event.isPrimary)return;
+     clear();triggered=false;origin=[event.clientX,event.clientY];
+     timer=setTimeout(()=>{
+      timer=null;triggered=true;
+      apply();update();
+      if(this.doc.activeElement?.blur)this.doc.activeElement.blur();
+     },650);
+    },true);
+    field.addEventListener("pointermove",event=>{
+     if(origin&&Math.hypot(event.clientX-origin[0],event.clientY-origin[1])>10)clear();
+    },true);
+    for(const name of ["pointerup","pointercancel","pointerleave"])field.addEventListener(name,clear,true);
+    field.addEventListener("click",event=>{
+     if(triggered){event.preventDefault();event.stopPropagation();triggered=false;}
+    },true);
+    field.addEventListener("contextmenu",event=>{if(triggered)event.preventDefault();});
+   };
+   longPress(dayInput.parentElement,()=>{
+    const now=Date.now();
+    dayInput.value=date.format(now);
+    this.el("transitDateLabel").textContent=displayDate.format(now);
+   });
+   longPress(nativeTime.parentElement,()=>{
+    const now=Date.now(),value=clock.format(now);
+    nativeTime.value=value;desktopTime.value=value;
+    this.el("transitClockLabel").textContent=value;
+   });
+   this.el("transitSearch").addEventListener("click",()=>{
+    if(this.doc.activeElement===desktopTime)desktopTime.blur();
+    update();this.onSearch();
+   });
    [...this.el("transitAlternatives").querySelectorAll("button")].forEach((button,index)=>button.addEventListener("click",()=>this.onSelect(index)));
    const list=this.el("routeLegs");
    list.addEventListener("keydown",event=>{
@@ -134,7 +166,7 @@
    this.el("transitDateLabel").textContent=displayDate.format(query.time);
    this.el("transitClockLabel").textContent=clock.format(query.time);
    this.el("transitWhen").value=query.when;
-   for(const id of ["transitDate","transitClock","transitClockDesktop"])this.el(id).disabled=query.when==="now";
+
    if(this.doc.activeElement!==this.el("transitClockDesktop"))this.el("transitClockDesktop").value=clock.format(query.time);
    this.el("transitSearch").disabled=!query.when||!snapshot.startId||!snapshot.targetId||snapshot.loading;
    const status=!searched?"ÖPNV-Verbindungen":snapshot.loading?"Verbindungen werden gesucht …":snapshot.failed?"Fahrplanauskunft nicht erreichbar":

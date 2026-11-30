@@ -3242,7 +3242,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-route-active .car-route-primary{grid-template-columns:calc(50% + 7px) minmax(0,1fr);align-items:center;position:relative}
 #app .transit-route-active .car-route-transport{grid-column:1;grid-row:1}
 #app .transit-route-active .transit-controls{
- display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,.8fr) var(--route-control-size);
+ display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.83fr) minmax(0,1.25fr) calc(var(--route-control-size) + 5px);
  gap:5px;align-items:center
 }
 #app .transit-route-active .car-route-secondary-row,
@@ -3262,7 +3262,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-select>span{position:absolute;right:5px;pointer-events:none}
 #app .transit-select .p2m-lucide{height:12px;width:12px}
 #app .transit-controls .transit-field{padding-inline:2px;font-size:clamp(10px,2.8vw,13px)}
-#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d}
+#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d;margin-left:5px}
 #app .transit-mode-picker .car-route-transport{grid-column:1/-1;z-index:3;background:#fff}
 #app .transit-route-active #routeSummary{font-size:clamp(10px,3vw,13px)}
 #app .transit-route-active .car-route-head{gap:5px}

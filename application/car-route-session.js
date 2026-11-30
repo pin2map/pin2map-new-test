@@ -45,7 +45,7 @@
    if(!plan||[calculate,getPin,onChange,onError].some(x=>typeof x!=="function"))throw new TypeError("Route session ports required");
    Object.assign(this,{plan,calculate,getPin,onChange,onError,getGuides,transitSearch,onGuideWarning});
    this.mode="car";this.generation=0;this.pending=null;this.variants=[];this.selectedVariant=0;this.failed=false;this.loading=false;this.allVisibleActive=false;
-   this.transitQuery={time:Date.now(),arriveBy:false,when:""};
+   this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};
    this.transitJourneys=[];this.transitComparison=null;this.transitComparisons={};
    this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.routeCache=new Map();this.routeViews=new Map();
    this.factors={...TIME_FACTORS};this.timeProfile="standard";
@@ -143,7 +143,7 @@
   }
   setTransitQuery(query){
    if(this.mode!=="transit"||!Number.isFinite(query.time))return;
-   this.transitQuery={...query};void this.recalculate();
+   this.transitQuery={...query};this.publish();
   }
   setActiveProfile(profile){
    if(!ACTIVE_PROFILES[this.mode]?.includes(profile)||profile===this.activeProfiles[this.mode])return;
@@ -193,10 +193,9 @@
   }
   publish(){this.onChange(this.snapshot());}
   cancel(){this.cancelTransitContinuation();this.generation++;this.pending?.abort();this.pending=null;this.loading=false;this.transitProgress=null;}
-  clear(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:""};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
+  clear(){this.cancel();this.routeViews.clear();this.transitComparisons={};this.signature=null;this.mode="car";this.timeProfile="standard";this.activeProfiles={bicycle:"everyday",pedestrian:"normal"};this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};this.transitSearched=false;this.plan.reset();this.variants=[];this.transitJourneys=[];this.failed=false;this.selectedVariant=0;this.allVisibleActive=false;this.publish();}
   startTransitSearch(){
    if(this.mode!=="transit"||!this.plan.ready()||!this.transitQuery.when)return;
-   if(this.transitQuery.when==="now")this.transitQuery={...this.transitQuery,time:Date.now()};
    return this.recalculate({startTransit:true,onlyVariant:this.getGuides(this.guideKey()).length>0});
   }
   async recalculate({startTransit=false,onlyVariant=false}={}){
