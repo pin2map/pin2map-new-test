@@ -188,7 +188,9 @@ jobs:
                     const shape=leg=>({points:leg.geometry?.coordinates.length||0,gaps:leg.geometryGaps.length});
                     return {name,connections:routes.length,legs:unique.map((leg,index)=>({
                       line:leg.line,start:new Date(leg.start).toISOString(),
-                      before:shape(leg),after:shape(completed.legs[index])
+                      before:shape(leg),after:shape(completed.legs[index]),
+                      ...(name.startsWith("Singen")?{stops:[leg.from,...(leg.intermediateStops||[]),leg.to].map(stop=>
+                        [stop?.name,stop?.lon,stop?.lat]),gaps:leg.geometryGaps}:{} )
                     }))};
                   }catch(error){return {name,status:error.message};}
                 }));

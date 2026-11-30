@@ -154,6 +154,13 @@ test("a coarse rail spike is replaced by a dashed display gap without changing t
   undefined,[{...route,legs:[otherTrip]}]);
  assert.deepEqual(borrowed[0].legs[0].geometry.coordinates,repaired);
  assert.equal(borrowed[0].legs[0].tripId,"scheduled-s6");
+ const prefix={...otherTrip,geometry:{type:"LineString",coordinates:[
+  points[0],[8.86,47.757],[8.88,47.753],[8.90,47.746],points[2]
+ ]}};
+ const stitched=await unavailable.completeGeometry([{...route,legs:[incomplete]}],undefined,[{...route,legs:[prefix]}]);
+ assert.deepEqual(stitched[0].legs[0].geometry.coordinates.slice(-2),points.slice(2));
+ assert.deepEqual(stitched[0].legs[0].geometryGaps,[]);
+
  for(const wrongStops of [[stop(repaired[4]),stop(repaired[2])],[{lon:8.88,lat:47.82}],[]]){
   const incompatible={...chord,intermediateStops:wrongStops};
   const unchanged=await unavailable.completeGeometry([{...route,legs:[incompatible]}],

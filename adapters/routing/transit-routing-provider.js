@@ -38,19 +38,31 @@
   return (samples.length>0||stops.length>0)&&match(samples).every(item=>item.meters<=350)&&
    match(stops).every((item,index,items)=>item.meters<=250&&(!index||item.position>=items[index-1].position));
  }
- function tripSegment(coordinates,from,to){
+ function tripSegment(source,from,to){
   if(!validPoint(from)||!validPoint(to))return null;
-  let start=null,result=null;
-  for(let i=0;i<coordinates.length;i++){
-   const endDistance=meters(coordinates[i],to);
-   if(start&&i>start.index+1&&endDistance<=250&&
-    (!result||start.distance+endDistance<result.distance)){
-    result={begin:start.index,end:i,distance:start.distance+endDistance};
-   }
-   const startDistance=meters(coordinates[i],from);
-   if(startDistance<=250&&(!start||startDistance<start.distance))start={index:i,distance:startDistance};
-  }
-  return result?coordinates.slice(result.begin,result.end+1):null;
+  const [start,end]=assignGuides([{geometry:source}],[from,to].map(([lng,lat])=>({lng,lat})))[0];
+  if(start.meters>250||end.meters>250||end.position<=start.position)return null;
+  const coordinates=source.coordinates;
+  const at=position=>{
+   const index=Math.floor(position),point=coordinates[index],next=coordinates[index+1];
+   return position===index?point:point.map((v,i)=>v+(next[i]-v)*(position-index));
+  };
+  return [at(start.position),...coordinates.slice(Math.floor(start.position)+1,Math.ceil(end.position)),
+   at(end.position)];
+ }
+ function repairBoundaryGap(leg,source){
+  const path=leg.geometry?.coordinates;
+  if(!path||leg.geometryGaps?.length!==1)return null;
+  const [a,b]=leg.geometryGaps[0];
+  const prefix=meters(b,path[0])<2,suffix=meters(a,path.at(-1))<2;
+  if(!prefix&&!suffix)return null;
+  const bridge=tripSegment(source,a,b);
+  if(!bridge||sparseRail(bridge))return null;
+  const length=bridge.slice(1).reduce((sum,point,index)=>sum+meters(bridge[index],point),0);
+  if(length>meters(a,b)*1.5+300)return null;
+  const coordinates=prefix?[...bridge,...path]:[...path,...bridge];
+  const geometry={type:"LineString",coordinates};
+  return matchesObservedPath(geometry,leg)?{geometry,geometryGaps:[]}:null;
  }
  function displayGeometry(leg,shape){
   if(walking(leg.mode))return {geometry:shape,geometryGaps:[]};
@@ -130,7 +142,7 @@
    const observed=[...new Set(available.flatMap(route=>route.legs))].filter(leg=>
     rail(leg.mode)&&leg.geometry&&!leg.geometryGaps?.length&&!sparseRail(leg.geometry.coordinates));
    const candidate=(leg,source)=>{
-    const coordinates=source&&tripSegment(source.coordinates,coordinate(leg.from),coordinate(leg.to));
+    const coordinates=source&&tripSegment(source,coordinate(leg.from),coordinate(leg.to));
     if(!coordinates||sparseRail(coordinates))return null;
     const display=displayGeometry(leg,{...source,coordinates});
     return display.geometry&&!display.geometryGaps.length?display:null;
@@ -152,6 +164,8 @@
     // Reuse provider track data from another offered train only when its
     // oriented corridor also fits the stops and the known part of this leg.
     for(const source of observed){
+     const patched=repairBoundaryGap(leg,source.geometry);
+     if(patched)return {...leg,...patched};
      const display=candidate(leg,source.geometry);
      if(display&&matchesObservedPath(display.geometry,leg))return {...leg,...display};
     }
