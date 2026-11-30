@@ -125,6 +125,30 @@ test("a coarse rail spike is replaced by a dashed display gap without changing t
  assert.deepEqual(leg.geometry.coordinates,points.slice(2));
  assert.deepEqual(leg.geometryGaps,[[points[0],points[2]]]);
  assert.equal(leg.durationSeconds,540);
+ const stop=([lon,lat])=>({lon,lat});
+ const from=stop(points[0]),to=stop(points.at(-1));
+ const repaired=[points[0],[8.858,47.758],[8.88,47.753],[8.91,47.748],[8.94,47.741],points.at(-1)];
+ const tripShape=[[8.80,47.78],...repaired,[9.05,47.70]];
+ const requested=[];
+ const details=new Provider({fetchImpl:async url=>{
+  requested.push(new URL(url).searchParams.get("tripId"));
+  return {ok:true,json:async()=>({legs:[{tripId:"scheduled-s6",legGeometry:{precision:6,points:encode(tripShape)}}]})};
+ }});
+ const incomplete={...leg,from,to,tripId:"scheduled-s6"};
+ const chord={...incomplete,geometry:null,geometryGaps:[[points[0],points.at(-1)]]};
+ const healthy={...incomplete,geometry:{type:"LineString",coordinates:repaired},geometryGaps:[]};
+ const fixed=await details.completeGeometry([{...route,legs:[healthy,incomplete]},{...route,legs:[chord]}]);
+ assert.deepEqual(requested,["scheduled-s6"]);
+ assert.equal(fixed[0].legs[0],healthy);
+ for(const leg of [fixed[0].legs[1],fixed[1].legs[0]]){
+  assert.deepEqual(leg.geometry.coordinates,repaired);
+  assert.deepEqual(leg.geometryGaps,[]);
+  assert.equal(leg.start,incomplete.start);
+  assert.equal(leg.durationSeconds,540);
+ }
+ const unavailable=new Provider({fetchImpl:async()=>({ok:false,status:404,json:async()=>({})})});
+ assert.deepEqual((await unavailable.completeGeometry([{...route,legs:[chord]}]))[0].legs,[chord]);
+
 });
 
 test("walking transit stages fit the usable screen with fractional zoom and a red dotted line",()=>{

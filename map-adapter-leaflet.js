@@ -643,6 +643,12 @@
     zoomAround(position,zoom,options={}) {
       const p=latLng(position);this.map.setZoomAround([p.lat,p.lng],zoom,options);
     }
+    cancelPan() {
+      if(!this.isPanEnabled())return;
+      // Disabling Leaflet's drag handler finishes even a drag without a mouseup.
+      this.setPanEnabled(false);
+      this.setPanEnabled(true);
+    }
     isPanEnabled() { return this.map.dragging.enabled(); }
     setPanEnabled(enabled) { if(enabled)this.map.dragging.enable();else this.map.dragging.disable(); }
     // Only the renderer knows which DOM descendants are map chrome,

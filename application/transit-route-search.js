@@ -30,7 +30,7 @@
    durationSeconds:(outgoing.start-incoming.end)/1000,distanceMeters:0,measured:false,unknownTransfer:true}];
  }
  class TransitRouteSearch{
-  constructor({calculate,stopNear}){Object.assign(this,{calculate,stopNear});}
+  constructor({calculate,stopNear,completeGeometry=routes=>routes}){Object.assign(this,{calculate,stopNear,completeGeometry});}
   async search({waypoints,guides=[],query,signal,onProgress=()=>{}}){
    const request={waypoints,query:{...query,searchMinutes,itineraryLimit:15},signal};
    let routes,requests=1;
@@ -48,7 +48,8 @@
     }catch(error){if(signal.aborted)throw error;}
    }
    onProgress({phase:"review",requests,received:routes.length});
-   return {selected:0,journeys:choose(routes,query).map(route=>({...route,transfers:transitTransfers(route),
+   const finalists=await this.completeGeometry(choose(routes,query),signal);
+   return {selected:0,journeys:finalists.map(route=>({...route,transfers:transitTransfers(route),
     guideCount:this.guideCount(route,guides)}))};
   }
   guideCount(route,guides){
@@ -78,8 +79,9 @@
      const first=route.legs.find(item=>!walking(item.mode));
      if(!first||first.start>leg.start-delay*minute)continue;
     }
-    const before=backwards?route.legs:retained;
-    const after=backwards?retained:route.legs;
+    const [completed]=await this.completeGeometry([route],signal);
+    const before=backwards?completed.legs:retained;
+    const after=backwards?retained:completed.legs;
     const transition=after.length?joinTransfer(before,after,originalWalk):[];
     if(!transition)continue;
     const legs=[...before,...transition,...after].map((item,i)=>({...item,index:i}));

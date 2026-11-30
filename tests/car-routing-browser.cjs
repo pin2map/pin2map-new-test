@@ -253,8 +253,24 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#routeTolls").getAttribute("aria-pressed"),"true");
    assert.equal(await page.locator("#routeTolls").evaluate(el=>getComputedStyle(el,"::after").backgroundColor),"rgb(207, 38, 52)");
    await page.locator("#routeTolls").click();
-   page.once("dialog",dialog=>dialog.accept());
-   await page.locator("#routeEnd").click();
+   if(!mobile){
+    // Replace the intercepted mouseup with the same native dialog path a real click uses.
+    await page.mouse.move(100,160);
+    await page.mouse.down();
+    await page.mouse.move(120,170);
+    await page.waitForFunction(()=>document.body.classList.contains("leaflet-dragging"));
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator("#routeEnd").evaluate(button=>button.click());
+    assert.equal(await page.evaluate(()=>document.body.classList.contains("leaflet-dragging")),false);
+    const position=await page.locator("#map .leaflet-map-pane").evaluate(pane=>pane.style.transform);
+    await page.mouse.move(150,190);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+    assert.equal(await page.locator("#map .leaflet-map-pane").evaluate(pane=>pane.style.transform),position);
+    await page.mouse.up();
+   }else{
+    page.once("dialog",dialog=>dialog.accept());
+    await page.locator("#routeEnd").click();
+   }
    assert.equal(await page.locator("#carRoutePanel").isVisible(),false);
    assert.equal(await page.locator("#routePanelToggle").isVisible(),false);
    assert.equal(await page.locator("#map .pin-icon [data-route-role]").count(),0);
@@ -544,6 +560,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const transitGate=new Promise(resolve=>{resumeTransit=resolve;});
    await page.route("https://api.transitous.org/api/v6/map/stops?**",entry=>
     entry.fulfill({json:[],headers:{"Access-Control-Allow-Origin":"*"}}));
+   await page.route("https://api.transitous.org/api/v6/trip?**",entry=>
+    entry.fulfill({status:404,json:{},headers:{"Access-Control-Allow-Origin":"*"}}));
    await page.route("https://api.transitous.org/api/v6/plan?**",async entry=>{
     await transitGate;
     const params=new URL(entry.request().url()).searchParams;
@@ -760,9 +778,20 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.keyboard.press("ArrowDown");
    assert.equal(await legs.nth(1).evaluate(node=>node===document.activeElement),true);
    assert.equal(await legs.nth(1).evaluate(node=>node.classList.contains("car-route-selected-leg")),true);
-   assert.equal(await sticky.isHidden(),true);
+   const selectedVisible=()=>page.locator(".transit-leg.car-route-selected-leg").evaluate(button=>{
+    const row=button.closest(".transit-leg-row").getBoundingClientRect();
+    const view=document.querySelector("#routeScroll").getBoundingClientRect();
+    return row.top>=view.top-1&&row.bottom<=view.bottom+1;
+   });
+   assert.equal(await selectedVisible(),true);
+   await page.keyboard.press("ArrowDown");
+   assert.equal(await legs.nth(2).evaluate(node=>node===document.activeElement),true);
+   assert.equal(await selectedVisible(),true);
+   await page.keyboard.press("ArrowUp");
+   assert.equal(await selectedVisible(),true);
    await page.keyboard.press("ArrowUp");
    assert.equal(await legs.first().evaluate(node=>node===document.activeElement),true);
+   assert.equal(await selectedVisible(),true);
    assert.equal(await page.locator(".transit-next-departure").count(),0);
    const feederChevron=page.locator('summary[aria-label="Zubringer früher starten"]');
    assert.equal(await feederChevron.count(),1);

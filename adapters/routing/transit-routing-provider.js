@@ -21,6 +21,27 @@
  }
  const validPoint=point=>point?.length===2&&point.every(Number.isFinite);
  const meters=(a,b)=>groundDistanceMeters(...[a,b].map(([lng,lat])=>({lat,lng})));
+ const rail=mode=>["RAIL","SUBURBAN","REGIONAL_RAIL","REGIONAL_FAST_RAIL","LONG_DISTANCE","HIGHSPEED_RAIL","NIGHT_RAIL","SUBWAY"].includes(mode);
+ function sparseRail(coordinates){
+  if(coordinates.length>4)return false;
+  const lengths=coordinates.slice(1).map((point,index)=>meters(coordinates[index],point));
+  const longest=Math.max(...lengths);
+  return longest>2500&&longest>=.65*lengths.reduce((sum,length)=>sum+length,0);
+ }
+ function tripSegment(coordinates,from,to){
+  if(!validPoint(from)||!validPoint(to))return null;
+  let start=null,result=null;
+  for(let i=0;i<coordinates.length;i++){
+   const endDistance=meters(coordinates[i],to);
+   if(start&&i>start.index+1&&endDistance<=250&&
+    (!result||start.distance+endDistance<result.distance)){
+    result={begin:start.index,end:i,distance:start.distance+endDistance};
+   }
+   const startDistance=meters(coordinates[i],from);
+   if(startDistance<=250&&(!start||startDistance<start.distance))start={index:i,distance:startDistance};
+  }
+  return result?coordinates.slice(result.begin,result.end+1):null;
+ }
  function displayGeometry(leg,shape){
   if(walking(leg.mode))return {geometry:shape,geometryGaps:[]};
   const from=coordinate(leg.from),to=coordinate(leg.to);
@@ -29,8 +50,11 @@
   const gaps=[];
   // Coarse rail shapes can begin with a detached sharp spike followed by a
   // multi-kilometre chord. Keep the remaining trace and show the gap as such.
-  if(["RAIL","SUBURBAN","REGIONAL_RAIL","REGIONAL_FAST_RAIL","LONG_DISTANCE","HIGHSPEED_RAIL","NIGHT_RAIL","SUBWAY"].includes(leg.mode)&&
-     coordinates.length>=3){
+  if(rail(leg.mode)&&sparseRail(coordinates)&&coordinates.length<3){
+   const endpoints=[from,to].every(validPoint)?[from,to]:[coordinates[0],coordinates.at(-1)];
+   return {geometry:null,geometryGaps:[endpoints]};
+  }
+  if(rail(leg.mode)&&coordinates.length>=3){
    const [a,b,c]=coordinates;
    const first=meters(a,b),next=meters(b,c),direct=meters(a,c);
    if(first>350&&next>2500&&direct*direct<first*first+next*next){
@@ -90,6 +114,33 @@
    if(query.itineraryLimit)return read(await plan(1800));
    const nearby=read(await plan(900));
    return nearby.length?nearby:read(await plan(1800));
+  }
+  async completeGeometry(routes,signal){
+   const trips=new Map();
+   const patch=async leg=>{
+    if(!rail(leg.mode)||!leg.tripId||
+     (leg.geometry&&!leg.geometryGaps?.length&&!sparseRail(leg.geometry.coordinates)))return leg;
+    if(!trips.has(leg.tripId)){
+     // One bounded lookup per distinct trip in this set of displayed journeys.
+     if(trips.size>=6)return leg;
+     const deadline=AbortSignal.timeout?.(5000);
+     const requestSignal=signal&&deadline&&AbortSignal.any?AbortSignal.any([signal,deadline]):signal||deadline;
+     trips.set(leg.tripId,this.request("trip",{tripId:leg.tripId,detailedLegs:true},requestSignal)
+      .then(detail=>Array.isArray(detail?.legs)?detail.legs:[]).catch(()=>[]));
+    }
+    for(const part of await trips.get(leg.tripId)){
+     if(part.tripId&&part.tripId!==leg.tripId)continue;
+     const shape=geometry(part);
+     const coordinates=shape&&tripSegment(shape.coordinates,coordinate(leg.from),coordinate(leg.to));
+     if(!coordinates||sparseRail(coordinates))continue;
+     const display=displayGeometry(leg,{...shape,coordinates});
+     if(display.geometry&&!display.geometryGaps.length)return {...leg,...display};
+    }
+    // A sparse straight line is a fallback, even when Transitous supplied it.
+    return leg.geometry&&sparseRail(leg.geometry.coordinates)?
+     { ...leg,geometry:null,geometryGaps:[...leg.geometryGaps||[],leg.geometry.coordinates] }:leg;
+   };
+   return Promise.all(routes.map(async route=>({...route,legs:await Promise.all(route.legs.map(patch))})));
   }
   async stopsNear(flag,radius,signal,modes){
    const lat=radius/111195,lng=lat/Math.max(.1,Math.cos(flag.lat*Math.PI/180));

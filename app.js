@@ -997,6 +997,7 @@
     routingCore.register("transit",transitProvider);
     const transitSearch=new window.Pin2MapTransitRouteSearch({
       calculate:request=>routingCore.calculate({mode:"transit",...request}),
+      completeGeometry:(routes,signal)=>transitProvider.completeGeometry(routes,signal),
       stopNear:(flag,signal)=>transitProvider.stopNear(flag,signal)
     });
     const activePlan=new window.Pin2MapActiveCarRoute.ActiveCarRoute();
@@ -1064,8 +1065,11 @@
         routeSession.clear();save();renderPinPanel();
         if(choice==="pin"&&pinId)deleteProjectPin(pinId);
       },
-      confirmEnd:snapshot=>snapshot?.quickStartId?quickRouteDialog.confirmEnd():
-        window.confirm("Routing wirklich beenden?"),
+      confirmEnd:snapshot=>{
+        mapAdapter.cancelPan();
+        return snapshot?.quickStartId?quickRouteDialog.confirmEnd():
+          window.confirm("Routing wirklich beenden?");
+      },
       onReverse:()=>{routeSession.reverse();renderPinPanel();},
       onOrder:order=>routeSession.setOrder(order),
       onTimeProfile:profile=>routeSession.setTimeProfile(profile),

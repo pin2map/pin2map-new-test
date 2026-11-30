@@ -122,6 +122,20 @@
    sticky.style.setProperty("--route-signal-ink",selected===0?"#1d2834":"#fff");
    sticky.style.setProperty("--route-signal-strength",selected===0?"100%":"74%");
   }
+  revealLeg(button){
+   const scroller=this.el("routeScroll"),row=button.closest(".transit-leg-row")||button;
+   // The sticky summary can resize the scrollport on the first scroll.
+   for(let attempt=0;attempt<3;attempt++){
+    this.syncSticky();
+    const view=scroller.getBoundingClientRect();
+    const leg=row.getBoundingClientRect();
+    const delta=leg.top<view.top?Math.floor(leg.top-view.top):
+     leg.bottom>view.bottom?Math.ceil(leg.bottom-view.bottom):0;
+    if(!delta)return;
+    scroller.scrollTop+=delta;
+   }
+   this.syncSticky();
+  }
   syncSticky(){
    const panel=this.el("carRoutePanel"),scroller=this.el("routeScroll"),row=panel.querySelector(".car-route-primary");
    this.el("transitSticky").classList.toggle("hidden",!panel.classList.contains("transit-route-active")||

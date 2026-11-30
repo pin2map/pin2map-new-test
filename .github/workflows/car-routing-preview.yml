@@ -169,6 +169,31 @@ jobs:
                   journey.legs.filter(leg=>leg.mode!=="WALK").map(leg=>leg.mode+" "+(leg.line||"ohne Linienangabe"))))]};
               }).catch(error=>({status:error.message}));
               console.log('Paris Bercy to Pyramides with increased transfer time',JSON.stringify(detail));
+              const railGeometry=await page.evaluate(async()=>{
+                const provider=new window.Pin2MapTransitRoutingProvider({fetchImpl:fetch.bind(window)});
+                const cases=[
+                  ["Singen–Radolfzell",[{lat:48.7452823,lng:9.1604151},{lat:47.8205846,lng:8.9691202}],
+                    "2026-11-30T18:55:00Z",leg=>/Singen/i.test(leg.from?.name)&&/Radolfzell/i.test(leg.to?.name)],
+                  ["Paris–Chartres",[{lat:48.9936,lng:8.4005},{lat:48.4468,lng:1.4884}],
+                    "2026-11-30T17:00:00Z",leg=>/Montparnasse/i.test(leg.from?.name)&&/Chartres/i.test(leg.to?.name)]
+                ];
+                return Promise.all(cases.map(async ([name,waypoints,time,match])=>{
+                  try{
+                    const signal=AbortSignal.timeout(30000);
+                    const routes=await provider.calculate({waypoints,query:{time:Date.parse(time),arriveBy:false,
+                      itineraryLimit:15,searchMinutes:120},signal});
+                    const legs=routes.flatMap(route=>route.legs).filter(match);
+                    const unique=[...new Map(legs.map(leg=>[leg.tripId||leg.start,leg])).values()].slice(0,6);
+                    const [completed]=await provider.completeGeometry([{legs:unique}],signal);
+                    const shape=leg=>({points:leg.geometry?.coordinates.length||0,gaps:leg.geometryGaps.length});
+                    return {name,connections:routes.length,legs:unique.map((leg,index)=>({
+                      line:leg.line,start:new Date(leg.start).toISOString(),
+                      before:shape(leg),after:shape(completed.legs[index])
+                    }))};
+                  }catch(error){return {name,status:error.message};}
+                }));
+              }).catch(error=>({status:error.message}));
+              console.log('Rail geometry references',JSON.stringify(railGeometry));
             }finally{await browser.close();}
           })().catch(error=>{console.error(error);process.exitCode=1;});
           JS
