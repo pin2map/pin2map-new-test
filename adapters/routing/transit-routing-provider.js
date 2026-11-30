@@ -29,14 +29,26 @@
   const longest=Math.max(...lengths),total=lengths.reduce((sum,length)=>sum+length,0);
   return longest>2500&&longest>=.65*total||longest>4500&&total/lengths.length>1600;
  }
- function matchesObservedPath(geometry,leg){
+ const stationName=stop=>String(stop?.name||"").normalize("NFKC").toLowerCase()
+  .replace(/\([^)]*\)/g," ").replace(/[^\p{L}\p{N}]+/gu," ").replace(/\b(?:bahnhof|hbf)\b/g,"")
+  .replace(/\s+/g," ").trim();
+ function matchesObservedPath(geometry,leg,alternate){
   const points=leg.geometry?.coordinates||[];
   const step=Math.max(1,Math.floor(points.length/8));
   const samples=points.filter((_,index)=>index%step===0);
-  const stops=(leg.intermediateStops||[]).map(coordinate).filter(validPoint);
+  const knownStops=(leg.intermediateStops||[]).filter(stop=>validPoint(coordinate(stop)));
   const match=coordinates=>assignGuides([{geometry}],coordinates.map(([lng,lat])=>({lng,lat})))[0];
-  return (samples.length>0||stops.length>0)&&match(samples).every(item=>item.meters<=350)&&
-   match(stops).every((item,index,items)=>item.meters<=250&&(!index||item.position>=items[index-1].position));
+  const stations=match(knownStops.map(coordinate)).map((item,index)=>{
+   // A bad coordinate can create the same spike as a bad shape. When the
+   // remaining track is corroborated, look for a same-named stop on it.
+   if(item.meters<=250||!samples.length||!leg.geometryGaps?.length)return item;
+   const bad=knownStops[index],name=stationName(bad);
+   const nearbyStops=(alternate.intermediateStops||[]).filter(stop=>name&&stationName(stop)===name&&
+    validPoint(coordinate(stop))&&meters(coordinate(bad),coordinate(stop))<=4000);
+   return match(nearbyStops.map(coordinate)).find(stop=>stop.meters<=250)||item;
+  });
+  return (samples.length>0||knownStops.length>0)&&match(samples).every(item=>item.meters<=350)&&
+   stations.every((item,index)=>item.meters<=250&&(!index||item.position>=stations[index-1].position));
  }
  function tripSegment(source,from,to){
   if(!validPoint(from)||!validPoint(to))return null;
@@ -56,13 +68,13 @@
   const [a,b]=leg.geometryGaps[0];
   const prefix=meters(b,path[0])<2,suffix=meters(a,path.at(-1))<2;
   if(!prefix&&!suffix)return null;
-  const bridge=tripSegment(source,a,b);
+  const bridge=tripSegment(source.geometry,a,b);
   if(!bridge||sparseRail(bridge))return null;
   const length=bridge.slice(1).reduce((sum,point,index)=>sum+meters(bridge[index],point),0);
   if(length>meters(a,b)*1.5+300)return null;
   const coordinates=prefix?[...bridge,...path]:[...path,...bridge];
   const geometry={type:"LineString",coordinates};
-  return matchesObservedPath(geometry,leg)?{geometry,geometryGaps:[]}:null;
+  return matchesObservedPath(geometry,leg,source)?{geometry,geometryGaps:[]}:null;
  }
  function displayGeometry(leg,shape){
   if(walking(leg.mode))return {geometry:shape,geometryGaps:[]};
@@ -164,10 +176,10 @@
     // Reuse provider track data from another offered train only when its
     // oriented corridor also fits the stops and the known part of this leg.
     for(const source of observed){
-     const patched=repairBoundaryGap(leg,source.geometry);
+     const patched=repairBoundaryGap(leg,source);
      if(patched)return {...leg,...patched};
      const display=candidate(leg,source.geometry);
-     if(display&&matchesObservedPath(display.geometry,leg))return {...leg,...display};
+     if(display&&matchesObservedPath(display.geometry,leg,source))return {...leg,...display};
     }
     // A sparse straight line is a fallback, even when Transitous supplied it.
     return leg.geometry&&sparseRail(leg.geometry.coordinates)?

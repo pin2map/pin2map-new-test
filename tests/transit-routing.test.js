@@ -160,6 +160,20 @@ test("a coarse rail spike is replaced by a dashed display gap without changing t
  const stitched=await unavailable.completeGeometry([{...route,legs:[incomplete]}],undefined,[{...route,legs:[prefix]}]);
  assert.deepEqual(stitched[0].legs[0].geometry.coordinates.slice(-2),points.slice(2));
  assert.deepEqual(stitched[0].legs[0].geometryGaps,[]);
+ const incorrectStation={...incomplete,intermediateStops:[
+  {name:"Singen (Htw) Industriegebiet",lon:8.854,lat:47.778}
+ ]};
+ const verifiedStation={...prefix,intermediateStops:[
+  {name:"Singen-Industriegebiet Bahnhof",...stop(prefix.geometry.coordinates[1])}
+ ]};
+ const corrected=await unavailable.completeGeometry([{...route,legs:[incorrectStation]}],undefined,
+  [{...route,legs:[verifiedStation]}]);
+ assert.deepEqual(corrected[0].legs[0].geometryGaps,[]);
+ const wrongStation={...verifiedStation,intermediateStops:[{...verifiedStation.intermediateStops[0],name:"Anderer Halt"}]};
+ const refused=await unavailable.completeGeometry([{...route,legs:[incorrectStation]}],undefined,
+  [{...route,legs:[wrongStation]}]);
+ assert.deepEqual(refused[0].legs,[incorrectStation]);
+
 
  for(const wrongStops of [[stop(repaired[4]),stop(repaired[2])],[{lon:8.88,lat:47.82}],[]]){
   const incompatible={...chord,intermediateStops:wrongStops};
