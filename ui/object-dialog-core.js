@@ -83,9 +83,12 @@
    expand.addEventListener("click",()=>open(true));
    // On touch, the original field must not ask Safari to reveal it first.
    // Focus the large field synchronously from the click to open the keyboard.
-   textarea.addEventListener("pointerdown",event=>{
+   const preventInlineFocus=event=>{
     if(event.button===0&&usesMobileEditor())event.preventDefault();
-   });
+   };
+   textarea.addEventListener("pointerdown",preventInlineFocus);
+   // WebKit can still emit a compatibility mousedown after a cancelled tap.
+   textarea.addEventListener("mousedown",preventInlineFocus);
    textarea.addEventListener("click",()=>{
     if(usesMobileEditor())open(false);
    });

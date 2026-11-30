@@ -749,7 +749,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   background:#c9eecb;color:#245b30;border-color:#a6ceaa;
 }
 .pin-note-editor-spacer{flex:1}
-body.pin-note-editor-open{overflow:hidden}
+body.pin-note-editor-open{overflow:hidden;--p2m-touch-app-overflow:clip}
 /* One dialog-owned mouse hover contract; no sticky hover on touch. The
    explicit selector beats earlier global and component color overrides. */
 @media(hover:hover) and (pointer:fine){
@@ -1199,8 +1199,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     width:100%!important;
     margin:0!important;
-    overflow:hidden;
-    overflow:clip!important;
+    overflow:hidden!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
@@ -1211,8 +1210,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     height:100dvh!important;
     max-height:100dvh!important;
-    overflow:hidden;
-    overflow:clip!important;
+    overflow:var(--p2m-touch-app-overflow,hidden)!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
