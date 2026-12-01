@@ -112,13 +112,29 @@ async function run(browserType,name){
     throw new Error("Tile reset touched the wrong namespace");
   },archiveVersion);
 
-  await context.setOffline(true);
+  // Playwright WebKit's offline emulation rejects the whole navigation
+  // before the worker gets a fetch event. Inspect both cached shells in both
+  // engines, and exercise an actual offline reload in Chromium.
   for(const [page,url,version] of [[archivePage,historical,archiveVersion],[devPage,preview,initialDev.version]]){
-   assert.equal((await open(page,url,version)).pins.length,1);
-   await page.locator("#searchInput").click();
-   await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
+   const assets=await page.evaluate(async version=>{
+    const cache=await caches.open(version);
+    return Promise.all(["./index.html","./app.js","./styles.css"].map(async path=>{
+     const response=await cache.match(new URL(path,location.href));
+     return !!response&&response.ok;
+    }));
+   },version);
+   assert.deepEqual(assets,[true,true,true],"Offline shell must contain the scoped app");
   }
-  console.log(`PASS ${name}: historical commit, worker scopes, independent pins/preferences/caches, tile reset and both offline reloads`);
+  if(browserType===chromium){
+   await context.setOffline(true);
+   for(const [page,url,version] of [[archivePage,historical,archiveVersion],[devPage,preview,initialDev.version]]){
+    assert.equal((await open(page,url,version)).pins.length,1);
+    await page.locator("#searchInput").click();
+    await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
+   }
+  }
+  console.log(`PASS ${name}: historical commit, worker scopes, independent pins/preferences/caches, tile reset and both cached shells`+
+   (browserType===chromium?", with offline reloads":""));
  }finally{await browser.close();}
 }
 
