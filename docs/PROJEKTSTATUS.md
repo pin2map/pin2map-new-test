@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### iPad-Statusleistenvergleich vom 01.12.2026
+
+Die Vergleichs-PWA verwendet v403 mit expliziter Angabe `apple-mobile-web-app-status-bar-style=default`. Die reguläre v403 dient als Kontrolle. Theme-Farbe, Viewport-Einstellung, CSS und Anwendungscode stimmen überein. Die Vergleichs-PWA hat eine eigene Installationsidentität, einen eigenen Service-Worker-Gültigkeitsbereich, eine eigene IndexedDB und eigene Caches. Chromium und WebKit haben die Live-Fassungen parallel geprüft und den Notizeditor geöffnet und geschlossen. Die visuelle Prüfung der Oberkante in der installierten iPad-PWA steht aus. [Vergleichs-PWA](https://pin2map.github.io/pin2map-new-test/ipad-status/) · [Pages-Workflow](https://github.com/pin2map/pin2map-new-test/actions/runs/46660771087)
+
 - **Historischer Architektur-Basisstand:** **v116**, nach vierzehnter `app.js`-Entflechtung (Kartenbewegungs- und Overlay-Layout-Koordination). Die Restinventur v112 bleibt maßgeblich und wird fortgeschrieben. Zweite `app.js`-Modulentflechtung bleibt auf v102-Codebasis bestehen; CSS unverändert B38. Quelle: `sw.js`, `const CACHE='pin2map-new-v116'`. Die zur Preview-Auslieferung gehörende Kennung wird im Workflow in `pin2map-preview-v116` umgeschrieben. Nicht mit einer tatsächlich überprüften installierten Version verwechseln.
 - **CSS-Sanierung:** Anfang **402** `!important`-Vorkommen, derzeit **298**. B38 entfernte die redundante ursprüngliche `min-width:0`-Angabe in `.search input`; die späteren Mindestbreiten-Eigentümer bleiben gültig.
 - **Sanierungsprotokoll:** `docs/CSS_SANIERUNG_ETAPPE_A_2026-11-10.md`; alle Schritte B1–B38 sind dort erläutert.
