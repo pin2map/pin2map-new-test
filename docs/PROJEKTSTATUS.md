@@ -21,7 +21,7 @@
 
 ### iPad-Streifentest mit getrennten Suchaktionen
 
-Der iPad-Streifentest reproduzierte die Unschärfe trotz ausgeblendeter Kartenkacheln. In der aktualisierten Fassung `pin2map-ipad-map-v403-focus` am bisherigen [Streifentest-Link](https://pin2map.github.io/pin2map-new-test/ipad-map/) öffnet „Nur Suchmenü“ die Suchauswahl ohne Textfokus. „Nur Textfokus“ fokussiert das reguläre Suchfeld aus dem Tipp heraus, wobei der Menü-Handler für dieses Fokusereignis unterdrückt wird. Jeder Versuch beginnt mit neu ausgelöster Unschärfe. Die native Wirkung der beiden Aktionen ist noch offen.
+Der iPad-Streifentest reproduzierte die Unschärfe trotz ausgeblendeter Kartenkacheln. In der aktualisierten Fassung `pin2map-ipad-map-v403-focus` am bisherigen [Streifentest-Link](https://pin2map.github.io/pin2map-new-test/ipad-map/) öffnet „Nur Suchmenü“ die Suchauswahl ohne Textfokus. „Nur Textfokus“ fokussiert das reguläre Suchfeld aus dem Tipp heraus, wobei der Menü-Handler für dieses Fokusereignis unterdrückt wird. Jeder Versuch beginnt mit neu ausgelöster Unschärfe. Die native Wirkung der beiden Aktionen ist noch offen. Chromium und WebKit haben auf der veröffentlichten Adresse beide Aktionen getrennt geprüft. HTML, CSS, Testskript und versionsspezifischer Worker stimmen über HTTPS mit dem lokalen Paket überein. [Vergleichs-Commit](https://github.com/pin2map/pin2map-new-test/commit/327208e) · [Pages und Prüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46739155609)
 
 ### iPad-Streifentest auf Basis der vollständigen v403
 
