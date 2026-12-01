@@ -21,7 +21,7 @@
 
 ### iPad-Streifentest mit direktem Notizfokus
 
-Die Geräteprüfung ergab, dass „Nur Suchmenü“ die Oberkante weich lässt. „Nur Textfokus“ stellt die scharfe Oberkante wieder her. Sie bleibt auch nach erneutem Ein- und Ausblenden der Tastatur scharf. Im [Streifentest](https://pin2map.github.io/pin2map-new-test/ipad-map/) mit Kennung `pin2map-ipad-map-v403-direct` öffnet der Tipp auf das eingebettete Pin-Notizfeld den externen Editor direkt aus der Touch-Geste heraus. Das eingebettete Notizfeld erhält dabei keinen Zwischenfokus. Die Wirkung auf der nativen iPad-Oberkante steht aus.
+Die Geräteprüfung ergab, dass „Nur Suchmenü“ die Oberkante weich lässt. „Nur Textfokus“ stellt die scharfe Oberkante wieder her. Sie bleibt auch nach erneutem Ein- und Ausblenden der Tastatur scharf. Im [Streifentest](https://pin2map.github.io/pin2map-new-test/ipad-map/) mit Kennung `pin2map-ipad-map-v403-direct` öffnet der Tipp auf das eingebettete Pin-Notizfeld den externen Editor direkt aus der Touch-Geste heraus. Das eingebettete Notizfeld erhält dabei keinen Zwischenfokus. Die Wirkung auf der nativen iPad-Oberkante steht aus. Chromium und WebKit haben beim simulierten Antippen auf der Live-Adresse den direkten Fokus und die Übernahme der Notiz geprüft. Mit dem ursprünglichen Modul misst der Negativtest den Zwischenfokus. [Vergleichs-Commit](https://github.com/pin2map/pin2map-new-test/commit/bdbc9f9) · [Pages und Prüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46743653075)
 
 ### iPad-Streifentest mit getrennten Suchaktionen
 
