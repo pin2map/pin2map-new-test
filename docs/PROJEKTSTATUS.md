@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### Reduzierter iPad-Kantentest vom 01.12.2026
+
+[pin2map Kantentest](https://pin2map.github.io/pin2map-new-test/ipad-edge/) verwendet ein kontrastreiches Testmuster, ein oberes Suchfeld und ein separates Texteingabefeld. Die beiden Modi bilden ausgewählte Regeln des äußeren Rahmens von NEW und Vorgänger-App nach. Metadaten, Testmuster und Eingabeverhalten sind in beiden Modi gleich. Die eigenständige PWA hat einen eigenen Service Worker und speichert keine Eingaben. Die visuelle Reproduktion in der installierten iPad-PWA steht aus.
+
 ### iPad-Notizeditor-Vergleich vom 01.12.2026
 
 Der Gerätetest mit explizitem Statusleistenmodus `default` zeigte nach „Fertig“ weiterhin die weiche Oberkante. Der nächste getrennte Vergleich [pin2map Notiztest](https://pin2map.github.io/pin2map-new-test/ipad-note/) verwendet v403 und prüft den DOM-Lebenszyklus des externen Pin-Notizeditors. Ausschließlich in der installierten iPad-Vergleichs-PWA wird der Editor beim Öffnen direkt unter `body` eingehängt und bei „Fertig“ entfernt. Die reguläre v403 dient als Kontrolle. Der Vergleich hat eigene lokale Daten und einen eigenen Service Worker. Die Wirkung auf die native Oberkante ist auf dem iPad offen. Chromium und WebKit haben die Live-Fassung mit getrenntem Worker und Datenspeicher geprüft, den Editor zweimal geöffnet und entfernt und die Notizübernahme bestätigt. Die ausgelieferten v403-Kontrollassets stimmen mit der bisherigen Fassung überein. [Vergleichs-Commit](https://github.com/pin2map/pin2map-new-test/commit/f96e811) · [Pages und Live-Prüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/46683558497) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46683558140) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46683558859)

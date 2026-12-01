@@ -123,6 +123,25 @@ async function run(browserType,name){
    console.log(`PASS ${name}: isolated iPad comparison and note editor round trip`);
   }
 
+  const edge = new URL("ipad-edge/",base);
+  const edgePage = await context.newPage();
+  await edgePage.goto(edge.href);
+  await edgePage.waitForFunction(path=>navigator.serviceWorker.controller &&
+    new URL(navigator.serviceWorker.controller.scriptURL).pathname===path,
+    new URL("sw.js",edge).pathname,{timeout:60000});
+  for(const [mode,overflow] of [["new","clip"],["legacy","hidden"]]){
+   assert.equal(await edgePage.locator("html").getAttribute("data-mode"),mode);
+   assert.equal(await edgePage.locator("#frame").evaluate(node=>getComputedStyle(node).overflowY),overflow);
+   await edgePage.locator("#entry").fill("Test");
+   await edgePage.locator("#done").click();
+   assert.equal(await edgePage.locator("#entry").evaluate(node=>node===document.activeElement),false);
+   await edgePage.locator("#top").click();
+   assert.equal(await edgePage.locator("#top").evaluate(node=>node===document.activeElement),true);
+   await edgePage.locator("#switch").click();
+   await edgePage.waitForURL(mode==="new"?new URL("?frame=legacy",edge).href:edge.href);
+  }
+  await edgePage.close();
+
   const exampleKey="pin2map-favorites-search-v1";
   for(const [page,value] of [[archivePage,"archive"],[devPage,"preview"]]){
    await page.evaluate(({key,value})=>{

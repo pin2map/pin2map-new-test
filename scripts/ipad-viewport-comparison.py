@@ -62,9 +62,17 @@ def build(site):
     data.update(name="pin2map – iPad-Notizeditor-Vergleich v403", short_name="pin2map Notiztest")
     manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
+
+def build_edge_comparison(site):
+    source = Path(__file__).resolve().parents[1] / "experiments" / "ipad-edge"
+    target = site / "ipad-edge"
+    shutil.copytree(source, target)
+    for size in (180, 192, 512):
+        icon = f"pwa-icon-{size}.png"
+        shutil.copyfile(site / "preview" / "assets" / icon, target / icon)
     stable = site / "sw.js"
     replace(stable, 'const historicalPath=new URL("./historical/v388/",self.registration.scope).pathname;',
-            '''const isolatedPaths=["./historical/v388/","./ipad-note/","./ipad-status/"].map(path=>new URL(path,self.registration.scope).pathname);
+            '''const isolatedPaths=["./historical/v388/","./ipad-note/","./ipad-status/","./ipad-edge/"].map(path=>new URL(path,self.registration.scope).pathname);
   const isIsolated=pathname=>isolatedPaths.some(path=>pathname.startsWith(path));''')
     replace(stable, "url.pathname.startsWith(historicalPath)", "isIsolated(url.pathname)")
     replace(stable, "new URL(client.url).pathname.startsWith(historicalPath)", "isIsolated(new URL(client.url).pathname)")
@@ -72,3 +80,4 @@ def build(site):
 
 if __name__ == "__main__":
     build(Path(sys.argv[1]))
+    build_edge_comparison(Path(sys.argv[1]))
