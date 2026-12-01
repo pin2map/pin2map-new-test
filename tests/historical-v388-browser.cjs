@@ -84,14 +84,20 @@ async function run(browserType,name){
   assert.equal((await open(devPage,preview,initialDev.version)).pins.length,0);
   await makePin(devPage);
 
-  if(initialDev.version==="pin2map-preview-v402"){
-   const comparison=new URL("ipad-viewport/",base);
+  if(initialDev.version==="pin2map-preview-v403"){
+   const comparison=new URL("ipad-status/",base);
    const comparisonPage=await context.newPage();
-   const state=await open(comparisonPage,comparison,"pin2map-ipad-contain-v402");
-   assert.equal(state.database,"pin2map-ipad-contain-db-v1");
+   const state=await open(comparisonPage,comparison,"pin2map-ipad-status-v403");
+   assert.equal(state.database,"pin2map-ipad-status-db-v1");
    assert.equal(state.pins.length,0);
-   assert.match(await comparisonPage.locator('meta[name="viewport"]').getAttribute("content"),/viewport-fit=contain/);
-   assert.match(await devPage.locator('meta[name="viewport"]').getAttribute("content"),/viewport-fit=cover/);
+   const appleStatus='meta[name="apple-mobile-web-app-status-bar-style"]';
+   assert.equal(await comparisonPage.locator(appleStatus).getAttribute("content"),"default");
+   assert.equal(await devPage.locator(appleStatus).count(),0);
+   for(const name of ["viewport","theme-color"]){
+    const tag='meta[name="'+name+'"]';
+    assert.equal(await comparisonPage.locator(tag).getAttribute("content"),
+     await devPage.locator(tag).getAttribute("content"));
+   }
    await makePin(comparisonPage);
    await comparisonPage.locator(".pin-marker").first().click();
    await comparisonPage.locator("#pinNotesExpand").click();
