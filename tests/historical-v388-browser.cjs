@@ -84,6 +84,24 @@ async function run(browserType,name){
   assert.equal((await open(devPage,preview,initialDev.version)).pins.length,0);
   await makePin(devPage);
 
+  if(initialDev.version==="pin2map-preview-v402"){
+   const comparison=new URL("ipad-viewport/",base);
+   const comparisonPage=await context.newPage();
+   const state=await open(comparisonPage,comparison,"pin2map-ipad-contain-v402");
+   assert.equal(state.database,"pin2map-ipad-contain-db-v1");
+   assert.equal(state.pins.length,0);
+   assert.match(await comparisonPage.locator('meta[name="viewport"]').getAttribute("content"),/viewport-fit=contain/);
+   assert.match(await devPage.locator('meta[name="viewport"]').getAttribute("content"),/viewport-fit=cover/);
+   await makePin(comparisonPage);
+   await comparisonPage.locator(".pin-marker").first().click();
+   await comparisonPage.locator("#pinNotesExpand").click();
+   await comparisonPage.locator("#pinMobileNoteEditor").waitFor();
+   await comparisonPage.locator("#pinNoteEditorDone").click();
+   await comparisonPage.locator("#pinMobileNoteEditor").waitFor({state:"hidden"});
+   await comparisonPage.close();
+   console.log(`PASS ${name}: isolated iPad comparison and note editor round trip`);
+  }
+
   const exampleKey="pin2map-favorites-search-v1";
   for(const [page,value] of [[archivePage,"archive"],[devPage,"preview"]]){
    await page.evaluate(({key,value})=>{

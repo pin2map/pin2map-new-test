@@ -250,6 +250,7 @@ jobs:
           node tests/check-ui.mjs
           cd ..
           python3 preview-source/scripts/historical-v388.py historical-source site-root
+          python3 preview-source/scripts/ipad-viewport-comparison.py site-root
 
       - name: Check preview isolation and unchanged stable entrypoint
         run: |
