@@ -1,0 +1,127 @@
+"use strict";
+
+const assert=require("node:assert/strict");
+const { chromium,webkit }=require("playwright");
+
+const base=new URL(process.env.PIN2MAP_PAGES_URL);
+const historical=new URL("historical/v388/",base);
+const preview=new URL("preview/",base);
+const archiveVersion="pin2map-historical-v388";
+const commit="09a8df3a1bd78104e8796fa8487003db2531409c";
+
+async function open(page,url,version){
+ await page.goto(url.href,{waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>window.L&&document.querySelector("#map.leaflet-container"));
+ await page.waitForFunction(path=>navigator.serviceWorker.controller&&
+  new URL(navigator.serviceWorker.controller.scriptURL).pathname===path,
+  new URL("sw.js",url).pathname,{timeout:60000});
+ const state=await page.evaluate(async()=>{
+  const registration=await navigator.serviceWorker.getRegistration();
+  const workerVersion=await new Promise((resolve,reject)=>{
+   const channel=new MessageChannel();
+   const timer=setTimeout(()=>reject(new Error("GET_VERSION timed out")),5000);
+   channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();resolve(event.data.version);};
+   navigator.serviceWorker.controller.postMessage({type:"GET_VERSION"},[channel.port2]);
+  });
+  const store=await window.Pin2MapIndexedDBProjectStore.open();
+  try{return {version:workerVersion,scope:registration.scope,database:store.db.name,
+   pins:(await store.loadProject())?.pins||[]};}
+  finally{store.close();}
+ });
+ assert.equal(state.scope,url.href);
+ if(version)assert.equal(state.version,version);
+ return state;
+}
+
+async function makePin(page){
+ const map=await page.locator("#map").boundingBox();
+ await page.mouse.click(map.x+map.width*.4,map.y+map.height*.58);
+ await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
+ await page.locator(".pin-marker").first().waitFor();
+ await page.waitForFunction(async()=>{
+  const store=await window.Pin2MapIndexedDBProjectStore.open();
+  try{return (await store.loadProject())?.pins.length===1;}finally{store.close();}
+ });
+}
+
+async function run(browserType,name){
+ const browser=await browserType.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:820,height:980},
+  ignoreHTTPSErrors:process.env.PIN2MAP_IGNORE_HTTPS_ERRORS==="1"});
+ try{
+  const stable=await context.newPage();
+  await stable.goto(base.href,{waitUntil:"domcontentloaded"});
+  if(base.protocol==="http:")await stable.evaluate(()=>navigator.serviceWorker.register("./sw.js"));
+  await stable.waitForFunction(path=>navigator.serviceWorker.controller&&
+   new URL(navigator.serviceWorker.controller.scriptURL).pathname===path,
+   new URL("sw.js",base).pathname,{timeout:60000});
+
+  const archivePage=await context.newPage();
+  const archive=await open(archivePage,historical,archiveVersion);
+  assert.equal(archive.database,archiveVersion+"-db-v1");
+  assert.equal(await archivePage.locator('meta[name="pin2map-historical-commit"]').getAttribute("content"),commit);
+  assert.equal(archive.pins.length,0);
+  assert.equal(await stable.evaluate(async path=>{
+   const names=await caches.keys();
+   for(const name of names.filter(name=>name.startsWith("pin2map-new-"))){
+    const cache=await caches.open(name);
+    if((await cache.keys()).some(request=>new URL(request.url).pathname.startsWith(path)))return false;
+   }
+   return true;
+  },historical.pathname),true,"Stable worker must not cache the historical app shell");
+
+  const devPage=await context.newPage();
+  const initialDev=await open(devPage,preview);
+  assert.match(initialDev.version,/^pin2map-preview-v\d+$/);
+  assert.equal(initialDev.database,"pin2map-new-preview-v1");
+  assert.equal(initialDev.pins.length,0);
+  await makePin(archivePage);
+  assert.equal((await open(devPage,preview,initialDev.version)).pins.length,0);
+  await makePin(devPage);
+
+  const exampleKey="pin2map-favorites-search-v1";
+  for(const [page,value] of [[archivePage,"archive"],[devPage,"preview"]]){
+   await page.evaluate(({key,value})=>{
+    const Store=window.Pin2MapIndexedDBProjectStore;
+    new window.Pin2MapAppStorage({
+     scope:Store.cacheScope,pathname:location.pathname,getStorage:()=>localStorage
+    }).writePreference(key,value);
+   },{key:exampleKey,value});
+  }
+  assert.equal(await archivePage.evaluate(({key,arch,dev})=>
+   localStorage.getItem(key+":"+arch)==="archive"&&localStorage.getItem(key+":"+dev)==="preview",
+   {key:exampleKey,arch:historical.pathname,dev:preview.pathname}),true);
+
+  const reopened=await open(archivePage,historical,archiveVersion);
+  assert.equal(reopened.pins.length,1);
+  assert.notEqual(reopened.pins[0].id,(await open(devPage,preview,initialDev.version)).pins[0].id);
+  await archivePage.evaluate(async version=>{
+   const names=await caches.keys();
+   if(!names.includes(version)||!names.some(name=>/^pin2map-preview-v\d+$/.test(name)))
+    throw new Error("Missing isolated offline shells");
+   await caches.open(version+"-viewed-osm-tiles-v1");
+   await caches.open("pin2map-preview-viewed-osm-tiles-v1");
+   await new Promise((resolve,reject)=>{
+    const channel=new MessageChannel();
+    const timer=setTimeout(()=>reject(new Error("Tile reset timed out")),5000);
+    channel.port1.onmessage=event=>{clearTimeout(timer);channel.port1.close();event.data.ok?resolve():reject(new Error("Tile reset failed"));};
+    navigator.serviceWorker.controller.postMessage({type:"RESET_VIEWED_TILES"},[channel.port2]);
+   });
+   const after=await caches.keys();
+   if(after.includes(version+"-viewed-osm-tiles-v1")||!after.includes("pin2map-preview-viewed-osm-tiles-v1"))
+    throw new Error("Tile reset touched the wrong namespace");
+  },archiveVersion);
+
+  await context.setOffline(true);
+  for(const [page,url,version] of [[archivePage,historical,archiveVersion],[devPage,preview,initialDev.version]]){
+   assert.equal((await open(page,url,version)).pins.length,1);
+   await page.locator("#searchInput").click();
+   await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
+  }
+  console.log(`PASS ${name}: historical commit, worker scopes, independent pins/preferences/caches, tile reset and both offline reloads`);
+ }finally{await browser.close();}
+}
+
+(async()=>{
+ for(const [type,name] of [[chromium,"Chromium"],[webkit,"WebKit"]])await run(type,name);
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -234,6 +234,23 @@ jobs:
           html.write_text(source,encoding="utf-8")
           PY
 
+      - name: Check out immutable historical v388 source
+        uses: actions/checkout@v4
+        with:
+          ref: 09a8df3a1bd78104e8796fa8487003db2531409c
+          path: historical-source
+          persist-credentials: false
+
+      - name: Validate and package historical v388
+        run: |
+          cd historical-source
+          node --test tests/*.test.js
+          node tests/check-architecture.mjs
+          node tests/check-map-adapter.mjs
+          node tests/check-ui.mjs
+          cd ..
+          python3 preview-source/scripts/historical-v388.py historical-source site-root
+
       - name: Check preview isolation and unchanged stable entrypoint
         run: |
           python3 - <<'PY'
@@ -511,6 +528,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: Verify published historical v388 and development Preview side by side
+        env:
+          PIN2MAP_PAGES_URL: https://pin2map.github.io/pin2map-new-test/
+        run: node tests/historical-v388-browser.cjs
+
       - name: Preserve post-publication screenshots
         if: always()
         uses: actions/upload-artifact@v4

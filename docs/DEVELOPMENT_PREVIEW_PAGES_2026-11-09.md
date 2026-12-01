@@ -50,3 +50,9 @@ Maßgeblich ist die Arbeitsregel in docs/GRUNDENTSCHEIDUNGEN.md („Ein Auftrag 
 **Aktualisierung einer früheren Aussage:** Der Preview-Workflow umfasst inzwischen nach Deployment HTTPS-Asset-Kontrollen und den Chromium-Browserstarttest tests/preview-live-smoke.cjs. Die oben stehende ältere Aussage, er führe keinen Chromium-Test im selben Job aus, ist daher **überholt**. Ein UI-Auftrag erfordert darüber hinaus einen passenden konkreten Interaktions-/Geometrietest.
 
 **Umgebungen:** Stable/main unter /, modulare Entwicklung aus feature/leaflet-modular-core unter /preview/, unveränderliche reference/*-Branches als Rücksetzpunkte. Ein Preview-Deploy ist keine Main-Freigabe. Leere PR-Workflow-Ergebnisse belegen weder Erfolg noch Fehlschlag eines Push-Deployments.
+
+## Historische Vergleichsfassung v388
+
+Der Entwicklungs-Workflow baut bei jeder Veröffentlichung zusätzlich `/historical/v388/` aus dem fest eingetragenen Commit `09a8df3a1bd78104e8796fa8487003db2531409c`. Der Build prüft den Commit, die v388-Kennung und die Integrität der unveränderten Leaflet-Distribution. Die veröffentlichten Kopien erhalten einen eigenen IndexedDB-Namen, eigene Worker- und Cache-Namen, eine eigene Installationsidentität und eigene Schlüssel für lokale Einstellungen und Startwiederherstellung. Der Root-Worker in der Pages-Kopie leitet historische Ressourcen am Root-Cache vorbei. Die Anwendungsdateien auf `main` und der bestehende Entwicklungs-Worker bleiben im Repository unverändert.
+
+Der gemeinsame Entwicklungs-Deploy liefert Stable, Preview und die historische Fassung zusammen aus. Ein eigenständiger Deploy des unveränderten Main-Workflows ersetzt weiterhin das vollständige Pages-Artefakt und benötigt anschließend einen erneuten Entwicklungs-Deploy, um beide Zusatzpfade wiederherzustellen.
