@@ -6,7 +6,7 @@
   class MapOverlayLayoutCoordinator{
     constructor({mapPort,windowPort,getPin,isMoving,isMarkerPressActive,
       panelPositioner,movePreview,onPersistViewport,onRenderMarkers,
-      onGeometryLayout=()=>{},
+      onGeometryLayout=()=>{},stableFrame=null,
       requestFrame=callback=>root.requestAnimationFrame(callback),
       cancelFrame=id=>root.cancelAnimationFrame(id)}){
       if(!mapPort||typeof mapPort.on!=="function"||
@@ -23,6 +23,15 @@
       this.panel=panelPositioner;this.preview=movePreview;
       this.onPersistViewport=onPersistViewport;this.onRenderMarkers=onRenderMarkers;
       this.onGeometryLayout=onGeometryLayout;
+      this.stableFrame=stableFrame;
+      this.frameSize=null;this.focusTimer=null;
+      this.onFocusOut=()=>{
+        this.window.clearTimeout(this.focusTimer);
+        this.focusTimer=this.window.setTimeout(()=>{
+          this.focusTimer=null;
+          this.onResize();
+        },250);
+      };
       this.requestFrame=requestFrame;this.cancelFrame=cancelFrame;
       this.frame=null;this.bound=false;
       this.onMove=()=>this.schedule();
@@ -35,12 +44,34 @@
         if(!this.isMarkerPressActive())this.onRenderMarkers();
         this.schedule();
       };
-      this.onViewportResize=()=>this.schedule();
-      this.onResize=()=>{
-        this.map.invalidateSize();
-        this.onRenderMarkers();
+      this.onViewportResize=()=>{
+        if(this.stableFrame&&this.syncFrame())this.refreshMap();
         this.schedule();
       };
+      this.onResize=()=>{
+        if(!this.stableFrame||this.syncFrame())this.refreshMap();
+        this.schedule();
+      };
+    }
+    syncFrame(){
+      const viewport=this.window.visualViewport;
+      const width=Math.round(viewport?.width||this.window.innerWidth);
+      const height=Math.round(viewport?.height||this.window.innerHeight);
+      const active=this.window.document.activeElement;
+      const editing=/^(INPUT|TEXTAREA)$/.test(active?.tagName)||active?.isContentEditable;
+      const previous=this.frameSize;
+      // The note editor uses the smaller keyboard viewport. The map uses the
+      // last full viewport until iPadOS restores it or rotates the screen.
+      if(previous&&(editing||viewport?.scale>1||
+        (height<previous.height-90&&Math.abs(width-previous.width)<=80)))return false;
+      this.frameSize={width,height};
+      this.stableFrame.style.setProperty("--p2m-stable-frame-width",width+"px");
+      this.stableFrame.style.setProperty("--p2m-stable-frame-height",height+"px");
+      return true;
+    }
+    refreshMap(){
+      this.map.invalidateSize();
+      this.onRenderMarkers();
     }
     layout(){
       this.panel.layout({pin:this.getPin(),moving:this.isMoving()});
@@ -64,6 +95,10 @@
       this.map.on("move",this.onMove);
       this.map.on("moveend",this.onMoveEnd);
       this.map.on("zoomend",this.onZoomEnd);
+      if(this.stableFrame){
+        this.syncFrame();
+        this.window.document.addEventListener("focusout",this.onFocusOut,true);
+      }
       this.window.addEventListener("resize",this.onResize);
       this.window.visualViewport?.addEventListener?.("resize",this.onViewportResize);
       this.window.visualViewport?.addEventListener?.("scroll",this.onViewportResize);
@@ -75,6 +110,13 @@
           this.map.off("move",this.onMove);
           this.map.off("moveend",this.onMoveEnd);
           this.map.off("zoomend",this.onZoomEnd);
+        }
+        if(this.stableFrame){
+          this.window.document.removeEventListener("focusout",this.onFocusOut,true);
+          this.window.clearTimeout(this.focusTimer);
+          this.focusTimer=null;this.frameSize=null;
+          this.stableFrame.style.removeProperty("--p2m-stable-frame-width");
+          this.stableFrame.style.removeProperty("--p2m-stable-frame-height");
         }
         this.window.removeEventListener("resize",this.onResize);
         this.window.visualViewport?.removeEventListener?.("resize",this.onViewportResize);

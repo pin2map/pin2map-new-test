@@ -534,6 +534,11 @@ jobs:
           PIN2MAP_PAGES_URL: https://pin2map.github.io/pin2map-new-test/
         run: node tests/historical-v388-browser.cjs
 
+      - name: Verify installed iPad viewport lifecycle in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/ipad-standalone-viewport-browser.cjs
+
       - name: Preserve post-publication screenshots
         if: always()
         uses: actions/upload-artifact@v4

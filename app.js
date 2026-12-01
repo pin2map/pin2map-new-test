@@ -458,7 +458,11 @@
       mapActionChooser.open(position,{x:rect.left+xy.x,y:rect.top+xy.y});
     }
   });
+  const standaloneIpad=(/iPad/.test(navigator.userAgent)||
+    navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)&&
+    (navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
   const mapOverlayLayout = new window.Pin2MapMapOverlayLayoutCoordinator({
+    stableFrame:standaloneIpad?$("app"):null,
     mapPort:{
       on:(event,handler)=>mapAdapter.on(event,handler),
       off:(event,handler)=>mapAdapter.off?.(event,handler),

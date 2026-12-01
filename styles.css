@@ -1205,10 +1205,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   #app{
     position:fixed!important;
     inset:0!important;
-    width:100%!important;
+    width:var(--p2m-stable-frame-width,100%)!important;
     height:100%!important;
-    height:100dvh!important;
-    max-height:100dvh!important;
+    height:var(--p2m-stable-frame-height,100dvh)!important;
+    max-height:var(--p2m-stable-frame-height,100dvh)!important;
     overflow:var(--p2m-map-frame-overflow,hidden)!important;
     overscroll-behavior:none!important;
     background:transparent!important;

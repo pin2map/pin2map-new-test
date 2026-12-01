@@ -31,6 +31,44 @@ function fixture({geometry=false}={}){
     fire:(name)=>handlers.get(name)?.(),
     flush:()=>{for(const [id,fn] of [...frames]){frames.delete(id);fn();}}};
 }
+test("standalone tablet frame preserves full dimensions through the keyboard close transition",()=>{
+  const x=fixture();
+  const values=new Map(), listeners=new Map();
+  const input={tagName:"TEXTAREA"};
+  Object.assign(x.coordinator.window,{
+    innerWidth:820,innerHeight:1180,visualViewport:Object.assign(new EventTarget(),{width:820,height:1180,scale:1}),
+    document:{activeElement:{tagName:"BODY"},addEventListener:(type,fn)=>listeners.set(type,fn),
+      removeEventListener:type=>listeners.delete(type)},
+    setTimeout:fn=>{listeners.set("timer",fn);return 1;},
+    clearTimeout:()=>listeners.delete("timer")
+  });
+  const win=x.coordinator.window;
+  x.coordinator.stableFrame={style:{setProperty:(name,value)=>values.set(name,value),removeProperty:name=>values.delete(name)}};
+  x.coordinator.bind();
+  assert.equal(values.get("--p2m-stable-frame-height"),"1180px");
+  x.events.length=0;
+  win.document.activeElement=input;
+  win.visualViewport.height=720;
+  win.visualViewport.dispatchEvent(new Event("resize"));
+  assert.equal(values.get("--p2m-stable-frame-height"),"1180px");
+  assert.ok(!x.events.includes("invalidate"));
+  win.document.activeElement={tagName:"BODY"};
+  listeners.get("focusout")();
+  listeners.get("timer")();
+  assert.equal(values.get("--p2m-stable-frame-height"),"1180px");
+  assert.ok(!x.events.includes("invalidate"));
+  win.visualViewport.height=1180;
+  win.visualViewport.dispatchEvent(new Event("resize"));
+  assert.ok(x.events.includes("invalidate"));
+  win.visualViewport.width=1180;
+  win.visualViewport.height=820;
+  win.visualViewport.dispatchEvent(new Event("resize"));
+  assert.equal(values.get("--p2m-stable-frame-height"),"820px");
+  assert.equal(values.get("--p2m-stable-frame-width"),"1180px");
+  x.coordinator.dispose();
+  assert.equal(listeners.has("focusout"),false);
+  assert.equal(values.size,0);
+});
 test("continuous map movement coalesces into one panel/preview frame",()=>{
   const x=fixture();x.coordinator.bind();x.events.length=0;
   x.fire("move");x.fire("move");x.fire("move");
