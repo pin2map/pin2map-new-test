@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-11-30 (Entwicklung **v401 veröffentlicht**, Suchmenü und Notizeditor auf die Implementierung aus v350 zurückgeführt. Die erneute iPhone-Geräteabnahme steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-01 (Entwicklung **v402 veröffentlicht**, iPad-Viewport-Korrektur zur Geräteprüfung, Flächenzoom unter Gebiets- und Seelabels und PWA-Symbol der Vorgänger-App.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -3752,3 +3752,13 @@ Der unveränderte Main-Workflow veröffentlicht bei einem eigenständigen Lauf w
 Auf dem echten iPhone bestätigt der Nutzer anhand zweier Screenshots die vollständige Suchartenauswahl und den großen Notizeditor oberhalb der Tastatur. Damit sind die in v398/v399 gemeldeten iPhone-Fehler für die ausgelieferte v401 abgenommen.
 
 Auf dem iPad bleibt die weiche Oberkante offen. Sie erscheint nach dem Öffnen und anschließenden Schließen des Notizeditors. Beim Antippen des Suchfelds verschwindet sie sofort wieder. Der Notizeditor blendet beim Schließen den Editor aus, entfernt dessen temporäre Geometrie und aktualisiert im Pin-Pfad die Panelposition. Der Suchpfad räumt beim Antippen vor dem nativen Fokuswechsel Kartenmenüs und alten Fokus auf. Der Gerätebericht grenzt den Fehler auf den Übergang nach der Notizbearbeitung ein. Welcher Schritt im Suchpfad den nativen Effekt beendet, ist noch offen.
+
+### v402 – iPad-Viewport, Flächenzoom und PWA-Symbol (01.12.2026)
+
+Die iPad-Korrektur schließt den Kartenrahmen für browsergesteuertes Scrollen mit `overflow: clip`. Sie gilt nur auf tabletgroßen Touch-Viewports. Im WebKit-Negativtest verschob `scrollIntoView()` den Rahmen nach dem Schließen des Notizeditors in v401. Mit v402 bleibt die Kartenoberkante bei 0. Die native iPadOS-Oberkante nach der Tastaturanimation bleibt auf dem Gerät abzunehmen.
+
+Gebiets- und Seelabels öffnen wie bisher den Objekteditor. Unter dem Label erscheint zusätzlich „Fläche als Ganzes darstellen“. Die Aktion schließt den Editor und passt den Kartenausschnitt an die vollständige Geometrie an. Flüsse erhalten die Schaltfläche nicht.
+
+Das eingebettete 180×180-PNG aus der Vorgänger-App ist bytegleich als Apple-Touch-Icon übernommen. Für das Installationsmanifest wurden daraus 192×192 und 512×512 Pixel große Varianten erzeugt. Alle drei Dateien gehören zum Offline-Paket. [Grafikquelle](https://github.com/pin2map/pin2map/blob/bc0b1765b175abf1d7fb45cbc5a71d130be46cc2/index.html)
+
+832 Node-Tests sowie Architektur-, Modul-, Chromium-, WebKit-, Routing- und Pages-Gates sind grün. Der erste Pages-Versuch meldete beim Start des Pin-Browsertests einmalig einen fehlenden Konstruktor. Das ausgelieferte Modul war bytegleich, der eigene Live-Pin-Test bestand und ein erneuter Pages-Lauf mit identischem Commit war erfolgreich. Über HTTPS geprüft sind Worker `pin2map-preview-v402`, die geänderten Assets, die drei Symboldateien sowie die Position und die tatsächliche Kartenaktion für Gebiet und See in Chromium und WebKit. Der parallele PWA-Test mit v388 ist weiterhin grün. [Funktionscommit](https://github.com/pin2map/pin2map-new-test/commit/14987ac38aaa14e68f32a4709fbabe491ab51158) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/46624795119) · [Module und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/46624795269) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/46624795046) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/46624795107) · [Pages und Live-Prüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/46624795219/attempts/2)
