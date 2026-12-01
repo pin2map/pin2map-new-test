@@ -85,13 +85,21 @@ async function run(browserType,name){
   await makePin(devPage);
 
   if(initialDev.version==="pin2map-preview-v403"){
-   const comparison=new URL("ipad-status/",base);
+   const comparison=new URL("ipad-note/",base);
    const comparisonPage=await context.newPage();
-   const state=await open(comparisonPage,comparison,"pin2map-ipad-status-v403");
-   assert.equal(state.database,"pin2map-ipad-status-db-v1");
+   await comparisonPage.addInitScript(()=>{
+    Object.defineProperty(navigator,"standalone",{value:true});
+    Object.defineProperty(navigator,"platform",{value:"MacIntel"});
+    Object.defineProperty(navigator,"maxTouchPoints",{value:5});
+    const media=window.matchMedia.bind(window);
+    window.matchMedia=query=>query==="(max-width: 700px), (pointer: coarse)"
+     ?{matches:true}:media(query);
+   });
+   const state=await open(comparisonPage,comparison,"pin2map-ipad-note-v403");
+   assert.equal(state.database,"pin2map-ipad-note-db-v1");
    assert.equal(state.pins.length,0);
    const appleStatus='meta[name="apple-mobile-web-app-status-bar-style"]';
-   assert.equal(await comparisonPage.locator(appleStatus).getAttribute("content"),"default");
+   assert.equal(await comparisonPage.locator(appleStatus).count(),0);
    assert.equal(await devPage.locator(appleStatus).count(),0);
    for(const name of ["viewport","theme-color"]){
     const tag='meta[name="'+name+'"]';
@@ -100,10 +108,17 @@ async function run(browserType,name){
    }
    await makePin(comparisonPage);
    await comparisonPage.locator(".pin-marker").first().click();
-   await comparisonPage.locator("#pinNotesExpand").click();
-   await comparisonPage.locator("#pinMobileNoteEditor").waitFor();
-   await comparisonPage.locator("#pinNoteEditorDone").click();
-   await comparisonPage.locator("#pinMobileNoteEditor").waitFor({state:"hidden"});
+   assert.equal(await comparisonPage.locator("#pinMobileNoteEditor").count(),0);
+   for(const note of ["Vergleich A","Vergleich B"]){
+    await comparisonPage.locator("#pinNotes").focus();
+    const editor=comparisonPage.locator("body > #pinMobileNoteEditor");
+    await editor.waitFor();
+    assert.equal(await editor.evaluate(node=>node.classList.contains("is-desktop")),false);
+    await editor.locator("textarea").fill(note);
+    await editor.locator("#pinNoteEditorDone").click();
+    await editor.waitFor({state:"detached"});
+    assert.equal(await comparisonPage.locator("#pinNotes").inputValue(),note);
+   }
    await comparisonPage.close();
    console.log(`PASS ${name}: isolated iPad comparison and note editor round trip`);
   }

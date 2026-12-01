@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### iPad-Notizeditor-Vergleich vom 01.12.2026
+
+Der Gerätetest mit explizitem Statusleistenmodus `default` zeigte nach „Fertig“ weiterhin die weiche Oberkante. Der nächste getrennte Vergleich [pin2map Notiztest](https://pin2map.github.io/pin2map-new-test/ipad-note/) verwendet v403 und prüft den DOM-Lebenszyklus des externen Pin-Notizeditors. Ausschließlich in der installierten iPad-Vergleichs-PWA wird der Editor beim Öffnen direkt unter `body` eingehängt und bei „Fertig“ entfernt. Die reguläre v403 dient als Kontrolle. Der Vergleich hat eigene lokale Daten und einen eigenen Service Worker. Die Wirkung auf die native Oberkante ist auf dem iPad offen.
+
 ### iPad-Statusleistenvergleich vom 01.12.2026
 
 Die Vergleichs-PWA verwendet v403 mit expliziter Angabe `apple-mobile-web-app-status-bar-style=default`. Die reguläre v403 dient als Kontrolle. Theme-Farbe, Viewport-Einstellung, CSS und Anwendungscode stimmen überein. Die Vergleichs-PWA hat eine eigene Installationsidentität, einen eigenen Service-Worker-Gültigkeitsbereich, eine eigene IndexedDB und eigene Caches. Chromium und WebKit haben die Live-Fassungen parallel geprüft und den Notizeditor geöffnet und geschlossen. Die visuelle Prüfung der Oberkante in der installierten iPad-PWA steht aus. [Vergleichs-PWA](https://pin2map.github.io/pin2map-new-test/ipad-status/) · [Pages-Workflow](https://github.com/pin2map/pin2map-new-test/actions/runs/46660771087)
