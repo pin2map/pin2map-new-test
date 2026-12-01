@@ -128,7 +128,7 @@ async function run(browserType,name){
 
    const stripedPage=await context.newPage();
    await emulateStandaloneIpad(stripedPage);
-   const striped=await open(stripedPage,new URL("ipad-map/",base),"pin2map-ipad-map-v403");
+   const striped=await open(stripedPage,new URL("ipad-map/",base),"pin2map-ipad-map-v403-focus");
    assert.equal(striped.database,"pin2map-ipad-map-db-v1");
    assert.equal(striped.pins.length,0);
    assert.match(await stripedPage.locator("#map").evaluate(node=>getComputedStyle(node).backgroundImage),
@@ -144,6 +144,15 @@ async function run(browserType,name){
    await note.locator("#pinNoteEditorDone").click();
    await note.waitFor({state:"hidden"});
    assert.equal(await stripedPage.locator("#pinNotes").inputValue(),"Streifentest");
+   await stripedPage.locator("#closePin").click();
+   await stripedPage.locator("#ipadProbeMenu").click();
+   const searchMenu=stripedPage.locator("#searchTypeMenu");
+   await searchMenu.waitFor({state:"visible"});
+   assert.equal(await stripedPage.locator("#searchInput").evaluate(node=>node===document.activeElement),false);
+   await stripedPage.reload();
+   await stripedPage.locator("#ipadProbeFocus").click();
+   assert.equal(await stripedPage.locator("#searchInput").evaluate(node=>node===document.activeElement),true);
+   await searchMenu.waitFor({state:"hidden"});
    await stripedPage.close();
    console.log(`PASS ${name}: striped basemap, pin, note editor, and isolated worker`);
   }

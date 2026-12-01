@@ -7,14 +7,14 @@ import sys
 from pathlib import Path
 
 replace = runpy.run_path(Path(__file__).with_name("historical-v388.py"))["replace"]
-def build_v403_copy(site, path, title, short_name):
+def build_v403_copy(site, path, title, short_name, version_suffix=""):
     preview = site / "preview"
     if "const CACHE='pin2map-preview-v403'" not in (preview / "sw.js").read_text(encoding="utf-8"):
         print("iPad comparison is only published alongside the v403 control")
         return
 
     scope = "pin2map-" + path
-    version = scope + "-v403"
+    version = scope + "-v403" + version_suffix
     target = site / path
     shutil.copytree(preview, target)
     html = target / "index.html"
@@ -68,9 +68,20 @@ def build_note_comparison(site):
 
 
 def build_map_comparison(site):
-    target = build_v403_copy(site, "ipad-map", "pin2map – Kartenebenenvergleich v403", "pin2map Streifentest")
+    target = build_v403_copy(site, "ipad-map", "pin2map – Kartenebenenvergleich v403", "pin2map Streifentest", version_suffix="-focus")
     if target is None:
         return
+    probe = Path(__file__).resolve().parents[1] / "experiments" / "ipad-map" / "search-probe.js"
+    shutil.copyfile(probe, target / probe.name)
+    html = target / "index.html"
+    replace(html, "</body>", """<div id="ipadSearchProbe" role="group" aria-label="Suchfeld-Vergleich">
+  <button type="button" id="ipadProbeMenu">Nur Suchmenü</button>
+  <button type="button" id="ipadProbeFocus">Nur Textfokus</button>
+</div>
+<script src="./search-probe.js" defer></script>
+</body>""")
+    worker = target / "sw.js"
+    replace(worker, '  "./styles.css",', '  "./styles.css",\n  "./search-probe.js",')
     css = target / "styles.css"
     with css.open("a", encoding="utf-8") as stylesheet:
         stylesheet.write("""
@@ -81,6 +92,23 @@ def build_map_comparison(site):
 #map :is(.leaflet-tile-pane, .leaflet-p2mEsriReliefPane-pane, .leaflet-p2mSatelliteReferencePane-pane) {
   visibility: hidden;
 }
+#ipadSearchProbe {
+  position: fixed;
+  z-index: 2100;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+}
+body.pin-open #ipadSearchProbe,
+body.pin-note-editor-open #ipadSearchProbe {
+  display: none;
+}
+
 """)
 
 

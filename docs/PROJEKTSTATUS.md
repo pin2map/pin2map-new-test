@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### iPad-Streifentest mit getrennten Suchaktionen
+
+Der iPad-Streifentest reproduzierte die Unschärfe trotz ausgeblendeter Kartenkacheln. In der aktualisierten Fassung `pin2map-ipad-map-v403-focus` am bisherigen [Streifentest-Link](https://pin2map.github.io/pin2map-new-test/ipad-map/) öffnet „Nur Suchmenü“ die Suchauswahl ohne Textfokus. „Nur Textfokus“ fokussiert das reguläre Suchfeld aus dem Tipp heraus, wobei der Menü-Handler für dieses Fokusereignis unterdrückt wird. Jeder Versuch beginnt mit neu ausgelöster Unschärfe. Die native Wirkung der beiden Aktionen ist noch offen.
+
 ### iPad-Streifentest auf Basis der vollständigen v403
 
 Im reduzierten Kantentest blieben die Streifen laut Geräteprüfung bei beiden Seitenrahmen scharf. Der [Streifentest](https://pin2map.github.io/pin2map-new-test/ipad-map/) behält daher die vollständige v403 einschließlich Leaflet, Kartenrahmen, Bedienelementen und Notizeditor. Die sichtbaren Hintergrundkacheln und ihre Hintergrund-Overlays sind ausgeblendet. Ein kontrastreiches Streifenmuster füllt die Kartenfläche. Die Vergleichs-PWA verwendet einen eigenen Service Worker und eigene lokale Daten. Die Geräteprüfung der Oberkante bleibt offen. Chromium und WebKit haben auf der veröffentlichten Adresse das Streifenmuster, den getrennten Service Worker und das Setzen eines Pins mit Notiz geprüft. Die HTTPS-Assets der regulären Vorschau stimmen mit dem bisherigen v403-Build überein. [Vergleichs-Commit](https://github.com/pin2map/pin2map-new-test/commit/43ac3f8) · [Pages und Prüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46708347325)
