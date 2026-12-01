@@ -434,6 +434,23 @@ async function metrics(page){
       "Mobile editor toolbar is not below the visible screen");
     await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-mobile-notes.png"});
     await page.locator("#pinNoteEditorDone").click();
+    if(viewport.name==="ipad"){
+      const attemptedScroll=await page.evaluate(()=>{
+        const frame=document.querySelector("#app");
+        const map=document.querySelector("#map");
+        const top=map.getBoundingClientRect().top;
+        const overflowProbe=document.createElement("div");
+        overflowProbe.style.cssText="position:absolute;top:200%;width:4px;height:4px";
+        frame.append(overflowProbe);
+        overflowProbe.scrollIntoView();
+        const result={scroll:frame.scrollTop,shift:map.getBoundingClientRect().top-top};
+        frame.scrollTop=0;
+        overflowProbe.remove();
+        return result;
+      });
+      assert.deepEqual(attemptedScroll,{scroll:0,shift:0},
+        "After closing the note editor the tablet map frame must reject programmatic scrolling");
+    }
     assert.equal(await page.locator("#pinMobileNoteEditor").isHidden(),true);
     assert.equal(await page.locator("#pinNotes").inputValue(),text);
     assert.ok(await page.locator(".pin-sector-note[fill=\"#d94f55\"]").count()>0,"Saved note colors the pin circle segment");

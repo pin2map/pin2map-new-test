@@ -444,7 +444,7 @@ const base=process.env.PIN2MAP_TEST_URL||
    assert.equal(surface.htmlOverflow,"hidden","iPad document must not scroll under Safari status area");
    assert.equal(surface.bodyOverflow,"hidden","iPad body must not scroll under Safari status area");
    assert.equal(surface.appPosition,"fixed","iPad app occupies the visual viewport");
-   assert.equal(surface.appOverflow,"hidden");
+   assert.equal(surface.appOverflow,"clip");
    assert.ok(Math.abs(surface.mapTop)<1,"iPad map reaches upper edge: "+JSON.stringify(surface));
    assert.ok(surface.bodyScroll<=surface.viewport+2,"iPad outer document must not overscroll: "+JSON.stringify(surface));
    assert.equal(surface.topbarBackdrop,"none","iPad search capsule must not blur the map");

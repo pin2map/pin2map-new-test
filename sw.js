@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v401';
+const CACHE='pin2map-new-v402';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const FALLBACK_TILE_TTL=7*24*60*60*1000; // Provider minimum when response headers are inaccessible.
@@ -12,6 +12,9 @@ const CORE=[
   "./assets/lake.svg",
   "./assets/river.svg",
   "./assets/germany.svg",
+  "./assets/pwa-icon-180.png",
+  "./assets/pwa-icon-192.png",
+  "./assets/pwa-icon-512.png",
   "./domain/project-model.js",
   "./domain/project-features.js",
   "./domain/area-geometry.js",

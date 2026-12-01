@@ -1209,7 +1209,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     height:100%!important;
     height:100dvh!important;
     max-height:100dvh!important;
-    overflow:hidden!important;
+    overflow:var(--p2m-map-frame-overflow,hidden)!important;
     overscroll-behavior:none!important;
     background:transparent!important;
   }
@@ -1226,6 +1226,15 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     backdrop-filter:none!important;
     -webkit-backdrop-filter:none!important;
     background:#fff!important;
+  }
+}
+
+/* Hidden overflow still lets WebKit scroll the frame when revealing content.
+   On tablet-sized touch viewports, keep the frame non-scrollable through
+   the entire keyboard transition, including after the note editor closes. */
+@supports (overflow:clip){
+  @media (hover:none) and (pointer:coarse) and (min-width:700px) and (min-height:700px){
+    #app{--p2m-map-frame-overflow:clip}
   }
 }
 
@@ -2195,6 +2204,16 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-wiki .pin-wikipedia-logo{width:25px;height:25px}
 #app .geometry-editor .geometry-head legend{font-size:11px;font-weight:700;color:#6a7785}
 #pinUrlBlock .pin-url-field legend{margin:0 auto 0 2px;text-align:left}
+
+#app .geometry-fit-area{
+ position:fixed;z-index:1599;transform:translateX(-50%);
+ max-width:calc(100vw - 16px);width:max-content;
+}
+#app .geometry-fit-area button{
+ width:100%;min-height:42px;padding:8px 14px;
+ border:1px solid #aebed0;border-radius:10px;background:#fff;color:#243b54;
+ font-size:14px;font-weight:700;box-shadow:0 4px 14px #132e4d32;
+}
 
 #app .object-editor-tip{
  position:absolute;top:auto;bottom:-14px;z-index:1599;pointer-events:none;

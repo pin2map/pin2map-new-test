@@ -4,10 +4,10 @@
  */
 (function(root){
   class GeometryEditor{
-    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia}){
+    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea}){
       this.doc=doc;this.icons=icons;this.core=root.Pin2MapObjectDialogCore;
       if(!this.core)throw new TypeError("Object dialog core must be loaded");
-      this.onUpdate=onUpdate;this.onDelete=onDelete;
+      this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
       this.model=null;this.type=null;this.layers=[];
       this.popupMode=null;this.noteEditor=null;
@@ -120,7 +120,20 @@
       const tip=doc.createElement("div");
       tip.className="object-editor-tip hidden";tip.setAttribute("aria-hidden","true");
       panel.append(tip);
-      this.doc.getElementById("app").append(panel);this.tip=tip;
+      const fitArea=doc.createElement("button");
+      fitArea.type="button";fitArea.id="geometryFitArea";
+      fitArea.textContent="Fläche als Ganzes darstellen";
+      fitArea.addEventListener("click",event=>{
+        event.stopPropagation();
+        this.flush();
+        const item=this.model;
+        this.close();
+        if(item)this.onFitArea(item);
+      });
+      const fitAction=doc.createElement("div");
+      fitAction.className="geometry-fit-area hidden";
+      fitAction.append(fitArea);
+      this.doc.getElementById("app").append(panel,fitAction);this.tip=tip;this.fitArea=fitAction;
       // Popup outside-click, Escape and focus are owned by the common
       // ObjectLayerPicker / ObjectUrlPopup controllers; not this view.
       this.doc.addEventListener("keydown",e=>{
@@ -328,6 +341,7 @@
       this.notesInput.value=item.note||"";
       this.linkButton.classList.toggle("has-url",Boolean(item.url));
       this.panel.classList.remove("hidden");
+      this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea);
       this.reposition(screen);
       this.removeButton.classList.remove("river-remove");
     }
@@ -350,6 +364,14 @@
       this.tip.style.left=geometry.tip.left+"px";
       // CSS bottom:-14px attaches the 15px triangle to the LIVE panel edge.
       // Never use a stale offsetHeight from before the final browser layout.
+      if(!this.fitArea.classList.contains("hidden")){
+        const half=this.fitArea.offsetWidth/2;
+        const left=Math.max(rect.left+half+8,Math.min(screen.x,rect.right-half-8));
+        const belowLabel=(screen.labelBottom??screen.y+13)+6;
+        const top=Math.max(rect.top+8,Math.min(belowLabel,rect.bottom-this.fitArea.offsetHeight-8));
+        this.fitArea.style.left=left+"px";
+        this.fitArea.style.top=top+"px";
+      }
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
     }
@@ -359,6 +381,7 @@
       this.deleteController?.close();
       if(this.noteEditor?.open)this.noteEditor.close();
       this.panel.classList.add("hidden");
+      this.fitArea.classList.add("hidden");
       this.tip?.classList.add("hidden");
       this.model=null;this.type=null;
     }

@@ -7,6 +7,31 @@ const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const fs=require("node:fs");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
+async function fitSelectedArea(page,geometry){
+ const action=page.getByRole("button",{name:"Fläche als Ganzes darstellen"});
+ await action.waitFor({state:"visible"});
+ await page.evaluate(geometry=>{
+  const original=L.Map.prototype.fitBounds;
+  L.Map.prototype.fitBounds=function(bounds,options){
+   L.Map.prototype.fitBounds=original;
+   const center=this.getCenter(),zoom=this.getZoom();
+   original.call(this,bounds,options);
+   const expected=L.geoJSON(geometry).getBounds();
+   window.areaFitCheck={
+    correctBounds:bounds.equals(expected),
+    completelyVisible:this.getBounds().contains(expected),
+    zoomedIn:this.getZoom()>zoom
+   };
+   this.setView(center,zoom,{animate:false});
+   return this;
+  };
+ },geometry);
+ await action.click();
+ assert.deepEqual(await page.evaluate(()=>window.areaFitCheck),
+  {correctBounds:true,completelyVisible:true,zoomedIn:false});
+ await page.locator("#geometryFitArea").waitFor({state:"hidden",timeout:3000});
+ assert.ok(await page.locator("#geometryEditor").isHidden());
+}
 const poly={type:"Polygon",coordinates:[[
   [9.13,48.74],[9.23,48.74],[9.23,48.82],[9.13,48.82],[9.13,48.74]
 ]]};
@@ -657,7 +682,7 @@ const viewports=[
    await page.locator(".p2m-area-name-label").first().click({force:true});
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:5000});
    assert.equal(await page.locator("#geometryNotes").inputValue(),"Testkommentar");
-   await page.locator(".geometry-ok").click();
+   await fitSelectedArea(page,savedArea.geometry);
 
    await page.locator("#searchInput").fill("Testsee");
    await page.keyboard.press("Tab");
@@ -699,7 +724,7 @@ const viewports=[
      "Lake map label uses the canonical See symbol");
    const lakeLayerHex=(await readStoredProject()).layers.find(layer=>layer.id===lake.layerId).color;
    await assertLayerStrip(page.locator('.p2m-area-name-label:has(img[src$="lake.svg"])'),lakeLayerHex);
-   await page.locator(".geometry-ok").click();
+   await fitSelectedArea(page,lake.geometry);
    // The area/see name markers must remain legible inside a partially shown
    // polygon at different zoom levels, not fixed at the complete bounds center.
    const panelBounds=await page.locator("#map").boundingBox();

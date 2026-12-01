@@ -481,7 +481,7 @@
       if(!target)return;
       const rect=mapAdapter.getContainer().getBoundingClientRect();
       const xy=mapAdapter.project(target.position);
-      geometryEditor.reposition({x:rect.left+xy.x,y:rect.top+xy.y});
+      geometryEditor.reposition({x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:target.rects?.[0]?.bottom});
     },
     onPersistViewport:()=>persistViewport(),onRenderMarkers:()=>renderMarkers(),
     requestFrame:callback=>requestAnimationFrame(callback),
@@ -601,7 +601,10 @@
     closeAllMapMenus();
     const xy=mapAdapter.project(position);
     const rect=mapAdapter.getContainer().getBoundingClientRect();
-    geometryEditor.show(type,item,state.layers,{x:rect.left+xy.x,y:rect.top+xy.y});
+    const label=type==="area"?mapAdapter.getAreaLabelTargets().find(target=>target.id===item.id):null;
+    geometryEditor.show(type,item,state.layers,{
+      x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
+    });
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
     features:projectFeatures,getProject:()=>state,
@@ -1113,7 +1116,8 @@
     renderRouteGuides();
     geometryEditor=new window.Pin2MapGeometryEditor({
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
-      onDelete:deleteGeometry,onWikipedia:name=>{
+      onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:mapAdapter.getViewport().zoom}),
+      onWikipedia:name=>{
         const url="https://de.wikipedia.org/w/index.php?search="+encodeURIComponent(name);
         const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";
         document.body.append(a);a.click();a.remove();

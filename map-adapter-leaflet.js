@@ -836,7 +836,7 @@
       }
       this.updateFeatureLabels();
     }
-    fitGeometry(item){
+    fitGeometry(item,{maxZoom=11}={}){
       let bbox=null;
       if(item.geometry&&["Polygon","MultiPolygon"].includes(item.geometry.type)){
         const geo=window.L.geoJSON(item.geometry,{interactive:false});
@@ -846,7 +846,7 @@
         bbox=window.L.latLngBounds(pts);
       }
       if(bbox?.isValid())this.map.fitBounds(bbox,{
-        paddingTopLeft:[45,90],paddingBottomRight:[45,55],maxZoom:11,animate:false
+        paddingTopLeft:[45,90],paddingBottomRight:[45,55],maxZoom,animate:false
       });
     }
     destroy() {
