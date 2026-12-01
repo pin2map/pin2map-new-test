@@ -21,7 +21,7 @@
 
 ### Reduzierter iPad-Kantentest vom 01.12.2026
 
-[pin2map Kantentest](https://pin2map.github.io/pin2map-new-test/ipad-edge/) verwendet ein kontrastreiches Testmuster, ein oberes Suchfeld und ein separates Texteingabefeld. Die beiden Modi bilden ausgewählte Regeln des äußeren Rahmens von NEW und Vorgänger-App nach. Metadaten, Testmuster und Eingabeverhalten sind in beiden Modi gleich. Die eigenständige PWA hat einen eigenen Service Worker und speichert keine Eingaben. Die visuelle Reproduktion in der installierten iPad-PWA steht aus.
+[pin2map Kantentest](https://pin2map.github.io/pin2map-new-test/ipad-edge/) verwendet ein kontrastreiches Testmuster, ein oberes Suchfeld und ein separates Texteingabefeld. Die beiden Modi bilden ausgewählte Regeln des äußeren Rahmens von NEW und Vorgänger-App nach. Metadaten, Testmuster und Eingabeverhalten sind in beiden Modi gleich. Die eigenständige PWA hat einen eigenen Service Worker und speichert keine Eingaben. Die visuelle Reproduktion in der installierten iPad-PWA steht aus. Chromium und WebKit haben die veröffentlichten Modi, ihre Rahmenregeln, Fokuswechsel und den isolierten Service Worker geprüft. Der GitHub-Pages-Prüflauf war nach Wiederholung des abgelaufenen WebKit-Jobs erfolgreich. [Commit](https://github.com/pin2map/pin2map-new-test/commit/ccd2e0d) · [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46703804387)
 
 ### iPad-Notizeditor-Vergleich vom 01.12.2026
 
