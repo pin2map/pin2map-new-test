@@ -126,9 +126,11 @@ async function run(browserType,name){
    await comparisonPage.close();
    console.log(`PASS ${name}: isolated iPad comparison and note editor round trip`);
 
-   const stripedPage=await context.newPage();
+   const stripedContext=await browser.newContext({viewport:{width:820,height:980},
+    isMobile:true,hasTouch:true,ignoreHTTPSErrors:process.env.PIN2MAP_IGNORE_HTTPS_ERRORS==="1"});
+   const stripedPage=await stripedContext.newPage();
    await emulateStandaloneIpad(stripedPage);
-   const striped=await open(stripedPage,new URL("ipad-map/",base),"pin2map-ipad-map-v403-focus");
+   const striped=await open(stripedPage,new URL("ipad-map/",base),"pin2map-ipad-map-v403-direct");
    assert.equal(striped.database,"pin2map-ipad-map-db-v1");
    assert.equal(striped.pins.length,0);
    assert.match(await stripedPage.locator("#map").evaluate(node=>getComputedStyle(node).backgroundImage),
@@ -137,9 +139,15 @@ async function run(browserType,name){
    assert.equal(await devPage.locator(".leaflet-tile-pane").evaluate(node=>getComputedStyle(node).visibility),"visible");
    await makePin(stripedPage);
    await stripedPage.locator(".pin-marker").first().click();
-   await stripedPage.locator("#pinNotes").focus();
+   const pinNotes=stripedPage.locator("#pinNotes");
+   await pinNotes.evaluate(node=>{
+    node.addEventListener("focus",()=>{node.dataset.probeFocused="true";});
+   });
+   await pinNotes.tap();
+   assert.equal(await pinNotes.getAttribute("data-probe-focused"),null);
    const note=stripedPage.locator("#app #pinMobileNoteEditor");
    await note.waitFor();
+   assert.equal(await note.locator("textarea").evaluate(node=>node===document.activeElement),true);
    await note.locator("textarea").fill("Streifentest");
    await note.locator("#pinNoteEditorDone").click();
    await note.waitFor({state:"hidden"});
@@ -153,7 +161,7 @@ async function run(browserType,name){
    await stripedPage.locator("#ipadProbeFocus").click();
    assert.equal(await stripedPage.locator("#searchInput").evaluate(node=>node===document.activeElement),true);
    await searchMenu.waitFor({state:"hidden"});
-   await stripedPage.close();
+   await stripedContext.close();
    console.log(`PASS ${name}: striped basemap, pin, note editor, and isolated worker`);
   }
 

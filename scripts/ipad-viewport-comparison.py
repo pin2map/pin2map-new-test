@@ -68,7 +68,7 @@ def build_note_comparison(site):
 
 
 def build_map_comparison(site):
-    target = build_v403_copy(site, "ipad-map", "pin2map – Kartenebenenvergleich v403", "pin2map Streifentest", version_suffix="-focus")
+    target = build_v403_copy(site, "ipad-map", "pin2map – Kartenebenenvergleich v403", "pin2map Streifentest", version_suffix="-direct")
     if target is None:
         return
     probe = Path(__file__).resolve().parents[1] / "experiments" / "ipad-map" / "search-probe.js"
@@ -82,6 +82,17 @@ def build_map_comparison(site):
 </body>""")
     worker = target / "sw.js"
     replace(worker, '  "./styles.css",', '  "./styles.css",\n  "./search-probe.js",')
+    replace(target / "ui/object-dialog-core.js",
+            '   textarea.addEventListener("focus",()=>{',
+            """   if(textarea.id==="pinNotes"){
+    textarea.addEventListener("touchstart",event=>{
+     if(!event.cancelable||!matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches)return;
+     // Open within the same touch gesture, before the inline field can focus.
+     event.preventDefault();
+     open(false);
+    },{passive:false});
+   }
+   textarea.addEventListener("focus",()=>{""")
     css = target / "styles.css"
     with css.open("a", encoding="utf-8") as stylesheet:
         stylesheet.write("""
