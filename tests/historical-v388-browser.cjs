@@ -44,6 +44,17 @@ async function makePin(page){
  });
 }
 
+function emulateStandaloneIpad(page){
+ return page.addInitScript(()=>{
+    Object.defineProperty(navigator,"standalone",{value:true});
+    Object.defineProperty(navigator,"platform",{value:"MacIntel"});
+    Object.defineProperty(navigator,"maxTouchPoints",{value:5});
+    const media=window.matchMedia.bind(window);
+    window.matchMedia=query=>query==="(max-width: 700px), (pointer: coarse)"
+     ?{matches:true}:media(query);
+   });
+}
+
 async function run(browserType,name){
  const browser=await browserType.launch({headless:true});
  const context=await browser.newContext({viewport:{width:820,height:980},
@@ -87,14 +98,7 @@ async function run(browserType,name){
   if(initialDev.version==="pin2map-preview-v403"){
    const comparison=new URL("ipad-note/",base);
    const comparisonPage=await context.newPage();
-   await comparisonPage.addInitScript(()=>{
-    Object.defineProperty(navigator,"standalone",{value:true});
-    Object.defineProperty(navigator,"platform",{value:"MacIntel"});
-    Object.defineProperty(navigator,"maxTouchPoints",{value:5});
-    const media=window.matchMedia.bind(window);
-    window.matchMedia=query=>query==="(max-width: 700px), (pointer: coarse)"
-     ?{matches:true}:media(query);
-   });
+   await emulateStandaloneIpad(comparisonPage);
    const state=await open(comparisonPage,comparison,"pin2map-ipad-note-v403");
    assert.equal(state.database,"pin2map-ipad-note-db-v1");
    assert.equal(state.pins.length,0);
@@ -121,6 +125,27 @@ async function run(browserType,name){
    }
    await comparisonPage.close();
    console.log(`PASS ${name}: isolated iPad comparison and note editor round trip`);
+
+   const stripedPage=await context.newPage();
+   await emulateStandaloneIpad(stripedPage);
+   const striped=await open(stripedPage,new URL("ipad-map/",base),"pin2map-ipad-map-v403");
+   assert.equal(striped.database,"pin2map-ipad-map-db-v1");
+   assert.equal(striped.pins.length,0);
+   assert.match(await stripedPage.locator("#map").evaluate(node=>getComputedStyle(node).backgroundImage),
+    /^repeating-linear-gradient/);
+   assert.equal(await stripedPage.locator(".leaflet-tile-pane").evaluate(node=>getComputedStyle(node).visibility),"hidden");
+   assert.equal(await devPage.locator(".leaflet-tile-pane").evaluate(node=>getComputedStyle(node).visibility),"visible");
+   await makePin(stripedPage);
+   await stripedPage.locator(".pin-marker").first().click();
+   await stripedPage.locator("#pinNotes").focus();
+   const note=stripedPage.locator("#app #pinMobileNoteEditor");
+   await note.waitFor();
+   await note.locator("textarea").fill("Streifentest");
+   await note.locator("#pinNoteEditorDone").click();
+   await note.waitFor({state:"hidden"});
+   assert.equal(await stripedPage.locator("#pinNotes").inputValue(),"Streifentest");
+   await stripedPage.close();
+   console.log(`PASS ${name}: striped basemap, pin, note editor, and isolated worker`);
   }
 
   const edge = new URL("ipad-edge/",base);
