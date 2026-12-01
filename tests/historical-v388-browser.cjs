@@ -61,6 +61,11 @@ async function run(browserType,name){
   assert.equal(archive.database,archiveVersion+"-db-v1");
   assert.equal(await archivePage.locator('meta[name="pin2map-historical-commit"]').getAttribute("content"),commit);
   assert.equal(archive.pins.length,0);
+  const manifestUrl=new URL("manifest.webmanifest",historical);
+  const manifest=await archivePage.evaluate(url=>fetch(url).then(response=>response.json()),manifestUrl.href);
+  assert.equal(new URL(manifest.start_url,manifestUrl).href,historical.href);
+  assert.equal(new URL(manifest.scope,manifestUrl).href,historical.href);
+  assert.equal(manifest.id,undefined,"Default install identity must follow the historical start URL");
   assert.equal(await stable.evaluate(async path=>{
    const names=await caches.keys();
    for(const name of names.filter(name=>name.startsWith("pin2map-new-"))){

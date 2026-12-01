@@ -58,7 +58,7 @@ def build(source, site):
 
     manifest = target / "manifest.webmanifest"
     data = json.loads(manifest.read_text(encoding="utf-8"))
-    data.update(name="pin2map NEW – Historisch v388", short_name="pin2map v388", id="./")
+    data.update(name="pin2map NEW – Historisch v388", short_name="pin2map v388")
     manifest.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     replace(html, "</head>", f'<meta name="pin2map-historical-commit" content="{COMMIT}">\n</head>')
 
