@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-02 (Entwicklung **v404 veröffentlicht**. Der Pin-Notizeditor fokussiert in der installierten iPad-PWA direkt. Geräteabnahme der regulären Vorschau und Beginn der Testphase bleiben offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-02 (Entwicklung **v405 veröffentlicht**. Kartenklick-Menü und Eigenschaften sind angepasst. Die iPad-Oberkante wurde in v404 auf dem Gerät bestätigt.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v405 – Kartenklick-Menü und Eigenschaften
 
-Die reguläre v404 wurde auf dem iPad mit scharfer Oberkante bestätigt. Im Kartenklick-Menü stehen Gebietssuche und Pin oben. Unter „Oberfläche“ folgen auf die Anzeige-Einstellung die Standard- und Signalfarben in vier Spalten sowie die Temperatur-Farbskala. „Services“ führt die eingesetzten Anbieter nach Themen auf. Die Orts- und Geometriesuche ist auch bei früher gespeicherten oder importierten Projekten dauerhaft aktiv. Der alte Teststand-Text unter „Allgemein“ entfällt.
+Die reguläre v404 wurde auf dem iPad mit scharfer Oberkante bestätigt. Im Kartenklick-Menü stehen Gebietssuche und Pin oben. Unter „Oberfläche“ folgen auf die Anzeige-Einstellung die Standard- und Signalfarben in vier Spalten sowie die Temperatur-Farbskala. „Services“ führt die eingesetzten Anbieter nach Themen auf. Die Orts- und Geometriesuche ist auch bei früher gespeicherten oder importierten Projekten dauerhaft aktiv. Der alte Teststand-Text unter „Allgemein“ entfällt. Chromium und WebKit haben die veröffentlichten Eigenschaften und die Anordnung der Kartenklick-Aktionen geprüft. 834 Node-Tests sowie Architektur-, Routing- und Geometrieprüfungen sind bestanden. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/6a5caa2) · [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46836535934)
 
 ### v404 – Direkter Pin-Notizfokus in der installierten iPad-PWA
 
