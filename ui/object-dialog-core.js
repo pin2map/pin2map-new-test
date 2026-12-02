@@ -71,7 +71,7 @@
    legend.textContent=labels[type]||"Notizen";
    if(value!==undefined)input.value=String(value??"");
   }
-  static bindNoteLaunch({textarea,expand,editor,getName,getNote,closeTransient=()=>{},matchMedia}){
+  static bindNoteLaunch({textarea,expand,editor,getName,getNote,closeTransient=()=>{},matchMedia,directTouchFocus=false}){
    if(!textarea||!expand||!editor||!getName||!getNote)
     throw new TypeError("Shared note-editor launch ports required");
    const open=desktop=>{
@@ -80,6 +80,14 @@
     editor.show({name:getName(),note:getNote(),desktop});
    };
    expand.addEventListener("click",()=>open(true));
+   if(directTouchFocus){
+    textarea.addEventListener("touchstart",event=>{
+     if(!event.cancelable||!matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches)return;
+     // Avoid focusing the inline field before the iPad opens the external editor.
+     event.preventDefault();
+     open(false);
+    },{passive:false});
+   }
    textarea.addEventListener("focus",()=>{
     if(editor.open)return;
     if(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches){

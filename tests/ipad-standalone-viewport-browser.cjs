@@ -21,9 +21,17 @@ async function check(browser,type){
   await page.touchscreen.tap(320,530);
   await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').tap();
   await page.locator(".pin-marker").first().tap();
-  await page.locator("#pinNotes").tap();
+  const inlineNote=page.locator("#pinNotes");
+  await inlineNote.evaluate(node=>{
+   node.addEventListener("focus",()=>{node.dataset.receivedFocus="true";});
+  });
+  await inlineNote.tap();
   const editor=page.locator("#pinMobileNoteEditor");
   await editor.waitFor();
+  assert.equal(await inlineNote.getAttribute("data-received-focus"),null);
+  const externalNote=editor.locator("textarea");
+  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
+  await externalNote.fill("iPad-Notiz");
   const setHeight=height=>page.evaluate(value=>{
    Object.defineProperty(visualViewport,"height",{configurable:true,value});
    visualViewport.dispatchEvent(new Event("resize"));
@@ -33,6 +41,7 @@ async function check(browser,type){
   assert.equal((await frame.boundingBox()).height,1180);
   await page.locator("#pinNoteEditorDone").tap();
   await editor.waitFor({state:"hidden"});
+  assert.equal(await inlineNote.inputValue(),"iPad-Notiz");
 
   await page.evaluate(()=>{
    const invalidate=L.Map.prototype.invalidateSize;

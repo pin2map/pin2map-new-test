@@ -973,6 +973,7 @@
       getName:()=>selectedPin()?.name||"",
       getNote:()=>selectedPin()?.note||"",
       closeTransient:()=>pinDetails.closeTransient(),
+      directTouchFocus:standaloneIpad,
       matchMedia:query=>window.matchMedia(query)
     });
     mapInteraction.bindPinMoveButtons();
