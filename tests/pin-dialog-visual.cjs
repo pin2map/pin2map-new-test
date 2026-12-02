@@ -60,6 +60,9 @@ async function metrics(page){
    const errors=[];
    page.on("pageerror",e=>errors.push(e.message));
    try{
+    // Keep the new pin's placeholder label stable for the geometry fixture.
+    await page.route("https://nominatim.openstreetmap.org/reverse?*",route=>
+     route.fulfill({json:{},headers:{"Access-Control-Allow-Origin":"*"}}));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(()=>!!window.L&&!!document.querySelector(".leaflet-container"),null,{timeout:20000});
     // Recreate the reported failure with MANY layers, not only the two
