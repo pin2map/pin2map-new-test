@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-01 (Entwicklung **v403 veröffentlicht**. Die iPad-PWA übernimmt die Viewport-Synchronisierung der Vorgänger-App. Geräteabnahme der Oberkante und Beginn der Testphase bleiben offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-02 (Entwicklung **v404 veröffentlicht**. Der Pin-Notizeditor fokussiert in der installierten iPad-PWA direkt. Geräteabnahme der regulären Vorschau und Beginn der Testphase bleiben offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v404 – Direkter Pin-Notizfokus in der installierten iPad-PWA
 
-Im Streifentest `pin2map-ipad-map-v403-direct` hat der Nutzer auf dem iPad die native Tastatur und in allen getesteten Kombinationen eine scharfe Oberkante bestätigt. Die reguläre v404 übernimmt den direkten Einstieg für Pin-Notizen in der installierten iPad-PWA. Der Touch-Einstieg fokussiert den externen Editor innerhalb derselben Geste. Die Geräteabnahme mit den regulären Kartenkacheln steht aus.
+Im Streifentest `pin2map-ipad-map-v403-direct` hat der Nutzer auf dem iPad die native Tastatur und in allen getesteten Kombinationen eine scharfe Oberkante bestätigt. Die reguläre v404 übernimmt den direkten Einstieg für Pin-Notizen in der installierten iPad-PWA. Der Touch-Einstieg fokussiert den externen Editor innerhalb derselben Geste. Die Geräteabnahme mit den regulären Kartenkacheln steht aus. 833 Node-Tests, Architektur und die Live-Notizprüfung in Chromium und WebKit sind bestanden. Der neue Browsertest erkennt den Zwischenfokus in v403. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/474d01b) · [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46830364340)
 
 ### iPad-Streifentest mit direktem Notizfokus
 
