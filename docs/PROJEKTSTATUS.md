@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-02 (Entwicklung **v405 veröffentlicht**. Kartenklick-Menü und Eigenschaften sind angepasst. Die iPad-Oberkante wurde in v404 auf dem Gerät bestätigt.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-02 (Entwicklung **v406 veröffentlicht**. Favoriten speichern die Labelanzeige. Kartenknöpfe und Meldungen sind neu angeordnet.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v406 – Favoriten mit Labelzustand und neue Kartenanordnung
 
-v405 wurde vom Nutzer abgenommen. Neue und ersetzte Favoriten speichern Namenslabels und obere Pin-Informationen einschließlich Typen, Modus und Zeitraum. Bereits gespeicherte Favoriten ohne diese Einstellungen übernehmen beim Aufruf die aktuelle Labelanzeige. Der Stern sitzt unten rechts und öffnet das Favoritenfenster darüber. Ebenen belegen den Platz oben rechts. Meldungen stehen mittig unter dem Maßstab. Bei „Markierungen suchen“ ist die gesamte Beschriftung einschließlich Symbol rot.
+v405 wurde vom Nutzer abgenommen. Neue und ersetzte Favoriten speichern Namenslabels und obere Pin-Informationen einschließlich Typen, Modus und Zeitraum. Bereits gespeicherte Favoriten ohne diese Einstellungen übernehmen beim Aufruf die aktuelle Labelanzeige. Der Stern sitzt unten rechts und öffnet das Favoritenfenster darüber. Ebenen belegen den Platz oben rechts. Meldungen stehen mittig unter dem Maßstab. Bei „Markierungen suchen“ ist die gesamte Beschriftung einschließlich Symbol rot. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die neuen Positionen und die Wiederherstellung der Labelanzeige auf der Live-Adresse in schmaler und breiter Ansicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/c0a52b0) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/46841337256)
 
 ### v405 – Kartenklick-Menü und Eigenschaften
 
