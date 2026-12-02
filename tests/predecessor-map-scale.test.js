@@ -18,8 +18,9 @@ test("predecessor scale visual contract uses one scoped CSS owner and hides duri
   const css=get("styles.css"),start=css.indexOf("/* Predecessor map scale:");
   const added=css.slice(start,css.indexOf("/* Single-pin deletion is anchored",start));
   assert.match(added,/#map \.leaflet-control-scale\{/);
-  assert.match(added,/position:fixed;left:50%;top:max\(76px/);
-  assert.match(added,/max-width:600px/);
+  assert.match(added,/position:fixed;left:50%;top:var\(--p2m-map-scale-top\)/);
+  assert.match(added,/--p2m-map-scale-top:calc\(76px/);
+  assert.match(added,/max-width:600px[\s\S]*--p2m-map-scale-top:calc\(72px/);
   assert.match(added,/background:rgba\(255,255,255,\.92\)/);
   assert.match(added,/color:#111;border-color:#111;border-top:0;font-weight:600/);
   assert.doesNotMatch(added,/!important/);

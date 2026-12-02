@@ -25,17 +25,25 @@
     return project.favorites;
   }
   function items(project){return list(project).map((entry,index)=>({...entry,letter:letter(index)}));}
+  const pinInfoFields=["pinInfoMode","pinInfoLastMode","pinInfoDailyPeriod","pinInfoPrecipitationPeriod","pinInfoSunPeriod"];
+  function displaySnapshot(project){
+    const labelTypes=Object.fromEntries(Object.entries(project.labelTypes||{})
+      .filter(([,value])=>typeof value==="boolean"));
+    const pinInfo=Object.fromEntries(pinInfoFields.filter(key=>typeof project[key]==="string")
+      .map(key=>[key,project[key]]));
+    return {labelsVisible:project.labelsVisible!==false,labelTypes,...pinInfo};
+  }
   function append(project,view,layers,date,name="",basemap="street"){
     const values=list(project);
     if(values.length>=ACTIVE_CAPACITY)return null;
     const record=capture(view,layers,date,name,basemap);
-    values.push(record);
+    values.push({...record,display:displaySnapshot(project)});
     return letter(values.length-1);
   }
   function replace(project,index,view,layers,date,name="",basemap="street"){
     const values=list(project);
     if(!Number.isInteger(index)||index<0||index>=values.length)return false;
-    values[index]=capture(view,layers,date,name,basemap);
+    values[index]={...capture(view,layers,date,name,basemap),display:displaySnapshot(project)};
     return true;
   }
   function rename(project,index,name){
@@ -62,6 +70,15 @@
       .map(l=>[l.id,!!l.visible]));
     for(const layer of project.layers||[]){
       if(remembered.has(layer.id))layer.visible=remembered.get(layer.id);
+    }
+    const display=item.display;
+    if(display){
+      if(typeof display.labelsVisible==="boolean")project.labelsVisible=display.labelsVisible;
+      if(display.labelTypes&&typeof display.labelTypes==="object"&&!Array.isArray(display.labelTypes)){
+        project.labelTypes=Object.fromEntries(Object.entries(display.labelTypes)
+          .filter(([,value])=>typeof value==="boolean"));
+      }
+      for(const key of pinInfoFields)if(typeof display[key]==="string")project[key]=display[key];
     }
     // A layer created later is intentionally left in its current visibility.
     return item.viewport;

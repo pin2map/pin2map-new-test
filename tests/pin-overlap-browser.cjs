@@ -226,16 +226,16 @@ async function zoom(page){
         await favoriteTrigger.click();
         assert.equal(await page.locator("#favoritesPanel").isVisible(),true);
         assert.equal(await favoriteTrigger.isVisible(),true,
-          "Active favorite trigger remains visible above Layers");
+          "Active favorite trigger remains visible");
         assert.equal(await favoriteTrigger.getAttribute("aria-expanded"),"true");
         assert.equal(await favoriteTrigger.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(23, 100, 191)",
           "Expanded favorite trigger uses the shared blue active toggle tone");
         assert.equal(await favoriteTrigger.getAttribute("aria-pressed"),"true");
         const circle=await favoriteTrigger.boundingBox();
         assert.ok(circle&&Math.abs(circle.width-circle.height)<1,
-          "Upper-right favorite trigger must be exactly circular");
-        assert.ok(layerButtonBounds&&circle.y+circle.height<layerButtonBounds.y,
-          "Favorites trigger must be above the Layers control");
+          "Bottom-right favorite trigger must be exactly circular");
+        assert.ok(layerButtonBounds&&layerButtonBounds.y+layerButtonBounds.height<circle.y,
+          "Favorites trigger must be below the Layers control");
         assert.equal(await page.locator(".pin-icon").count(),1);
         for(const control of [
           "#basemapButton","#layersButton","#settingsButton","#pinInfoButton",
@@ -365,7 +365,7 @@ async function zoom(page){
           const focusedBounds=await page.locator("#favoritesPanel").boundingBox();
           assert.ok(focusedBounds&&standardPanelBounds&&
             Math.abs(focusedBounds.x-standardPanelBounds.x)<=1&&
-            Math.abs(focusedBounds.y-standardPanelBounds.y)<=1&&
+            Math.abs(focusedBounds.y+focusedBounds.height-standardPanelBounds.y-standardPanelBounds.height)<=1&&
             focusedBounds.height<standardPanelBounds.height,
             "Desktop search keeps its anchor and shrinks when bulk delete disappears");
           assert.equal(await page.locator("#favoritesPanel.is-editing").count(),0);
@@ -396,9 +396,9 @@ async function zoom(page){
           const filteredBounds=await page.locator("#favoritesPanel").boundingBox();
           assert.ok(filteredBounds&&standardPanelBounds&&
             Math.abs(filteredBounds.x-standardPanelBounds.x)<=1&&
-            Math.abs(filteredBounds.y-standardPanelBounds.y)<=1&&
+            Math.abs(filteredBounds.y+filteredBounds.height-standardPanelBounds.y-standardPanelBounds.height)<=1&&
             filteredBounds.height<standardPanelBounds.height,
-            "Desktop panel/background must shrink for zero matches without moving");
+            "Desktop panel must shrink while keeping its bottom anchor");
           assert.equal(await page.locator("#favoritesPanel .favorites-footer").isVisible(),true);
           const footerBounds=await page.locator("#favoritesPanel .favorites-footer").boundingBox();
           assert.ok(footerBounds&&footerBounds.y+footerBounds.height<=
@@ -412,7 +412,7 @@ async function zoom(page){
         if(viewport.name==="desktop"){
           const restoredBounds=await page.locator("#favoritesPanel").boundingBox();
           assert.ok(restoredBounds&&standardPanelBounds&&
-            Math.abs(restoredBounds.y-standardPanelBounds.y)<=1,
+            Math.abs(restoredBounds.y+restoredBounds.height-standardPanelBounds.y-standardPanelBounds.height)<=1,
             "Clearing desktop search retains the original anchored position");
         }
         // The name, date and blank row surface all activate the

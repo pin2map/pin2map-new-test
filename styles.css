@@ -52,7 +52,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pin-panel{position:absolute;z-index:1200;bottom:15px;left:50%;transform:translateX(-50%);width:min(430px,calc(100% - 24px));padding:12px;background:#fff;border:1px solid #d3dce5;border-radius:16px;box-shadow:0 8px 28px #182c4340}
 .pin-actions{display:flex;gap:8px;justify-content:space-between}
 .inline-button{background:none;color:#1764a9;text-decoration:underline;padding:0}
-.notice{position:absolute;z-index:1400;left:12px;max-width:65vw;background:#263e60;color:white;padding:10px 14px;border-radius:9px;box-shadow:var(--shadow);font-size:13px}
+.notice{position:absolute;z-index:1400;left:50%;transform:translateX(-50%);width:max-content;max-width:min(65vw,calc(100% - 24px));text-align:center;background:#263e60;color:white;padding:10px 14px;border-radius:9px;box-shadow:var(--shadow);font-size:13px}
 dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max-width:90vw}
 #quickMapRouteEnd .quick-route-end-actions{display:grid;gap:8px}
 #quickMapRouteEndTitle{margin:0 0 4px}
@@ -200,7 +200,7 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
   /* Geometry owned by ui/search-results.js; no competing CSS top/width. */
 }
 .panel{top:calc(56px + env(safe-area-inset-top,0px))!important}
-.notice{top:calc(56px + env(safe-area-inset-top,0px))!important}
+.notice{top:calc(var(--p2m-map-scale-top) + 30px)}
 /* Pin editor floats above the actual map pin instead of using the bottom edge. */
 :root{--p2m-pin-dialog-surface:#f7f8fa}
 .pin-panel{
@@ -1252,7 +1252,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     env(safe-area-inset-bottom,0px)
   );
 }
-/* The bottom baseline now belongs only to zoom and attribution. */
+/* Keep the bottom row clear of map attribution. */
 #map .leaflet-bottom.leaflet-left .pin-zoom-buttons{
   margin-bottom:var(--p2m-bottom-control-baseline)!important;
 }
@@ -1281,7 +1281,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #settingsButton.settings-map-button.p2m-icon-control,
 #app #layersButton.layers-bottom-button{
   position:absolute!important;
-  top:calc(var(--p2m-top-corner-offset) + var(--p2m-launcher-row-offset,0px) + env(safe-area-inset-top,0px))!important;
+  top:calc(var(--p2m-top-corner-offset) + env(safe-area-inset-top,0px))!important;
   bottom:auto!important;
   transform:none!important;
 }
@@ -1292,7 +1292,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersButton.layers-bottom-button{
   left:auto!important;
   right:var(--p2m-top-corner-inset)!important;
-  --p2m-launcher-row-offset:calc(var(--p2m-map-circle-size) + 8px);
   z-index:1190!important;
 }
 /* On narrow screens the search input occupies the space between the two
@@ -1314,10 +1313,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel{
   left:auto!important;
   right:var(--p2m-top-corner-inset)!important;
-  top:var(--p2m-layer-panel-top,calc(var(--p2m-top-corner-offset) + 2 * var(--p2m-map-circle-size) + 16px + env(safe-area-inset-top,0px)))!important;
+  top:var(--p2m-layer-panel-top,calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px)))!important;
   bottom:auto!important;
   transform:none!important;
-  max-height:var(--p2m-layer-panel-height,min(65dvh,calc(100dvh - var(--p2m-top-corner-offset) - 2 * var(--p2m-map-circle-size) - 24px - env(safe-area-inset-top,0px))))!important;
+  max-height:var(--p2m-layer-panel-height,min(65dvh,calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px))))!important;
 }
 #app #layersPanel.layers-panel.is-editing{
   position:fixed;
@@ -1480,8 +1479,9 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 
 /* Predecessor map scale: one Leaflet-owned control, top center under header.
    Scoped to this control; without added cascade precedence overrides. */
+:root{--p2m-map-scale-top:calc(76px + env(safe-area-inset-top,0px))}
 #map .leaflet-control-scale{
-  position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top,0px) + 76px));
+  position:fixed;left:50%;top:var(--p2m-map-scale-top);
   bottom:auto;transform:translateX(-50%);
   margin:0;z-index:1090;pointer-events:none;white-space:nowrap;
 }
@@ -1490,9 +1490,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   color:#111;border-color:#111;border-top:0;font-weight:600;
 }
 @media(max-width:600px){
-  #map .leaflet-control-scale{
-    top:max(72px,calc(env(safe-area-inset-top,0px) + 72px));
-  }
+  :root{--p2m-map-scale-top:calc(72px + env(safe-area-inset-top,0px))}
 }
 
 
@@ -1548,14 +1546,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 /* v168: unavailable viewport history must be visually and functionally inactive. */
 #app #map .pin-zoom-buttons .pin-zoom-button:disabled{opacity:.42;cursor:default}
 
-/* v169 favorites are bottom-left beside the existing fit-all control. The
-   panel, including replacement confirmation, is anchored to that control,
-   never a centered modal. Map contents and attribution remain untouched. */
+/* The favorites panel opens above its bottom-right launcher. */
 #app #favoritesButton.favorites-map-button.p2m-icon-control{
   position:absolute;z-index:1190;
   left:auto!important;right:var(--p2m-top-corner-inset)!important;
-  top:calc(var(--p2m-top-corner-offset) + env(safe-area-inset-top,0px))!important;
-  bottom:auto!important;
+  top:auto!important;
+  bottom:var(--p2m-bottom-control-baseline)!important;
   /* Same invariant circle diameter as all other map controls. */
   width:var(--p2m-map-circle-size)!important;height:var(--p2m-map-circle-size)!important;
   min-width:var(--p2m-map-circle-size)!important;min-height:var(--p2m-map-circle-size)!important;
@@ -1569,10 +1565,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
      the star cover a favorite row or the rename/delete controls. */
   position:absolute;z-index:1350;box-sizing:border-box;
   left:auto;right:var(--p2m-top-corner-inset);
-  top:calc(var(--p2m-top-corner-offset) + 2 * var(--p2m-map-circle-size) + 16px + env(safe-area-inset-top,0px));
-  bottom:auto;
+  top:auto;
+  bottom:calc(var(--p2m-bottom-control-baseline) + var(--p2m-map-circle-size) + 8px);
   width:min(390px,calc(100vw - 20px));
-  max-height:min(680px,calc(100dvh - var(--p2m-top-corner-offset) - 2 * var(--p2m-map-circle-size) - 28px - env(safe-area-inset-top,0px)));
+  max-height:min(680px,calc(100dvh - var(--p2m-bottom-control-baseline) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px)));
   display:flex;flex-direction:column;gap:10px;
   padding:13px;background:#f7f8fa;border:1px solid #c2cbd6;border-radius:14px;
   box-shadow:0 8px 28px #142a4460;color:#243b54;
@@ -2803,7 +2799,7 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
   display:block;box-sizing:border-box;width:calc(100% - 12px);height:1px;
   border:0;background:#cbd4df;margin:7px 6px;
 }
-#app .search-type-choice[data-search-type="objects"] .p2m-lucide{
+#app .search-type-choice[data-search-type="objects"]{
   color:#c92f39;
 }
 

@@ -210,6 +210,25 @@
       }
     }
   });
+  function syncPinInfoDisplay(){
+    const {MODES,PERIODS}=window.Pin2MapPinInfoService;
+    if(!MODES.includes(state.pinInfoMode))state.pinInfoMode="off";
+    if(!MODES.includes(state.pinInfoLastMode))state.pinInfoLastMode="elevation";
+    const periods={
+      daily:state.pinInfoDailyPeriod,
+      precipitation:state.pinInfoPrecipitationPeriod,
+      sun:state.pinInfoSunPeriod
+    };
+    for(const mode of Object.keys(periods)){
+      if(!PERIODS.includes(periods[mode])||(periods[mode]==="year"&&mode!=="precipitation"))
+        periods[mode]="today";
+    }
+    state.pinInfoDailyPeriod=periods.daily;
+    state.pinInfoPrecipitationPeriod=periods.precipitation;
+    state.pinInfoSunPeriod=periods.sun;
+    pinInfoService.setMode(state.pinInfoMode,periods[state.pinInfoMode]||"today");
+    pinInfoMenu.render(state.pinInfoMode,periods);
+  }
   const satelliteInspector=new window.Pin2MapSatelliteInspector({
     getElement:$,document,
     mapPort:{
@@ -553,7 +572,11 @@
       setView:(viewport,options)=>mapAdapter.setView(viewport,options)
     },
     onSave:()=>save(),
-    onRenderProject:()=>{renderLayers();renderMarkers();renderPinPanel();},
+    onRenderProject:()=>{
+      syncPinInfoDisplay();
+      renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateLabelButton();
+      if(routeMapView?.snapshot?.mode==="transit")routeMapView.render(routeMapView.snapshot);
+    },
     onStopSatellite:()=>satelliteInspector.stop(),
     onSetBasemap:()=>setTileLayer(),
     onFlushHistory:()=>flushHistoryRecord(),
@@ -1323,18 +1346,13 @@
     await mapHistoryController.initialize();
     favoritesPanel=favoritesController.bind();
     mapAdapter.addScaleControl();
-    if(!window.Pin2MapPinInfoService.MODES.includes(state.pinInfoMode))state.pinInfoMode="off";
     for(const field of ["pinInfoDailyPeriod","pinInfoPrecipitationPeriod","pinInfoSunPeriod"]){
       // The old single period is retained when reopening an existing v122 project.
       if(!Object.hasOwn(savedProject||{},field)&&
         window.Pin2MapPinInfoService.PERIODS.includes(savedProject?.pinInfoPeriod))
         state[field]=savedProject.pinInfoPeriod;
-      if(!window.Pin2MapPinInfoService.PERIODS.includes(state[field]))state[field]="today";
     }
-    const selectedPeriod=state.pinInfoMode==="daily"?state.pinInfoDailyPeriod:
-      state.pinInfoMode==="sun"?state.pinInfoSunPeriod:state.pinInfoMode==="precipitation"?state.pinInfoPrecipitationPeriod:"today";
-    pinInfoService.setMode(state.pinInfoMode,selectedPeriod);
-    pinInfoMenu.render(state.pinInfoMode,{daily:state.pinInfoDailyPeriod,precipitation:state.pinInfoPrecipitationPeriod,sun:state.pinInfoSunPeriod});
+    syncPinInfoDisplay();
     setTileLayer();bind();renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateModeUI();updateLabelButton();
     // Observe only completed initialization: handlers, project and map views are ready.
     document.documentElement.dataset.pin2mapReady="true";

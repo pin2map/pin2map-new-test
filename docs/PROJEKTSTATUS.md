@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v406 – Favoriten mit Labelzustand und neue Kartenanordnung
+
+v405 wurde vom Nutzer abgenommen. Neue und ersetzte Favoriten speichern Namenslabels und obere Pin-Informationen einschließlich Typen, Modus und Zeitraum. Bereits gespeicherte Favoriten ohne diese Einstellungen übernehmen beim Aufruf die aktuelle Labelanzeige. Der Stern sitzt unten rechts und öffnet das Favoritenfenster darüber. Ebenen belegen den Platz oben rechts. Meldungen stehen mittig unter dem Maßstab. Bei „Markierungen suchen“ ist die gesamte Beschriftung einschließlich Symbol rot.
+
 ### v405 – Kartenklick-Menü und Eigenschaften
 
 Die reguläre v404 wurde auf dem iPad mit scharfer Oberkante bestätigt. Im Kartenklick-Menü stehen Gebietssuche und Pin oben. Unter „Oberfläche“ folgen auf die Anzeige-Einstellung die Standard- und Signalfarben in vier Spalten sowie die Temperatur-Farbskala. „Services“ führt die eingesetzten Anbieter nach Themen auf. Die Orts- und Geometriesuche ist auch bei früher gespeicherten oder importierten Projekten dauerhaft aktiv. Der alte Teststand-Text unter „Allgemein“ entfällt. Chromium und WebKit haben die veröffentlichten Eigenschaften und die Anordnung der Kartenklick-Aktionen geprüft. 834 Node-Tests sowie Architektur-, Routing- und Geometrieprüfungen sind bestanden. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/6a5caa2) · [Vollständiger Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/46837424441)

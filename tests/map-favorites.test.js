@@ -58,10 +58,33 @@ test("rename changes only name, replacing discards previous name and basemap",()
   assert.equal(project.favorites[0].savedAt,"new");
 });
 test("legacy saved favorites without name and basemap remain readable",()=>{
-  const project={layers:layers(),favorites:[{viewport:view(0),layers:[],savedAt:"old"}]};
+  const project={layers:layers(),favorites:[{viewport:view(0),layers:[],savedAt:"old"}],
+    labelsVisible:false,pinInfoMode:"temperature"};
   assert.equal(f.items(project).length,1);
   assert.deepEqual(f.apply(project,0),view(0));
   assert.equal(project.favorites[0].basemap,undefined);
+  assert.equal(project.labelsVisible,false);
+  assert.equal(project.pinInfoMode,"temperature");
+});
+
+test("saving and replacing a favorite snapshots label modes independently of the live project",()=>{
+  const project={layers:layers(),favorites:[],labelsVisible:true,labelTypes:{pins:true,areas:false},
+    pinInfoMode:"precipitation",pinInfoLastMode:"precipitation",pinInfoPrecipitationPeriod:"year"};
+  f.append(project,view(0),project.layers,"now");
+  project.labelsVisible=false;
+  project.labelTypes.areas=true;
+  project.pinInfoMode="off";
+  project.pinInfoPrecipitationPeriod="11";
+  f.apply(project,0);
+  assert.equal(project.labelsVisible,true);
+  assert.deepEqual(project.labelTypes,{pins:true,areas:false});
+  assert.equal(project.pinInfoMode,"precipitation");
+  assert.equal(project.pinInfoPrecipitationPeriod,"year");
+  project.labelTypes.pins=false;
+  project.pinInfoMode="off";
+  f.replace(project,0,view(1),project.layers,"later");
+  assert.equal(project.favorites[0].display.labelTypes.pins,false);
+  assert.equal(project.favorites[0].display.pinInfoMode,"off");
 });
 
 test("clear-all is explicit, destroys only saved favorites, preserves all other project data",()=>{
