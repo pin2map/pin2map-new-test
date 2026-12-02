@@ -178,7 +178,7 @@ assert.match(app,/mapViewControls\.bindMapButtons\(\)/);
 assert.match(app,/mapViewControls\.bindSettingsAndLayerActions\(\)/);
 assert.doesNotMatch(app,/function (?:applyHitboxDisplay|readHitboxDisplay|writeHitboxDisplay)\(/);
 assert.match(mapViewControls,/this\.getElement\("showPinHitboxes"\)\.checked=visible/);
-assert.match(mapViewControls,/this\.setGeocodeEnabled\(event\.target\.checked\);this\.onSave\(\)/);
+assert.doesNotMatch(mapViewControls,/allowGeocode|setGeocodeEnabled|getGeocodeEnabled/);
 assert.match(mapViewControls,/this\.overlayCoordinator\.closeAll\(\);this\.layerView\.show\(\)/);
 assert.ok(source("index.html").includes('src="./ui/map-view-controls.js"'));
 assert.ok(source("sw.js").includes('"./ui/map-view-controls.js"'));

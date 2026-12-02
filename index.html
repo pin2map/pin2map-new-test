@@ -394,7 +394,7 @@
   </aside>
   <aside id="settingsPanel" class="panel settings-panel hidden" aria-label="Einstellungen">
 <div class="panel-head"><h2>Eigenschaften</h2><button class="close" data-pin-icon="x" data-close="settingsPanel" aria-label="Schließen">×</button></div>
-<div class="settings-tabs" role="tablist" aria-label="Eigenschaften"><button type="button" id="settingsGeneralTab" role="tab" aria-selected="true" aria-controls="settingsGeneralContent">Allgemein</button><button type="button" id="settingsInterfaceTab" role="tab" aria-selected="false" aria-controls="settingsInterfaceContent">Oberfläche</button><button type="button" id="settingsServicesTab" role="tab" aria-selected="false" aria-controls="settingsServicesContent">Services</button><button type="button" id="settingsColorsTab" role="tab" aria-selected="false" aria-controls="settingsColorsContent">Farben</button><button type="button" id="settingsRoutingTab" role="tab" aria-selected="false" aria-controls="settingsRoutingContent">Routing</button><button type="button" id="settingsWeatherTab" role="tab" aria-selected="false" aria-controls="settingsWeatherContent">Wetter</button></div>
+<div class="settings-tabs" role="tablist" aria-label="Eigenschaften"><button type="button" id="settingsGeneralTab" role="tab" aria-selected="true" aria-controls="settingsGeneralContent">Allgemein</button><button type="button" id="settingsInterfaceTab" role="tab" aria-selected="false" aria-controls="settingsInterfaceContent">Oberfläche</button><button type="button" id="settingsServicesTab" role="tab" aria-selected="false" aria-controls="settingsServicesContent">Services</button><button type="button" id="settingsRoutingTab" role="tab" aria-selected="false" aria-controls="settingsRoutingContent">Routing</button></div>
 <div id="settingsGeneralContent" role="tabpanel">
 <p class="settings-product-name"><strong>pin2map NEW</strong> <span id="settingsProductVersion">Version wird ermittelt …</span></p>
 <section class="settings-storage"><h3>Speicherbedarf</h3>
@@ -404,11 +404,61 @@
 <button id="settingsResetData" type="button" class="danger">Lokale pin2map-Daten löschen</button>
 <p class="muted small">Löscht Projekt, Einstellungen und besuchte Kartenkacheln dieser App. Die Dateien für den PWA-Start bleiben erhalten.</p>
 </section>
-<hr><p class="muted small">Daten werden lokal in diesem Browser gespeichert. Fotos und Server-Synchronisation sind nicht Bestandteil dieses Teststands.</p></div>
-<div id="settingsInterfaceContent" role="tabpanel" class="hidden"><label class="checkbox-line" for="showPinHitboxes"><input id="showPinHitboxes" type="checkbox" checked> Gelbe Trefferflächen um Pins anzeigen</label><p class="muted small">Nur die gelbe Test-Markierung wird ein- oder ausgeblendet. Die tatsächliche Tippfläche und der Autozoom bleiben unverändert. Diese Anzeige-Einstellung gilt nur auf diesem Gerät.</p></div>
-<div id="settingsWeatherContent" role="tabpanel" class="hidden"><h3>Temperatur-Farbskala</h3><dl id="settingsWeatherLegend" class="weather-legend"></dl></div>
-<div id="settingsServicesContent" role="tabpanel" class="hidden"><label class="checkbox-line"><input id="allowGeocode" type="checkbox"> Externe Orts- und Flächensuche (Nominatim / Overpass) für meinen kontrollierten Test aktivieren</label><p class="muted small">Nur für wenige bekannte Tester. Bei Kartentip-Flächensuche werden die angeklickten Koordinaten zusätzlich an einen Overpass-Dienst gesendet (bei verfügbaren Regionen vorzugsweise dresel.systems für Europa/Nordamerika, sonst globale Anbieter wie maps.mail.ru), um einschließende Schutz-, Insel- und Sondergebiete zu finden. Beide externen APIs sind keine uneingeschränkten Produktionsdienste. Keine automatischen Suchen; die Anfragen werden in diesem Browser gedrosselt. Eine anwendungsweite Drosselung ist ohne zentrale Infrastruktur nicht gewährleistet. Die Nutzung darf erst nach Prüfung der <a target="_blank" rel="noopener" href="https://operations.osmfoundation.org/policies/nominatim/">Nutzungsrichtlinie</a> erfolgen.</p><p class="small attribution">Suchdaten: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a> · <a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> · <a href="https://ovp.dresel.systems/" target="_blank" rel="noopener">Overpass (dresel.systems)</a> / <a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Private.coffee</a> / <a href="https://maps.mail.ru/osm/tools/overpass/" target="_blank" rel="noopener">VK Maps Overpass</a></p><p class="small attribution" id="settingsPinInfoSources"><strong>Pin-Informationen:</strong> <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> liefert aktuelle Wetterprognosen und Höhe. <a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> liefert langjährige Monatsmittel von Temperaturen und Niederschlag (durchschnittlicher Monats- und Jahresniederschlag in mm). <a href="https://sunrise-sunset.org/" target="_blank" rel="noopener">Sunrise-Sunset.org</a> liefert Sonnenaufgang und -untergang jeweils am <strong>15. des ausgewählten Monats</strong>. Bei „Heute“ werden aktuelle Tageswerte verwendet. Daten werden nur für Pins sichtbarer Ebenen im gewählten Modus abgerufen.</p></div>
-<div id="settingsColorsContent" role="tabpanel" class="hidden"><section class="color-settings-section"><h3>Standard-Farben</h3><p>Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p><div id="standardColorGrid" class="settings-color-grid"></div></section><section class="color-settings-section"><h3>Signal-Farben</h3><div id="signalColorGrid" class="settings-color-grid settings-signal-grid"></div></section></div>
+</div>
+<div id="settingsInterfaceContent" role="tabpanel" class="hidden"><label class="checkbox-line" for="showPinHitboxes"><input id="showPinHitboxes" type="checkbox" checked> Gelbe Trefferflächen um Pins anzeigen</label><p class="muted small">Nur die gelbe Test-Markierung wird ein- oder ausgeblendet. Die tatsächliche Tippfläche und der Autozoom bleiben unverändert. Diese Anzeige-Einstellung gilt nur auf diesem Gerät.</p>
+<section class="color-settings-section"><h3>Standard-Farben</h3><p class="small">Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p><div id="standardColorGrid" class="settings-color-grid"></div></section>
+<section class="color-settings-section"><h3>Signal-Farben</h3><div id="signalColorGrid" class="settings-color-grid"></div></section>
+<section class="color-settings-section">
+  <h3>Temperatur-Farbskala</h3>
+  <dl id="settingsWeatherLegend" class="weather-legend small"></dl>
+</section>
+</div>
+<div id="settingsServicesContent" role="tabpanel" class="hidden">
+  <section class="settings-service-group">
+    <h3>Karten und Geodaten</h3>
+    <ul>
+      <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> – Straßenkarte und Geodaten, darunter Flussverläufe.</li>
+      <li><a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a> – topografische Kartenkacheln.</li>
+      <li><a href="https://www.esri.com/" target="_blank" rel="noopener">Esri ArcGIS</a> – Weltstraßenkarte, Satellitenbilder, Beschriftungen, Geländeschummerung und Bildinformationen.</li>
+      <li><a href="https://www.hotosm.org/" target="_blank" rel="noopener">Humanitarian OpenStreetMap</a> – humanitärer Kartenstil.</li>
+    </ul>
+  </section>
+  <section class="settings-service-group">
+    <h3>Orts- und Geometriesuche</h3>
+    <ul>
+      <li><a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> – Orts- und Adresssuche, Rückwärtssuche und Suche nach Gebieten, Seen und Flüssen.</li>
+      <li><a href="https://ovp.dresel.systems/" target="_blank" rel="noopener">Overpass bei dresel.systems</a> – Flächensuche per Kartenklick in Europa und Nordamerika.</li>
+      <li><a href="https://maps.mail.ru/osm/tools/overpass/" target="_blank" rel="noopener">VK Maps Overpass</a> – Flächensuche per Kartenklick außerhalb der regionalen Abdeckung.</li>
+      <li><a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Private.coffee Overpass</a> – Ausweichdienst für Flächen- und Flussabfragen.</li>
+      <li><a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a> – weiterer Anbieter für Flächen- und Flussabfragen.</li>
+    </ul>
+  </section>
+  <section class="settings-service-group">
+    <h3>Routing</h3>
+    <ul>
+      <li><a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> – Autorouting.</li>
+      <li><a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> – Auto-, Fahrrad- und Fußrouting.</li>
+      <li><a href="https://transitous.org/" target="_blank" rel="noopener">Transitous</a> – ÖPNV-Verbindungen.</li>
+    </ul>
+  </section>
+  <section class="settings-service-group" id="settingsPinInfoSources">
+    <h3>Wetter, Höhe und Sonne</h3>
+    <ul>
+      <li><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> – aktuelle Wetterdaten, Prognosen und Höhe.</li>
+      <li><a href="https://power.larc.nasa.gov/" target="_blank" rel="noopener">NASA POWER</a> – langjährige Monatsmittel von Temperatur und Niederschlag.</li>
+      <li><a href="https://sunrise-sunset.org/" target="_blank" rel="noopener">Sunrise-Sunset.org</a> – Sonnenaufgang und Sonnenuntergang für heute oder am 15. des ausgewählten Monats.</li>
+    </ul>
+  </section>
+  <section class="settings-service-group">
+    <h3>Externe Aufrufe</h3>
+    <ul>
+      <li><a href="https://www.bahn.de/" target="_blank" rel="noopener">Deutsche Bahn</a> – Übernahme der ÖPNV-Suche in den DB-Fahrplan.</li>
+      <li><a href="https://maps.apple.com/" target="_blank" rel="noopener">Apple Karten</a> – externe Kartenansicht und Navigation.</li>
+      <li><a href="https://de.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> – Suche nach dem Namen eines Pins oder Gebiets.</li>
+      <li><a href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a> – Wetterkarte für den gewählten Ort.</li>
+    </ul>
+  </section>
+</div>
 <div id="settingsRoutingContent" role="tabpanel" class="hidden">
   <section><h3>Fahrzeiten</h3>
     <label>Standard <input type="number" inputmode="decimal" min="0.1" max="5" step="0.01" data-route-time-factor="standard" value="1.00"></label>

@@ -153,6 +153,14 @@ test("legacy eight-result cache is refreshed with consent, while offline copy su
   assert.equal(cached.results.length,25);
   assert.equal(calls,1);
 });
+test("active search keeps usable legacy results when provider refresh fails",async()=>{
+  const results=[{lat:"52.52",lon:"13.4"}];
+  const state={geoCache:{berlin:{time:200_000_000,results}}};
+  const svc=new SearchService({geocoder:{search:async()=>{throw new Error("Offline");}},
+    domain,now:()=>200_000_000});
+  assert.deepEqual(await svc.search("Berlin",{state,allowed:true}),
+    {kind:"results",results,fromCache:true});
+});
 test("provider responses over 25 are capped and cached with request limit",async()=>{
   const svc=new SearchService({geocoder:{resultLimit:25,search:async()=>
     Array.from({length:40},(_,i)=>({lat:String(i),lon:"1"}))},

@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v405 – Kartenklick-Menü und Eigenschaften
+
+Die reguläre v404 wurde auf dem iPad mit scharfer Oberkante bestätigt. Im Kartenklick-Menü stehen Gebietssuche und Pin oben. Unter „Oberfläche“ folgen auf die Anzeige-Einstellung die Standard- und Signalfarben in vier Spalten sowie die Temperatur-Farbskala. „Services“ führt die eingesetzten Anbieter nach Themen auf. Die Orts- und Geometriesuche ist auch bei früher gespeicherten oder importierten Projekten dauerhaft aktiv. Der alte Teststand-Text unter „Allgemein“ entfällt.
+
 ### v404 – Direkter Pin-Notizfokus in der installierten iPad-PWA
 
 Im Streifentest `pin2map-ipad-map-v403-direct` hat der Nutzer auf dem iPad die native Tastatur und in allen getesteten Kombinationen eine scharfe Oberkante bestätigt. Die reguläre v404 übernimmt den direkten Einstieg für Pin-Notizen in der installierten iPad-PWA. Der Touch-Einstieg fokussiert den externen Editor innerhalb derselben Geste. Die Geräteabnahme mit den regulären Kartenkacheln steht aus. 833 Node-Tests, Architektur und die Live-Notizprüfung in Chromium und WebKit sind bestanden. Der neue Browsertest erkennt den Zwischenfokus in v403. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/474d01b) · [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/46830364340)

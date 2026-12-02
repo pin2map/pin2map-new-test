@@ -29,14 +29,14 @@ test("opening either object editor always closes competing object dialogs first"
 });
 test("properties tabs maintain version and scoped storage inventory and an explicit local data reset",()=>{
  const html=read("index.html"),app=read("app.js");
- for(const id of ["General","Interface","Services","Colors"]){
+ for(const id of ["General","Interface","Services","Routing"]){
   assert.ok(html.includes('id="settings'+id+'Tab"'));
   assert.ok(html.includes('id="settings'+id+'Content"'));
  }
  assert.match(html,/id="settingsStorageUsage"/);
  assert.match(html,/id="settingsProductVersion"/);
  assert.match(html,/id="settingsInterfaceContent"[\s\S]*?id="showPinHitboxes"/);
- assert.match(html,/id="settingsServicesContent"[\s\S]*?id="allowGeocode"/);
+ assert.doesNotMatch(html,/id="allowGeocode"/);
  assert.match(app,/inspectStorage:\(\)=>appStorage\.inspect\(\)/);
  assert.match(app,/new window\.Pin2MapSettingsTabsController/);
  const tabs=read("ui/settings-tabs-controller.js");

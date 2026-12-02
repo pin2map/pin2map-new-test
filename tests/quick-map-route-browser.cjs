@@ -22,6 +22,8 @@ async function check(engine){
   },gps);
   const page=await context.newPage(),requests=[],errors=[];
   page.on("pageerror",error=>errors.push(error.message));
+  await page.route("https://nominatim.openstreetmap.org/reverse?*",route=>
+   route.fulfill({json:{},headers:{"Access-Control-Allow-Origin":"*"}}));
   await page.route(/router\.project-osrm\.org\/route\/v1\/driving\//,entry=>{
    const coordinates=new URL(entry.request().url()).pathname.split("/").at(-1)
     .split(";").map(pair=>pair.split(",").map(Number));
@@ -46,12 +48,12 @@ async function check(engine){
    await chooser.waitFor();
    assert.deepEqual(await chooser.getByRole("button").evaluateAll(buttons=>
     buttons.map(button=>button.getAttribute("aria-label"))),
-    ["Sofortrouting","Richtungsflagge setzen","Gebiet suchen","Pin setzen"]);
-   const [route,flag,area,pin]=await Promise.all((await chooser.getByRole("button").all())
+    ["Gebiet suchen","Pin setzen","Sofortrouting","Richtungsflagge setzen"]);
+   const [area,pin,route,flag]=await Promise.all((await chooser.getByRole("button").all())
     .map(button=>button.boundingBox()));
    assert.equal(route.y,flag.y);
    assert.equal(area.y,pin.y);
-   assert.ok(route.y<area.y&&route.x<flag.x);
+   assert.ok(area.y<route.y&&area.x<pin.x&&route.x<flag.x);
    assert.equal(route.x,area.x);
    await chooser.getByRole("button",{name:"Sofortrouting"}).click();
    await dialog.waitFor();

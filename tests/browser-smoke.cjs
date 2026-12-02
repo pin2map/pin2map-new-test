@@ -68,10 +68,10 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#settingsInterfaceTab").click();
     assert.equal(await page.locator("#settingsInterfaceContent #showPinHitboxes").isVisible(),true);
     await page.locator("#settingsServicesTab").click();
-    assert.equal(await page.locator("#settingsServicesContent #allowGeocode").isVisible(),true);
+    assert.equal(await page.locator("#settingsServicesContent").getByText("Nominatim",{exact:true}).isVisible(),true);
     assert.equal(await page.locator("#settingsServicesContent #settingsPinInfoSources").isVisible(),true);
-    await page.locator("#settingsColorsTab").click();
-    assert.equal(await page.locator("#settingsColorsContent #standardColorGrid").isVisible(),true);
+    await page.locator("#settingsInterfaceTab").click();
+    assert.equal(await page.locator("#settingsInterfaceContent #standardColorGrid").isVisible(),true);
     await page.locator("#settingsButton").click();
     assert.equal(await page.locator("#settingsPanel").isHidden(),true);
 
@@ -107,7 +107,7 @@ async function longPress(page,x,y,ms=725){
       document.querySelector("#map .leaflet-control-scale-line")?.textContent.trim()===before,
       labelBefore,{timeout:6000});
     await page.locator("#settingsButton").click();
-    await page.locator("#settingsWeatherTab").click();
+    await page.locator("#settingsInterfaceTab").click();
     const legend=page.locator("#settingsWeatherLegend");
     assert.equal(await legend.isVisible(),true);
     assert.equal(await legend.locator("dt").count(),8);
@@ -126,12 +126,16 @@ async function longPress(page,x,y,ms=725){
     await page.getByRole("button",{name:"Verkleinern",exact:true}).click();
     await page.waitForFunction(previous=>document.querySelector(".pin-zoom-level").textContent===previous,oldZoom);
 
-    step("search form: disabled geocoder message without network");
-    assert.equal(await page.locator("#allowGeocode").isChecked(),false);
+    step("search form: active geocoder with a mocked empty response");
+    let geocodeRequests=0;
+    await page.route("https://nominatim.openstreetmap.org/**",route=>{
+      geocodeRequests++;
+      return route.fulfill({json:[]});
+    });
     await page.locator("#searchInput").fill("Berlin");
     await page.locator("#searchInput").press("Enter");
     await page.locator("#searchResults .message").waitFor({state:"visible",timeout});
-    assert.match(await page.locator("#searchResults .message").textContent(),/Ortssuche im Test noch nicht aktiviert/);
+    assert.ok(geocodeRequests>0,"A fresh project can use Nominatim immediately");
     step("overlay coordination: outside map pointer closes search results");
     await page.locator("#map").click({position:{x:75,y:95}});
     assert.equal(await page.locator("#searchResults").isHidden(),true,
@@ -800,12 +804,12 @@ async function longPress(page,x,y,ms=725){
         const time=Date.now();
         project.geoCache={
           ...project.geoCache,
-          "nohit":{time,results:[]},
-          "hauptbahnhof":{time,results:[
+          "nohit":{time,requestLimit:25,results:[]},
+          "hauptbahnhof":{time,requestLimit:25,results:[
             {lat:"48.7758",lon:"9.1829",name:"Stuttgart",address:{city:"Stuttgart"}},
             {lat:"48.1371",lon:"11.5754",name:"München",address:{city:"München"}}
           ]},
-          "steiner haus hamburg":{time,results:[
+          "steiner haus hamburg":{time,requestLimit:25,results:[
             {lat:"53.568",lon:"9.997",name:"Mittelweg 11-12",address:{road:"Mittelweg",house_number:"11-12",city:"Hamburg"}}
           ]}
         };
@@ -1016,7 +1020,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await credit.count(),1);
     assert.match(await credit.innerText(),/Monatsmittel/);
     assert.match(await credit.innerText(),/15\. des ausgewählten Monats/);
-    assert.match(await credit.innerText(),/sichtbarer Ebenen/);
+
     for(const url of ["https://open-meteo.com/","https://power.larc.nasa.gov/","https://sunrise-sunset.org/"])
       assert.equal(await credit.locator('a[href="'+url+'"]').count(),1);
     assert.doesNotMatch(await credit.innerText(),/am 21\./,"Obsolete date must not remain");

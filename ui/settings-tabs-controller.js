@@ -12,7 +12,7 @@
         throw new TypeError("Settings tabs ports required");
       Object.assign(this,{getElement,renderColors,versionOf,parseVersion,getWorkerController,
         getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,locale});
-      this.tabs=["General","Interface","Services","Colors","Routing","Weather"];
+      this.tabs=["General","Interface","Services","Routing"];
       this.handlers=[];this.bound=false;this.storageUpdate=0;
     }
     async updateVersion(){
@@ -79,7 +79,7 @@
         this.getElement("settings"+tab+"Tab").setAttribute("aria-selected",String(selected));
         this.getElement("settings"+tab+"Tab").tabIndex=selected?0:-1;
       }
-      if(key==="Colors")this.renderColors();
+      if(key==="Interface")this.renderColors();
       if(key==="General"){void this.updateVersion();void this.updateStorage();}
     }
     bind(){

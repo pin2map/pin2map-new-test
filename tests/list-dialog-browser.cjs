@@ -343,7 +343,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#layersCloseBottom").click();
     assert.equal(await page.locator("#layersButton").getAttribute("aria-pressed"),"false");
     await page.locator("#settingsButton").click();
-    await page.locator("#settingsColorsTab").click();
+    await page.locator("#settingsInterfaceTab").click();
     assert.equal(await page.locator("#standardColorGrid .settings-color-item").count(),9);
     assert.deepEqual(await page.locator("#standardColorGrid .settings-color-hex").evaluateAll(
       inputs=>inputs.map(el=>el.value.toUpperCase())),
@@ -351,9 +351,15 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        "#8A2BE2","#808080","#008B8B","#E64294"],
       "Every standard color must exactly match the predecessor, in order");
     assert.equal(await page.locator("#standardColorGrid").evaluate(el=>
-      getComputedStyle(el).gridTemplateColumns.split(" ").length),3,
-      "Nine standard colors must form three columns");
+      getComputedStyle(el).gridTemplateColumns.split(" ").length),4,
+      "Standard colors must form four columns");
     assert.equal(await page.locator("#signalColorGrid .settings-color-item").count(),3);
+    const swatch=await page.locator("#standardColorGrid .settings-color-swatch").first().evaluate(node=>{
+     const {width,height}=node.getBoundingClientRect();
+     const {borderRadius,borderWidth}=getComputedStyle(node);
+     return {width,height,borderRadius,borderWidth};
+    });
+    assert.deepEqual(swatch,{width:28,height:28,borderRadius:"0px",borderWidth:"0px"});
     const first=page.locator("#standardColorGrid .settings-color-hex").first();
     assert.equal(await first.inputValue(),"#FF0000");
     await first.fill("#112233");await first.press("Tab");

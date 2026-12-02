@@ -2301,13 +2301,14 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .settings-tabs button{flex:1;border-radius:8px;border:1px solid #a7bacf;padding:8px;background:#edf3fa;color:#263a51}
 #app #settingsPanel button:not(.close){font-size:12px;font-weight:700}
 #app .settings-tabs button[aria-selected="true"]{background:#1764bf;color:#fff}
-#app #settingsColorsContent.hidden{display:none}
 #app .color-settings-section{margin:12px 0;padding:8px 0}
 #app .color-settings-section h3{margin:0 0 8px}
-#app .settings-color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-#app .settings-signal-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-#app .settings-color-item{display:flex;flex-direction:column;gap:5px;min-width:0}
-#app .settings-color-swatch{display:block;width:100%;aspect-ratio:1;border-radius:12px;border:1px solid #aab8c8;cursor:pointer}
+#app .settings-color-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#app .settings-color-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
+#app .settings-color-swatch{display:block;width:28px;height:28px;padding:0;border:0;border-radius:0;background:none;cursor:pointer}
+#app .settings-color-swatch::-webkit-color-swatch-wrapper{padding:0}
+#app .settings-color-swatch::-webkit-color-swatch{border:0;border-radius:0}
+#app .settings-color-swatch::-moz-color-swatch{border:0;border-radius:0}
 #app .settings-color-hex{min-width:0;width:100%;box-sizing:border-box;font-size:12px;text-align:center}
 
 
@@ -2597,12 +2598,17 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 
 #app .settings-tabs{flex-wrap:wrap}
 #app .settings-tabs button{flex:1 1 calc(50% - 8px);min-width:0}
-#app :is(#settingsGeneralContent,#settingsInterfaceContent,#settingsServicesContent,#settingsColorsContent).hidden{display:none}
+#app :is(#settingsGeneralContent,#settingsInterfaceContent,#settingsServicesContent,#settingsRoutingContent).hidden{display:none}
 #app .settings-product-name{font-size:16px;margin:14px 0}
 #app .settings-product-name span{font-size:13px;color:#52667c;margin-left:8px}
 #app .settings-storage{margin:12px 0;padding:12px;border:1px solid #cbd4df;border-radius:10px}
 #app .settings-storage h3{font-size:15px;margin:0 0 10px}
 #app .settings-storage p{margin:7px 0}
+#app .settings-service-group{font-size:12px;margin:12px 0}
+#app .settings-service-group h3,#app .color-settings-section h3{font-size:13px;margin:0 0 8px}
+#app .settings-service-group ul{list-style:none;padding:0;margin:0}
+#app .settings-service-group li{margin:7px 0}
+
 
 
 /* Project transfer launcher shares the established top-left corner geometry.

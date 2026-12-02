@@ -19,6 +19,7 @@
     if(!Array.isArray(state.routingSets))state.routingSets=[];
     if(!state.routeGuideOptions||typeof state.routeGuideOptions!=="object"||Array.isArray(state.routeGuideOptions))
       state.routeGuideOptions={};
+    state.allowGeocode=true;
     delete state.activeLayer;
     cleanupSearch(state);
     return state;

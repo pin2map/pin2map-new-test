@@ -8,7 +8,7 @@ function fixture({storageFails=false}={}){
     toggle:(name,on)=>{on?bodyClasses.add(name):bodyClasses.delete(name);},
     contains:name=>bodyClasses.has(name)
   }}};
-  let labels=false,geocode=false,layerOpen=false;
+  let labels=false,layerOpen=false;
   const node=id=>{
     if(!nodes.has(id)){
       const listeners=new Map();
@@ -32,15 +32,14 @@ function fixture({storageFails=false}={}){
       beginMerge:()=>calls.push("layer-merge")},
     overlayCoordinator:{closeAll:()=>calls.push("overlays-close")},
     onToggleSettings:()=>calls.push("settings-toggle"),
-    getGeocodeEnabled:()=>geocode,setGeocodeEnabled:value=>{geocode=value;calls.push("geocode:"+value);},
     readLocalPreference:key=>{if(storageFails)throw new Error("blocked");return storage.get(key);},
     writeLocalPreference:(key,value)=>{if(storageFails)throw new Error("blocked");storage.set(key,value);}
   });
   const click=id=>node(id).listeners.get("click")({});
   const change=(id,checked)=>node(id).listeners.get("change")({target:{checked}});
   return {controller,node,calls,storage,doc,bodyClasses,click,change,
-    get labels(){return labels;},get geocode(){return geocode;},
-    setLayerOpen:value=>{layerOpen=value;},setGeocode:value=>{geocode=value;}};
+    get labels(){return labels;},
+    setLayerOpen:value=>{layerOpen=value;}};
 }
 test("labels toggle preserves save, marker redraw and button-update order",()=>{
   const x=fixture();x.controller.bindMapButtons();
@@ -80,13 +79,8 @@ test("unavailable localStorage retains default hitbox presentation and non-crash
   assert.equal(x.bodyClasses.has("pin-hitboxes-hidden"),true);
   assert.deepEqual(x.calls,[]);
 });
-test("geocode consent is project state; layer footer actions preserve exact semantics",()=>{
-  const x=fixture();x.setGeocode(true);x.controller.bindSettingsAndLayerActions();
-  assert.equal(x.node("allowGeocode").checked,true);
-  x.change("allowGeocode",false);
-  assert.equal(x.geocode,false);
-  assert.deepEqual(x.calls,["geocode:false","save"]);
-  x.calls.length=0;
+test("layer footer actions preserve exact semantics",()=>{
+  const x=fixture();x.controller.bindSettingsAndLayerActions();
   x.click("addLayer");x.click("layersClose");x.click("layersCloseBottom");x.click("layersUnite");
   assert.deepEqual(x.calls,["layer-add","layer-close","layer-cancel","layer-merge"]);
 });
@@ -95,11 +89,11 @@ test("both binding phases are idempotent and dispose detaches all callbacks",()=
   x.controller.bindMapButtons();x.controller.bindMapButtons();
   x.controller.bindSettingsAndLayerActions();x.controller.bindSettingsAndLayerActions();
   for(const id of ["labelsToggle","layersButton","settingsButton","showPinHitboxes",
-    "allowGeocode","addLayer","layersClose","layersCloseBottom","layersUnite"])
+    "addLayer","layersClose","layersCloseBottom","layersUnite"])
     assert.equal(x.node(id).listeners.size,1,id);
   x.controller.dispose();
   for(const id of ["labelsToggle","layersButton","settingsButton","showPinHitboxes",
-    "allowGeocode","addLayer","layersClose","layersCloseBottom","layersUnite"])
+    "addLayer","layersClose","layersCloseBottom","layersUnite"])
     assert.equal(x.node(id).listeners.size,0,id);
   x.controller.bindMapButtons();x.controller.bindSettingsAndLayerActions();
   assert.equal(x.node("labelsToggle").listeners.size,1);

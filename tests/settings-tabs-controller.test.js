@@ -1,7 +1,7 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict");
 const Settings=require("../ui/settings-tabs-controller.js");
-const tabNames=["General","Interface","Services","Colors","Routing","Weather"];
+const tabNames=["General","Interface","Services","Routing"];
 function fixture({version="pin2map-preview-v319",rows=[{label:"Pins",bytes:2048,entries:2}],confirmed=true,worker=true}={}){
   const elements=new Map(),calls=[],pending=[];
   function element(id){
@@ -48,19 +48,19 @@ test("bind initializes general tab, ARIA attributes, keyboard order and async st
   }
   assert.ok(f.calls.some(x=>x[0]==="attribute"&&x[1]==="settingsGeneralTab"&&x[3]==="true"));
 });
-test("switching settings tabs renders colors only on Colors and reopens General",async()=>{
+test("switching settings tabs renders colors only on Interface and reopens General",async()=>{
   const f=fixture();f.x.bind();await settle();f.calls.length=0;
-  f.element("settingsColorsTab").listeners.get("click")();
+  f.element("settingsInterfaceTab").listeners.get("click")();
   assert.equal(f.element("settingsGeneralContent").classList.contains("hidden"),true);
-  assert.equal(f.element("settingsColorsContent").classList.contains("hidden"),false);
+  assert.equal(f.element("settingsInterfaceContent").classList.contains("hidden"),false);
   assert.deepEqual(f.calls.filter(x=>x[0]==="colors"),[["colors"]]);
   f.element("settingsButton").listeners.get("click")();
-  assert.equal(f.element("settingsColorsContent").classList.contains("hidden"),false,"closed settings must not reset tabs");
+  assert.equal(f.element("settingsInterfaceContent").classList.contains("hidden"),false,"closed settings must not reset tabs");
   f.element("settingsPanel").classList.toggle("hidden",false);
   f.element("settingsButton").listeners.get("click")();
   await settle();
   assert.equal(f.element("settingsGeneralContent").classList.contains("hidden"),false);
-  assert.equal(f.element("settingsColorsContent").classList.contains("hidden"),true);
+  assert.equal(f.element("settingsInterfaceContent").classList.contains("hidden"),true);
   assert.ok(f.calls.some(x=>x[0]==="version"));
 });
 test("version fallback fetch uses no-store and worker response is preferred",async()=>{

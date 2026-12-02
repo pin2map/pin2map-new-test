@@ -752,7 +752,7 @@ const viewports=[
    await contextMenu.waitFor({state:"visible",timeout:5000});
    const labels=await contextMenu.locator("button").evaluateAll(buttons=>
      buttons.map(button=>button.getAttribute("aria-label")));
-   assert.deepEqual(labels,["Sofortrouting","Richtungsflagge setzen","Gebiet suchen","Pin setzen"]);
+   assert.deepEqual(labels,["Gebiet suchen","Pin setzen","Sofortrouting","Richtungsflagge setzen"]);
    const privateColor=(await readStoredProject()).layers.find(layer=>layer.id==="private").color;
    const actionColors=await contextMenu.locator("button").evaluateAll((buttons,color)=>{
      const probe=document.createElement("span");
@@ -763,7 +763,8 @@ const viewports=[
        canvas.fillStyle=getComputedStyle(probe).color;
        return canvas.fillStyle;
      };
-     const actual=buttons.slice(2).map(button=>normalized(getComputedStyle(button).backgroundColor));
+     const actual=buttons.filter(button=>button.matches(".private-area-option,.private-pin-option"))
+       .map(button=>normalized(getComputedStyle(button).backgroundColor));
      const expected=[normalized("color-mix(in srgb,"+color+" 24%,white)"),normalized(color)];
      probe.remove();
      return {actual,expected};

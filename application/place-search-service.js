@@ -30,7 +30,7 @@
       const cached=state.geoCache[key];
       // Previous NEW releases cached up to 8 or 40 hits without recording
       // the request limit. Preserve offline results; refresh truncated old
-      // caches when the user has explicitly enabled Nominatim access.
+      // caches when Nominatim access is available.
       const cachedResults=cached?.results?.slice(0,this.resultLimit);
       const cacheComplete=cached&&(cached.requestLimit===this.resultLimit||
         cached.results.length>=this.resultLimit);
@@ -53,7 +53,7 @@
         return {kind:"results",results:results.slice(0,this.resultLimit),fromCache:false};
       }catch(error){
         if(serial!==this.serial||error?.name==="AbortError")return {kind:"stale"};
-        return {kind:"error",error};
+        return cached?{kind:"results",results:cachedResults,fromCache:true}:{kind:"error",error};
       }finally{
         if(serial===this.serial){this.controller=null;onFinish();}
       }

@@ -51,7 +51,7 @@ test("partial or malformed saved objects fall back to defaults without salvaging
   }
 });
 test("valid empty arrays preserve legacy behavior: only the mandatory private layer is restored",()=>{
-  const loaded=run({layers:[],pins:[],labelsVisible:false,allowGeocode:true});
+  const loaded=run({layers:[],pins:[],labelsVisible:false,allowGeocode:false});
   assert.deepEqual(loaded.layers.map(l=>l.id),["private"]);
   assert.equal(loaded.pins.length,0);
   assert.equal(loaded.labelsVisible,false);

@@ -7,17 +7,16 @@
   class MapViewControls{
     constructor({getElement,document:doc,onLabelCycle=null,getLabelsVisible,setLabelsVisible,
       onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-      onToggleSettings,getGeocodeEnabled,setGeocodeEnabled,
+      onToggleSettings,
       readLocalPreference,writeLocalPreference}){
       const callbacks=[getElement,getLabelsVisible,setLabelsVisible,onSave,
-        onRenderMarkers,onUpdateLabelButton,onToggleSettings,getGeocodeEnabled,
-        setGeocodeEnabled,readLocalPreference,writeLocalPreference];
+        onRenderMarkers,onUpdateLabelButton,onToggleSettings,readLocalPreference,writeLocalPreference];
       if(!doc||!doc.body||!layerView||!overlayCoordinator||
         callbacks.some(fn=>typeof fn!=="function"))
         throw new TypeError("Map view control ports required");
       Object.assign(this,{getElement,doc,getLabelsVisible,setLabelsVisible,onLabelCycle,
         onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-        onToggleSettings,getGeocodeEnabled,setGeocodeEnabled,
+        onToggleSettings,
         readLocalPreference,writeLocalPreference});
       this.listeners=[];this.mapBound=false;this.settingsBound=false;
     }
@@ -59,10 +58,6 @@
       this.settingsBound=true;
       this.applyHitboxDisplay(this.readHitboxDisplay());
       this.listen("showPinHitboxes","change",event=>this.writeHitboxDisplay(event.target.checked));
-      this.getElement("allowGeocode").checked=this.getGeocodeEnabled();
-      this.listen("allowGeocode","change",event=>{
-        this.setGeocodeEnabled(event.target.checked);this.onSave();
-      });
       this.listen("addLayer","click",()=>this.layerView.footerAction());
       this.listen("layersClose","click",()=>this.layerView.close());
       this.listen("layersCloseBottom","click",()=>this.layerView.footerCancel());

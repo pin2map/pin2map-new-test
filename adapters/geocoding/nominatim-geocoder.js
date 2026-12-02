@@ -11,8 +11,7 @@
       this.fetchImpl=fetchImpl;this.language=language;this.endpoint=endpoint;
       this.resultLimit=25;
     }
-    // Called only for an explicit user-created pin and only when existing
-    // geocoding consent is enabled. No automatic grid or background scans.
+    // Called for an explicit user-created pin. No automatic grid or background scans.
     async reverse(point,{signal,zoom=10}={}){
       const lat=Number(point?.lat),lon=Number(point?.lng);
       if(!Number.isFinite(lat)||Math.abs(lat)>90||

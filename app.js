@@ -404,7 +404,7 @@
     repairPrivate:project=>window.Pin2MapLayerPalette.repairPrivate(project),
     ensureFeatures:project=>projectFeatures.ensure(project),
     cleanupSearch:project=>placeSearch.cleanup(project),
-    getProject:()=>state,setProject:project=>{state=project;},
+    getProject:()=>state,setProject:project=>{state=project;state.allowGeocode=true;},
     getStore:()=>projectStore,writeProject:()=>persistence.writeNow()
   });
   const transferController=new window.Pin2MapProjectTransferController({
@@ -904,8 +904,6 @@
     onUpdateLabelButton:()=>updateLabelButton(),
     layerView,overlayCoordinator,
     onToggleSettings:()=>overlayCoordinator.togglePanel("settingsPanel"),
-    getGeocodeEnabled:()=>state.allowGeocode,
-    setGeocodeEnabled:enabled=>{state.allowGeocode=enabled;},
     readLocalPreference:key=>appStorage.readPreference(key),
     writeLocalPreference:(key,value)=>appStorage.writePreference(key,value)
   });

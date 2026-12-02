@@ -16,11 +16,10 @@
       if(this.bound)return;
       const b=this.box;
       b.replaceChildren();
-      const actions=[];
+      const actions=[["area","Gebiet suchen",()=>this.onArea(this.point)],
+        ["map-pin-plus-inside","Pin setzen",()=>this.onPin(this.point)]];
       if(this.onQuickRoute)actions.push(["route-arrow-right","Sofortrouting",()=>this.onQuickRoute(this.point)]);
       if(this.onGuide)actions.push(["flag-triangle-right","Richtungsflagge setzen",()=>this.onGuide(this.point)]);
-      actions.push(["area","Gebiet suchen",()=>this.onArea(this.point)],
-        ["map-pin-plus-inside","Pin setzen",()=>this.onPin(this.point)]);
       for(const [icon,label,action] of actions){
         const button=this.doc.createElement("button");
         if(icon==="flag-triangle-right"){
