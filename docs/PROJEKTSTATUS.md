@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v426 veröffentlicht**. Dateiexport als Anhang auf iOS mit Offline-Rückfall.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v427 veröffentlicht**. iOS-Dateiexport nach dem Vorbild der Vorgänger-App.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v427 – Dateiexport auf iOS nach dem Vorbild der Vorgänger-App
 
-Der Vorgänger ruft in `p2m106SavePayload` direkt aus dem Speichern-Klick `navigator.share` mit einer benannten `.pin2map`-Datei auf. Im iOS-Systemdialog lässt sich „In Dateien sichern“ wählen. Die neue App übernimmt diese Dateiübergabe für den pin2map-Projektexport und entfernt den experimentellen Service-Worker-Download aus v424 bis v426. Wenn das Gerät die Dateiübergabe nicht unterstützt, steht der reguläre Download zur Verfügung. Die native Geräteprüfung ist offen. [Quellcode des Vorgängers](https://github.com/pin2map/pin2map/blob/bc0b1765b175abf1d7fb45cbc5a71d130be46cc2/index.html#L6398-L6425)
+Der Vorgänger ruft in `p2m106SavePayload` direkt aus dem Speichern-Klick `navigator.share` mit einer benannten `.pin2map`-Datei auf. Im iOS-Systemdialog lässt sich „In Dateien sichern“ wählen. Die neue App übernimmt diese Dateiübergabe für den pin2map-Projektexport und entfernt den experimentellen Service-Worker-Download aus v424 bis v426. Wenn das Gerät die Dateiübergabe nicht unterstützt, steht der reguläre Download zur Verfügung. Die native Geräteprüfung ist offen. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Dateiübergabe beim ursprünglichen Klick, Dateiname, Projektdaten und Abbruch mit simulierter Systemfunktion geprüft. Worker, App-Dateien und der Ablauf sind auf der HTTPS-Vorschau geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/9a2f05e) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47196163366) · [Quellcode des Vorgängers](https://github.com/pin2map/pin2map/blob/bc0b1765b175abf1d7fb45cbc5a71d130be46cc2/index.html#L6398-L6425)
 
 ### v426 – Download als Anhang auf iOS
 
