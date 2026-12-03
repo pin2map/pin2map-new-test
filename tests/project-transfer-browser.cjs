@@ -134,9 +134,12 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       await page.evaluate(()=>{window.acceptProjectHandoff=true;});
       await page.locator("#transferExport").click();
       await panel.waitFor({state:"hidden"});
-      assert.deepEqual(await page.evaluate(()=>window.projectHandoff),{
-        name:"Küstenreise.pin2map",type:"application/json",active:true,content:bytes
-      });
+      const {content,...file}=await page.evaluate(()=>window.projectHandoff);
+      assert.deepEqual(file,{name:"Küstenreise.pin2map",type:"application/json",active:true});
+      const {created,...document}=JSON.parse(content);
+      const {created:downloadCreated,...downloadDocument}=JSON.parse(bytes);
+      assert.ok(Date.parse(created)>=Date.parse(downloadCreated));
+      assert.deepEqual(document,downloadDocument);
       assert.equal(await page.evaluate(()=>window.projectExportType),null);
       assert.equal(page.url(),mapUrl);
     }
