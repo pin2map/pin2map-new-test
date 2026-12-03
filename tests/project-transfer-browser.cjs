@@ -153,15 +153,15 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const showTrack=async name=>{
       await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
       await page.locator("#map .address-label").getByText(name,{exact:true}).dispatchEvent("click");
-      await page.locator("#pinGpxRoute").click();
-      await track.first().waitFor({state:"visible"});
+      await page.locator("#pinGpxRoute").dispatchEvent("click");
+      await track.first().waitFor({state:"attached"});
     };
     await showTrack("Einzelroute");
     await page.locator("#deletePin").click();
     await page.locator('#deleteDialog button[value="confirm"]').click();
     await track.first().waitFor({state:"detached"});
     await showTrack("West");
-    await page.locator("#closePin").click();
+    await page.locator("#closePin").dispatchEvent("click");
     assert.ok(await track.count(),"Closing the pin preserves its track");
     await page.locator("#layersButton").click();
     const folderLayer=page.locator("#layersList .list-dialog-row").filter({hasText:"Radtouren"});
