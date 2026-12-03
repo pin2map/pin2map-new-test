@@ -94,10 +94,19 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         visualViewport.dispatchEvent(new Event("resize"));
       });
     }
+    await page.locator("#transferExportName").fill("Reiseexport.pin2map");
+    await page.evaluate(()=>{
+      const createObjectURL=URL.createObjectURL;
+      URL.createObjectURL=blob=>{
+        window.projectExportType=blob.type;
+        return createObjectURL.call(URL,blob);
+      };
+    });
     const downloadPromise=page.waitForEvent("download",{timeout:10000});
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
-    assert.match(download.suggestedFilename(),/\.pin2map$/);
+    assert.equal(download.suggestedFilename(),"Reiseexport.pin2map");
+    assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
     const bytes=fs.readFileSync(await download.path(),"utf8");
     assert.ok(bytes.includes("Transfervertrag"),"Downloaded project contains imported pin");
     await panel.waitFor({state:"hidden"});
@@ -363,6 +372,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.equal(await page.locator("#pinName").inputValue(),"Transfervertrag");
     const focus=page.locator(".p2m-notes-spotlight");
     await focus.waitFor({state:"visible"});
+    await focus.locator("mask circle").waitFor({state:"attached"});
     assert.equal(await focus.locator("mask circle").count(),1);
     assert.ok(Number(await zoomLabel.textContent())>startZoom);
     assert.equal(await page.locator("#map .p2m-area-name-wrap").count(),0);

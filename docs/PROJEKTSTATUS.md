@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v423 – Dateiendung beim pin2map-Export
+
+Der Dateiname des Projektexports endet auf `.pin2map`. Der Download verwendet den generischen MIME-Typ für Dateien, damit der native Speicherdialog aus dem bisherigen JSON-MIME-Typ keine Endung `.json` ableitet. Der Projektinhalt bleibt im bisherigen JSON-basierten pin2map-Format.
+
 ### v422 – Obsidian-Notiz direkt aus der Zwischenablage lesen
 
 Der Klick auf „Obsidian-Notiz“ liest den Templater-Eintrag direkt und öffnet bei gültiger Eingabe die Prüfansicht. Falls der Browser den Zugriff verweigert, kann der kopierte Inhalt in das Linkfeld eingefügt werden. Der Browser oder das Betriebssystem kann eine eigene Bestätigung zum Einfügen anzeigen. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die automatische Übernahme und den verweigerten Zugriff mit simulierter Zwischenablage geprüft. Worker, App-Dateien und der Import sind auf der veröffentlichten HTTPS-Vorschau verifiziert. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/9322299) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47186530342)

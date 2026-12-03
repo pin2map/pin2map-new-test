@@ -120,8 +120,9 @@
         const subset=visible?project:this.transfer.exportSubset(project);
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
         void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
+        // The JSON MIME type can cause native save dialogs to choose .json.
         this.download(content,type==="gpx"?"gpx":"pin2map",
-          type==="gpx"?"application/gpx+xml;charset=utf-8":"application/json;charset=utf-8");
+          type==="gpx"?"application/gpx+xml;charset=utf-8":"application/octet-stream");
         this.close();
         this.onNotice("Download gestartet.");
       }catch(error){
