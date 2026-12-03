@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v421 veröffentlicht**. Templater-Übergabe und Obsidian-Import nach Privat.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v422 veröffentlicht**. Obsidian-Notiz direkt aus der Zwischenablage lesen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v422 – Obsidian-Notiz direkt aus der Zwischenablage lesen
 
-Der Klick auf „Obsidian-Notiz“ liest den Templater-Eintrag direkt und öffnet bei gültiger Eingabe die Prüfansicht. Falls der Browser den Zugriff verweigert, kann der kopierte Inhalt in das Linkfeld eingefügt werden. Der Browser oder das Betriebssystem kann eine eigene Bestätigung zum Einfügen anzeigen.
+Der Klick auf „Obsidian-Notiz“ liest den Templater-Eintrag direkt und öffnet bei gültiger Eingabe die Prüfansicht. Falls der Browser den Zugriff verweigert, kann der kopierte Inhalt in das Linkfeld eingefügt werden. Der Browser oder das Betriebssystem kann eine eigene Bestätigung zum Einfügen anzeigen. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die automatische Übernahme und den verweigerten Zugriff mit simulierter Zwischenablage geprüft. Worker, App-Dateien und der Import sind auf der veröffentlichten HTTPS-Vorschau verifiziert. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/9322299) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47186530342)
 
 ### v421 – Templater-Übergabe und Obsidian-Import nach Privat
 
