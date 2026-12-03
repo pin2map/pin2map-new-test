@@ -2617,28 +2617,49 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   display:grid;place-items:center;
   width:var(--p2m-map-circle-size,44px);height:var(--p2m-map-circle-size,44px);
   border-radius:50%;border:1px solid #9badbe;
-  background:#fff;color:#173b66;box-shadow:0 2px 8px #0003;
+  background:#278348;color:#fff;box-shadow:0 2px 8px #0003;
   padding:0;z-index:1400;cursor:pointer;
 }
 #app #transferButton.transfer-map-button.p2m-icon-control[aria-expanded="true"]{
-  background:#1764bf;color:white;
+  background:#216e3d;color:#fff;
 }
-#app #transferPanel.transfer-panel:not(.hidden){
-  left:var(--p2m-top-corner-inset,12px);right:auto;
-  top:calc(var(--p2m-top-corner-offset,12px) + 2 * var(--p2m-map-circle-size,44px) + 16px + env(safe-area-inset-top,0px));
-  bottom:auto;transform:none;
-  width:min(400px,calc(100vw - 20px));z-index:1600;
-  max-height:calc(100dvh - var(--p2m-top-corner-offset,12px) - 2 * var(--p2m-map-circle-size,44px) - 32px - env(safe-area-inset-top,0px));
+#app #transferPanel[open]{
+  box-sizing:border-box;
+  width:min(440px,calc(100% - 24px));
+  max-height:calc(100dvh - 24px);
+  margin:auto;
+  padding:20px;
+  color:#18232c;
+  background:#fff;
   overflow:auto;
 }
-#app #transferPanel .full{display:block;width:100%;margin:9px 0;text-align:left;font-weight:600}
-#app #transferPanel .danger{background:#ae3030;color:white}
-#app #transferPanel .panel-head h2{font-size:17px}
-#app #transferMain .transfer-section + .transfer-section{border-top:1px solid #cbd5df;margin-top:14px;padding-top:10px}
-#app #transferMain h3{margin:4px 0 8px;font-size:15px}
-#app #transferMain .transfer-scope{display:grid;gap:4px;border:1px solid #c4ceda;border-radius:8px;margin:0;padding:6px 10px 9px}
-#app #transferMain .transfer-export-name{display:grid;gap:4px;margin-top:10px;font-weight:750}
-#app #transferFileInfo{display:block;overflow-wrap:anywhere}
+#app #transferPanel::backdrop{background:rgba(12,22,32,.32)}
+#app #transferPanel .panel-head h2{font-size:21px}
+#app #transferPanel .transfer-options{display:grid;gap:10px}
+#app #transferPanel .transfer-options.hidden{display:none}
+#app #transferPanel .transfer-options button{
+  min-height:42px;padding:8px 12px;border:0;border-radius:9px;
+  background:#dce9fa;color:#193a62;font:600 14px system-ui;cursor:pointer;
+}
+#app #transferPanel .transfer-options .secondary{background:#edf0f3;color:#263340}
+#app #transferPanel .transfer-options .danger{background:#ae3030;color:#fff}
+#app #transferPanel .transfer-options #transferExport{background:#278348;color:#fff}
+#app #transferPanel h3{margin:4px 0 0;font-size:15px}
+#app #transferPanel p{margin:0}
+#app #transferPanel #transferFeedback:not(:empty){margin-top:12px}
+#app #transferPanel .transfer-scope{
+  display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;
+  min-width:0;margin:0;padding:10px;border:1px solid #c4ceda;border-radius:9px;
+}
+#app #transferPanel legend{font-weight:700}
+#app #transferPanel .transfer-scope label{display:flex;align-items:center;gap:5px;font-size:14px}
+#app #transferPanel .transfer-scope input{margin:0;accent-color:#1764bf}
+#app #transferExportName,#app #transferCopyText{
+  box-sizing:border-box;width:100%;padding:9px;border:1px solid #aeb9c4;
+  border-radius:8px;font:16px system-ui;
+}
+#app .transfer-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#app #transferFileInfo{overflow-wrap:anywhere}
 body.pin-open #app #transferButton,
 body.pin-open #app #transferPanel{display:none}
 

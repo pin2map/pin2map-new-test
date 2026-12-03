@@ -380,7 +380,21 @@
     };
     return removeEmptyLayers(safeProject(project));
   }
-  const api=Object.freeze({safeProject,parseProject,encodeProject,merge,addInNewLayer,gpxRead,encodeGpx,exportSubset});
+  function encodePinTexts(pins){
+    return pins.map(pin=>{
+      const created=new Date(pin.createdAt);
+      const fields=[
+        ["Name",pin.name],
+        ["Erstellt",Number.isNaN(created.getTime())?pin.createdAt:created.toLocaleString("de-DE")],
+        ["Koordinaten",Number(pin.lat).toFixed(6)+", "+Number(pin.lng).toFixed(6)],
+        ["Pin-Notizen",pin.note],["URL",pin.url],
+        ["GPX-Track",pin.gpxAttachment?.name||pin.gpxAttachment?.filename]
+      ];
+      return ["📍",...fields.filter(([,value])=>String(value??"").trim())
+        .map(([label,value])=>label+": "+String(value).trim())].join("\n");
+    }).join("\n\n---\n\n");
+  }
+  const api=Object.freeze({safeProject,parseProject,encodeProject,merge,addInNewLayer,gpxRead,encodeGpx,exportSubset,encodePinTexts});
   root.Pin2MapProjectTransfer=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

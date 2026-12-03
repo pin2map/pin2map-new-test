@@ -3,32 +3,61 @@
  * is delegated to the application session; no storage or map engine here. */
 (function(root){
   class ProjectTransferController{
-    constructor({getElement,document,windowPort,transfer,session,getProject,filterPins,
+    constructor({getElement,document,writeClipboard,transfer,session,getProject,filterPins,
       onCloseOtherMenus,onSave,onApplied,onNotice,onError}){
-      Object.assign(this,{getElement,document,windowPort,transfer,session,getProject,
+      Object.assign(this,{getElement,document,writeClipboard,transfer,session,getProject,
         filterPins,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
       this.pending=null;this.busy=false;this.readGeneration=0;
     }
     el(id){return this.getElement(id);}
+    showStep(id,title,focus){
+      for(const step of ["transferMain","transferImportOptions","transferExportOptions","transferConfirm","transferReplaceConfirm"]){
+        const classes=this.el(step).classList;
+        if(step===id)classes.remove("hidden");
+        else classes.add("hidden");
+      }
+      this.el("transferTitle").textContent=title;
+      this.el("transferFeedback").textContent="";
+      this.el(focus).focus({preventScroll:true});
+    }
     close(){
-      this.el("transferPanel").classList.add("hidden");
+      const panel=this.el("transferPanel");
+      if(panel.open)panel.close();
+      panel.classList.add("hidden");
       this.el("transferButton").setAttribute("aria-expanded","false");
-      this.el("transferConfirm").classList.add("hidden");
-      this.el("transferMain").classList.remove("hidden");
       this.pending=null;this.readGeneration++;
       this.el("transferFileInput").value="";
       this.el("transferFolderInput").value="";
+      this.el("transferCopyFallback").classList.add("hidden");
+      this.el("transferCopyText").value="";
     }
     open(){
       this.onCloseOtherMenus();
-      this.el("transferPanel").classList.remove("hidden");
+      const panel=this.el("transferPanel");
+      panel.classList.remove("hidden");
+      panel.showModal();
       this.el("transferButton").setAttribute("aria-expanded","true");
-      this.el("transferMain").classList.remove("hidden");
-      this.el("transferConfirm").classList.add("hidden");
-      this.el("transferFeedback").textContent="";
+      this.showStep("transferMain","Importieren / Exportieren","transferOpenExport");
+    }
+    showImport(){
+      this.pending=null;
+      this.showStep("transferImportOptions","Importieren","transferImport");
+    }
+    showExport(){
       if(!this.el("transferExportName").value.trim())
         this.el("transferExportName").value="pin2map-"+new Date().toISOString().slice(0,10);
-      this.el("transferImport").focus({preventScroll:true});
+      this.updateExportScope();
+      this.showStep("transferExportOptions","Speichern","transferExportName");
+    }
+    updateExportScope(){
+      const texts=this.exportScope()==="pintext";
+      this.el("transferFormat").disabled=texts;
+      this.el("transferExportName").disabled=texts;
+      this.el("transferCopyFallback").classList.add("hidden");
+      this.el("transferCopyText").value="";
+    }
+    exportScope(){
+      return this.document.querySelector('input[name="transferScope"]:checked')?.value;
     }
     filename(ext){
       const raw=this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx)$/i,"")
@@ -43,19 +72,45 @@
       this.document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
-    export(type){
+    async export(){
       if(this.busy)return;
+      const scope=this.exportScope();
+      const type=this.document.querySelector('input[name="transferFormat"]:checked')?.value;
       try{
-        const visible=this.document.querySelector('input[name="transferScope"]:checked')?.value==="visible";
         const project=this.getProject();
         const subset=this.transfer.exportSubset(project,{
-          visible,filterPins:pin=>this.filterPins(pin,project)
+          visible:scope==="visible"||scope==="pintext",filterPins:pin=>this.filterPins(pin,project)
         });
+        if(scope==="pintext"){
+          const content=this.transfer.encodePinTexts(subset.pins);
+          if(!content){
+            this.el("transferFeedback").textContent="Keine sichtbaren Pins zum Kopieren vorhanden.";
+            return;
+          }
+          this.busy=true;
+          const generation=this.readGeneration;
+          try{
+            await this.writeClipboard(content);
+            if(generation!==this.readGeneration)return;
+            this.close();
+            this.onNotice("Pin-Texte in die Zwischenablage kopiert.");
+          }catch{
+            if(generation!==this.readGeneration)return;
+            const field=this.el("transferCopyText");
+            field.value=content;
+            this.el("transferCopyFallback").classList.remove("hidden");
+            this.el("transferFeedback").textContent="Bitte den Text manuell kopieren.";
+            field.focus();
+            field.select();
+          }finally{this.busy=false;}
+          return;
+        }
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
         void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
         this.download(content,type==="gpx"?"gpx":"pin2map",
           type==="gpx"?"application/gpx+xml;charset=utf-8":"application/json;charset=utf-8");
-        this.el("transferFeedback").textContent="Download gestartet ("+(visible?"nur sichtbare":"alle")+" Elemente).";
+        this.close();
+        this.onNotice("Download gestartet.");
       }catch(error){
         this.el("transferFeedback").textContent="Export fehlgeschlagen: "+String(error?.message||error);
       }
@@ -101,8 +156,7 @@
           (result.unresolved?" · "+result.unresolved+" alte Orts-/Gebietsabfragen konnten ohne Geodaten nicht übernommen werden. Bitte die Originaldatei aufbewahren.":"")+
           (result.gpx?" · GPX enthält keine pin2map-Ebenen/Favoriten.":"")+
           (result.project.pins.some(pin=>pin.gpxAttachment)?" · Start-Pins mit GPX-Trackanhang.":"");
-        this.el("transferMain").classList.add("hidden");
-        this.el("transferConfirm").classList.remove("hidden");
+        this.showStep("transferConfirm","Importieren","transferAdd");
         this.el("transferFeedback").textContent="Bitte vollständiges Ersetzen oder Import in eine neue Ebene auswählen.";
       })().catch(error=>{
         if(generation!==this.readGeneration)return;
@@ -116,7 +170,6 @@
     }
     async apply(choice){
       if(this.busy||!this.pending)return;
-      if(choice==="replace"&&!this.windowPort.confirm("Wirklich alle aktuellen Pins, Flächen, Flüsse, Ebenen und Favoriten durch die importierten Daten ersetzen?"))return;
       this.busy=true;
       let committed=false;
       try{
@@ -142,9 +195,13 @@
         else this.close();
       });
       this.el("transferClose").addEventListener("click",()=>this.close());
-      this.el("transferPanel").addEventListener("keydown",event=>{
-        if(event.key==="Escape"){event.preventDefault();this.close();}
+      this.el("transferPanel").addEventListener("cancel",event=>{
+        event.preventDefault();this.close();
       });
+      for(const button of this.el("transferPanel").querySelectorAll("[data-transfer-cancel]"))
+        button.addEventListener("click",()=>this.close());
+      this.el("transferOpenExport").addEventListener("click",()=>this.showExport());
+      this.el("transferOpenImport").addEventListener("click",()=>this.showImport());
       this.el("transferImport").addEventListener("click",()=>{
         const input=this.el("transferFileInput");
         input.accept="";input.click();
@@ -156,14 +213,23 @@
       this.el("transferFileInput").addEventListener("change",event=>this.choose(event.target.files?.[0]));
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
       this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
-      this.el("transferExport").addEventListener("click",()=>this.export("project"));
-      this.el("transferExportGpx").addEventListener("click",()=>this.export("gpx"));
-      this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
-      this.el("transferReplace").addEventListener("click",()=>void this.apply("replace"));
-      this.el("transferBack").addEventListener("click",()=>{
-        this.pending=null;this.el("transferConfirm").classList.add("hidden");
-        this.el("transferMain").classList.remove("hidden");this.el("transferFeedback").textContent="";
+      const exportForm=this.el("transferExportOptions");
+      exportForm.addEventListener("change",event=>{
+        if(event.target.name==="transferScope")this.updateExportScope();
       });
+      exportForm.addEventListener("submit",event=>{event.preventDefault();void this.export();});
+      this.el("transferSelectText").addEventListener("click",()=>{
+        const field=this.el("transferCopyText");
+        field.focus();field.select();
+      });
+      this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
+      this.el("transferReplace").addEventListener("click",()=>{
+        if(this.pending&&!this.busy)this.showStep("transferReplaceConfirm","Projekt ersetzen","transferReplaceBack");
+      });
+      this.el("transferReplaceProceed").addEventListener("click",()=>void this.apply("replace"));
+      this.el("transferReplaceBack").addEventListener("click",()=>
+        this.showStep("transferConfirm","Importieren","transferAdd"));
+      this.el("transferBack").addEventListener("click",()=>this.showImport());
     }
   }
   root.Pin2MapProjectTransferController=ProjectTransferController;

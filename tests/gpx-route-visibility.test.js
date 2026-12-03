@@ -17,8 +17,9 @@ test("closing a pin dialog or selecting another pin does not hide its GPX overla
   assert.match(actions,/this\.activePinId===pin\.id/);
   assert.match(actions,/Route verbergen/);
 });
-test("only intentional actions or project replacement clear the displayed route",()=>{
+test("displayed tracks clear on toggle, project replacement or loss of their owner",()=>{
   assert.match(actions,/if\(this\.activePinId===pin\.id\)\{this\.hide\(\);return;\}/);
+  assert.match(app,/pinGpxActions\.reconcile\(id=>pinOps\.findPin\(state,id\)\)/);
   assert.match(actions,/this\.mapPort\.show\(attachment\.chains\)/);
   assert.match(adapter,/showAttachedGpx\(chains\)/);
   assert.match(adapter,/clearAttachedGpx\(\)/);

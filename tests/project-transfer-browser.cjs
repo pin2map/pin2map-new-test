@@ -17,6 +17,9 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      isMobile:view.mobile,hasTouch:view.mobile,acceptDownloads:true,serviceWorkers:"block"});
    try{
     const page=await context.newPage(),errors=[];
+    await page.addInitScript(()=>{
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;}}});
+    });
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:25000});
@@ -35,7 +38,19 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       try{return await db.loadProject();}finally{db.close();}
     });
     await page.locator("#transferButton").click();
-    await page.locator("#transferPanel").waitFor({state:"visible"});
+    const panel=page.locator("#transferPanel");
+    await panel.waitFor({state:"visible"});
+    assert.equal(await panel.locator("h2").textContent(),"Importieren / Exportieren");
+    assert.equal(await panel.evaluate(dialog=>dialog.matches(":modal")),true);
+    const geometry=await panel.evaluate(dialog=>{
+      const rect=dialog.getBoundingClientRect();
+      return {x:Math.abs(rect.x+rect.width/2-innerWidth/2),
+        y:Math.abs(rect.y+rect.height/2-innerHeight/2),
+        backdrop:getComputedStyle(dialog,"::backdrop").backgroundColor};
+    });
+    assert.ok(geometry.x<2&&geometry.y<2,JSON.stringify(geometry));
+    assert.equal(geometry.backdrop,"rgba(12, 22, 32, 0.32)");
+    await page.locator("#transferOpenImport").click();
     await upload("RouteTest.pin2map",encoded);
     await page.locator("#transferConfirm").waitFor({state:"visible"});
     assert.match(await page.locator("#transferFileSummary").textContent(),/1 Pins/);
@@ -50,12 +65,23 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const addedLayer=current.layers.find(l=>l.id===current.pins[0].layerId);
     assert.ok(addedLayer&&addedLayer.name.includes("RouteTest"),"Import uses one file-named layer");
     await page.locator("#transferButton").click();
+    await page.locator("#transferOpenExport").click();
     const downloadPromise=page.waitForEvent("download",{timeout:10000});
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
     assert.match(download.suggestedFilename(),/\.pin2map$/);
     const bytes=fs.readFileSync(await download.path(),"utf8");
     assert.ok(bytes.includes("Transfervertrag"),"Downloaded project contains imported pin");
+    await panel.waitFor({state:"hidden"});
+    await page.locator("#transferButton").click();
+    await page.locator("#transferOpenExport").click();
+    await page.getByLabel("Pin-Texte",{exact:true}).check();
+    assert.equal(await page.locator("#transferFormat input").first().isDisabled(),true);
+    await page.locator("#transferExport").click();
+    await page.waitForFunction(()=>window.copiedPinTexts?.includes("Pin-Notizen: Beibehalten"));
+    await panel.waitFor({state:"hidden"});
+    await page.locator("#transferButton").click();
+    await page.locator("#transferOpenImport").click();
     await upload("bad.pin2map",'{invalid');
     await page.waitForFunction(()=>document.querySelector("#transferFeedback")?.textContent.includes("Import nicht möglich"),null,{timeout:10000});
     const afterInvalid=await snapshot();
@@ -63,8 +89,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.equal(afterInvalid.pins[0].name,"Transfervertrag");
     await upload("Replace.pin2map",encoded);
     await page.locator("#transferConfirm").waitFor({state:"visible"});
-    page.once("dialog",dialog=>dialog.accept());
     await page.locator("#transferReplace").click();
+    await page.locator("#transferReplaceProceed").click();
     await page.waitForFunction(async()=>{
       const db=await window.Pin2MapIndexedDBProjectStore.open();
       try{
@@ -78,7 +104,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const gpx='<gpx xmlns="http://www.topografix.com/GPX/1/1"><trk><name>Testweg</name>'+
       '<trkseg><trkpt lat="48.1" lon="9.2"/><trkpt lat="48.2" lon="9.3"/></trkseg></trk></gpx>';
     await page.locator("#transferButton").click();
-    await upload("Einzelroute.gpx",gpx);
+    await page.locator("#transferOpenImport").click();
+    await upload("Einzelroute.gpx",gpx.replaceAll("48.1","48.5").replaceAll("48.2","48.6"));
     await page.locator("#transferConfirm").waitFor({state:"visible"});
     assert.match(await page.locator("#transferFileSummary").textContent(),/1 Pins, 0 Flächen, 0 Flüsse/);
     await page.locator("#transferAdd").click();
@@ -92,6 +119,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         '<gpx><rte><name>Weststrecke</name><rtept lat="47" lon="8"/><rtept lat="48" lon="9"/></rte></gpx>');
       fs.writeFileSync(path.join(folder,"Notizen.txt"),"Kein Track");
       await page.locator("#transferButton").click();
+      await page.locator("#transferOpenImport").click();
       const folderInput=page.locator("#transferFolderInput");
       if(view.mobile&&process.env.PIN2MAP_CHROMIUM_EXECUTABLE){
        // A host Chrome directory dialog can block in the CI mobile emulation.
@@ -121,6 +149,25 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const layer=current.layers.find(item=>item.name==="Radtouren");
     assert.equal(pins.filter(pin=>pin.layerId===layer.id).length,2);
     assert.deepEqual(pins.find(pin=>pin.name==="West").gpxAttachment.chains,[[[47,8],[48,9]]]);
+    const track=page.locator('.leaflet-overlay-pane path[stroke="#ed4035"]');
+    const showTrack=async name=>{
+      await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
+      await page.locator("#map .address-label").getByText(name,{exact:true}).dispatchEvent("click");
+      await page.locator("#pinGpxRoute").click();
+      await track.first().waitFor({state:"visible"});
+    };
+    await showTrack("Einzelroute");
+    await page.locator("#deletePin").click();
+    await page.locator('#deleteDialog button[value="confirm"]').click();
+    await track.first().waitFor({state:"detached"});
+    await showTrack("West");
+    await page.locator("#closePin").click();
+    assert.ok(await track.count(),"Closing the pin preserves its track");
+    await page.locator("#layersButton").click();
+    const folderLayer=page.locator("#layersList .list-dialog-row").filter({hasText:"Radtouren"});
+    await folderLayer.getByRole("button",{name:"Ebene oder ihre Objekte löschen"}).click();
+    await page.getByRole("button",{name:"Die Ebene als Ganzes"}).click();
+    await track.first().waitFor({state:"detached"});
     assert.equal(errors.length,0,errors.join("; "));
     console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace, GPX single file and folder");
    }finally{await context.close();}

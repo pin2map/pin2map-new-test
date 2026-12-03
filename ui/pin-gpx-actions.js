@@ -19,6 +19,9 @@
       this.routeButton.textContent="Route anzeigen";
       this.routeButton.setAttribute("aria-pressed","false");
     }
+    reconcile(findPin){
+      if(this.activePinId!==null&&!findPin(this.activePinId)?.gpxAttachment?.chains?.length)this.hide();
+    }
     toggle(){
       const pin=this.getPin(),attachment=pin?.gpxAttachment;
       if(!attachment?.chains?.length)return;

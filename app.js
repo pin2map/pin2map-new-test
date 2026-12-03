@@ -427,7 +427,7 @@
     getStore:()=>projectStore,writeProject:()=>persistence.writeNow()
   });
   const transferController=new window.Pin2MapProjectTransferController({
-    getElement:$,document,windowPort:window,transfer:projectTransfer,
+    getElement:$,document,writeClipboard:text=>navigator.clipboard.writeText(text),transfer:projectTransfer,
     session:transferSession,getProject:()=>state,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),
@@ -641,7 +641,10 @@
   });
   function saveGeometry(type,id,patch){return geometryMutations.change(type,id,patch);}
   function deleteGeometry(type,id){geometryMutations.remove(type,id);}
-  function renderMarkers(){objectPresentation.renderMarkers();}
+  function renderMarkers(){
+    pinGpxActions.reconcile(id=>pinOps.findPin(state,id));
+    objectPresentation.renderMarkers();
+  }
   function renderTemporaryPinInfo(){objectPresentation.renderTemporaryPinInfo();}
   function deleteLayerOrPrivatePins(id) {
     const info=layerOps.deletionInfo(state,id,PRIVATE_ID);

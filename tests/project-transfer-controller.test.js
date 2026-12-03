@@ -43,7 +43,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
     add(x){this.set.add(x)},remove(x){this.set.delete(x)},contains(x){return this.set.has(x)}},
    setAttribute(k,v){this.attributes[k]=v},
    addEventListener(type,cb){events[id+":"+type]=cb;},
-   focus(){},click(){this.clickCount=(this.clickCount||0)+1;}
+   querySelectorAll(){return [];},focus(){},click(){this.clickCount=(this.clickCount||0)+1;}
   };
   return controls[id];
  }
@@ -53,7 +53,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
   assert.equal(project,imported);return project;
  }};
  const c=new Controller({
-  getElement:element,document:{querySelector:()=>null},windowPort:{confirm:()=>true},
+  getElement:element,document:{querySelector:()=>null},writeClipboard:async()=>{},
   transfer:{gpxRead:(content,dom,opts)=>{
    assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);
    return {project:imported,gpx:true,unresolved:0};

@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v407 – GPX-Anzeige und Import / Export
+
+Beim Löschen des zugehörigen Pins oder seiner Ebene wird ein angezeigter GPX-Track sofort aus der Karte entfernt. Der Import und Export laufen über zentrierte modale Dialoge mit abgedunkelter Karte. Der grüne Kartenknopf führt erst zur Auswahl Importieren / Exportieren. Der Export bietet pin2map, GPX und die Pin-Texte sichtbarer Pins wie in der Vorgänger-App zum Kopieren. Der Import bietet Projekt- oder GPX-Datei sowie GPX-Startpunkte aus einer Datei oder einem Ordner.
+
 ### v406 – Favoriten mit Labelzustand und neue Kartenanordnung
 
 v405 wurde vom Nutzer abgenommen. Neue und ersetzte Favoriten speichern Namenslabels und obere Pin-Informationen einschließlich Typen, Modus und Zeitraum. Bereits gespeicherte Favoriten ohne diese Einstellungen übernehmen beim Aufruf die aktuelle Labelanzeige. Der Stern sitzt unten rechts und öffnet das Favoritenfenster darüber. Ebenen belegen den Platz oben rechts. Meldungen stehen mittig unter dem Maßstab. Bei „Markierungen suchen“ ist die gesamte Beschriftung einschließlich Symbol rot. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die neuen Positionen und die Wiederherstellung der Labelanzeige auf der Live-Adresse in schmaler und breiter Ansicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/c0a52b0) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/46841337256)
