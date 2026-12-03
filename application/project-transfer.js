@@ -263,10 +263,9 @@
       result.favorites.push({...favorite,...(favorite.id?{id:nextId()}:{})});
     return safeProject(result);
   }
-  function addInNewLayer(base,incoming,filename){
-    const current=validateProject(base),other=validateProject(incoming);
-    const imported=[...other.pins,...(other.areas||[]),...(other.rivers||[])];
-    if(!imported.length)throw Error("Die Datei enthält keine Pins, Flächen oder Flüsse zum Hinzufügen.");
+  function addInNewLayer(base,incoming,filename,{ownedIncoming=false}={}){
+    const current=validateProject(base),other=ownedIncoming?incoming:validateProject(incoming);
+    if(!other.pins.length&&!other.areas?.length&&!other.rivers?.length)throw Error("Die Datei enthält keine Pins, Flächen oder Flüsse zum Hinzufügen.");
     const rawName=string(filename).split(/[\\/]/).pop().slice(0,120);
     if(!rawName)throw Error("Der Dateiname für die neue Ebene fehlt.");
     const {legacySources,...retained}=current;
@@ -293,7 +292,7 @@
       for(const obj of other[kind]||[]){
         const objectId=uniqueId();
         if(kind==="pins")pinIds.set(obj.id,objectId);
-        result[kind].push({...clone(obj),id:objectId,layerId});
+        result[kind].push({...(ownedIncoming?obj:clone(obj)),id:objectId,layerId});
       }
     }
     copyRoutingSets(result,other,uniqueId,()=>layerId,pinIds);
@@ -301,9 +300,13 @@
     // owned by the receiving project when importing into a new layer.
     return validateProject(result);
   }
+  const kilometers=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
   function trackPin(track,filename,sourceGpx,label=track.name){
     const [lat,lng]=track.chains[0][0];
-    return {id:id(),name:label.slice(0,120),lat,lng,layerId:"private",
+    const elevation=Number.isFinite(track.minElevation)
+      ? ", "+Math.round(track.maxElevation-track.minElevation)+" Hm":"";
+    const suffix=" ("+kilometers.format(track.meters/1000)+" km"+elevation+")";
+    return {id:id(),name:label.slice(0,120-suffix.length)+suffix,lat,lng,layerId:"private",
       gpxAttachment:{filename,name:track.name,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
   }
   function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx"}={}){
@@ -320,24 +323,52 @@
         ...p,layerId:"private"};
     });
     const attachments=[];
-    for(const trk of elements(doc,"trk")){
-      const chains=elements(trk,"trkseg").map(seg=>elements(seg,"trkpt").map(pt=>{
-        const p=point(pt.getAttribute("lat"),pt.getAttribute("lon"));return [p.lat,p.lng];
-      })).filter(chain=>chain.length>=2);
-      if(chains.length)attachments.push({name:names(trk),chains});
+    const radians=Math.PI/180;
+    function readTrack(element,segments,pointTag){
+      const track={name:names(element),chains:[],meters:0,minElevation:Infinity,maxElevation:-Infinity};
+      for(const segment of segments){
+        const chain=[];
+        let meters=0,minElevation=Infinity,maxElevation=-Infinity,previousCos;
+        for(const node of elements(segment,pointTag)){
+          const p=point(node.getAttribute("lat"),node.getAttribute("lon"));
+          const cos=Math.cos(p.lat*radians);
+          const previous=chain.at(-1);
+          if(previous){
+            const a=Math.sin((p.lat-previous[0])*radians/2)**2+
+              previousCos*cos*Math.sin((p.lng-previous[1])*radians/2)**2;
+            meters+=12742000*Math.asin(Math.sqrt(Math.min(1,a)));
+          }
+          previousCos=cos;
+          chain.push([p.lat,p.lng]);
+          for(const child of node.children||[]){
+            if(child.localName!=="ele")continue;
+            const value=child.textContent.trim(),height=Number(value);
+            if(value&&Number.isFinite(height)){
+              minElevation=Math.min(minElevation,height);
+              maxElevation=Math.max(maxElevation,height);
+            }
+            break;
+          }
+        }
+        if(chain.length<2)continue;
+        track.chains.push(chain);
+        track.meters+=meters;
+        track.minElevation=Math.min(track.minElevation,minElevation);
+        track.maxElevation=Math.max(track.maxElevation,maxElevation);
+      }
+      if(track.chains.length)attachments.push(track);
     }
-    for(const route of elements(doc,"rte")){
-      const chain=elements(route,"rtept").map(pt=>{const p=point(pt.getAttribute("lat"),pt.getAttribute("lon"));return [p.lat,p.lng]});
-      if(chain.length>=2)attachments.push({name:names(route),chains:[chain]});
-    }
+    for(const trk of elements(doc,"trk"))readTrack(trk,elements(trk,"trkseg"),"trkpt");
+    for(const route of elements(doc,"rte"))readTrack(route,[route],"rtept");
     for(const track of attachments){
       const single=attachments.length===1;
       const label=single?(string(filename).replace(/\.gpx$/i,"")||track.name):track.name;
       pins.push(trackPin(track,filename,single?text:undefined,label));
     }
     if(!pins.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
-    return {project:validateProject({layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
-      pins,areas:[],rivers:[],favorites:[]}),unresolved:0,gpx:true};
+    if(pins.length>150000)throw Error("Projekt überschreitet die zulässigen Größen.");
+    return {project:{layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
+      pins,areas:[],rivers:[],favorites:[]},unresolved:0,gpx:true};
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
     .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");

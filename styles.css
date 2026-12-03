@@ -670,12 +670,13 @@ body.pin-relocation-picking #map .leaflet-interactive{
 #pinPanel .pin-routing-placeholder [data-pin-icon] svg{width:29px;height:29px}
 
 #pinPanel .pin-gpx-actions{
-  display:flex;justify-content:stretch;gap:10px;margin:0 0 12px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0 0 12px;
 }
 #pinPanel .pin-gpx-actions button{
-  flex:1;min-width:0;padding:8px;border:1px solid #a4c9ad;
+  display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;padding:8px 3px;border:1px solid #a4c9ad;
   background:#e9f5ec;color:#25683a;border-radius:9px;font-weight:700;
 }
+#pinPanel .pin-gpx-actions svg{width:16px;height:16px;flex:none}
 #pinPanel .pin-gpx-actions button:disabled{opacity:.85}
 @media(max-width:700px){
 }
@@ -3528,7 +3529,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #pinNotesExportList form div{font-size:13px;color:#516274}
 #pinNotesExportList textarea{
   display:block;box-sizing:border-box;width:100%;margin-top:8px;
-  min-height:5em;font:inherit;font-size:16px;resize:vertical;
+  min-height:5em;font:inherit;font-size:16px;field-sizing:content;resize:none;overflow:hidden;
 }
 #pinNotesExportFeedback{font-size:13px;margin:0}
 #pinNotesExportFeedback:empty{display:none}

@@ -105,6 +105,21 @@ test("a tapped marker selects pin and restores map panning",()=>{
   assert.equal(h.panEnabled(),true);
   assert.equal(h.gestures.isSuppressed(),true);
 });
+test("the second touch cancels the first marker gesture and restores map panning",()=>{
+  const h=harness();
+  h.gestures.attachLongPress();
+  h.gestures.attachMarkerLongPress(h.marker,"pin-a");
+  h.pinElement.dispatch("pointerdown",{pointerType:"touch",isPrimary:true});
+  assert.equal(h.panEnabled(),false);
+  h.surface.dispatch("touchstart",{touches:[{},{}]});
+  h.pinElement.dispatch("pointerdown",{pointerId:2,pointerType:"touch",isPrimary:false});
+  h.time.advance(600);
+  h.pinElement.dispatch("pointerup",{pointerType:"touch"});
+  assert.equal(h.panEnabled(),true);
+  assert.equal(h.gestures.isMarkerPressActive(),false);
+  assert.deepEqual(h.selected,[]);
+  assert.deepEqual(h.zooms,[]);
+});
 test("held marker zooms 18 then 14 while never selecting or moving pin",()=>{
   const h=harness();h.gestures.attachMarkerLongPress(h.marker,"pin-a");
   for(let i=0;i<2;i++){

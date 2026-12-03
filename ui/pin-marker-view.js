@@ -15,6 +15,7 @@
     const hasGpx=Boolean(pin.gpxAttachment?.chains?.length||pin.gpxKey||pin.gpxTrackId||pin.gpxFileId||pin.gpxRef);
     return {note:hasText(pin.note),url:hasText(pin.url),gpx:hasGpx};
   }
+  const VIEWPORT_RENDER_MINIMUM=100;
   const PIN_PATH="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z";
   const ROUTE_COLORS=Object.freeze({start:"#ed3434",target:"#289d54",waypoint:"#efc63e"});
   // A projection of the active plan, never stored on a pin or its layer.
@@ -97,7 +98,7 @@
       this.visiblePinList=[];
       this.applied=new Map();
       this.stopViewport=this.map.on?.("moveend zoomend resize",()=>{
-        if(this.lastRender?.pins.length<=250)return;
+        if(!this.lastRender||this.lastRender.pins.length<VIEWPORT_RENDER_MINIMUM)return;
         clearTimeout(this.viewportTimer);
         this.viewportTimer=setTimeout(()=>{if(this.lastRender)this.render(this.lastRender);},100);
       });
@@ -136,7 +137,7 @@
         id:pin.id,lat:pin.lat,lng:pin.lng,name:pin.name,layerId:pin.layerId,
         layerName:namesByLayer.get(pin.layerId)||"Unbekannte Ebene"
       }));
-      const inside=pins.length>250?this.map.getMarkerViewport?.():null;
+      const inside=pins.length>=VIEWPORT_RENDER_MINIMUM?this.map.getMarkerViewport?.():null;
       const drawn=inside?pins.filter(pin=>pin.id===selectedPinId||inside(pin)):pins;
       const placements=layout(drawn,{
         selectedPinId,labelsVisible,

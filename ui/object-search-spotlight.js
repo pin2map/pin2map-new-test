@@ -51,7 +51,7 @@
  }
  class ObjectSearchSpotlight{
   constructor({mapPort,getTargets,requestFrame=cb=>requestAnimationFrame(cb),
-    cancelFrame=id=>cancelAnimationFrame(id),document:doc=document,overlayClass="p2m-object-search-spotlight"}={}){
+    cancelFrame=id=>cancelAnimationFrame(id),document:doc=document,overlayClass="p2m-object-search-spotlight",deferMotion=()=>false}={}){
    if(!mapPort||typeof getTargets!=="function")throw new TypeError("Spotlight ports required");
    this.map=mapPort;this.getTargets=getTargets;this.doc=doc;
    this.raf=requestFrame;this.cancel=cancelFrame;this.active=false;this.pending=null;
@@ -73,9 +73,21 @@
    this.overlay.append(this.defs,this.shade,this.badges);
    this.map.getContainer().append(this.overlay);
    this.overlay.style.display="none";
-   this.unsub=this.map.on("move zoom moveend zoomend resize",()=>this.schedule());
+   this.unsub=this.map.on("move zoom moveend zoomend resize",()=>{
+    if(!this.active)return;
+    if(!deferMotion()){this.schedule();return;}
+    // Hundreds of mask apertures should not be composited on every pan frame.
+    this.overlay.style.visibility="hidden";
+    clearTimeout(this.settleTimer);
+    this.settleTimer=setTimeout(()=>{
+      if(!this.active)return;
+      this.render();
+      this.overlay.style.visibility="";
+    },140);
+   });
   }
   setActive(active){
+   clearTimeout(this.settleTimer);this.overlay.style.visibility="";
    this.active=!!active;this.overlay.style.display=this.active?"block":"none";
    if(this.active)this.schedule();
    else{

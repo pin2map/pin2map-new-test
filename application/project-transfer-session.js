@@ -8,10 +8,10 @@
       Object.assign(this,{transfer,defaults,repairPrivate,ensureFeatures,cleanupSearch,
         getProject,setProject,getStore,writeProject});
     }
-    prepare(choice,incoming,filename){
+    prepare(choice,incoming,filename,options){
       const previous=this.getProject();
       const candidate=choice==="add"
-        ?this.transfer.addInNewLayer(previous,incoming,filename)
+        ?this.transfer.addInNewLayer(previous,incoming,filename,options)
         :this.transfer.safeProject(incoming);
       const next={...this.defaults(),...candidate};
       if(!["street","international","humanitarian","topo","satellite"].includes(next.basemap))
@@ -24,10 +24,10 @@
          Math.abs(next.viewport.lng)>180)next.viewport={...previous.viewport};
       return next;
     }
-    async commit(choice,incoming,filename){
+    async commit(choice,incoming,filename,options){
       const previous=this.getProject();
       // Validation and normalization must finish without touching active data.
-      const next=this.prepare(choice,incoming,filename);
+      const next=this.prepare(choice,incoming,filename,options);
       try{
         this.setProject(next);
         if(!this.getStore())throw Error("Lokaler Projektspeicher nicht verfügbar");

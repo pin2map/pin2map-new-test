@@ -119,16 +119,19 @@
       if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
       let project;
       const pins=[];
-      for(const [index,file] of entries.entries()){
+      const batchSize=12;
+      for(let offset=0;offset<entries.length;offset+=batchSize){
         if(generation!==this.readGeneration)return null;
-        this.el("transferFeedback").textContent="GPX-Dateien werden geprüft ("+(index+1)+"/"+entries.length+") …";
-        try{
-          const result=await this.read(file);
+        const batch=await Promise.all(entries.slice(offset,offset+batchSize).map(async file=>{
+          try{return await this.read(file);}
+          catch(error){throw Error((file.webkitRelativePath||file.name)+" · "+error.message);}
+        }));
+        for(const result of batch){
           project??=result.project;
           for(const pin of result.project.pins)pins.push(pin);
-        }catch(error){
-          throw Error((file.webkitRelativePath||file.name)+" · "+error.message);
         }
+        if(generation===this.readGeneration)
+          this.el("transferFeedback").textContent="GPX-Dateien geprüft ("+Math.min(offset+batchSize,entries.length)+"/"+entries.length+")";
       }
       return {project:{...project,pins},gpx:true,unresolved:0};
     }
@@ -168,7 +171,7 @@
       this.busy=true;
       let committed=false;
       try{
-        const next=await this.session.commit(choice,this.pending.project,this.pending.filename);
+        const next=await this.session.commit(choice,this.pending.project,this.pending.filename,{ownedIncoming:true});
         committed=true;
         this.close();
         await this.onApplied(next,choice);

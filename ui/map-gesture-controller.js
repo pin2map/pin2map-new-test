@@ -40,7 +40,7 @@
     mapAdapter.stopMarkerEventPropagation(element);
     element.style.touchAction="none";
     element.addEventListener("pointerdown",event=>{
-      if(event.button!==0 || isMoveMode())return;
+      if(event.button!==0 || isMoveMode() || (event.pointerType==="touch"&&event.isPrimary===false))return;
       event.stopPropagation();
       if(markerPressStart)return;
       const gesture={id:event.pointerId,x:event.clientX,y:event.clientY,
@@ -61,6 +61,7 @@
         element.removeEventListener("lostpointercapture",onCancel);
         try{if(element.hasPointerCapture(gesture.id))element.releasePointerCapture(gesture.id);}catch(_){}
       };
+      gesture.cancel=cleanup;
       const onMove=e=>{
         if(e.pointerId!==gesture.id || gesture.finished)return;
         e.stopPropagation();
@@ -114,7 +115,19 @@
     const container=mapAdapter.getContainer();
     mapAdapter.disableDoubleClickZoom?.();
     let heldBackground=null;
+    container.addEventListener("touchstart",event=>{
+      if(event.touches.length<2)return;
+      markerPressStart?.cancel();
+      heldBackground=null;
+      suppressFor(600);
+    },{capture:true,passive:true});
     container.addEventListener("pointerdown",event=>{
+      if(event.pointerType==="touch"&&event.isPrimary===false){
+        markerPressStart?.cancel();
+        heldBackground=null;
+        suppressFor(600);
+        return;
+      }
       lastPressWasOnMarker=false;
       if(event.button!==0||isMoveMode()||isInspectMode()||
         !mapAdapter.isMapSurface(event.target))return;

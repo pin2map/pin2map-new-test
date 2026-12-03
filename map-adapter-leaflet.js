@@ -710,8 +710,8 @@
       return !target.closest(".leaflet-control, .leaflet-marker-icon, .leaflet-popup, .leaflet-tooltip, .leaflet-interactive, button, input, textarea, select");
     }
     stopMarkerEventPropagation(element) {
-      window.L.DomEvent.disableClickPropagation(element);
-      window.L.DomEvent.on(element,"mousedown touchstart",window.L.DomEvent.stopPropagation);
+      // Touch starts must reach Leaflet's native two-contact zoom handler.
+      window.L.DomEvent.on(element,"mousedown dblclick contextmenu click",window.L.DomEvent.stopPropagation);
     }
     updateRiverLabels(){
       if(!this.riverNameMarkers?.length)return;
@@ -781,20 +781,26 @@
       this.updateRiverLabels();
       this.updateAreaLabels();
     }
-    showAttachedGpx(chains){
-      this.clearAttachedGpx();
+    showAttachedGpx(id,chains){
+      this.attachedGpxLayers??=new Map();
+      const palette=["#ed4035","#246bd2","#208155","#8c45b7","#be6700","#167c88"];
+      const occupied=new Set([...this.attachedGpxLayers.values()].map(item=>item.color));
+      const color=palette.find(value=>!occupied.has(value))||palette[this.attachedGpxLayers.size%palette.length];
       const group=window.L.featureGroup().addTo(this.map);
       for(const chain of chains){
-        window.L.polyline(chain,{color:"#ed4035",weight:5,opacity:.92,
-          interactive:false}).addTo(group);
+        window.L.polyline(chain,{color,weight:5,opacity:.92,interactive:false}).addTo(group);
       }
-      this.attachedGpxLayer=group;
-      const bounds=group.getBounds();
+      this.attachedGpxLayers.set(id,{group,color});
+      const bounds=window.L.latLngBounds([]);
+      for(const item of this.attachedGpxLayers.values())bounds.extend(item.group.getBounds());
       if(bounds.isValid())this.map.fitBounds(bounds,{padding:[40,40],maxZoom:15});
     }
-    clearAttachedGpx(){
-      if(this.attachedGpxLayer)this.map.removeLayer(this.attachedGpxLayer);
-      this.attachedGpxLayer=null;
+    clearAttachedGpx(id){
+      for(const [key,{group}] of this.attachedGpxLayers||[]){
+        if(id!==undefined&&key!==id)continue;
+        this.map.removeLayer(group);
+        this.attachedGpxLayers.delete(key);
+      }
     }
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
       onRiverLine=()=>{},highlightIds=null,flashIds=null}={}){

@@ -3,7 +3,7 @@
  * UI owns transient selection and controls only. Map/render/export are ports. */
 (function(root){
   class PinGpxActions{
-    constructor({getElement,getPin,mapPort,prepareExport,download,onNotice}){
+    constructor({getElement,getPin,mapPort,icon,prepareExport,download,onNotice}){
       if([getElement,getPin,prepareExport,download,onNotice].some(f=>typeof f!=="function")||
         !mapPort||typeof mapPort.show!=="function"||typeof mapPort.clear!=="function")
         throw new TypeError("Pin GPX action ports required");
@@ -11,32 +11,42 @@
       this.prepareExport=prepareExport;this.download=download;this.onNotice=onNotice;
       this.routeButton=getElement("pinGpxRoute");
       this.exportButton=getElement("pinGpxExport");
-      this.activePinId=null;
+      this.hideAllButton=getElement("pinGpxHideAll");
+      this.icon=icon;
+      this.activePins=new Set();
     }
     hide(){
       this.mapPort.clear();
-      this.activePinId=null;
-      this.routeButton.textContent="Route anzeigen";
-      this.routeButton.setAttribute("aria-pressed","false");
+      this.activePins.clear();
+      this.render(this.getPin());
     }
     reconcile(findPin){
-      if(this.activePinId!==null&&!findPin(this.activePinId)?.gpxAttachment?.chains?.length)this.hide();
+      for(const id of this.activePins){
+        if(findPin(id)?.gpxAttachment?.chains?.length)continue;
+        this.mapPort.clear(id);
+        this.activePins.delete(id);
+      }
+      this.render(this.getPin());
     }
     toggle(){
       const pin=this.getPin(),attachment=pin?.gpxAttachment;
       if(!attachment?.chains?.length)return;
-      if(this.activePinId===pin.id){this.hide();return;}
-      this.hide();
-      this.mapPort.show(attachment.chains);
-      this.activePinId=pin.id;
-      this.routeButton.textContent="Route verbergen";
-      this.routeButton.setAttribute("aria-pressed","true");
+      if(this.activePins.delete(pin.id))this.mapPort.clear(pin.id);
+      else{
+        this.mapPort.show(pin.id,attachment.chains);
+        this.activePins.add(pin.id);
+      }
+      this.render(pin);
     }
     render(pin){
-      if(!pin?.gpxAttachment?.chains?.length)return;
-      const active=this.activePinId===pin.id;
-      this.routeButton.textContent=active?"Route verbergen":"Route anzeigen";
+      const active=this.activePins.has(pin?.id);
       this.routeButton.setAttribute("aria-pressed",String(active));
+      this.routeButton.setAttribute("aria-label",active?"Route verbergen":"Route anzeigen");
+      if(this.activeIcon!==active){
+        this.activeIcon=active;
+        this.routeButton.replaceChildren("Route",this.icon(active?"eye-off":"eye"));
+      }
+      this.hideAllButton.disabled=!this.activePins.size;
     }
     export(){
       const pin=this.getPin();
@@ -47,6 +57,8 @@
       }catch(error){this.onNotice("GPX-Export fehlgeschlagen: "+error.message);}
     }
     bind(){
+      this.hideAllButton.append(this.icon("eye-off"));
+      this.hideAllButton.addEventListener("click",()=>this.hide());
       this.routeButton.addEventListener("click",()=>this.toggle());
       this.exportButton.addEventListener("click",()=>this.export());
     }

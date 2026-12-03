@@ -24,29 +24,34 @@ test("existing GPX attachment export preserves source bytes, name, and fallback"
 test("GPX overlay and export are controlled through one isolated UI controller",()=>{
  const handlers={},attributes={},events=[],notice=[];
  const buttons={};
- for(const id of ["pinGpxRoute","pinGpxExport"]){
-   buttons[id]={textContent:"",setAttribute(k,v){attributes[id+":"+k]=v;},
+ for(const id of ["pinGpxRoute","pinGpxExport","pinGpxHideAll"]){
+   buttons[id]={append(){},replaceChildren(){},setAttribute(k,v){attributes[id+":"+k]=v;},
      addEventListener(type,fn){handlers[id+":"+type]=fn;}};
  }
  let pin={id:"a",gpxAttachment:{chains:[[[1,2],[3,4]]]}};
  const actions=new Actions({getElement:id=>buttons[id],getPin:()=>pin,
-   mapPort:{show:chains=>events.push(["show",chains]),clear:()=>events.push(["clear"])},
+   icon:name=>name,mapPort:{show:(id,chains)=>events.push(["show",id,chains]),clear:id=>events.push(["clear",id])},
    prepareExport:p=>({content:"GPX-"+p.id,filename:"name.gpx"}),
    download:(content,name)=>events.push(["download",content,name]),
    onNotice:message=>notice.push(message)});
  actions.bind();
  handlers["pinGpxRoute:click"]();
- assert.equal(buttons.pinGpxRoute.textContent,"Route verbergen");
+ assert.equal(attributes["pinGpxRoute:aria-label"],"Route verbergen");
  assert.equal(attributes["pinGpxRoute:aria-pressed"],"true");
  handlers["pinGpxExport:click"]();
  assert.deepEqual(events.at(-1),["download","GPX-a","name.gpx"]);
  handlers["pinGpxRoute:click"]();
- assert.equal(buttons.pinGpxRoute.textContent,"Route anzeigen");
+ assert.equal(attributes["pinGpxRoute:aria-label"],"Route anzeigen");
  assert.equal(attributes["pinGpxRoute:aria-pressed"],"false");
+ handlers["pinGpxRoute:click"]();
  pin={id:"b",gpxAttachment:{chains:[[[5,6],[7,8]]]}};
  handlers["pinGpxRoute:click"]();
- assert.equal(actions.activePinId,"b");
- actions.hide();
- assert.equal(actions.activePinId,null);
+ assert.deepEqual([...actions.activePins],["a","b"]);
+ actions.reconcile(id=>id==="b"?pin:null);
+ assert.deepEqual(events.at(-1),["clear","a"]);
+ assert.deepEqual([...actions.activePins],["b"]);
+ handlers["pinGpxHideAll:click"]();
+ assert.equal(actions.activePins.size,0);
+ assert.equal(buttons.pinGpxHideAll.disabled,true);
  assert.deepEqual(notice,[]);
 });

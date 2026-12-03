@@ -13,6 +13,18 @@
       for(const [id,icon] of [["pinNotesExportCopy","clipboard-list"],["pinNotesExportSave","file-text"]])
         getElement(id).prepend(icons.svg(icon,document));
       this.dialog.addEventListener("cancel",event=>{event.preventDefault();this.finish();});
+      if(!document.defaultView.CSS.supports("field-sizing","content")){
+        const fit=field=>{field.style.height="auto";field.style.height=(field.scrollHeight+field.offsetHeight-field.clientHeight)+"px";};
+        this.list.addEventListener("input",event=>fit(event.target));
+        let width;
+        this.fitFields=()=>{for(const field of this.rows.keys())fit(field);};
+        const resize=new document.defaultView.ResizeObserver(([entry])=>{
+          if(!this.dialog.open||entry.contentRect.width===width)return;
+          width=entry.contentRect.width;
+          this.fitFields();
+        });
+        resize.observe(this.list);
+      }
       this.list.addEventListener("focusout",event=>this.commit(event.target));
       getElement("pinNotesExportCopy").onclick=()=>void this.copy();
       getElement("pinNotesExportSave").onclick=()=>{this.commitActive();this.download(this.text(),this.name);};
@@ -51,6 +63,7 @@
       this.list.replaceChildren(fragment);
       this.dialog.showModal();
       this.layout();
+      this.fitFields?.();
       this.list.scrollTop=0;
     }
     commit(field){

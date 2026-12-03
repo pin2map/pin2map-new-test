@@ -85,8 +85,8 @@ test("new GPX input contains strict waypoints and tracks",()=>{
     new Elem("trk",{},[
       new Elem("name",{},[],"Weg"),
       new Elem("trkseg",{},[
-        new Elem("trkpt",{lat:"49",lon:"8"}),
-        new Elem("trkpt",{lat:"50",lon:"9"})
+        new Elem("trkpt",{lat:"49",lon:"8"},[new Elem("ele",{},[],"260")]),
+        new Elem("trkpt",{lat:"50",lon:"9"},[new Elem("ele",{},[],"78")])
       ])
     ])
   ]);
@@ -104,6 +104,7 @@ test("new GPX input contains strict waypoints and tracks",()=>{
   assert.equal(read.project.rivers.length,0);
   assert.deepEqual(read.project.pins[1].gpxAttachment.chains,[[[49,8],[50,9]]]);
   assert.equal(read.project.pins[0].name,"Wegpunkt");
+  assert.match(read.project.pins[1].name,/^Route \(132,6 km, 182 Hm\)$/);
 });
 
 test("predecessor cache rehydrates named pins, polygons and drawn rivers offline",()=>{
@@ -182,7 +183,7 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   assert.equal(data.project.rivers.length,0);
   assert.equal(data.project.pins.length,1);
   const pin=data.project.pins[0];
-  assert.equal(pin.name,"PV_Tour_4");
+  assert.equal(pin.name,"PV_Tour_4 (0,5 km)");
   assert.equal(pin.lat,43.756605);
   assert.equal(pin.lng,4.83463);
   assert.equal(pin.gpxAttachment.filename,"PV_Tour_4.gpx");
@@ -300,7 +301,7 @@ test("UI explicitly distinguishes replace from add-in-one-layer",()=>{
  const session=fs.readFileSync(path.join(__dirname,"../application/project-transfer-session.js"),"utf8");
  const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
  assert.match(app,/this\.pending=\{\.\.\.result,filename\}/);
- assert.match(session,/this\.transfer\.addInNewLayer\(previous,incoming,filename\)/);
+ assert.match(session,/this\.transfer\.addInNewLayer\(previous,incoming,filename,options\)/);
  assert.match(html,/id="transferAdd"[^>]*>Hinzufügen: Neue Ebene mit Importnamen/);
  assert.match(html,/id="transferReplace"[^>]*>Alles ersetzen: Gesamtes Projekt laden/);
 });

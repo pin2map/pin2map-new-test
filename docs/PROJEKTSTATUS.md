@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v410 – GPX-Ordner, Trackvergleich und Zwei-Finger-Zoom
+
+Der GPX-Ordnerimport liest bis zu zwölf Dateien parallel und verwendet die bereits eingelesenen Anhänge beim Einfügen direkt. Der Kartenausschnitt wird vor dem Aufbau der importierten Marker angepasst. Bei großen Importen wird die Hervorhebung während der Kartenbewegung kurz ausgeblendet. Die Vorschau zeigt Tracklänge und Höhenunterschied im Namen neuer GPX-Startpins. Mehrere Tracks können gleichzeitig eingeblendet und einzeln oder gemeinsam ausgeblendet werden. Ein zweiter Finger beendet die Ein-Finger-Pin-Geste, sodass Leaflet auch über einem Pin zoomen kann. Im Notizexport wachsen die einzelnen Felder mit ihrem Inhalt und die Liste scrollt als Ganzes. Der Zielwert unter einer Sekunde mit der Nutzersammlung auf dem iPhone 17 Pro ist separat nachzuweisen.
+
 ### v409 – GPX-Ordner, Pin-Notizexport und erneuter Pin-Klick
 
 Der GPX-Ordnerimport vermeidet wiederholte Vollkopien der Trackanhänge. Bei großen Pin-Beständen werden Kartenmarker außerhalb des gepufferten Ausschnitts erst benötigt, wenn die Karte dorthin verschoben wird. Die Namenslabel-Platzierung läuft nach der Kartenbewegung. Reine Positionsänderungen der Karte speichern nur den Kartenausschnitt. Der Export markiert den Dateinamen und öffnet für Pin-Notizen ein editierbares Fenster mit TXT-Download, Kopieren und Übergabe an einen lokal konfigurierten Obsidian-Vault. Ein erneuter Klick auf den geöffneten Pin schließt den Pin-Dialog. 837 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die veröffentlichten Transferfunktionen und die Daten eines synthetischen Ordnerimports mit 300 GPX-Dateien und 120.000 Trackpunkten geprüft. Die HTTPS-Vorschau liefert den erwarteten Worker und die geänderten Assets. Das gepinnte Leaflet wird byteidentisch aus dem npm-Archiv bezogen. Die native Geräteabnahme und der Start von Obsidian über die Betriebssystem-Schnittstelle stehen aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/5ed3264) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47071849618)

@@ -447,39 +447,41 @@
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
     onApplied:(project,choice)=>{
-      pinGpxActions.hide();
+      if(choice==="replace")pinGpxActions.hide();
       clearImportSpotlight();
       uiState.clearSelection();uiState.moveMode=false;
       setTileLayer();
-      mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
-        zoom:state.viewport.zoom},{animate:false});
+      let importPins=[];
+      if(choice==="add"){
+        // Add-import appends one layer. Fit before building markers and labels.
+        const layerId=project.layers.at(-1)?.id;
+        importPins=project.pins.filter(pin=>pin.layerId===layerId);
+        if(importPins.length&&objectSearchController.view){
+          endObjectSearch();
+          searchTypeMenu.exitSearchMode();
+        }
+      }
+      if(!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
+        mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
+          zoom:state.viewport.zoom},{animate:false});
+      }
       routeSession?.clear();
       renderLayers();renderMarkers();renderGeometry();renderPinPanel();renderRouteGuides();updateLabelButton();
       favoritesController.sync();
-      if(choice==="add"){
-        // Add-import appends exactly one layer with fresh IDs for its objects.
-        const layerId=project.layers.at(-1)?.id;
-        const pins=project.pins.filter(pin=>pin.layerId===layerId);
-        if(pins.length){
-          if(objectSearchController.view){
-            endObjectSearch();
-            searchTypeMenu.exitSearchMode();
-          }
-          importedPinIds=new Set(pins.map(pin=>pin.id));
-          fitVisiblePins({pins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport});
-          importSpotlight.setActive(true);
-          importSpotlightTimer=setTimeout(clearImportSpotlight,10000);
-        }
+      if(importPins.length){
+        importedPinIds=new Set(importPins.map(pin=>pin.id));
+        importSpotlight.setActive(true);
+        importSpotlightTimer=setTimeout(clearImportSpotlight,10000);
       }
     },
     onNotice:message=>showNotice(message),
     onError:(message,error)=>console.warn(message,error)
   });
   const pinGpxActions=new window.Pin2MapPinGpxActions({
-    getElement:$,getPin:selectedPin,
+    getElement:$,getPin:selectedPin,icon:name=>window.Pin2MapIcons.svg(name,document),
     mapPort:{
-      show:chains=>mapAdapter.showAttachedGpx(chains),
-      clear:()=>mapAdapter?.clearAttachedGpx?.()
+      show:(id,chains)=>mapAdapter.showAttachedGpx(id,chains),
+      clear:id=>mapAdapter?.clearAttachedGpx?.(id)
     },
     prepareExport:pin=>window.Pin2MapGpxAttachmentExport.prepare(
       pin,state,projectTransfer.encodeGpx),
@@ -1328,6 +1330,7 @@
     });
     importSpotlight=new window.Pin2MapObjectSearchSpotlight.ObjectSearchSpotlight({
       document,mapPort:mapAdapter,overlayClass:"p2m-import-spotlight",
+      deferMotion:()=>importedPinIds.size>=100,
       getTargets:()=>markerView.hitTargets({ids:importedPinIds,includeLabels:false})
     });
     featureOverlapZoom=new window.Pin2MapFeatureOverlapZoom.FeatureOverlapZoom({
