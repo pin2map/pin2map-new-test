@@ -303,11 +303,22 @@
     </div>
     <div id="transferImportOptions" class="transfer-options hidden">
       <button type="button" id="transferImport">pin2map oder GPX</button>
+      <button type="button" id="transferOpenObsidian">Obsidian-Notiz</button>
       <h3>GPX-Startpunkte mit integrierten Tracks:</h3>
       <button type="button" id="transferImportHike">Einzeldatei</button>
       <button type="button" id="transferImportFolder">Alle im Ordner</button>
       <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
     </div>
+    <form id="transferObsidianOptions" class="transfer-options hidden">
+      <label for="transferObsidianLink">Obsidian-Link zur Notiz</label>
+      <input id="transferObsidianLink" type="text" inputmode="url" autocomplete="off" placeholder="obsidian://open?…" required>
+      <label for="transferObsidianText">Markdown-Quelltext</label>
+      <textarea id="transferObsidianText" rows="6" required></textarea>
+      <div class="transfer-footer">
+        <button type="button" id="transferObsidianBack" class="secondary">Abbrechen</button>
+        <button type="submit">Pins prüfen</button>
+      </div>
+    </form>
     <form id="transferExportOptions" class="transfer-options hidden">
       <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
       <fieldset id="transferScope" class="transfer-scope"><legend>Was speichern?</legend>

@@ -404,6 +404,28 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#pinNotesExportDone").click();
     await page.waitForTimeout(350);
     assert.equal((await snapshot()).rivers[0].note,"Bearbeitet");
+    await launcher.click();
+    await page.locator("#transferOpenImport").click();
+    await page.getByRole("button",{name:"Obsidian-Notiz",exact:true}).click();
+    const sourceLink="obsidian://open?vault=Reisen&file=Notizen%2FTour.md";
+    await page.getByLabel("Obsidian-Link zur Notiz").fill(sourceLink);
+    const source=page.getByLabel("Markdown-Quelltext");
+    await source.fill("Einleitung ohne Pin");
+    await page.getByRole("button",{name:"Pins prüfen"}).click();
+    assert.match(await page.locator("#transferFeedback").textContent(),/Keine vollständigen Pin-Blöcke/);
+    await source.fill("Einleitung\n#### Hafen\n48.1, 9.2\n03.12.2026 • 12:34\nhttps://example.org/alt\nAm Wasser\n\n---\nZwischentext\n#### Markt\n49, 9\n04.12.2026 • 10:11\nMarkttag\n\n---\nNachtrag");
+    await page.getByRole("button",{name:"Pins prüfen"}).click();
+    assert.match(await page.locator("#transferFileSummary").textContent(),/^2 Pins/);
+    assert.equal(await page.locator("#transferReplace").isVisible(),false);
+    await page.locator("#transferAdd").click();
+    await panel.waitFor({state:"hidden"});
+    const obsidianImport=await snapshot();
+    assert.deepEqual(obsidianImport.pins.map(({name,note,url})=>({name,note,url})),[
+      {name:"Hafen",note:"Am Wasser",url:sourceLink},
+      {name:"Markt",note:"Markttag",url:sourceLink}
+    ]);
+    assert.equal(obsidianImport.areas.length,2);
+    assert.equal(obsidianImport.rivers.length,1);
     assert.equal(errors.length,0,errors.join("; "));
     console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace, GPX single file and folder");
    }finally{await context.close();}

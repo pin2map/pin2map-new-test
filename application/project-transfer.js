@@ -413,6 +413,53 @@
     };
     return removeEmptyLayers(safeProject(project));
   }
+  function obsidianRead(markdown,sourceLink){
+    let source;
+    try{source=new URL(string(sourceLink));}catch{}
+    const file=string(source?.searchParams.get("file"));
+    const path=string(source?.searchParams.get("path"));
+    const vault=string(source?.searchParams.get("vault"));
+    if(source?.protocol!=="obsidian:"||source.hostname!=="open"||!(path||vault&&file))
+      throw Error("Bitte den Obsidian-Link zur Ursprungsnotiz einfügen.");
+    const notePath=file||path;
+    const filename=notePath.split(/[\\/]/).pop().replace(/\.md$/i,"")||"Obsidian";
+    const lines=String(markdown).replace(/^\uFEFF/,"").split(/\r\n?|\n/);
+    const pins=[];
+    let block=null,fence=null;
+    for(let index=0;index<lines.length;index++){
+      const line=lines[index];
+      const marker=line.match(/^ {0,3}(`{3,}|~{3,})(.*)$/);
+      if(fence){
+        if(marker&&marker[1][0]===fence[0]&&marker[1].length>=fence.length&&!marker[2].trim())fence=null;
+        continue;
+      }
+      if(marker){fence=marker[1];continue;}
+      if(block&&line.trim()==="---"&&!lines[index-1].trim()){
+        pins.push({id:id(),layerId:"private",...block.pin,note:lines.slice(block.start,index-1).join("\n"),url:source.href});
+        block=null;
+        continue;
+      }
+      const heading=line.match(/^####[ \t]+(\S.*)$/);
+      if(!heading)continue;
+      const coords=lines[index+1]?.match(/^\s*([+-]?\d+(?:\.\d+)?),\s*([+-]?\d+(?:\.\d+)?)\s*$/);
+      const stamp=lines[index+2]?.match(/^\s*(\d{1,2})\.(\d{1,2})\.(\d{4})\s*•\s*(\d{1,2}):(\d{2})\s*$/);
+      if(!coords||!stamp)continue;
+      const [,day,month,year,hour,minute]=stamp.map(Number);
+      const created=new Date(0);
+      created.setFullYear(year,month-1,day);
+      created.setHours(hour,minute,0,0);
+      if(created.getFullYear()!==year||created.getMonth()!==month-1||created.getDate()!==day||
+        hour>23||minute>59)continue;
+      const lat=Number(coords[1]),lng=Number(coords[2]);
+      if(Math.abs(lat)>90||Math.abs(lng)>180)continue;
+      let start=index+3;
+      if(/^\s*(?:<?[a-z][a-z0-9+.-]*:\/\/[^\s>]+>?|\[[^\]]+\]\([a-z][a-z0-9+.-]*:\/\/[^)]+\))\s*$/i.test(lines[start]||""))start++;
+      block={start,pin:{name:heading[1].trim(),lat,lng,createdAt:created.toISOString()}};
+      index=start-1;
+    }
+    if(!pins.length)throw Error("Keine vollständigen Pin-Blöcke gefunden.");
+    return {filename,project:{pins,layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}]}};
+  }
   function encodePinTexts(pins){
     return pins.map(pin=>{
       const created=new Date(pin.createdAt);
@@ -427,7 +474,7 @@
         .map(([label,value])=>label+": "+String(value).trim())].join("\n");
     }).join("\n\n---\n\n");
   }
-  const api=Object.freeze({safeProject,parseProject,encodeProject,merge,addInNewLayer,gpxRead,encodeGpx,exportSubset,encodePinTexts});
+  const api=Object.freeze({safeProject,parseProject,encodeProject,merge,addInNewLayer,gpxRead,encodeGpx,exportSubset,encodePinTexts,obsidianRead});
   root.Pin2MapProjectTransfer=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

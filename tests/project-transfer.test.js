@@ -326,3 +326,35 @@ test("routing sets retain their layers and remap their endpoint and cached leg I
     assert.deepEqual(set.routing.views[0][1].variants[0].legs[0],{fromId:savedPlan.startId,toId:savedPlan.targetId});
   }
 });
+
+test("Obsidian import reads complete pin blocks and links to the source note",()=>{
+  const link="obsidian://open?vault=Reisen&file=Frankreich%2FTour.md";
+  const markdown=[
+    "# Tagebuch","![[Foto.jpg]]","",
+    "#### Hafen","48.1, -9.2","03.12.2026 • 12:34","https://example.org/alt",
+    "Am Wasser","","Zweite Zeile","","---",
+    "Text zwischen den Pins","#### Ohne Koordinaten","anderer Text",
+    "#### Markt","49, 9.3","04.12.2026 • 09:10","Markttag","","---","Text danach",
+    "#### Unvollständig","50, 9","04.12.2026 • 10:11","Ohne Ende"
+  ].join("\r\n");
+  const {filename,project}=transfer.obsidianRead(markdown,link);
+  assert.equal(filename,"Tour");
+  assert.deepEqual(project.pins.map(({id,layerId,...pin})=>pin),[
+    {name:"Hafen",lat:48.1,lng:-9.2,createdAt:new Date(2026,11,3,12,34).toISOString(),
+      note:"Am Wasser\n\nZweite Zeile",url:link},
+    {name:"Markt",lat:49,lng:9.3,createdAt:new Date(2026,11,4,9,10).toISOString(),
+      note:"Markttag",url:link}
+  ]);
+  assert.doesNotThrow(()=>transfer.safeProject(project));
+});
+
+test("Obsidian import rejects invalid source links and ignores fenced examples and invalid blocks",()=>{
+  const block="#### Hafen\n48, 9\n03.12.2026 • 12:34\nText\n\n---";
+  const link="obsidian://open?vault=Reisen&file=Tour";
+  assert.throws(()=>transfer.obsidianRead(block,"https://example.org"),/Obsidian-Link/);
+  assert.throws(()=>transfer.obsidianRead(block,"obsidian://new?vault=Reisen&file=Tour"),/Obsidian-Link/);
+  for(const sample of ["```md\n"+block+"\n```",block.replace("48, 9","91, 9"),
+    block.replace("03.12.","31.02."),block.replace("\n\n---","\n---")]){
+    assert.throws(()=>transfer.obsidianRead(sample,link),/vollständigen Pin-Blöcke/);
+  }
+});

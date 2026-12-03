@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v420 – Obsidian-Notiz importieren
+
+Unter „Importieren“ nimmt „Obsidian-Notiz“ den Markdown-Quelltext und den Obsidian-Link der Ursprungsnotiz entgegen. Jeder vollständige Block mit Überschrift der Ebene 4, Koordinaten, Datum und Uhrzeit sowie Leerzeile vor `---` ergibt einen Pin. Eine URL unmittelbar nach Datum und Uhrzeit wird übersprungen. Die Pin-URL verweist auf die Ursprungsnotiz. Die Uhrzeit wird in der lokalen Zeitzone des Importgeräts interpretiert. Nach der Prüfung werden die Pins in eine neue Ebene übernommen.
+
 ### v419 – Auswahlumfang für den Notizexport
 
 „Was speichern?“ bleibt bei „Pin-Notizen“ sichtbar. „Nur Sichtbare“ übernimmt dieselbe Auswahl wie der Datei-Export. „Alles“ enthält auch Objekte ausgeblendeter Ebenen. Die gewählte Einstellung gilt weiter, wenn man von einem Kartenobjekt zur Notizliste zurückkehrt. 839 Node-Tests und die Architekturprüfungen sind bestanden. Die neue Browserprüfung erkennt auf v418 die ausgeblendete Auswahl und bestätigt auf v419 beide Umfänge sowie den Rücksprung zur Liste. Worker, App-Dateien sowie Export und iPad-Dialogübergang sind auf der HTTPS-Vorschau geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/5aea153) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47156069234)

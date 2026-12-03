@@ -2677,7 +2677,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 #transferPanel legend{font-weight:700}
 #transferPanel .transfer-scope label{display:flex;align-items:center;gap:5px;font-size:14px}
 #transferPanel .transfer-scope input{margin:0;accent-color:#1764bf}
-#transferExportName,#transferCopyText{
+#transferExportName,#transferCopyText,#transferObsidianLink,#transferObsidianText{
   box-sizing:border-box;width:100%;padding:9px;border:1px solid #aeb9c4;
   border-radius:8px;font:16px system-ui;
 }

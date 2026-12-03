@@ -40,7 +40,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
  function element(id){
   if(!controls[id])controls[id]={
    id,value:"",textContent:"",attributes:{},classList:{set:new Set(["hidden"]),
-    add(x){this.set.add(x)},remove(x){this.set.delete(x)},contains(x){return this.set.has(x)}},
+    add(x){this.set.add(x)},remove(x){this.set.delete(x)},toggle(x,on){if(on)this.add(x);else this.remove(x);},contains(x){return this.set.has(x)}},
    setAttribute(k,v){this.attributes[k]=v},
    addEventListener(type,cb){events[id+":"+type]=cb;},
    querySelectorAll(){return [];},focus(){},click(){this.clickCount=(this.clickCount||0)+1;}

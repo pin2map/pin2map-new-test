@@ -27,12 +27,12 @@
     }
     el(id){return this.getElement(id);}
     showStep(id,title,focus){
-      for(const step of ["transferMain","transferImportOptions","transferExportOptions","transferConfirm","transferReplaceConfirm"]){
+      for(const step of ["transferMain","transferImportOptions","transferObsidianOptions","transferExportOptions","transferConfirm","transferReplaceConfirm"]){
         const classes=this.el(step).classList;
         if(step===id)classes.remove("hidden");
         else classes.add("hidden");
       }
-      this.exportOpen=id==="transferExportOptions";
+      this.exportOpen=id==="transferExportOptions"||id==="transferObsidianOptions";
       if(this.exportOpen)this.el("transferPanel").classList.add("transfer-exporting");
       else this.el("transferPanel").classList.remove("transfer-exporting");
       this.layoutExport();
@@ -57,6 +57,8 @@
       this.pending=null;this.readGeneration++;
       this.el("transferFileInput").value="";
       this.el("transferFolderInput").value="";
+      this.el("transferObsidianLink").value="";
+      this.el("transferObsidianText").value="";
     }
     open(){
       this.onCloseOtherMenus();
@@ -163,18 +165,7 @@
       return (async()=>{
         const result=file?await this.read(file):await this.readFolder(entries,generation);
         if(generation!==this.readGeneration)return;
-        this.pending={...result,filename};
-        this.el("transferFileInfo").textContent=filename;
-        const project=result.project;
-        const counts=project.pins.length+" Pins, "+(project.areas||[]).length+
-          " Flächen, "+(project.rivers||[]).length+" Flüsse, "+
-          project.layers.length+" Ebenen";
-        this.el("transferFileSummary").textContent=counts+
-          (result.unresolved?" · "+result.unresolved+" alte Orts-/Gebietsabfragen konnten ohne Geodaten nicht übernommen werden. Bitte die Originaldatei aufbewahren.":"")+
-          (result.gpx?" · GPX enthält keine pin2map-Ebenen/Favoriten.":"")+
-          (result.project.pins.some(pin=>pin.gpxAttachment)?" · Start-Pins mit GPX-Trackanhang.":"");
-        this.showStep("transferConfirm","Importieren","transferAdd");
-        this.el("transferFeedback").textContent="Bitte vollständiges Ersetzen oder Import in eine neue Ebene auswählen.";
+        this.showImportConfirmation({...result,filename});
       })().catch(error=>{
         if(generation!==this.readGeneration)return;
         this.pending=null;
@@ -185,8 +176,32 @@
         this.el("transferFolderInput").value="";
       });
     }
+    showImportConfirmation(result){
+      const {filename,addOnly}=result;
+      this.pending=result;
+      this.el("transferReplace").classList.toggle("hidden",Boolean(addOnly));
+      this.el("transferFileInfo").textContent=filename;
+      const project=result.project;
+      const counts=project.pins.length+" Pins, "+(project.areas||[]).length+
+        " Flächen, "+(project.rivers||[]).length+" Flüsse, "+
+        project.layers.length+" Ebenen";
+      this.el("transferFileSummary").textContent=counts+
+        (result.unresolved?" · "+result.unresolved+" alte Orts-/Gebietsabfragen konnten ohne Geodaten nicht übernommen werden. Bitte die Originaldatei aufbewahren.":"")+
+        (result.gpx?" · GPX enthält keine pin2map-Ebenen/Favoriten.":"")+
+        (result.project.pins.some(pin=>pin.gpxAttachment)?" · Start-Pins mit GPX-Trackanhang.":"");
+      this.showStep("transferConfirm","Importieren","transferAdd");
+      if(!addOnly)this.el("transferFeedback").textContent="Bitte vollständiges Ersetzen oder Import in eine neue Ebene auswählen.";
+    }
+    chooseObsidian(){
+      try{
+        const result=this.transfer.obsidianRead(this.el("transferObsidianText").value,this.el("transferObsidianLink").value);
+        this.showImportConfirmation({...result,addOnly:true});
+      }catch(error){
+        this.el("transferFeedback").textContent=error.message;
+      }
+    }
     async apply(choice){
-      if(this.busy||!this.pending)return;
+      if(this.busy||!this.pending||this.pending.addOnly&&choice!=="add")return;
       this.busy=true;
       let committed=false;
       try{
@@ -222,6 +237,13 @@
       });
       for(const button of this.el("transferPanel").querySelectorAll("[data-transfer-cancel]"))
         button.addEventListener("click",()=>this.close());
+      const showObsidian=()=>this.showStep("transferObsidianOptions","Obsidian-Notiz importieren","transferObsidianLink");
+      this.el("transferOpenObsidian").addEventListener("click",showObsidian);
+      this.el("transferObsidianBack").addEventListener("click",()=>this.showImport());
+      this.el("transferObsidianOptions").addEventListener("submit",event=>{
+        event.preventDefault();
+        this.chooseObsidian();
+      });
       this.el("transferOpenExport").addEventListener("click",()=>this.showExport());
       this.el("transferOpenImport").addEventListener("click",()=>this.showImport());
       this.el("transferImport").addEventListener("click",()=>{
@@ -239,12 +261,15 @@
       exportForm.addEventListener("submit",event=>{event.preventDefault();void this.export();});
       this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
       this.el("transferReplace").addEventListener("click",()=>{
-        if(this.pending&&!this.busy)this.showStep("transferReplaceConfirm","Projekt ersetzen","transferReplaceBack");
+        if(this.pending&&!this.pending.addOnly&&!this.busy)this.showStep("transferReplaceConfirm","Projekt ersetzen","transferReplaceBack");
       });
       this.el("transferReplaceProceed").addEventListener("click",()=>void this.apply("replace"));
       this.el("transferReplaceBack").addEventListener("click",()=>
         this.showStep("transferConfirm","Importieren","transferAdd"));
-      this.el("transferBack").addEventListener("click",()=>this.showImport());
+      this.el("transferBack").addEventListener("click",()=>{
+        if(this.pending?.addOnly){this.pending=null;showObsidian();}
+        else this.showImport();
+      });
     }
   }
   root.Pin2MapProjectTransferController=ProjectTransferController;
