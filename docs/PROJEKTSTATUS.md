@@ -19,9 +19,9 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v424 – Download ohne Blob-Dateivorschau auf iOS
+### v425 – Download als Anhang auf iOS
 
-Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus.
+Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die Download-Navigation läuft in einem eingebetteten Frame, damit die Kartenansicht erhalten bleibt. In v424 konnte WebKit bei einem Anhang stattdessen die Hauptseite verlassen. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus.
 
 ### v423 – Dateiendung beim pin2map-Export
 

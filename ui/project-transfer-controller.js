@@ -118,11 +118,19 @@
     async download(content,extension,mime,preferredName=null){
       const blob=new Blob([content],{type:mime}),name=preferredName||this.filename(extension);
       const attachment=await this.prepareMobileDownload(blob,name);
-      const url=attachment||URL.createObjectURL(blob),link=this.document.createElement("a");
-      link.href=url;
-      if(!attachment)link.download=name;
+      if(attachment){
+        // Keep the map in place even if the native browser opens the response.
+        const frame=this.document.createElement("iframe");
+        frame.hidden=true;
+        frame.src=attachment;
+        this.document.body.append(frame);
+        setTimeout(()=>frame.remove(),30000);
+        return;
+      }
+      const url=URL.createObjectURL(blob),link=this.document.createElement("a");
+      link.href=url;link.download=name;
       this.document.body.append(link);link.click();link.remove();
-      if(!attachment)setTimeout(()=>URL.revokeObjectURL(url),30000);
+      setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
     async export(){
       if(this.busy)return;

@@ -99,7 +99,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         visualViewport.dispatchEvent(new Event("resize"));
       });
     }
-    await page.locator("#transferExportName").fill("Reiseexport.pin2map");
+    await page.locator("#transferExportName").fill("Küstenreise.pin2map");
     await page.evaluate(()=>{
       const createObjectURL=URL.createObjectURL;
       URL.createObjectURL=blob=>{
@@ -107,13 +107,15 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         return createObjectURL.call(URL,blob);
       };
     });
+    const mapUrl=page.url();
     const downloadPromise=page.waitForEvent("download",{timeout:10000});
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
-    assert.equal(download.suggestedFilename(),"Reiseexport.pin2map");
+    assert.equal(download.suggestedFilename(),"Küstenreise.pin2map");
     if(view.mobile){
       assert.match(download.url(),/\/__p2m_download__\/[a-f0-9-]+$/);
       assert.equal(await page.evaluate(()=>window.projectExportType),undefined);
+      assert.equal(page.url(),mapUrl);
     }else{
       assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
     }
