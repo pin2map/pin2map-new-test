@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v420 veröffentlicht**. Strukturierte Obsidian-Notizen als Pins importieren.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v421 veröffentlicht**. Templater-Übergabe und Obsidian-Import nach Privat.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v421 – Templater-Übergabe und Obsidian-Import nach Privat
 
-Die [Templater-Vorlage](Obsidian-an-pin2map.md) kopiert den Link und den Quelltext der aktiven Notiz als einen Zwischenablage-Eintrag. „Obsidian-Notiz einfügen“ prüft den Eintrag und öffnet die Importvorschau. Das direkte Einfügen in das Linkfeld bleibt als Alternative verfügbar. Nach Bestätigung werden die Pins zur vorhandenen Ebene „Privat“ hinzugefügt. Die Ebene wird bei Bedarf sichtbar geschaltet. Der Kartenausschnitt wird auf die neu hinzugefügten Pins gesetzt und sie werden 15 Sekunden hervorgehoben.
+Die [Templater-Vorlage](Obsidian-an-pin2map.md) kopiert den Link und den Quelltext der aktiven Notiz als einen Zwischenablage-Eintrag. „Obsidian-Notiz einfügen“ prüft den Eintrag und öffnet die Importvorschau. Das direkte Einfügen in das Linkfeld bleibt als Alternative verfügbar. Nach Bestätigung werden die Pins zur vorhandenen Ebene „Privat“ hinzugefügt. Die Ebene wird bei Bedarf sichtbar geschaltet. Der Kartenausschnitt wird auf die neu hinzugefügten Pins gesetzt und sie werden 15 Sekunden hervorgehoben. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Übergabe mit simulierter Zwischenablage geprüft. Auf der HTTPS-Vorschau sind Worker, Dateien, Importziel und Hervorhebung geprüft. Die Vorlage wurde mit simuliertem Obsidian und beiden Clipboard-APIs ausgeführt. Die Geräteprüfung in der installierten Obsidian-App steht aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/da5208c) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47175038712)
 
 ### v420 – Obsidian-Notiz importieren
 
