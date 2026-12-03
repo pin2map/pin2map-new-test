@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v408 veröffentlicht**. Mobiler Exportdialog und Autozoom mit Hervorhebung nach dem Hinzufügen von Pins.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v409 veröffentlicht**. GPX-Ordnerimport, Pin-Notizexport und erneuter Pin-Klick.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v409 – GPX-Ordner, Pin-Notizexport und erneuter Pin-Klick
 
-Der GPX-Ordnerimport vermeidet wiederholte Vollkopien der Trackanhänge. Bei großen Pin-Beständen werden Kartenmarker außerhalb des gepufferten Ausschnitts erst benötigt, wenn die Karte dorthin verschoben wird. Die Namenslabel-Platzierung läuft nach der Kartenbewegung. Reine Positionsänderungen der Karte speichern nur den Kartenausschnitt. Der Export markiert den Dateinamen und öffnet für Pin-Notizen ein editierbares Fenster mit TXT-Download, Kopieren und Übergabe an einen lokal konfigurierten Obsidian-Vault. Ein erneuter Klick auf den geöffneten Pin schließt den Pin-Dialog. Die native Geräteabnahme und der Start von Obsidian über die Betriebssystem-Schnittstelle stehen aus.
+Der GPX-Ordnerimport vermeidet wiederholte Vollkopien der Trackanhänge. Bei großen Pin-Beständen werden Kartenmarker außerhalb des gepufferten Ausschnitts erst benötigt, wenn die Karte dorthin verschoben wird. Die Namenslabel-Platzierung läuft nach der Kartenbewegung. Reine Positionsänderungen der Karte speichern nur den Kartenausschnitt. Der Export markiert den Dateinamen und öffnet für Pin-Notizen ein editierbares Fenster mit TXT-Download, Kopieren und Übergabe an einen lokal konfigurierten Obsidian-Vault. Ein erneuter Klick auf den geöffneten Pin schließt den Pin-Dialog. 837 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die veröffentlichten Transferfunktionen und die Daten eines synthetischen Ordnerimports mit 300 GPX-Dateien und 120.000 Trackpunkten geprüft. Die HTTPS-Vorschau liefert den erwarteten Worker und die geänderten Assets. Das gepinnte Leaflet wird byteidentisch aus dem npm-Archiv bezogen. Die native Geräteabnahme und der Start von Obsidian über die Betriebssystem-Schnittstelle stehen aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/5ed3264) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47071849618)
 
 ### v408 – Mobiler Exportdialog und Hervorhebung nach dem Import
 
