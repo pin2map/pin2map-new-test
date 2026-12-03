@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v413 veröffentlicht**. Rote GPX-Tracks, vollständige Notiz-Metadaten und Exportfilter.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v414 veröffentlicht**. Objektnotizen, Kartenrücksprung und GPX-Dialog.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v414 – Objektnotizen, Kartenrücksprung und GPX-Dialog
 
-Der Notizexport umfasst Pins, Flächen, Seen und Flüsse. Fehlende Angaben entfallen in Liste und Ausgabe. Lange Obsidian-Exporte öffnen die App direkt nach dem Schreiben der Zwischenablage. Der Filterknopf bleibt dunkel. Objektnamen in der Liste öffnen anhand ihrer ID den zugehörigen Kartendialog. „Zurück“ verwendet dieselbe Platzierung wie die Flächen-Aktion und stellt Filter und Listenposition wieder her. Im Wettermodus sind die GPX-Aktionen verborgen. Der Favoriten-Knopf verschwindet beim offenen Pin-Dialog. „Route anzeigen“ öffnet den Track und schließt den Pin-Dialog.
+Der Notizexport umfasst Pins, Flächen, Seen und Flüsse. Fehlende Angaben entfallen in Liste und Ausgabe. Lange Obsidian-Exporte öffnen die App direkt nach dem Schreiben der Zwischenablage. Der Filterknopf bleibt dunkel. Objektnamen in der Liste öffnen anhand ihrer ID den zugehörigen Kartendialog. „Zurück“ verwendet dieselbe Platzierung wie die Flächen-Aktion und stellt Filter und Listenposition wieder her. Im Wettermodus sind die GPX-Aktionen verborgen. Der Favoriten-Knopf verschwindet beim offenen Pin-Dialog. „Route anzeigen“ öffnet den Track und schließt den Pin-Dialog. 838 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Funktionen in breiten und schmalen Browserfenstern geprüft. Die HTTPS-Vorschau liefert Worker und Assets. Der tatsächliche Start der installierten Obsidian-App und die native iPhone-Ansicht stehen als Geräteprüfung aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/bbf0b29) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47109805305)
 
 ### v413 – Notizfilter für den Export
 
