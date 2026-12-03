@@ -436,7 +436,7 @@
     (navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
   const notesExport=new window.Pin2MapPinNotesExport({
     getElement:$,document,icons:window.Pin2MapIcons,fixedSurface:standaloneIpad,
-    getProject:()=>state,onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
+    getProject:visible=>transferController.getExportProject(visible),onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
     updateNote:(type,id,note)=>{
       if(type!=="pin"){saveGeometry(type,id,{note});return;}
       if(pinOps.updateDetails(state,id,{note})){save();renderMarkers();renderPinPanel();}

@@ -79,14 +79,12 @@
         this.el("transferExportName").value="pin2map-"+new Date().toISOString().slice(0,10);
       this.showStep("transferExportOptions","Speichern","transferExportName");
       this.el("transferExportName").select();
-      this.syncExportScope();
     }
-    syncExportScope(){
-      this.el("transferScope").classList.toggle("hidden",
-        this.document.querySelector('input[name="transferFormat"]:checked')?.value==="pintext");
-    }
-    exportScope(){
-      return this.document.querySelector('input[name="transferScope"]:checked')?.value;
+    getExportProject(visible){
+      const project=this.getProject();
+      return visible?this.transfer.exportSubset(project,{
+        visible:true,filterPins:pin=>this.filterPins(pin,project)
+      }):project;
     }
     filename(ext){
       const raw=this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx|txt|md)$/i,"")
@@ -103,22 +101,20 @@
     }
     async export(){
       if(this.busy)return;
-      const scope=this.exportScope();
+      const visible=this.document.querySelector('input[name="transferScope"]:checked')?.value==="visible";
       const type=this.document.querySelector('input[name="transferFormat"]:checked')?.value;
       try{
-        const project=this.getProject();
+        const project=this.getExportProject(visible);
         if(type==="pintext"){
           if(!project.pins.length&&!project.areas?.length&&!project.rivers?.length){
             this.el("transferFeedback").textContent="Keine Objekte zum Exportieren vorhanden.";
             return;
           }
           this.close();
-          this.openNotes(project,{name:this.filename("txt")});
+          this.openNotes(project,{name:this.filename("txt"),visible});
           return;
         }
-        const subset=this.transfer.exportSubset(project,{
-          visible:scope==="visible",filterPins:pin=>this.filterPins(pin,project)
-        });
+        const subset=visible?project:this.transfer.exportSubset(project);
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
         void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
         this.download(content,type==="gpx"?"gpx":"pin2map",
@@ -240,7 +236,6 @@
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
       this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
       const exportForm=this.el("transferExportOptions");
-      this.el("transferFormat").addEventListener("change",()=>this.syncExportScope());
       exportForm.addEventListener("submit",event=>{event.preventDefault();void this.export();});
       this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
       this.el("transferReplace").addEventListener("click",()=>{

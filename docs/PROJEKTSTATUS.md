@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v419 – Auswahlumfang für den Notizexport
+
+„Was speichern?“ bleibt bei „Pin-Notizen“ sichtbar. „Nur Sichtbare“ übernimmt dieselbe Auswahl wie der Datei-Export. „Alles“ enthält auch Objekte ausgeblendeter Ebenen. Die gewählte Einstellung gilt weiter, wenn man von einem Kartenobjekt zur Notizliste zurückkehrt.
+
 ### v418 – Übergang von „Speichern“ zu den Objektnotizen auf dem iPad
 
 Die Gerätebeobachtung grenzt v416 auf den letzten Tipp auf „Speichern“ ein. Die Oberkante bleibt bis dahin scharf und wird beim Anzeigen der Objektliste weich. Der Transferdialog der installierten iPad-App nutzt jetzt wie die Objektliste eine feste Dokumentebene. So entfällt beim Wechsel zur Liste der native Dialogabschluss mit seiner impliziten Fokuswiederherstellung. Dateinamensauswahl, Tastaturpositionierung und Kartenabdunklung sind weiter Teil des Transferdialogs. Der Nutzer hat v418 auf dem iPad bestätigt. Die Oberkante bleibt im getesteten Ablauf durchgehend scharf.
