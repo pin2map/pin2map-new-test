@@ -727,7 +727,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 /* Fullscreen mobile note editor. Uses native 16px typing to avoid Safari zoom. */
 .pin-note-editor{
-  position:fixed;z-index:1900;height:fit-content;box-sizing:border-box;
+  position:fixed;z-index:1900;inset:0;box-sizing:border-box;
   display:flex;flex-direction:column;gap:10px;
   padding:calc(14px + env(safe-area-inset-top,0px)) 14px
           calc(12px + env(safe-area-inset-bottom,0px));

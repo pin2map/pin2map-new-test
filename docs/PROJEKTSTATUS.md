@@ -19,9 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v417 – Übergang von „Speichern“ zu den Objektnotizen auf dem iPad
+### v418 – Übergang von „Speichern“ zu den Objektnotizen auf dem iPad
 
 Die Gerätebeobachtung grenzt v416 auf den letzten Tipp auf „Speichern“ ein. Die Oberkante bleibt bis dahin scharf und wird beim Anzeigen der Objektliste weich. Der Transferdialog der installierten iPad-App nutzt jetzt wie die Objektliste eine feste Dokumentebene. So entfällt beim Wechsel zur Liste der native Dialogabschluss mit seiner impliziten Fokuswiederherstellung. Dateinamensauswahl, Tastaturpositionierung und Kartenabdunklung sind weiter Teil des Transferdialogs. Die native Wirkung auf der Statusleistenkante ist am iPad offen.
+
+Der erste Build v417 änderte unbeabsichtigt auch die Größe des einzelnen Notizeditors. Die Browserprüfung der Objektdialoge hat diesen Fehler erkannt. v418 stellt dessen ursprüngliche CSS-Regel wieder her und verwendet eine neue Worker-Kennung für bereits aktualisierte Clients.
 
 ### v416 – Objektnotizen in der installierten iPad-App
 
