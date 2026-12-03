@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v417 – Übergang von „Speichern“ zu den Objektnotizen auf dem iPad
+
+Die Gerätebeobachtung grenzt v416 auf den letzten Tipp auf „Speichern“ ein. Die Oberkante bleibt bis dahin scharf und wird beim Anzeigen der Objektliste weich. Der Transferdialog der installierten iPad-App nutzt jetzt wie die Objektliste eine feste Dokumentebene. So entfällt beim Wechsel zur Liste der native Dialogabschluss mit seiner impliziten Fokuswiederherstellung. Dateinamensauswahl, Tastaturpositionierung und Kartenabdunklung sind weiter Teil des Transferdialogs. Die native Wirkung auf der Statusleistenkante ist am iPad offen.
+
 ### v416 – Objektnotizen in der installierten iPad-App
 
 Die Gerätebeobachtung zeigt eine scharfe Oberkante nach direktem Textfokus und eine weiche Oberkante beim Öffnen der Objektnotizen und beim Wechsel zur Karte. Der bisherige Exportdialog lag in der nativen Dialogebene, fokussierte seine Überschrift automatisch und setzte beim Rücksprung Fokus auf den Objektnamen. Auf dem installierten iPad liegt die Objektliste jetzt wie der einzelne Pin-Notizeditor in einer festen Dokumentebene. Die Karte ist während der Anzeige gesperrt. Beim Öffnen und beim Rücksprung bleibt der Fokus außerhalb der Liste. Ein Tipp auf eine Notiz fokussiert weiterhin das jeweilige Textfeld. 839 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Navigation zwischen Objektliste, Karte und einzelnem Notizeditor auf der HTTPS-Vorschau geprüft. Worker und geänderte App-Dateien stimmen mit dem Release-Commit überein. Die native Geräteprüfung folgt im nächsten Absatz. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/821cdcd) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47148868827)

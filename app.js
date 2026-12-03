@@ -446,7 +446,7 @@
     getObsidian:readObsidian,openObsidian:url=>{location.href=url;}
   });
   const transferController=new window.Pin2MapProjectTransferController({
-    getElement:$,document,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
+    getElement:$,document,fixedSurface:standaloneIpad,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
     session:transferSession,getProject:()=>state,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),

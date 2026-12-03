@@ -4,16 +4,23 @@
 (function(root){
   class ProjectTransferController{
     constructor({getElement,document,openNotes,transfer,session,getProject,filterPins,
-      onCloseOtherMenus,onSave,onApplied,onNotice,onError}){
+      onCloseOtherMenus,onSave,onApplied,onNotice,onError,fixedSurface=false}){
       Object.assign(this,{getElement,document,openNotes,transfer,session,getProject,
         filterPins,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
+      if(fixedSurface){
+        this.frame=this.el("app");
+        const panel=this.el("transferPanel");
+        panel.classList.add("transfer-fixed-surface");
+        panel.setAttribute("aria-modal","true");
+        document.body.append(panel);
+      }
       this.pending=null;this.busy=false;this.readGeneration=0;
       this.viewport=document.defaultView?.visualViewport;
       this.layoutExport=()=>{
         if(!this.exportOpen||!this.viewport)return;
         const style=this.el("transferPanel").style;
-        style.setProperty("--transfer-view-x",this.viewport.pageLeft+"px");
-        style.setProperty("--transfer-view-y",this.viewport.pageTop+"px");
+        style.setProperty("--transfer-view-x",(this.frame?this.viewport.offsetLeft:this.viewport.pageLeft)+"px");
+        style.setProperty("--transfer-view-y",(this.frame?this.viewport.offsetTop:this.viewport.pageTop)+"px");
         style.setProperty("--transfer-view-width",this.viewport.width+"px");
         style.setProperty("--transfer-view-height",this.viewport.height+"px");
       };
@@ -35,7 +42,14 @@
     }
     close(){
       const panel=this.el("transferPanel");
-      if(panel.open)panel.close();
+      if(panel.open){
+        if(this.frame){
+          const focused=this.document.activeElement;
+          if(panel.contains(focused))focused.blur();
+          panel.removeAttribute("open");
+          this.frame.inert=this.previousInert;
+        }else panel.close();
+      }
       panel.classList.add("hidden");
       panel.classList.remove("transfer-exporting");
       this.exportOpen=false;
@@ -48,7 +62,11 @@
       this.onCloseOtherMenus();
       const panel=this.el("transferPanel");
       panel.classList.remove("hidden");
-      panel.showModal();
+      if(this.frame){
+        this.previousInert=this.frame.inert;
+        this.frame.inert=true;
+        panel.setAttribute("open","");
+      }else panel.showModal();
       this.el("transferButton").setAttribute("aria-expanded","true");
       this.showStep("transferMain","Importieren / Exportieren","transferOpenExport");
     }
@@ -202,6 +220,9 @@
       this.el("transferClose").addEventListener("click",()=>this.close());
       this.el("transferPanel").addEventListener("cancel",event=>{
         event.preventDefault();this.close();
+      });
+      if(this.frame)this.el("transferPanel").addEventListener("keydown",event=>{
+        if(event.key==="Escape"){event.preventDefault();this.close();}
       });
       for(const button of this.el("transferPanel").querySelectorAll("[data-transfer-cancel]"))
         button.addEventListener("click",()=>this.close());

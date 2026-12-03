@@ -60,7 +60,11 @@ async function check(browser,type){
   assert.equal((await page.locator("#map").boundingBox()).y,0);
   await page.locator("#closePin").tap();
   await page.locator("#transferButton").tap();
+  const transfer=page.locator("#transferPanel");
+  assert.equal(await transfer.evaluate(node=>node.matches(":modal")),false);
+  assert.equal(await frame.evaluate(node=>node.inert),true);
   await page.locator("#transferOpenExport").tap();
+  assert.equal(await page.locator("#transferExportName").evaluate(node=>node===document.activeElement),true);
   await page.getByLabel("Pin-Notizen",{exact:true}).check();
   await page.locator("#transferExport").tap();
   const notes=page.locator("#pinNotesExport");
