@@ -98,7 +98,7 @@
       const win=this.document.defaultView;
       const nav=win?.navigator;
       const worker=nav?.serviceWorker?.controller;
-      if(!worker||!(/iPad|iPhone|iPod/.test(nav.userAgent)||
+      if(!worker||nav.onLine===false||!(/iPad|iPhone|iPod/.test(nav.userAgent)||
         nav.platform==="MacIntel"&&nav.maxTouchPoints>1))return null;
       const token=win.crypto.randomUUID();
       const channel=new win.MessageChannel();

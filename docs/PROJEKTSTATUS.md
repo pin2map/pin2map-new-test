@@ -19,9 +19,9 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v425 – Download als Anhang auf iOS
+### v426 – Download als Anhang auf iOS
 
-Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die Download-Navigation läuft in einem eingebetteten Frame, damit die Kartenansicht erhalten bleibt. In v424 konnte WebKit bei einem Anhang stattdessen die Hauptseite verlassen. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben den Anhang mit Umlaut im Dateinamen geprüft und dabei die Kartenansicht behalten. Die HTTPS-Vorschau liefert Worker und App-Dateien. Der veröffentlichte Transfer wurde im Desktop- und iPhone-Browserprofil geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/de8b5bf) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47192998235)
+Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die Download-Navigation läuft in einem eingebetteten Frame, damit die Kartenansicht erhalten bleibt. In v424 konnte WebKit bei einem Anhang stattdessen die Hauptseite verlassen. In v425 blockierte WebKit den Anhang in der Offline-Simulation. Wenn der Browser offline ist, nutzt pin2map ab v426 den bisherigen Blob-Download. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben den Anhang mit Umlaut im Dateinamen geprüft und dabei die Kartenansicht behalten. Die HTTPS-Vorschau liefert Worker und App-Dateien. Der veröffentlichte Transfer wurde im Desktop- und iPhone-Browserprofil geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/de8b5bf) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47192998235)
 
 ### v423 – Dateiendung beim pin2map-Export
 
