@@ -37,7 +37,12 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const db=await window.Pin2MapIndexedDBProjectStore.open();
       try{return await db.loadProject();}finally{db.close();}
     });
-    await page.locator("#transferButton").click();
+    const launcher=page.locator("#transferButton");
+    assert.deepEqual(await launcher.evaluate(button=>({
+      background:getComputedStyle(button).backgroundColor,
+      icon:getComputedStyle(button.querySelector("svg")).stroke
+    })),{background:"rgb(39, 131, 72)",icon:"rgb(255, 255, 255)"});
+    await launcher.click();
     const panel=page.locator("#transferPanel");
     await panel.waitFor({state:"visible"});
     assert.equal(await panel.locator("h2").textContent(),"Importieren / Exportieren");
@@ -62,10 +67,30 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     },null,{timeout:15000});
     let current=await snapshot();
     assert.equal(current.pins.length,1);
+    const spotlight=page.locator(".p2m-import-spotlight");
+    await spotlight.waitFor({state:"visible"});
+    assert.equal(await spotlight.locator("mask circle").count(),1);
+    await spotlight.waitFor({state:"hidden",timeout:11000});
     const addedLayer=current.layers.find(l=>l.id===current.pins[0].layerId);
     assert.ok(addedLayer&&addedLayer.name.includes("RouteTest"),"Import uses one file-named layer");
     await page.locator("#transferButton").click();
     await page.locator("#transferOpenExport").click();
+    if(view.mobile){
+      await page.evaluate(()=>{
+        for(const [key,value] of Object.entries({pageTop:36,height:408}))
+          Object.defineProperty(visualViewport,key,{configurable:true,value});
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+      const exportBounds=await panel.boundingBox();
+      const saveBounds=await page.locator("#transferExport").boundingBox();
+      assert.ok(exportBounds.y>=36&&exportBounds.y+exportBounds.height<=444);
+      assert.ok(saveBounds.y+saveBounds.height<=444);
+      await page.evaluate(()=>{
+        delete visualViewport.pageTop;
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+    }
     const downloadPromise=page.waitForEvent("download",{timeout:10000});
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
@@ -149,6 +174,14 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const layer=current.layers.find(item=>item.name==="Radtouren");
     assert.equal(pins.filter(pin=>pin.layerId===layer.id).length,2);
     assert.deepEqual(pins.find(pin=>pin.name==="West").gpxAttachment.chains,[[[47,8],[48,9]]]);
+    await page.waitForFunction(()=>document.querySelectorAll(".p2m-import-spotlight mask circle").length===2);
+    assert.equal(await spotlight.evaluate(svg=>{
+      const {width,height}=svg.viewBox.baseVal;
+      return [...svg.querySelectorAll("mask circle")].every(circle=>{
+        const {cx,cy}=circle;
+        return cx.baseVal.value>0&&cx.baseVal.value<width&&cy.baseVal.value>0&&cy.baseVal.value<height;
+      });
+    }),true,"Both newly imported pins fit inside the map");
     const track=page.locator('.leaflet-overlay-pane path[stroke="#ed4035"]');
     const showTrack=async name=>{
       await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();

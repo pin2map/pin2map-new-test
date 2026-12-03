@@ -8,6 +8,15 @@
       Object.assign(this,{getElement,document,writeClipboard,transfer,session,getProject,
         filterPins,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
       this.pending=null;this.busy=false;this.readGeneration=0;
+      this.viewport=document.defaultView?.visualViewport;
+      this.layoutExport=()=>{
+        if(!this.exportOpen||!this.viewport)return;
+        const style=this.el("transferPanel").style;
+        style.setProperty("--transfer-view-x",this.viewport.pageLeft+"px");
+        style.setProperty("--transfer-view-y",this.viewport.pageTop+"px");
+        style.setProperty("--transfer-view-width",this.viewport.width+"px");
+        style.setProperty("--transfer-view-height",this.viewport.height+"px");
+      };
     }
     el(id){return this.getElement(id);}
     showStep(id,title,focus){
@@ -16,6 +25,10 @@
         if(step===id)classes.remove("hidden");
         else classes.add("hidden");
       }
+      this.exportOpen=id==="transferExportOptions";
+      if(this.exportOpen)this.el("transferPanel").classList.add("transfer-exporting");
+      else this.el("transferPanel").classList.remove("transfer-exporting");
+      this.layoutExport();
       this.el("transferTitle").textContent=title;
       this.el("transferFeedback").textContent="";
       this.el(focus).focus({preventScroll:true});
@@ -24,6 +37,8 @@
       const panel=this.el("transferPanel");
       if(panel.open)panel.close();
       panel.classList.add("hidden");
+      panel.classList.remove("transfer-exporting");
+      this.exportOpen=false;
       this.el("transferButton").setAttribute("aria-expanded","false");
       this.pending=null;this.readGeneration++;
       this.el("transferFileInput").value="";
@@ -190,6 +205,8 @@
       }finally{this.busy=false;}
     }
     bind(){
+      this.viewport?.addEventListener("resize",this.layoutExport);
+      this.viewport?.addEventListener("scroll",this.layoutExport);
       this.el("transferButton").addEventListener("click",()=>{
         if(this.el("transferPanel").classList.contains("hidden"))this.open();
         else this.close();

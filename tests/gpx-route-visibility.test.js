@@ -27,7 +27,7 @@ test("displayed tracks clear on toggle, project replacement or loss of their own
   assert.match(transferController,/const next=await this\.session\.commit\(/);
   assert.match(transferController,/committed=true/);
   assert.match(transferController,/await this\.onApplied\(next,choice\)/);
-  assert.match(app,/onApplied:\(\)=>\{\s*pinGpxActions\.hide\(\)/);
+  assert.match(app,/onApplied:\(project,choice\)=>\{\s*pinGpxActions\.hide\(\)/);
 });
 test("NEW project export contains no predecessor raw document records",()=>{
   const transfer=require("../application/project-transfer.js");

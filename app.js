@@ -32,7 +32,8 @@
   });
   const currentPinFilter = pinFilter.createFilter();
   const objectSearch=window.Pin2MapObjectSearch;
-  let objectSearchSpotlight=null;
+  let objectSearchSpotlight=null,importSpotlight=null;
+  let importedPinIds=new Set(),importSpotlightTimer;
   const recentObjectFlash=new window.Pin2MapRecentObjectFlash({
     now:()=>Date.now(),
     schedule:(callback,ms)=>setTimeout(callback,ms),
@@ -432,8 +433,9 @@
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
-    onApplied:()=>{
+    onApplied:(project,choice)=>{
       pinGpxActions.hide();
+      clearImportSpotlight();
       uiState.clearSelection();uiState.moveMode=false;
       setTileLayer();
       mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
@@ -441,6 +443,21 @@
       routeSession?.clear();
       renderLayers();renderMarkers();renderGeometry();renderPinPanel();renderRouteGuides();updateLabelButton();
       favoritesController.sync();
+      if(choice==="add"){
+        // Add-import appends exactly one layer with fresh IDs for its objects.
+        const layerId=project.layers.at(-1)?.id;
+        const pins=project.pins.filter(pin=>pin.layerId===layerId);
+        if(pins.length){
+          if(objectSearchController.view){
+            endObjectSearch();
+            searchTypeMenu.exitSearchMode();
+          }
+          importedPinIds=new Set(pins.map(pin=>pin.id));
+          fitVisiblePins({pins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport});
+          importSpotlight.setActive(true);
+          importSpotlightTimer=setTimeout(clearImportSpotlight,10000);
+        }
+      }
     },
     onNotice:message=>showNotice(message),
     onError:(message,error)=>console.warn(message,error)
@@ -852,7 +869,15 @@
   const resetObjectSearch=()=>objectSearchController.reset();
   const refreshObjectSearch=()=>objectSearchController.refresh();
   const fitObjectSearchMatches=matches=>objectSearchController.fit(matches);
-  const runObjectSearch=options=>objectSearchController.run(options);
+  function clearImportSpotlight(){
+    clearTimeout(importSpotlightTimer);
+    importedPinIds.clear();
+    importSpotlight?.setActive(false);
+  }
+  const runObjectSearch=options=>{
+    clearImportSpotlight();
+    objectSearchController.run(options);
+  };
   const endObjectSearch=()=>objectSearchController.end();
   function runSearchMode(mode,options){
     clearObjectPreview();
@@ -1284,7 +1309,10 @@
         (item.type==="pin"?"pins":item.type==="river"?"rivers":
           item.kind==="lake"?"lakes":"areas")+":"+item.id))
     });
-;
+    importSpotlight=new window.Pin2MapObjectSearchSpotlight.ObjectSearchSpotlight({
+      document,mapPort:mapAdapter,overlayClass:"p2m-import-spotlight",
+      getTargets:()=>markerView.hitTargets().filter(item=>importedPinIds.has(item.id))
+    });
     featureOverlapZoom=new window.Pin2MapFeatureOverlapZoom.FeatureOverlapZoom({
       mapPort:mapAdapter,
       getTargets:()=>[...markerView.hitTargets(),...mapAdapter.getAreaLabelTargets()],

@@ -51,14 +51,14 @@
  }
  class ObjectSearchSpotlight{
   constructor({mapPort,getTargets,requestFrame=cb=>requestAnimationFrame(cb),
-    cancelFrame=id=>cancelAnimationFrame(id),document:doc=document}={}){
+    cancelFrame=id=>cancelAnimationFrame(id),document:doc=document,overlayClass="p2m-object-search-spotlight"}={}){
    if(!mapPort||typeof getTargets!=="function")throw new TypeError("Spotlight ports required");
    this.map=mapPort;this.getTargets=getTargets;this.doc=doc;
    this.raf=requestFrame;this.cancel=cancelFrame;this.active=false;this.pending=null;
    this.id="p2m-object-search-mask-"+Math.random().toString(36).slice(2);
    this.overlay=doc.createElementNS(SVG,"svg");
    this.overlay.setAttribute("aria-hidden","true");
-   this.overlay.classList.add("p2m-object-search-spotlight");
+   this.overlay.classList.add(overlayClass);
    this.defs=doc.createElementNS(SVG,"defs");
    this.mask=doc.createElementNS(SVG,"mask");
    this.mask.setAttribute("id",this.id);

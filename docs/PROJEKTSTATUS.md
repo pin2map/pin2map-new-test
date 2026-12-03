@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v408 – Mobiler Exportdialog und Hervorhebung nach dem Import
+
+Der Exportdialog richtet sich nach dem sichtbaren Ausschnitt bei eingeblendeter Tastatur. Größere Abstände trennen die Optionen und Aktionen. Beim Hinzufügen aus einer Datei oder einem GPX-Ordner passt die Karte auf die neuen Pins. Die Karte wird zehn Sekunden lang abgedunkelt und die neuen Pins bleiben in hellen Kreisen sichtbar. Der Kartenknopf für Import und Export ist grün mit weißem Symbol. 835 Node-Tests und die Architekturprüfungen sind bestanden. Die Prüfung mit nativer iPhone-Tastatur steht aus.
+
 ### v407 – GPX-Anzeige und Import / Export
 
 Beim Löschen des zugehörigen Pins oder seiner Ebene wird ein angezeigter GPX-Track sofort aus der Karte entfernt. Der Import und Export laufen über zentrierte modale Dialoge mit abgedunkelter Karte. Der grüne Kartenknopf führt erst zur Auswahl Importieren / Exportieren. Der Export bietet pin2map, GPX und die Pin-Texte sichtbarer Pins wie in der Vorgänger-App zum Kopieren. Der Import bietet Projekt- oder GPX-Datei sowie GPX-Startpunkte aus einer Datei oder einem Ordner. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium prüfte die beiden GPX-Löschfälle und den Transfer auf der Live-Adresse. WebKit prüfte die modalen Dialoge, Download, Pin-Texte und GPX-Datei-/Ordnerimport. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/3452edb) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47042068360)

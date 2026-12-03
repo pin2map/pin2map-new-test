@@ -2617,11 +2617,14 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   display:grid;place-items:center;
   width:var(--p2m-map-circle-size,44px);height:var(--p2m-map-circle-size,44px);
   border-radius:50%;border:1px solid #9badbe;
-  background:#278348;color:#fff;box-shadow:0 2px 8px #0003;
+  --p2m-map-control-bg:#278348;
+  --p2m-map-control-pressed:#216e3d;
+  --p2m-map-control-border:#216e3d;
+  --p2m-map-control-ink:#fff;
   padding:0;z-index:1400;cursor:pointer;
 }
 #app #transferButton.transfer-map-button.p2m-icon-control[aria-expanded="true"]{
-  background:#216e3d;color:#fff;
+  --p2m-map-control-bg:#216e3d;
 }
 #app #transferPanel[open]{
   box-sizing:border-box;
@@ -2633,6 +2636,20 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   background:#fff;
   overflow:auto;
 }
+#app #transferPanel.transfer-exporting[open]{
+  position:absolute;
+  inset:auto;
+  left:calc(var(--transfer-view-x,0px) + var(--transfer-view-width,100vw)/2);
+  top:calc(var(--transfer-view-y,0px) + var(--transfer-view-height,100dvh)/2);
+  transform:translate(-50%,-50%);
+  margin:0;
+  width:min(440px,calc(var(--transfer-view-width,100vw) - 24px));
+  max-height:calc(var(--transfer-view-height,100dvh) - 24px);
+}
+#app #transferExportOptions.transfer-options{gap:16px}
+#app #transferExportOptions .transfer-scope{padding:14px 12px 16px}
+#app #transferExportOptions .transfer-footer{margin-top:8px}
+#app #transferExportOptions .transfer-footer button{min-height:46px}
 #app #transferPanel::backdrop{background:rgba(12,22,32,.32)}
 #app #transferPanel .panel-head h2{font-size:21px}
 #app #transferPanel .transfer-options{display:grid;gap:10px}
@@ -2860,7 +2877,7 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
 }
 
 /* v282 – soft, pointer-transparent map dimming with real spotlight apertures. */
-#map .p2m-object-search-spotlight{
+#map :is(.p2m-object-search-spotlight,.p2m-import-spotlight){
   position:absolute;inset:0;width:100%;height:100%;
   z-index:590;pointer-events:none;overflow:visible;
 }
