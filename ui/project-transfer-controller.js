@@ -165,7 +165,7 @@
       return (async()=>{
         const result=file?await this.read(file):await this.readFolder(entries,generation);
         if(generation!==this.readGeneration)return;
-        this.showImportConfirmation({...result,filename});
+        this.showImportConfirmation(result,filename);
       })().catch(error=>{
         if(generation!==this.readGeneration)return;
         this.pending=null;
@@ -176,9 +176,9 @@
         this.el("transferFolderInput").value="";
       });
     }
-    showImportConfirmation(result){
-      const {filename,addOnly}=result;
-      this.pending=result;
+    showImportConfirmation(result,filename){
+      const {addOnly}=result;
+      this.pending={...result,filename};
       this.el("transferReplace").classList.toggle("hidden",Boolean(addOnly));
       this.el("transferFileInfo").textContent=filename;
       const project=result.project;
@@ -195,7 +195,7 @@
     chooseObsidian(){
       try{
         const result=this.transfer.obsidianRead(this.el("transferObsidianText").value,this.el("transferObsidianLink").value);
-        this.showImportConfirmation({...result,addOnly:true});
+        this.showImportConfirmation({...result,addOnly:true},result.filename);
       }catch(error){
         this.el("transferFeedback").textContent=error.message;
       }
