@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v409 veröffentlicht**. GPX-Ordnerimport, Pin-Notizexport und erneuter Pin-Klick.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v411 veröffentlicht**. GPX-Ordnerimport, Trackvergleich, Zwei-Finger-Zoom und Notizfeldhöhe.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v411 – GPX-Ordner aus macOS-Archiven
 
-Der Ordnerimport überspringt AppleDouble-Begleitdateien mit Präfix `._` und Einträge unter `__MACOSX`. Die Nutzerarchive Provence und Normandie enthalten neben 34 beziehungsweise 36 GPX-Dateien je ebenso viele AppleDouble-Dateien mit GPX-Endung. Die GPX-Inhalte bleiben lokal und werden nicht im Repository abgelegt.
+Der Ordnerimport überspringt AppleDouble-Begleitdateien mit Präfix `._` und Einträge unter `__MACOSX`. Die Nutzerarchive Provence und Normandie enthalten neben 34 beziehungsweise 36 GPX-Dateien je ebenso viele AppleDouble-Dateien mit GPX-Endung. Die GPX-Inhalte bleiben lokal und werden nicht im Repository abgelegt. Auf der Live-Vorschau haben Chromium und WebKit 70 Startpins mit 19.301 Trackpunkten und den Beschriftungen aus beiden Archiven verifiziert. Die Summe aus Einlesen und Anwenden beträgt im Labortest 318 ms (Chromium) bzw. 459 ms (WebKit), ohne native Dateiauswahl und die Zeit bis zur Bestätigung. 838 Node-Tests, die Architekturprüfungen und der simulierte Pinch auf der Live-Vorschau sind bestanden. Die native Messung auf dem iPhone 17 Pro ist offen. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/3e5dfc4) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47081338263)
 
 ### v410 – GPX-Ordner, Trackvergleich und Zwei-Finger-Zoom
 
