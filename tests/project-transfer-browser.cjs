@@ -267,7 +267,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await folderLayer.getByRole("button",{name:"Ebene oder ihre Objekte löschen"}).click();
     await page.getByRole("button",{name:"Die Ebene als Ganzes"}).click();
     await track.first().waitFor({state:"detached"});
-    await page.locator("#layersPanel").getByRole("button",{name:"Schließen",exact:true}).click();
+    await page.locator("#layersClose").click();
     const withEmpty=JSON.parse(encoded);
     withEmpty.project.layers.push({id:"hidden",name:"Ausgeblendet",color:"#326cc2",visible:false});
     withEmpty.project.pins.push({id:"empty",name:"Leerer Pin",layerId:"hidden",lat:49,lng:10});
