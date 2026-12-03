@@ -100,11 +100,42 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await panel.waitFor({state:"hidden"});
     await page.locator("#transferButton").click();
     await page.locator("#transferOpenExport").click();
-    await page.getByLabel("Pin-Texte",{exact:true}).check();
-    assert.equal(await page.locator("#transferFormat input").first().isDisabled(),true);
+    const name=page.locator("#transferExportName");
+    assert.equal(await name.evaluate(field=>field.selectionEnd-field.selectionStart), (await name.inputValue()).length);
+    await page.getByLabel("Pin-Notizen",{exact:true}).check();
+    await page.getByLabel("Nur Sichtbare",{exact:true}).check();
     await page.locator("#transferExport").click();
-    await page.waitForFunction(()=>window.copiedPinTexts?.includes("Pin-Notizen: Beibehalten"));
-    await panel.waitFor({state:"hidden"});
+    const notes=page.locator("#pinNotesExport");
+    await notes.waitFor({state:"visible"});
+    assert.equal(await notes.locator("h2").textContent(),"Pin Notizen (Nur sichtbare Notizen)");
+    assert.equal(await notes.locator("h4").textContent(),"Transfervertrag");
+    const note=notes.locator("textarea");
+    assert.equal(await note.inputValue(),"Beibehalten");
+    if(view.mobile){
+      await page.evaluate(()=>{
+        Object.defineProperty(visualViewport,"height",{configurable:true,value:390});
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+      const footer=await notes.locator("footer").boundingBox();
+      assert.ok(footer.y+footer.height<=390);
+      await page.evaluate(()=>{
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event("resize"));
+      });
+    }
+    await note.fill("Erweiterte Notiz");
+    await page.locator("#pinNotesExportCopy").click();
+    await page.waitForFunction(()=>window.copiedPinTexts==="Transfervertrag\n48.1, 9.2\nErweiterte Notiz");
+    const textDownload=page.waitForEvent("download");
+    await page.locator("#pinNotesExportSave").click();
+    const textFile=await textDownload;
+    assert.match(textFile.suggestedFilename(),/\.txt$/);
+    assert.equal(fs.readFileSync(await textFile.path(),"utf8"),"Transfervertrag\n48.1, 9.2\nErweiterte Notiz");
+    await page.locator("#pinNotesExportDone").click();
+    await page.waitForFunction(async()=>{
+      const db=await window.Pin2MapIndexedDBProjectStore.open();
+      try{return (await db.loadProject()).pins[0].note==="Erweiterte Notiz";}finally{db.close();}
+    });
     await page.locator("#transferButton").click();
     await page.locator("#transferOpenImport").click();
     await upload("bad.pin2map",'{invalid');
@@ -194,7 +225,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator('#deleteDialog button[value="confirm"]').click();
     await track.first().waitFor({state:"detached"});
     await showTrack("West");
-    await page.locator("#closePin").dispatchEvent("click");
+    await page.locator("#map .pin-icon:has(.pin-marker.selected)").dispatchEvent("click");
+    await page.locator("#pinPanel").waitFor({state:"hidden"});
     assert.ok(await track.count(),"Closing the pin preserves its track");
     await page.locator("#layersButton").click();
     const folderLayer=page.locator("#layersList .list-dialog-row").filter({hasText:"Radtouren"});

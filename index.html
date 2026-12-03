@@ -139,6 +139,7 @@
 <script defer src="./ui/pin-navigation.js"></script>
 <script defer src="./ui/pin-gpx-actions.js"></script>
 <script defer src="./ui/project-transfer-controller.js"></script>
+<script defer src="./ui/pin-notes-export.js"></script>
 <script defer src="./ui/pin-details.js"></script>
 <script defer src="./ui/pin-note-editor.js"></script>
 <script defer src="./ui/map-gesture-controller.js"></script>
@@ -310,19 +311,14 @@
     <form id="transferExportOptions" class="transfer-options hidden">
       <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
       <fieldset class="transfer-scope"><legend>Was speichern?</legend>
-        <label><input type="radio" name="transferScope" value="pintext"> Pin-Texte</label>
         <label><input type="radio" name="transferScope" value="visible"> Nur Sichtbare</label>
         <label><input type="radio" name="transferScope" value="all" checked> Alles</label>
       </fieldset>
       <fieldset id="transferFormat" class="transfer-scope"><legend>Dateiformat</legend>
+        <label><input type="radio" name="transferFormat" value="pintext"> Pin-Notizen</label>
         <label><input type="radio" name="transferFormat" value="gpx"> GPX</label>
         <label><input type="radio" name="transferFormat" value="project" checked> pin2map</label>
       </fieldset>
-      <div id="transferCopyFallback" class="transfer-options hidden">
-        <label for="transferCopyText">Pin-Texte zum manuellen Kopieren</label>
-        <textarea id="transferCopyText" rows="6" readonly></textarea>
-        <button type="button" id="transferSelectText" class="secondary">Text auswählen</button>
-      </div>
       <div class="transfer-footer">
         <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
         <button type="submit" id="transferExport">Speichern</button>
@@ -412,7 +408,7 @@
   </aside>
   <aside id="settingsPanel" class="panel settings-panel hidden" aria-label="Einstellungen">
 <div class="panel-head"><h2>Eigenschaften</h2><button class="close" data-pin-icon="x" data-close="settingsPanel" aria-label="Schließen">×</button></div>
-<div class="settings-tabs" role="tablist" aria-label="Eigenschaften"><button type="button" id="settingsGeneralTab" role="tab" aria-selected="true" aria-controls="settingsGeneralContent">Allgemein</button><button type="button" id="settingsInterfaceTab" role="tab" aria-selected="false" aria-controls="settingsInterfaceContent">Oberfläche</button><button type="button" id="settingsServicesTab" role="tab" aria-selected="false" aria-controls="settingsServicesContent">Services</button><button type="button" id="settingsRoutingTab" role="tab" aria-selected="false" aria-controls="settingsRoutingContent">Routing</button></div>
+<div class="settings-tabs" role="tablist" aria-label="Eigenschaften"><button type="button" id="settingsGeneralTab" role="tab" aria-selected="true" aria-controls="settingsGeneralContent">Allgemein</button><button type="button" id="settingsInterfaceTab" role="tab" aria-selected="false" aria-controls="settingsInterfaceContent">Oberfläche</button><button type="button" id="settingsServicesTab" role="tab" aria-selected="false" aria-controls="settingsServicesContent">Services</button><button type="button" id="settingsRoutingTab" role="tab" aria-selected="false" aria-controls="settingsRoutingContent">Routing</button><button type="button" id="settingsObsidianTab" role="tab" aria-selected="false" aria-controls="settingsObsidianContent">Obsidian</button></div>
 <div id="settingsGeneralContent" role="tabpanel">
 <p class="settings-product-name"><strong>pin2map NEW</strong> <span id="settingsProductVersion">Version wird ermittelt …</span></p>
 <section class="settings-storage"><h3>Speicherbedarf</h3>
@@ -483,7 +479,24 @@
     <label>Transporter <input type="number" inputmode="decimal" min="0.1" max="5" step="0.01" data-route-time-factor="slow" value="1.30"></label>
     <label>Zügig <input type="number" inputmode="decimal" min="0.1" max="5" step="0.01" data-route-time-factor="quick" value="0.95"></label>
   </section>
+</div>
+<div id="settingsObsidianContent" role="tabpanel" class="hidden">
+  <section><h3>Obsidian</h3>
+    <label>Vault-Name <input id="obsidianVault" type="text" autocomplete="off"></label>
+    <label>Ordner im Vault (optional) <input id="obsidianFolder" type="text" autocomplete="off" placeholder="z. B. Reisen/pin2map"></label>
+  </section>
 </div></aside>
+  <dialog id="pinNotesExport" aria-labelledby="pinNotesExportTitle">
+    <h2 id="pinNotesExportTitle" tabindex="-1" autofocus>Pin Notizen</h2>
+    <div id="pinNotesExportList"></div>
+    <p id="pinNotesExportFeedback" role="status"></p>
+    <footer>
+      <button type="button" id="pinNotesExportCopy">Kopieren</button>
+      <button type="button" id="pinNotesExportSave">Speichern</button>
+      <button type="button" id="pinNotesExportObsidian"><img src="./assets/obsidian.svg" alt="">Als Obsidian Notiz</button>
+      <button type="button" id="pinNotesExportDone">Fertig</button>
+    </footer>
+  </dialog>
   <section id="pinPanel" class="pin-panel hidden" aria-label="Pin-Dialog">
     <div class="pin-editor-head">
       <button id="deletePin" type="button" class="danger" data-pin-icon="map-pin-off" title="Pin entfernen" aria-label="Pin entfernen" aria-haspopup="dialog" aria-controls="deleteDialog" aria-expanded="false"></button>

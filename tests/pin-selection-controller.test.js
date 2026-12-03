@@ -59,6 +59,14 @@ test("map marker priority: picking lock, filtered hits, feature overlap, pin ove
  f.events.length=0;f.setOverlap(false);f.ctrl.handleMarkerTap("p2");
  assert.deepEqual(f.events,["close-menus",["select-pin","p2"]]);
 });
+test("tapping the open pin closes it before overlap handling",()=>{
+ const f=fixture();
+ f.ctrl.select("p1");
+ f.events.length=0;
+ f.setIds(new Set(["pins:p1"]));
+ f.ctrl.handleMarkerTap("p1");
+ assert.deepEqual(f.events,["close-menus","overlap-close",["select-pin",null]]);
+});
 test("standalone UI owner is loaded before app and available offline",()=>{
  const fs=require("node:fs"),path=require("node:path");
  const read=f=>fs.readFileSync(path.resolve(__dirname,"..",f),"utf8");

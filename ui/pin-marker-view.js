@@ -95,9 +95,15 @@
       this.getRouteSnapshot=getRouteSnapshot;this.getInfoLabel=getInfoLabel;this.formatInfo=formatInfo;this.onInfoClick=onInfoClick;
       this.relocationSourceId=null;
       this.visiblePinList=[];
+      this.applied=new Map();
+      this.stopViewport=this.map.on?.("moveend zoomend resize",()=>{
+        if(this.lastRender?.pins.length<=250)return;
+        clearTimeout(this.viewportTimer);
+        this.viewportTimer=setTimeout(()=>{if(this.lastRender)this.render(this.lastRender);},100);
+      });
     }
     visiblePins(){return this.visiblePinList;}
-    hitTargets(){
+    hitTargets({ids=null,includeLabels=true}={}){
       // Include the icon AND its permanent name label. Their real DOM hit
       // rectangles are what users perceive as a cluster of map objects.
       const rectangle=element=>{
@@ -105,11 +111,12 @@
         return {left:b.left,right:b.right,top:b.top,bottom:b.bottom};
       };
       return this.visiblePinList.flatMap(pin=>{
+        if(ids&&!ids.has(pin.id))return [];
         const marker=this.markers.get(pin.id);
         const icon=marker&&this.map.getMarkerElement(marker);
         if(!icon)return [];
         const rects=[rectangle(icon)];
-        const label=marker.getTooltip?.()?.getElement?.();
+        const label=includeLabels&&marker.getTooltip?.()?.getElement?.();
         if(label&&label.style?.visibility!=="hidden")rects.push(rectangle(label));
         return [{type:"pin",id:pin.id,name:pin.name,kind:"pin",
           position:{lat:pin.lat,lng:pin.lng},rects}];
@@ -122,15 +129,19 @@
       }
     }
     render({pins,layers,selectedPinId=null,labelsVisible=true,highlightIds=null,flashIds=null}){
+      this.lastRender={pins,layers,selectedPinId,labelsVisible,highlightIds,flashIds};
       const colorsByLayer=Object.fromEntries(layers.map(l=>[l.id,l.color]));
-      const placements=layout(pins,{
+      const namesByLayer=new Map(layers.map(layer=>[layer.id,layer.name]));
+      this.visiblePinList=pins.map(pin=>({
+        id:pin.id,lat:pin.lat,lng:pin.lng,name:pin.name,layerId:pin.layerId,
+        layerName:namesByLayer.get(pin.layerId)||"Unbekannte Ebene"
+      }));
+      const inside=pins.length>250?this.map.getMarkerViewport?.():null;
+      const drawn=inside?pins.filter(pin=>pin.id===selectedPinId||inside(pin)):pins;
+      const placements=layout(drawn,{
         selectedPinId,labelsVisible,
         cleanText:this.cleanText,colorsByLayer,defaultColor:this.defaultColor,routeSnapshot:this.getRouteSnapshot()
       });
-      this.visiblePinList=placements.map(({pin})=>({
-        id:pin.id,lat:pin.lat,lng:pin.lng,name:pin.name,layerId:pin.layerId,
-        layerName:layers.find(layer=>layer.id===pin.layerId)?.name||"Unbekannte Ebene"
-      }));
       const shown=new Set();
       for(const {pin,appearance:look,label} of placements){
         shown.add(pin.id);
@@ -141,21 +152,30 @@
           this.map.onMarker(marker,"click",()=>this.onSelect(id));
           this.markers.set(pin.id,marker);
         }
-        this.map.setMarkerPosition(marker,{lat:pin.lat,lng:pin.lng});
-        this.map.setMarkerPriority?.(marker,highlightIds?.has(pin.id)?1500:0);
-        this.map.setMarkerAppearance(marker,look);
-        this.map.setMarkerLabel(marker,label,()=>this.onLabelSelect(pin.id));
-        this.map.setMarkerInfo?.(marker,this.formatInfo(this.getInfoLabel(pin)),()=>this.onInfoClick(pin.id));
+        const previous=this.applied.get(pin.id);
+        const priority=highlightIds?.has(pin.id)?1500:0;
+        const info=this.formatInfo(this.getInfoLabel(pin));
+        if(previous&&(previous.lat!==pin.lat||previous.lng!==pin.lng))
+          this.map.setMarkerPosition(marker,{lat:pin.lat,lng:pin.lng});
+        if(previous?.priority!==priority)this.map.setMarkerPriority?.(marker,priority);
+        if(previous?.html!==look.html||previous?.title!==look.title)this.map.setMarkerAppearance(marker,look);
+        if(previous?.label!==label)this.map.setMarkerLabel(marker,label,()=>this.onLabelSelect(pin.id));
+        if(previous?.info!==info||previous?.lat!==pin.lat||previous?.lng!==pin.lng)
+          this.map.setMarkerInfo?.(marker,info,()=>this.onInfoClick(pin.id));
+        this.applied.set(pin.id,{lat:pin.lat,lng:pin.lng,priority,html:look.html,title:look.title,label,info});
         this.map.getMarkerElement?.(marker)?.classList.toggle("pin-relocation-source",pin.id===this.relocationSourceId);
         this.map.getMarkerElement?.(marker)?.classList.toggle("p2m-new-object-blink",!!flashIds?.has(pin.id));
         this.attachGesture(marker,pin.id);
       }
       for(const [id,marker] of this.markers){
-        if(!shown.has(id)){this.map.removeOverlay(marker);this.markers.delete(id);}
+        if(!shown.has(id)){this.map.removeOverlay(marker);this.markers.delete(id);this.applied.delete(id);}
       }
     }
     dispose(){
       for(const marker of this.markers.values())this.map.removeOverlay(marker);
+      this.stopViewport?.();
+      clearTimeout(this.viewportTimer);
+      this.applied.clear();
       this.markers.clear();
       this.visiblePinList=[];
     }

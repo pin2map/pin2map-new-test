@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v409 – GPX-Ordner, Pin-Notizexport und erneuter Pin-Klick
+
+Der GPX-Ordnerimport vermeidet wiederholte Vollkopien der Trackanhänge. Bei großen Pin-Beständen werden Kartenmarker außerhalb des gepufferten Ausschnitts erst benötigt, wenn die Karte dorthin verschoben wird. Die Namenslabel-Platzierung läuft nach der Kartenbewegung. Reine Positionsänderungen der Karte speichern nur den Kartenausschnitt. Der Export markiert den Dateinamen und öffnet für Pin-Notizen ein editierbares Fenster mit TXT-Download, Kopieren und Übergabe an einen lokal konfigurierten Obsidian-Vault. Ein erneuter Klick auf den geöffneten Pin schließt den Pin-Dialog. Die native Geräteabnahme und der Start von Obsidian über die Betriebssystem-Schnittstelle stehen aus.
+
 ### v408 – Mobiler Exportdialog und Hervorhebung nach dem Import
 
 Der Exportdialog richtet sich nach dem sichtbaren Ausschnitt bei eingeblendeter Tastatur. Größere Abstände trennen die Optionen und Aktionen. Beim Hinzufügen aus einer Datei oder einem GPX-Ordner passt die Karte auf die neuen Pins. Die Karte wird zehn Sekunden lang abgedunkelt und die neuen Pins bleiben in hellen Kreisen sichtbar. Der Kartenknopf für Import und Export ist grün mit weißem Symbol. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die veröffentlichten Transferfunktionen in schmaler und breiter Ansicht geprüft, einschließlich des an die simulierte Tastaturfläche angepassten Dialogs. Service Worker und geänderte Assets sind auf der Live-Adresse per HTTPS geprüft. Die Prüfung mit nativer iPhone-Tastatur steht aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/27b040b) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47044745590)

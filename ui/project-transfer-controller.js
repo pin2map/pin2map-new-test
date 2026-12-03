@@ -3,9 +3,9 @@
  * is delegated to the application session; no storage or map engine here. */
 (function(root){
   class ProjectTransferController{
-    constructor({getElement,document,writeClipboard,transfer,session,getProject,filterPins,
+    constructor({getElement,document,openNotes,transfer,session,getProject,filterPins,
       onCloseOtherMenus,onSave,onApplied,onNotice,onError}){
-      Object.assign(this,{getElement,document,writeClipboard,transfer,session,getProject,
+      Object.assign(this,{getElement,document,openNotes,transfer,session,getProject,
         filterPins,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
       this.pending=null;this.busy=false;this.readGeneration=0;
       this.viewport=document.defaultView?.visualViewport;
@@ -43,8 +43,6 @@
       this.pending=null;this.readGeneration++;
       this.el("transferFileInput").value="";
       this.el("transferFolderInput").value="";
-      this.el("transferCopyFallback").classList.add("hidden");
-      this.el("transferCopyText").value="";
     }
     open(){
       this.onCloseOtherMenus();
@@ -61,21 +59,14 @@
     showExport(){
       if(!this.el("transferExportName").value.trim())
         this.el("transferExportName").value="pin2map-"+new Date().toISOString().slice(0,10);
-      this.updateExportScope();
       this.showStep("transferExportOptions","Speichern","transferExportName");
-    }
-    updateExportScope(){
-      const texts=this.exportScope()==="pintext";
-      this.el("transferFormat").disabled=texts;
-      this.el("transferExportName").disabled=texts;
-      this.el("transferCopyFallback").classList.add("hidden");
-      this.el("transferCopyText").value="";
+      this.el("transferExportName").select();
     }
     exportScope(){
       return this.document.querySelector('input[name="transferScope"]:checked')?.value;
     }
     filename(ext){
-      const raw=this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx)$/i,"")
+      const raw=this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx|txt|md)$/i,"")
         .replace(/[\\/:*?"<>|\r\n]+/g,"-").slice(0,96);
       return (raw||"pin2map-"+new Date().toISOString().slice(0,10))+"."+ext;
     }
@@ -93,33 +84,20 @@
       const type=this.document.querySelector('input[name="transferFormat"]:checked')?.value;
       try{
         const project=this.getProject();
-        const subset=this.transfer.exportSubset(project,{
-          visible:scope==="visible"||scope==="pintext",filterPins:pin=>this.filterPins(pin,project)
-        });
-        if(scope==="pintext"){
-          const content=this.transfer.encodePinTexts(subset.pins);
-          if(!content){
-            this.el("transferFeedback").textContent="Keine sichtbaren Pins zum Kopieren vorhanden.";
+        if(type==="pintext"){
+          const visible=scope==="visible";
+          const pins=project.pins.filter(pin=>pin.note?.trim()&&(!visible||this.filterPins(pin,project)));
+          if(!pins.length){
+            this.el("transferFeedback").textContent="Keine Pin-Notizen zum Exportieren vorhanden.";
             return;
           }
-          this.busy=true;
-          const generation=this.readGeneration;
-          try{
-            await this.writeClipboard(content);
-            if(generation!==this.readGeneration)return;
-            this.close();
-            this.onNotice("Pin-Texte in die Zwischenablage kopiert.");
-          }catch{
-            if(generation!==this.readGeneration)return;
-            const field=this.el("transferCopyText");
-            field.value=content;
-            this.el("transferCopyFallback").classList.remove("hidden");
-            this.el("transferFeedback").textContent="Bitte den Text manuell kopieren.";
-            field.focus();
-            field.select();
-          }finally{this.busy=false;}
+          this.close();
+          this.openNotes(pins,{visible,name:this.filename("txt")});
           return;
         }
+        const subset=this.transfer.exportSubset(project,{
+          visible:scope==="visible",filterPins:pin=>this.filterPins(pin,project)
+        });
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
         void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
         this.download(content,type==="gpx"?"gpx":"pin2map",
@@ -136,12 +114,14 @@
       return /\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,{filename:file.name}):
         this.transfer.parseProject(contents,file.name);
     }
-    async readFolder(files){
+    async readFolder(files,generation){
       const entries=Array.from(files).filter(file=>/\.gpx$/i.test(file.name));
       if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
       let project;
       const pins=[];
-      for(const file of entries){
+      for(const [index,file] of entries.entries()){
+        if(generation!==this.readGeneration)return null;
+        this.el("transferFeedback").textContent="GPX-Dateien werden geprüft ("+(index+1)+"/"+entries.length+") …";
         try{
           const result=await this.read(file);
           project??=result.project;
@@ -150,7 +130,7 @@
           throw Error((file.webkitRelativePath||file.name)+" · "+error.message);
         }
       }
-      return {project:this.transfer.safeProject({...project,pins}),gpx:true,unresolved:0};
+      return {project:{...project,pins},gpx:true,unresolved:0};
     }
     choose(file,folderFiles=null){
       if(this.busy||(!file&&!folderFiles?.length))return;
@@ -159,7 +139,7 @@
       this.busy=true;
       this.el("transferFeedback").textContent=file?"Datei wird geprüft …":"GPX-Ordner wird geprüft …";
       return (async()=>{
-        const result=file?await this.read(file):await this.readFolder(folderFiles);
+        const result=file?await this.read(file):await this.readFolder(folderFiles,generation);
         if(generation!==this.readGeneration)return;
         this.pending={...result,filename};
         this.el("transferFileInfo").textContent=filename;
@@ -231,14 +211,7 @@
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
       this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
       const exportForm=this.el("transferExportOptions");
-      exportForm.addEventListener("change",event=>{
-        if(event.target.name==="transferScope")this.updateExportScope();
-      });
       exportForm.addEventListener("submit",event=>{event.preventDefault();void this.export();});
-      this.el("transferSelectText").addEventListener("click",()=>{
-        const field=this.el("transferCopyText");
-        field.focus();field.select();
-      });
       this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
       this.el("transferReplace").addEventListener("click",()=>{
         if(this.pending&&!this.busy)this.showStep("transferReplaceConfirm","Projekt ersetzen","transferReplaceBack");

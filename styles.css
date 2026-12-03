@@ -3506,3 +3506,43 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-continuation-feedback{padding:4px 0;color:#40546b}
 
 #app .layer-routing-set{display:block;text-align:left;max-width:100%;color:inherit;overflow-wrap:anywhere}
+
+#settingsObsidianContent label{display:grid;gap:6px;margin-block:12px}
+#pinNotesExport[open]{
+  --notes-gutter:calc(var(--p2m-map-circle-size,44px) * 1.5);
+  box-sizing:border-box;position:absolute;inset:auto;margin:0;
+  left:calc(var(--notes-view-left,0px) + var(--notes-view-width,100vw)/2);
+  top:calc(var(--notes-view-top,0px) + var(--notes-view-height,100dvh)/2);
+  transform:translate(-50%,-50%);
+  width:min(900px,calc(var(--notes-view-width,100vw) - 48px));
+  height:calc(var(--notes-view-height,100dvh) - 2 * var(--notes-gutter));
+  max-width:none;max-height:none;overflow:hidden;
+  display:flex;flex-direction:column;gap:10px;padding:18px 20px;
+  border:1px solid #c6d1dd;border-radius:17px;background:#fff;color:#26394c;
+}
+#pinNotesExport::backdrop{background:#15243555}
+#pinNotesExport h2{flex:none;font-size:19px;margin:0}
+#pinNotesExportList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#pinNotesExportList form{border:1px solid #ccd3da;border-radius:10px;padding:12px;margin:0 0 10px}
+#pinNotesExportList h4{margin:0 0 4px;font-size:16px}
+#pinNotesExportList form div{font-size:13px;color:#516274}
+#pinNotesExportList textarea{
+  display:block;box-sizing:border-box;width:100%;margin-top:8px;
+  min-height:5em;font:inherit;font-size:16px;resize:vertical;
+}
+#pinNotesExportFeedback{font-size:13px;margin:0}
+#pinNotesExportFeedback:empty{display:none}
+#pinNotesExport footer{display:flex;flex:none;gap:6px}
+#pinNotesExport footer button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:42px}
+#pinNotesExport footer :is(svg,img){width:18px;height:18px;flex:none}
+#pinNotesExportDone{margin-left:auto;background:#c4ebcc;color:#1f592e}
+@media (pointer:coarse),(max-width:700px){
+  #pinNotesExport[open]{
+    width:var(--notes-view-width,100vw);height:var(--notes-view-height,100dvh);
+    border:0;border-radius:0;padding:12px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+  }
+}
+@media (max-width:520px){
+  #pinNotesExport footer button{font-size:12px;padding:5px;gap:3px;white-space:normal}
+  #pinNotesExport footer :is(svg,img){width:15px;height:15px}
+}

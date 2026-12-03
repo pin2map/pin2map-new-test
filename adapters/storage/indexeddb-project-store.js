@@ -5,6 +5,7 @@
   const VERSION=1;
   const STORE="kv";
   const PROJECT_KEY="appState";
+  const VIEWPORT_KEY="localViewport-v1";
   const VIEW_HISTORY_KEY="localMapViewHistory-v1";
   const RESET_KEY="localResetGeneration-v1";
   class IndexedDBProjectStore {
@@ -51,8 +52,18 @@
         tx.onabort=()=>reject(tx.error||new Error("Project write aborted"));
       });
     }
-    loadProject(){return this.read(PROJECT_KEY);}
-    saveProject(value){return this.write(records=>records.put(value,PROJECT_KEY));}
+    async loadProject(){
+      const [project,viewport]=await Promise.all([this.read(PROJECT_KEY),this.read(VIEWPORT_KEY)]);
+      if(project&&viewport)project.viewport=viewport;
+      return project;
+    }
+    saveProject(value){
+      return this.write(records=>{
+        records.put(value,PROJECT_KEY);
+        records.delete(VIEWPORT_KEY);
+      });
+    }
+    saveViewport(viewport){return this.write(records=>records.put(viewport,VIEWPORT_KEY));}
     loadViewHistory(){return this.read(VIEW_HISTORY_KEY);}
     saveViewHistory(value){return this.write(records=>records.put(value,VIEW_HISTORY_KEY));}
     reset(){

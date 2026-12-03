@@ -27,11 +27,15 @@
       if (!map || typeof map.getCenter !== "function") throw new TypeError("Leaflet map required");
       this.map = map;
       this.pinLabels=new Set();
-      this.map.on?.("move zoom resize",()=>this.schedulePinLabels());
+      this.map.on?.("moveend zoomend resize",()=>this.schedulePinLabels());
     }
     containsPoint(point){
       const p=latLng(point);
       return Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&this.map.getBounds().contains([p.lat,p.lng]);
+    }
+    getMarkerViewport(){
+      const bounds=this.map.getBounds().pad(0.25);
+      return pin=>bounds.contains([pin.lat,pin.lng]);
     }
     getViewport() {
       const center=this.map.getCenter();
@@ -493,26 +497,69 @@
     layoutPinLabels(){
       if(!this.pinLabels.size)return;
       const bounds=this.map.getContainer().getBoundingClientRect();
-      const occupied=[...this.map.getContainer().querySelectorAll(".pin-marker-shape,.p2m-route-guide-pin")]
-        .map(pin=>pin.getBoundingClientRect()).filter(rect=>rect.width&&rect.height);
+      const buckets=new Map(),cellSize=64;
+      function cells(rect){
+        const keys=[];
+        for(let x=Math.floor((rect.left-5)/cellSize);x<=Math.floor((rect.right+5)/cellSize);x++)
+          for(let y=Math.floor((rect.top-5)/cellSize);y<=Math.floor((rect.bottom+5)/cellSize);y++)
+            keys.push(x+","+y);
+        return keys;
+      }
+      function occupy(rect){
+        for(const key of cells(rect)){
+          if(!buckets.has(key))buckets.set(key,[]);
+          buckets.get(key).push(rect);
+        }
+      }
+      const inView=rect=>rect.width&&rect.height&&rect.right>=bounds.left-5&&
+        rect.left<=bounds.right+5&&rect.bottom>=bounds.top-5&&rect.top<=bounds.bottom+5;
+      for(const pin of this.map.getContainer().querySelectorAll(".pin-marker-shape,.p2m-route-guide-pin")){
+        const rect=pin.getBoundingClientRect();
+        if(inView(rect))occupy(rect);
+      }
       const fits=rect=>rect.left>=bounds.left+3&&rect.right<=bounds.right-3&&
         rect.top>=bounds.top+3&&rect.bottom<=bounds.bottom-3&&
-        !occupied.some(box=>rect.left-5<box.right&&rect.right+5>box.left&&
-          rect.top-5<box.bottom&&rect.bottom+5>box.top);
+        !cells(rect).some(key=>buckets.get(key)?.some(box=>rect.left-5<box.right&&rect.right+5>box.left&&
+          rect.top-5<box.bottom&&rect.bottom+5>box.top));
+      const labels=[];
+      const view=this.map.getBounds().pad(0.2);
       for(const marker of this.pinLabels){
         const tooltip=marker.getTooltip(),element=tooltip?.getElement();
         if(!element)continue;
-        let placed=false;
-        for(const [direction,offset] of [["right",[14,-18]],["left",[-14,-18]],["top",[0,-43]],["bottom",[0,5]]]){
-          tooltip.options.direction=direction;
-          tooltip.options.offset=offset;
-          tooltip.update();
-          const rect=element.getBoundingClientRect();
-          if(fits(rect)){occupied.push(rect);placed=true;break;}
+        if(!view.contains(marker.getLatLng())){
+          element.style.visibility="hidden";
+          continue;
         }
-        element.style.visibility=placed?"":"hidden";
+        const rect=element.getBoundingClientRect();
+        const point=this.map.latLngToContainerPoint(marker.getLatLng());
+        labels.push({tooltip,element,rect,x:bounds.left+point.x,y:bounds.top+point.y});
+      }
+      const offsets={right:[14,-18],left:[-14,-18],top:[0,-43],bottom:[0,5]};
+      // Keep measurements apart from DOM writes. Accepted labels enter the
+      // same collision index as pins so later labels can pick another side.
+      for(const {tooltip,element,rect,x,y} of labels){
+        const positions=[
+          ["right",x+14,y-18-rect.height/2],
+          ["left",x-14-rect.width,y-18-rect.height/2],
+          ["top",x-rect.width/2,y-43-rect.height],
+          ["bottom",x-rect.width/2,y+5]
+        ];
+        const chosen=positions.map(([direction,left,top])=>[
+          direction,direction===tooltip.options.direction?rect:
+            {left,top,right:left+rect.width,bottom:top+rect.height}
+        ]).find(([,candidate])=>fits(candidate));
+        element.style.visibility=chosen?"":"hidden";
+        if(!chosen)continue;
+        const [direction,area]=chosen;
+        occupy(area);
+        if(direction!==tooltip.options.direction){
+          tooltip.options.direction=direction;
+          tooltip.options.offset=offsets[direction];
+          tooltip.update();
+        }
       }
     }
+
     // Per-pin information lives in a separate map overlay ABOVE the name tooltip.
     // Handles and Leaflet divIcon details never escape this adapter.
     setMarkerInfo(marker,html,onClick){

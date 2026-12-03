@@ -27,7 +27,8 @@
       // Pin selection replaces competing overlays before changing selection.
       this.overlays.preparePinSelection();
       this.cancelMove();
-      this.uiState.selectPin(id);
+      if(id===null)this.uiState.clearSelection();
+      else this.uiState.selectPin(id);
       this.onModeChange();this.onRenderMarkers();this.onRenderLayers();this.onRenderPanel();
       this.scheduleSelectionLayout();
     }

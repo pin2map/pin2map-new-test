@@ -13,13 +13,9 @@
     if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)
       throw Error("Ungültige Koordinaten");return {lat,lng};
   }
-  function safeProject(data){
-    if(!isObj(data)||!Array.isArray(data.layers)||!Array.isArray(data.pins))
+  function validateProject(project){
+    if(!isObj(project)||!Array.isArray(project.layers)||!Array.isArray(project.pins))
       throw Error("Die Datei enthält kein gültiges pin2map-Projekt.");
-    const project=clone(data);
-    // Old transitional builds may contain an embedded predecessor backup.
-    // It is not part of the NEW format and must not be propagated.
-    delete project.legacySources;
     if(project.layers.length>10000||project.pins.length>150000||
       (project.areas||[]).length>20000||(project.rivers||[]).length>20000)
       throw Error("Projekt überschreitet die zulässigen Größen.");
@@ -89,6 +85,11 @@
     if(project.favorites!==undefined&&!Array.isArray(project.favorites))
       throw Error("Ungültige Favoriten.");
     return project;
+  }
+  function safeProject(data){
+    validateProject(data);
+    const {legacySources,...project}=data;
+    return clone(project);
   }
   function removeEmptyLayers(project){
     // The mandatory private layer is retained even without content. Other
@@ -263,12 +264,13 @@
     return safeProject(result);
   }
   function addInNewLayer(base,incoming,filename){
-    const current=safeProject(base),other=safeProject(incoming);
+    const current=validateProject(base),other=validateProject(incoming);
     const imported=[...other.pins,...(other.areas||[]),...(other.rivers||[])];
     if(!imported.length)throw Error("Die Datei enthält keine Pins, Flächen oder Flüsse zum Hinzufügen.");
     const rawName=string(filename).split(/[\\/]/).pop().slice(0,120);
     if(!rawName)throw Error("Der Dateiname für die neue Ebene fehlt.");
-    const result=clone(current);
+    const {legacySources,...retained}=current;
+    const result=clone(retained);
     // A second import of the same file creates a distinct layer. Never
     // overwrite an existing one or mutate the project's current settings.
     const names=new Set(result.layers.map(layer=>layer.name.toLocaleLowerCase("de")));
@@ -291,13 +293,13 @@
       for(const obj of other[kind]||[]){
         const objectId=uniqueId();
         if(kind==="pins")pinIds.set(obj.id,objectId);
-        result[kind].push({...obj,id:objectId,layerId});
+        result[kind].push({...clone(obj),id:objectId,layerId});
       }
     }
     copyRoutingSets(result,other,uniqueId,()=>layerId,pinIds);
     // Favorites, viewport, basemap and all other project preferences remain
     // owned by the receiving project when importing into a new layer.
-    return safeProject(result);
+    return validateProject(result);
   }
   function trackPin(track,filename,sourceGpx,label=track.name){
     const [lat,lng]=track.chains[0][0];
@@ -334,7 +336,7 @@
       pins.push(trackPin(track,filename,single?text:undefined,label));
     }
     if(!pins.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
-    return {project:safeProject({layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
+    return {project:validateProject({layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
       pins,areas:[],rivers:[],favorites:[]}),unresolved:0,gpx:true};
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")

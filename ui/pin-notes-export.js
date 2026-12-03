@@ -1,0 +1,113 @@
+"use strict";
+(function(root){
+  class PinNotesExport{
+    constructor({document,getElement,icons,updateNote,writeClipboard,download,getObsidian,openObsidian}){
+      Object.assign(this,{document,getElement,updateNote,writeClipboard,download,getObsidian,openObsidian});
+      this.dialog=getElement("pinNotesExport");
+      this.list=getElement("pinNotesExportList");
+      this.feedback=getElement("pinNotesExportFeedback");
+      this.viewport=document.defaultView.visualViewport;
+      const resize=()=>this.layout();
+      this.viewport?.addEventListener("resize",resize);
+      this.viewport?.addEventListener("scroll",resize);
+      for(const [id,icon] of [["pinNotesExportCopy","clipboard-list"],["pinNotesExportSave","file-text"]])
+        getElement(id).prepend(icons.svg(icon,document));
+      this.dialog.addEventListener("cancel",event=>{event.preventDefault();this.finish();});
+      this.list.addEventListener("focusout",event=>this.commit(event.target));
+      getElement("pinNotesExportCopy").onclick=()=>void this.copy();
+      getElement("pinNotesExportSave").onclick=()=>{this.commitActive();this.download(this.text(),this.name);};
+      getElement("pinNotesExportObsidian").onclick=()=>void this.send();
+      getElement("pinNotesExportDone").onclick=()=>this.finish();
+    }
+    layout(){
+      if(!this.dialog.open||!this.viewport)return;
+      const {pageTop,pageLeft,height,width}=this.viewport;
+      for(const [key,value] of Object.entries({top:pageTop,left:pageLeft,height,width}))
+        this.dialog.style.setProperty("--notes-view-"+key,value+"px");
+    }
+    open(pins,{visible,name}){
+      this.name=name;
+      this.feedback.textContent="";
+      this.getElement("pinNotesExportTitle").textContent=
+        "Pin Notizen ("+(visible?"Nur sichtbare Notizen":"Alle Notizen")+")";
+      this.rows=new Map();
+      const date=pin=>Date.parse(pin.createdAt)||0;
+      const fragment=this.document.createDocumentFragment();
+      for(const pin of [...pins].sort((a,b)=>date(a)-date(b))){
+        const form=this.document.createElement("form");
+        const heading=this.document.createElement("h4");
+        const coords=this.document.createElement("div");
+        const field=this.document.createElement("textarea");
+        heading.textContent=pin.name||"Pin";
+        coords.textContent=pin.lat+", "+pin.lng;
+        field.value=pin.note||"";
+        field.rows=3;
+        field.setAttribute("aria-label","Notiz zu "+heading.textContent);
+        form.append(heading,coords,field);
+        form.addEventListener("submit",event=>event.preventDefault());
+        fragment.append(form);
+        this.rows.set(field,{id:pin.id,heading:heading.textContent,coords:coords.textContent,note:field.value});
+      }
+      this.list.replaceChildren(fragment);
+      this.dialog.showModal();
+      this.layout();
+      this.list.scrollTop=0;
+    }
+    commit(field){
+      const row=this.rows?.get(field);
+      if(!row||field.value===row.note)return;
+      this.updateNote(row.id,field.value);
+      row.note=field.value;
+    }
+    commitActive(){this.commit(this.document.activeElement);}
+    text(markdown=false){
+      return Array.from(this.rows,([field,{heading,coords}])=>
+        (markdown?"#### ":"")+heading+"\n"+coords+"\n"+field.value).join("\n\n");
+    }
+    finish(){
+      this.commitActive();
+      this.dialog.close();
+      this.rows.clear();
+      this.list.replaceChildren();
+    }
+    async copy(){
+      this.commitActive();
+      try{
+        await this.writeClipboard(this.text());
+        this.feedback.textContent="Notizen kopiert.";
+      }catch{this.feedback.textContent="Kopieren fehlgeschlagen. Die Notizen können als Textdatei gespeichert werden.";}
+    }
+    async send(){
+      this.commitActive();
+      const {vault,folder}=this.getObsidian();
+      if(!vault){
+        this.feedback.textContent="Bitte zuerst unter Eigenschaften → Obsidian einen Vault eintragen.";
+        return;
+      }
+      const filename=this.name.replace(/\.txt$/i,"")+".md";
+      const file=[folder.replace(/^\/+|\/+$/g,""),filename].filter(Boolean).join("/");
+      const params=new URLSearchParams({vault,file,content:this.text(true)});
+      const uri=()=>"obsidian://new?"+params.toString().replace(/\+/g,"%20");
+      if(uri().length<=2000){
+        this.openObsidian(uri());
+        return;
+      }
+      // A long export can exceed the platform's protocol URL limit.
+      // Keep the app-opening tap explicit after writing the clipboard.
+      try{
+        const rows=this.rows;
+        await this.writeClipboard(this.text(true));
+        if(!this.dialog.open||this.rows!==rows)return;
+        params.delete("content");
+        params.set("clipboard","true");
+        const link=this.document.createElement("a");
+        link.href=uri();
+        link.textContent="Export in Obsidian öffnen";
+        this.feedback.replaceChildren(link);
+      }catch{
+        this.feedback.textContent="Die Notizen konnten für Obsidian nicht kopiert werden. Speichern erstellt eine Textdatei.";
+      }
+    }
+  }
+  root.Pin2MapPinNotesExport=PinNotesExport;
+})(window);

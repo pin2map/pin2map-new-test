@@ -5,14 +5,14 @@
 (function(root){
   class SettingsTabsController{
     constructor({getElement,renderColors,versionOf,parseVersion,getWorkerController,
-      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,locale="de-DE"}){
+      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},locale="de-DE"}){
       const ports=[getElement,renderColors,versionOf,parseVersion,getWorkerController,
         getMessageChannel,fetchWorker,inspectStorage,resetStorage,confirmReset,reload];
       if(!doc||ports.some(fn=>typeof fn!=="function"))
         throw new TypeError("Settings tabs ports required");
       Object.assign(this,{getElement,renderColors,versionOf,parseVersion,getWorkerController,
-        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,locale});
-      this.tabs=["General","Interface","Services","Routing"];
+        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,locale});
+      this.tabs=["General","Interface","Services","Routing","Obsidian"];
       this.handlers=[];this.bound=false;this.storageUpdate=0;
     }
     async updateVersion(){
@@ -95,6 +95,12 @@
       listen(this.getElement("settingsButton"),"click",()=>{
         if(!this.getElement("settingsPanel").classList.contains("hidden"))this.select("General");
       });
+      const obsidian=this.getObsidian();
+      for(const [field,id] of [["vault","obsidianVault"],["folder","obsidianFolder"]]){
+        const input=this.getElement(id);
+        input.value=obsidian[field]||"";
+        listen(input,"change",()=>this.setObsidian(field,input.value.trim()));
+      }
       this.select("General");
     }
     dispose(){

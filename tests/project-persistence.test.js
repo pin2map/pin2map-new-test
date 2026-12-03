@@ -26,6 +26,21 @@ test("viewport save retains center/zoom contract and is debounced",async()=>{
   assert.deepEqual(x.state.viewport,{lat:49.3,lng:9.2,zoom:14});
   assert.equal(x.writes.length,0);await x.fire();assert.equal(x.writes.length,1);
 });
+test("map movement writes only viewport unless a project update is pending",async()=>{
+  const x=fixture(),viewports=[];
+  x.setStore({saveProject:async state=>x.writes.push(state),saveViewport:async view=>viewports.push(view)});
+  const view={center:{lat:49.3,lng:9.2},zoom:14};
+  x.persistence.saveViewport(view);
+  await x.fire();
+  assert.equal(x.writes.length,0);
+  assert.deepEqual(viewports,[{lat:49.3,lng:9.2,zoom:14}]);
+  x.persistence.save();
+  x.persistence.saveViewport({...view,zoom:15});
+  await x.fire();
+  assert.equal(x.writes.length,1);
+  assert.equal(x.writes[0].viewport.zoom,15);
+  assert.equal(viewports.length,1);
+});
 test("immediate flush cancels pending timer and never produces a duplicate delayed write",async()=>{
   const x=fixture();x.persistence.save();
   await x.persistence.writeNow();assert.equal(x.timers.size,0);assert.equal(x.writes.length,1);

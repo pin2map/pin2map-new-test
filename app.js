@@ -427,8 +427,21 @@
     getProject:()=>state,setProject:project=>{state=project;state.allowGeocode=true;},
     getStore:()=>projectStore,writeProject:()=>persistence.writeNow()
   });
+  const obsidianPreferences={vault:"pin2map-obsidian-vault-v1",folder:"pin2map-obsidian-folder-v1"};
+  const readObsidian=()=>Object.fromEntries(Object.entries(obsidianPreferences).map(([field,key])=>{
+    try{return [field,appStorage.readPreference(key)||""];}catch{return [field,""];}
+  }));
+  const notesExport=new window.Pin2MapPinNotesExport({
+    getElement:$,document,icons:window.Pin2MapIcons,
+    updateNote:(id,note)=>{
+      if(pinOps.updateDetails(state,id,{note})){save();renderMarkers();renderPinPanel();}
+    },
+    writeClipboard:text=>navigator.clipboard.writeText(text),
+    download:(text,name)=>transferController.download(text,"txt","text/plain;charset=utf-8",name),
+    getObsidian:readObsidian,openObsidian:url=>{location.href=url;}
+  });
   const transferController=new window.Pin2MapProjectTransferController({
-    getElement:$,document,writeClipboard:text=>navigator.clipboard.writeText(text),transfer:projectTransfer,
+    getElement:$,document,openNotes:(pins,options)=>notesExport.open(pins,options),transfer:projectTransfer,
     session:transferSession,getProject:()=>state,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),
@@ -1008,7 +1021,11 @@
       fetchWorker:(url,options)=>fetch(url,options),
       document,inspectStorage:()=>appStorage.inspect(),
       resetStorage:()=>appStorage.reset(),
-      confirmReset:message=>window.confirm(message),reload:()=>location.reload()
+      confirmReset:message=>window.confirm(message),reload:()=>location.reload(),
+      getObsidian:readObsidian,setObsidian:(field,value)=>{
+        try{appStorage.writePreference(obsidianPreferences[field],value);}
+        catch{showNotice("Obsidian-Einstellung konnte nicht gespeichert werden.");}
+      }
     });
     settingsTabs.bind();
 
@@ -1311,7 +1328,7 @@
     });
     importSpotlight=new window.Pin2MapObjectSearchSpotlight.ObjectSearchSpotlight({
       document,mapPort:mapAdapter,overlayClass:"p2m-import-spotlight",
-      getTargets:()=>markerView.hitTargets().filter(item=>importedPinIds.has(item.id))
+      getTargets:()=>markerView.hitTargets({ids:importedPinIds,includeLabels:false})
     });
     featureOverlapZoom=new window.Pin2MapFeatureOverlapZoom.FeatureOverlapZoom({
       mapPort:mapAdapter,

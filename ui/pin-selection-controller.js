@@ -28,7 +28,7 @@
       this.closeMapMenus();
       this.getPinOverlap()?.close();
       this.selectPinUseCase(id);
-      if(this.takeGpsFocusId(id)){
+      if(id&&this.takeGpsFocusId(id)){
         this.scheduleFrame(()=>{
           if(this.getSelectedId()!==id)return;
           const input=this.getElement("pinName");
@@ -39,8 +39,15 @@
         });
       }
     }
+    isOpen(id){
+      return this.getSelectedId()===id&&!this.getElement("pinPanel").classList.contains("hidden");
+    }
     handleMarkerTap(id){
       if(this.getMoveMode()||this.isSatelliteActive())return;
+      if(this.isOpen(id)){
+        this.select(null);
+        return;
+      }
       const ids=this.getSearchIds();
       if(ids?.has("pins:"+id)){
         this.getPinOverlap().handleTap(id,this.getVisiblePins().filter(
