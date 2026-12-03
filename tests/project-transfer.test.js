@@ -200,7 +200,7 @@ test("UI never launches share sheet from a download-only export",()=>{
   const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const download=fs.readFileSync(path.join(__dirname,"../ui/project-transfer-controller.js"),"utf8");
-  assert.doesNotMatch(download,/navigator\.share|navigator\.canShare/);
+  assert.doesNotMatch(download.slice(download.indexOf("    download("),download.indexOf("    async export()")),/share|handOffProjectFile/);
   assert.match(download,/link\.download=name/);
   assert.match(html,/name="transferScope" value="visible"/);
   assert.match(html,/id="transferImportHike"/);

@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v427 – Dateiexport auf iOS nach dem Vorbild der Vorgänger-App
+
+Der Vorgänger ruft in `p2m106SavePayload` direkt aus dem Speichern-Klick `navigator.share` mit einer benannten `.pin2map`-Datei auf. Im iOS-Systemdialog lässt sich „In Dateien sichern“ wählen. Die neue App übernimmt diese Dateiübergabe für den pin2map-Projektexport und entfernt den experimentellen Service-Worker-Download aus v424 bis v426. Wenn das Gerät die Dateiübergabe nicht unterstützt, steht der reguläre Download zur Verfügung. Die native Geräteprüfung ist offen. [Quellcode des Vorgängers](https://github.com/pin2map/pin2map/blob/bc0b1765b175abf1d7fb45cbc5a71d130be46cc2/index.html#L6398-L6425)
+
 ### v426 – Download als Anhang auf iOS
 
 Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die Download-Navigation läuft in einem eingebetteten Frame, damit die Kartenansicht erhalten bleibt. In v424 konnte WebKit bei einem Anhang stattdessen die Hauptseite verlassen. In v425 blockierte WebKit den Anhang in der Offline-Simulation. Wenn der Browser offline ist, nutzt pin2map ab v426 den bisherigen Blob-Download. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben den Anhang mit Umlaut im Dateinamen geprüft und dabei die Kartenansicht behalten. Die HTTPS-Vorschau liefert Worker und App-Dateien. Der veröffentlichte Transfer wurde im Desktop- und iPhone-Browserprofil geprüft. Eine 4,2-MB-Datei wurde in Chromium und WebKit über den Anhang und im simulierten Offline-Modus über den Blob vollständig gespeichert. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/894c0d8) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47194161422)

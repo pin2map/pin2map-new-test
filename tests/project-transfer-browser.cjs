@@ -14,7 +14,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
   for(const view of [{name:"desktop",width:1100,height:780,mobile:false},
                      {name:"iphone",width:375,height:667,mobile:true}]){
    const context=await browser.newContext({viewport:{width:view.width,height:view.height},
-     isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:view.mobile?"allow":"block"});
+     isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:"block"});
    try{
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
@@ -30,7 +30,6 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:25000});
-    if(view.mobile)await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:45000});
     const encoded=await page.evaluate(()=>{
       const project=window.Pin2MapProjectModel.defaultProject();
       project.pins=[{id:"imported-pin",name:"Transfervertrag",layerId:"private",
@@ -112,16 +111,35 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
     assert.equal(download.suggestedFilename(),"Küstenreise.pin2map");
-    if(view.mobile){
-      assert.match(download.url(),/\/__p2m_download__\/[a-f0-9-]+$/);
-      assert.equal(await page.evaluate(()=>window.projectExportType),undefined);
-      assert.equal(page.url(),mapUrl);
-    }else{
-      assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
-    }
+    assert.match(download.url(),/^blob:/);
+    assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
     const bytes=fs.readFileSync(await download.path(),"utf8");
     assert.ok(bytes.includes("Transfervertrag"),"Downloaded project contains imported pin");
     await panel.waitFor({state:"hidden"});
+    if(view.mobile){
+      await page.evaluate(()=>{
+        window.projectExportType=null;
+        Object.defineProperty(navigator,"canShare",{value:({files})=>files.length===1&&files[0] instanceof File});
+        Object.defineProperty(navigator,"share",{value:async ({files:[file]})=>{
+          window.projectHandoff={name:file.name,type:file.type,active:navigator.userActivation.isActive,
+            content:await file.text()};
+          if(!window.acceptProjectHandoff)throw new DOMException("Cancelled","AbortError");
+        }});
+      });
+      await launcher.click();
+      await page.locator("#transferOpenExport").click();
+      await page.locator("#transferExport").click();
+      await page.waitForFunction(()=>document.querySelector("#transferFeedback").textContent==="Speichern abgebrochen.");
+      assert.equal(await panel.isVisible(),true);
+      await page.evaluate(()=>{window.acceptProjectHandoff=true;});
+      await page.locator("#transferExport").click();
+      await panel.waitFor({state:"hidden"});
+      assert.deepEqual(await page.evaluate(()=>window.projectHandoff),{
+        name:"Küstenreise.pin2map",type:"application/json",active:true,content:bytes
+      });
+      assert.equal(await page.evaluate(()=>window.projectExportType),null);
+      assert.equal(page.url(),mapUrl);
+    }
     await page.locator("#transferButton").click();
     await page.locator("#transferOpenExport").click();
     const name=page.locator("#transferExportName");
