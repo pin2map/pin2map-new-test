@@ -18,7 +18,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
    try{
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
-      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;},readText:async()=>window.obsidianClipboard}});
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;},readText:async()=>{
+          if(window.obsidianClipboard===undefined)throw new DOMException("Clipboard denied","NotAllowedError");
+          return window.obsidianClipboard;
+        }}});
     });
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
@@ -407,6 +410,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await launcher.click();
     await page.locator("#transferOpenImport").click();
     await page.getByRole("button",{name:"Obsidian-Notiz",exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector("#transferFeedback").textContent.includes("direkt in das Feld"));
     const sourceLink="obsidian://open?vault=Reisen&file=Notizen%2FTour.md";
     await page.getByLabel("Obsidian-Link zur Notiz").fill(sourceLink);
     const source=page.getByLabel("Markdown-Quelltext");
@@ -424,8 +428,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         return schedule.call(this,fn,delay,...args);
       };
     },sourceLink);
-    await page.getByRole("button",{name:"Obsidian-Notiz einfügen",exact:true}).click();
+    await page.locator("#transferObsidianBack").click();
+    await page.getByRole("button",{name:"Obsidian-Notiz",exact:true}).click();
     await page.locator("#transferConfirm").waitFor();
+    assert.equal((await snapshot()).pins.length,0);
     assert.match(await page.locator("#transferFileSummary").textContent(),/^2 Pins/);
     assert.equal(await page.locator("#transferReplace").isVisible(),false);
     await page.locator("#transferAdd").click();

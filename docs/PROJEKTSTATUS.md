@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v422 – Obsidian-Notiz direkt aus der Zwischenablage lesen
+
+Der Klick auf „Obsidian-Notiz“ liest den Templater-Eintrag direkt und öffnet bei gültiger Eingabe die Prüfansicht. Falls der Browser den Zugriff verweigert, kann der kopierte Inhalt in das Linkfeld eingefügt werden. Der Browser oder das Betriebssystem kann eine eigene Bestätigung zum Einfügen anzeigen.
+
 ### v421 – Templater-Übergabe und Obsidian-Import nach Privat
 
 Die [Templater-Vorlage](Obsidian-an-pin2map.md) kopiert den Link und den Quelltext der aktiven Notiz als einen Zwischenablage-Eintrag. „Obsidian-Notiz einfügen“ prüft den Eintrag und öffnet die Importvorschau. Das direkte Einfügen in das Linkfeld bleibt als Alternative verfügbar. Nach Bestätigung werden die Pins zur vorhandenen Ebene „Privat“ hinzugefügt. Die Ebene wird bei Bedarf sichtbar geschaltet. Der Kartenausschnitt wird auf die neu hinzugefügten Pins gesetzt und sie werden 15 Sekunden hervorgehoben. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Übergabe mit simulierter Zwischenablage geprüft. Auf der HTTPS-Vorschau sind Worker, Dateien, Importziel und Hervorhebung geprüft. Die Vorlage wurde mit simuliertem Obsidian und beiden Clipboard-APIs ausgeführt. Die Geräteprüfung in der installierten Obsidian-App steht aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/da5208c) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47175038712)

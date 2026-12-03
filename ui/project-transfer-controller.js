@@ -267,8 +267,11 @@
       });
       for(const button of this.el("transferPanel").querySelectorAll("[data-transfer-cancel]"))
         button.addEventListener("click",()=>this.close());
-      const showObsidian=()=>this.showStep("transferObsidianOptions","Obsidian-Notiz importieren","transferObsidianLink");
-      this.el("transferOpenObsidian").addEventListener("click",showObsidian);
+      const showObsidian=()=>this.showStep("transferObsidianOptions","Obsidian-Notiz importieren","transferClose");
+      this.el("transferOpenObsidian").addEventListener("click",()=>{
+        showObsidian();
+        void this.pasteObsidian();
+      });
       this.el("transferObsidianPaste").addEventListener("click",()=>void this.pasteObsidian());
       this.el("transferObsidianLink").addEventListener("paste",event=>{
         const text=event.clipboardData?.getData("text/plain");
