@@ -58,7 +58,44 @@ async function check(browser,type){
   await setHeight(1180);
   await page.waitForFunction(before=>window.mapRefreshes>before,refreshes);
   assert.equal((await page.locator("#map").boundingBox()).y,0);
-  console.log(`PASS ${type}: standalone iPad map frame survives simulated keyboard close and refreshes on recovery`);
+  await page.locator("#closePin").tap();
+  await page.locator("#transferButton").tap();
+  await page.locator("#transferOpenExport").tap();
+  await page.getByLabel("Pin-Notizen",{exact:true}).check();
+  await page.locator("#transferExport").tap();
+  const notes=page.locator("#pinNotesExport");
+  await notes.waitFor();
+  const checkNotesSurface=()=>notes.evaluate(node=>({
+    modal:node.matches(":modal"),
+    focused:node.contains(document.activeElement),
+    locked:document.querySelector("#app").inert
+  }));
+  assert.deepEqual(await checkNotesSurface(),{modal:false,focused:false,locked:true});
+
+  const exportText=notes.locator("textarea");
+  await exportText.tap();
+  assert.equal(await exportText.evaluate(node=>node===document.activeElement),true);
+  await setHeight(720);
+  const objectName=notes.locator(".notes-object-link");
+  await objectName.tap();
+  await notes.waitFor({state:"hidden"});
+  await page.locator("#pinPanel").waitFor();
+  assert.equal(await frame.evaluate(node=>node.inert),false);
+  assert.equal(await notes.evaluate(node=>node.contains(document.activeElement)),false);
+  await setHeight(1180);
+  await inlineNote.tap();
+  await editor.waitFor();
+  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
+  await page.locator("#pinNoteEditorDone").tap();
+  await editor.waitFor({state:"hidden"});
+  await page.locator("#notesMapReturnButton").tap();
+  await notes.waitFor();
+  assert.deepEqual(await checkNotesSurface(),{modal:false,focused:false,locked:true});
+  await notes.locator("#pinNotesExportDone").tap();
+  await notes.waitFor({state:"hidden"});
+  assert.equal(await frame.evaluate(node=>node.inert),false);
+  assert.equal((await page.locator("#map").boundingBox()).y,0);
+  console.log(`PASS ${type}: standalone iPad keyboard recovery and object-notes navigation without modal autofocus`);
  }finally{await ctx.close();}
 }
 

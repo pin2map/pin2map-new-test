@@ -7,9 +7,21 @@
     return Number.isNaN(date.getTime())?"":dateFormat.format(date)+" • "+timeFormat.format(date);
   }
   class PinNotesExport{
-    constructor({document,getElement,icons,updateNote,getProject,onOpenObject,onReturn,writeClipboard,download,getObsidian,openObsidian}){
+    constructor({document,getElement,icons,updateNote,getProject,onOpenObject,onReturn,writeClipboard,download,getObsidian,openObsidian,fixedSurface=false}){
       Object.assign(this,{document,getElement,updateNote,getProject,onOpenObject,onReturn,writeClipboard,download,getObsidian,openObsidian});
       this.dialog=getElement("pinNotesExport");
+      if(fixedSurface){
+        // Use the ordinary document layer like the iPad pin-note editor.
+        // The native modal top layer takes and restores focus automatically.
+        this.fixedSurface=getElement("app");
+        this.dialog.classList.add("notes-fixed-surface");
+        this.dialog.setAttribute("aria-modal","true");
+        this.dialog.querySelector("[autofocus]")?.removeAttribute("autofocus");
+        document.body.append(this.dialog);
+        document.addEventListener("keydown",event=>{
+          if(this.dialog.open&&event.key==="Escape"){event.preventDefault();this.finish();}
+        });
+      }
       this.list=getElement("pinNotesExportList");
       this.feedback=getElement("pinNotesExportFeedback");
       this.returnAction=getElement("notesMapReturn");
@@ -55,7 +67,7 @@
     layout(){
       if(!this.dialog.open||!this.viewport)return;
       const {pageTop,pageLeft,offsetTop,offsetLeft,height,width}=this.viewport;
-      const touch=this.touchLayout.matches;
+      const touch=Boolean(this.fixedSurface)||this.touchLayout.matches;
       const field=this.document.activeElement;
       const editing=this.rows?.has(field);
       const keyboard=touch&&this.window.innerHeight-height>90;
@@ -137,16 +149,21 @@
       }
       this.list.replaceChildren(fragment);
       this.updateEmptyFilter();
-      this.dialog.showModal();
+      if(this.fixedSurface){
+        this.document.activeElement?.blur();
+        this.previousInert=this.fixedSurface.inert;
+        this.fixedSurface.inert=true;
+        this.dialog.setAttribute("open","");
+      }else this.dialog.showModal();
       this.layout();
       this.fitFields?.();
-      focus?.focus({preventScroll:true});
+      if(!this.fixedSurface)focus?.focus({preventScroll:true});
       this.list.scrollTop=scrollTop;
     }
     visit(type,id){
       this.commitActive();
       this.excursion={type,id,scrollTop:this.list.scrollTop};
-      this.dialog.close();
+      this.closeSurface();
       if(this.onOpenObject(type,id))return;
       this.resume();
       this.feedback.textContent="Das Objekt ist auf der Karte nicht mehr verfügbar.";
@@ -186,9 +203,16 @@
       const content=blocks.join("\n\n");
       return markdown&&content?"\n"+content+"\n\n":content;
     }
+    closeSurface(){
+      if(!this.fixedSurface){this.dialog.close();return;}
+      const active=this.document.activeElement;
+      if(this.dialog.contains(active))active.blur();
+      this.dialog.removeAttribute("open");
+      this.fixedSurface.inert=this.previousInert;
+    }
     finish(){
       this.commitActive();
-      this.dialog.close();
+      this.closeSurface();
       this.rows.clear();
       this.list.replaceChildren();
     }

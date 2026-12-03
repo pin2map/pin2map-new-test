@@ -3521,6 +3521,11 @@ body.pin-open #app #routeToggleHolder{display:none}
   display:flex;flex-direction:column;gap:10px;padding:18px 20px;
   border:1px solid #c6d1dd;border-radius:17px;background:#fff;color:#26394c;
 }
+#pinNotesExport.notes-fixed-surface[open]{
+  position:fixed;z-index:1900;left:var(--notes-view-left,0px);top:var(--notes-view-top,0px);
+  transform:none;width:var(--notes-view-width,100vw);height:var(--notes-view-height,100dvh);
+  border:0;border-radius:0;padding:12px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+}
 #pinNotesExport::backdrop{background:#15243555}
 #pinNotesExport > header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px}
 #pinNotesExport h2{font-size:19px;margin:0}

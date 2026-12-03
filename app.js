@@ -431,8 +431,11 @@
   const readObsidian=()=>Object.fromEntries(Object.entries(obsidianPreferences).map(([field,key])=>{
     try{return [field,appStorage.readPreference(key)||""];}catch{return [field,""];}
   }));
+  const standaloneIpad=(/iPad/.test(navigator.userAgent)||
+    navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)&&
+    (navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
   const notesExport=new window.Pin2MapPinNotesExport({
-    getElement:$,document,icons:window.Pin2MapIcons,
+    getElement:$,document,icons:window.Pin2MapIcons,fixedSurface:standaloneIpad,
     getProject:()=>state,onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
     updateNote:(type,id,note)=>{
       if(type!=="pin"){saveGeometry(type,id,{note});return;}
@@ -516,9 +519,6 @@
       mapActionChooser.open(position,{x:rect.left+xy.x,y:rect.top+xy.y});
     }
   });
-  const standaloneIpad=(/iPad/.test(navigator.userAgent)||
-    navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)&&
-    (navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
   const mapOverlayLayout = new window.Pin2MapMapOverlayLayoutCoordinator({
     stableFrame:standaloneIpad?$("app"):null,
     mapPort:{
