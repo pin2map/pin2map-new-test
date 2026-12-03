@@ -114,8 +114,7 @@
       return /\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,{filename:file.name}):
         this.transfer.parseProject(contents,file.name);
     }
-    async readFolder(files,generation){
-      const entries=Array.from(files).filter(file=>/\.gpx$/i.test(file.name));
+    async readFolder(entries,generation){
       if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
       let project;
       const pins=[];
@@ -137,12 +136,15 @@
     }
     choose(file,folderFiles=null){
       if(this.busy||(!file&&!folderFiles?.length))return;
-      const filename=file?.name||folderFiles[0].webkitRelativePath?.split("/")[0]||"GPX-Ordner";
+      const entries=file?null:Array.from(folderFiles).filter(file=>
+        /\.gpx$/i.test(file.name)&&!file.name.startsWith("._")&&
+        !file.webkitRelativePath?.split("/").includes("__MACOSX"));
+      const filename=file?.name||entries[0]?.webkitRelativePath?.split("/")[0]||"GPX-Ordner";
       const generation=++this.readGeneration;
       this.busy=true;
       this.el("transferFeedback").textContent=file?"Datei wird geprüft …":"GPX-Ordner wird geprüft …";
       return (async()=>{
-        const result=file?await this.read(file):await this.readFolder(folderFiles,generation);
+        const result=file?await this.read(file):await this.readFolder(entries,generation);
         if(generation!==this.readGeneration)return;
         this.pending={...result,filename};
         this.el("transferFileInfo").textContent=filename;

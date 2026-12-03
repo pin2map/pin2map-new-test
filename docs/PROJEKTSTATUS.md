@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v411 – GPX-Ordner aus macOS-Archiven
+
+Der Ordnerimport überspringt AppleDouble-Begleitdateien mit Präfix `._` und Einträge unter `__MACOSX`. Die Nutzerarchive Provence und Normandie enthalten neben 34 beziehungsweise 36 GPX-Dateien je ebenso viele AppleDouble-Dateien mit GPX-Endung. Die GPX-Inhalte bleiben lokal und werden nicht im Repository abgelegt.
+
 ### v410 – GPX-Ordner, Trackvergleich und Zwei-Finger-Zoom
 
 Der GPX-Ordnerimport liest bis zu zwölf Dateien parallel und verwendet die bereits eingelesenen Anhänge beim Einfügen direkt. Der Kartenausschnitt wird vor dem Aufbau der importierten Marker angepasst. Bei großen Importen wird die Hervorhebung während der Kartenbewegung kurz ausgeblendet. Die Vorschau zeigt Tracklänge und Höhenunterschied im Namen neuer GPX-Startpins. Mehrere Tracks können gleichzeitig eingeblendet und einzeln oder gemeinsam ausgeblendet werden. Ein zweiter Finger beendet die Ein-Finger-Pin-Geste, sodass Leaflet auch über einem Pin zoomen kann. Im Notizexport wachsen die einzelnen Felder mit ihrem Inhalt und die Liste scrollt als Ganzes. Der Zielwert unter einer Sekunde mit der Nutzersammlung auf dem iPhone 17 Pro ist separat nachzuweisen.

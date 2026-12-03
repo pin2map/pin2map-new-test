@@ -177,13 +177,16 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       fs.writeFileSync(path.join(folder,"Etappen","West.GPX"),
         '<gpx><rte><name>Weststrecke</name><rtept lat="47" lon="8"/><rtept lat="48" lon="9"/></rte></gpx>');
       fs.writeFileSync(path.join(folder,"Notizen.txt"),"Kein Track");
+      fs.writeFileSync(path.join(folder,"._Ost.gpx"),"AppleDouble, kein XML");
+      fs.mkdirSync(path.join(folder,"__MACOSX"));
+      fs.writeFileSync(path.join(folder,"__MACOSX","Ost.gpx"),"Archivmetadaten, kein XML");
       await page.locator("#transferButton").click();
       await page.locator("#transferOpenImport").click();
       const folderInput=page.locator("#transferFolderInput");
       if(view.mobile&&process.env.PIN2MAP_CHROMIUM_EXECUTABLE){
        // A host Chrome directory dialog can block in the CI mobile emulation.
        // Deliver the same browser FileList to the actual change listener.
-       const paths=["Ost.gpx","Etappen/West.GPX","Notizen.txt"];
+       const paths=["._Ost.gpx","__MACOSX/Ost.gpx","Ost.gpx","Etappen/West.GPX","Notizen.txt"];
        await folderInput.evaluate((input,entries)=>{
         const transfer=new DataTransfer();
         for(const [relative,content] of entries){
