@@ -94,13 +94,34 @@
         .replace(/[\\/:*?"<>|\r\n]+/g,"-").slice(0,96);
       return (raw||"pin2map-"+new Date().toISOString().slice(0,10))+"."+ext;
     }
-    download(content,extension,mime,preferredName=null){
-      // A single intentional download, no native share sheet.
+    async prepareMobileDownload(blob,name){
+      const win=this.document.defaultView;
+      const nav=win?.navigator;
+      const worker=nav?.serviceWorker?.controller;
+      if(!worker||!(/iPad|iPhone|iPod/.test(nav.userAgent)||
+        nav.platform==="MacIntel"&&nav.maxTouchPoints>1))return null;
+      const token=win.crypto.randomUUID();
+      const channel=new win.MessageChannel();
+      try{
+        const ready=await new Promise(resolve=>{
+          const timeout=win.setTimeout(()=>resolve(false),1500);
+          channel.port1.onmessage=event=>{
+            win.clearTimeout(timeout);
+            resolve(event.data?.ok===true);
+          };
+          try{worker.postMessage({type:"PREPARE_EXPORT_DOWNLOAD",token,blob,name},[channel.port2]);}
+          catch{win.clearTimeout(timeout);resolve(false);}
+        });
+        return ready?new URL("./__p2m_download__/"+token,this.document.baseURI).href:null;
+      }finally{channel.port1.close();}
+    }
+    async download(content,extension,mime,preferredName=null){
       const blob=new Blob([content],{type:mime}),name=preferredName||this.filename(extension);
-      const url=URL.createObjectURL(blob),link=this.document.createElement("a");
+      const attachment=await this.prepareMobileDownload(blob,name);
+      const url=attachment||URL.createObjectURL(blob),link=this.document.createElement("a");
       link.href=url;link.download=name;
       this.document.body.append(link);link.click();link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),30000);
+      if(!attachment)setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
     async export(){
       if(this.busy)return;
@@ -121,7 +142,7 @@
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
         void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
         // The JSON MIME type can cause native save dialogs to choose .json.
-        this.download(content,type==="gpx"?"gpx":"pin2map",
+        await this.download(content,type==="gpx"?"gpx":"pin2map",
           type==="gpx"?"application/gpx+xml;charset=utf-8":"application/octet-stream");
         this.close();
         this.onNotice("Download gestartet.");

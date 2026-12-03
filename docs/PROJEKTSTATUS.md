@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v424 – Download ohne Blob-Dateivorschau auf iOS
+
+Auf iPhone und iPad erhält der Dateiexport eine lokale Download-Adresse innerhalb des Service-Worker-Scopes. Der Worker liefert den Inhalt als Anhang mit dem gewählten Dateinamen aus und verwirft den temporären Eintrag danach. Die Exportdaten werden lokal im Browser übergeben. Die native Reaktion des iOS-Speicherdialogs steht als Geräteprüfung aus.
+
 ### v423 – Dateiendung beim pin2map-Export
 
 Der Dateiname des Projektexports endet auf `.pin2map`. Der Download verwendet den generischen MIME-Typ für Dateien, damit der native Speicherdialog aus dem bisherigen JSON-MIME-Typ keine Endung `.json` ableitet. Der Projektinhalt bleibt im bisherigen JSON-basierten pin2map-Format. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit prüfen Dateiname, MIME-Typ und Inhalt beim Download. Die veröffentlichte HTTPS-Vorschau ist abgeglichen und der Export live geprüft. Der native Speicherdialog auf einem Apple-Gerät wurde nicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/b9b255b) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47189184490)

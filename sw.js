@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v423';
+const CACHE='pin2map-new-v424';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const FALLBACK_TILE_TTL=7*24*60*60*1000; // Provider minimum when response headers are inaccessible.
@@ -281,9 +281,31 @@ self.addEventListener('activate',event=>{
       .map(name=>caches.delete(name))
   )).then(()=>self.clients.claim()));
 });
+const exportDownloads=new Map();
+const exportDownloadPath=new URL('./__p2m_download__/',self.registration.scope).pathname;
+
 self.addEventListener('message',event=>{
   if(event.data?.type==='GET_VERSION'){
     event.ports?.[0]?.postMessage({version:CACHE});
+  }else if(event.data?.type==='PREPARE_EXPORT_DOWNLOAD'){
+    const {token,blob,name}=event.data;
+    const port=event.ports?.[0];
+    if(!port||!event.source?.id||!/^[-a-f0-9]{36}$/.test(token)||!(blob instanceof Blob)||
+       typeof name!=='string'||!name||name.length>255)return;
+    const safeName=new TextDecoder().decode(new TextEncoder().encode(name));
+    const filename=encodeURIComponent(safeName).replace(/'/g,'%27');
+    const fallback=safeName.replace(/[^ -~]|["\\]/g,'_');
+    exportDownloads.set(token,{
+      clientId:event.source.id,
+      response:new Response(blob,{headers:{
+        'Content-Type':blob.type||'application/octet-stream',
+        'Content-Disposition':`attachment; filename="${fallback}"; filename*=UTF-8''${filename}`,
+        'Content-Length':String(blob.size),
+        'Cache-Control':'no-store'
+      }})
+    });
+    setTimeout(()=>exportDownloads.delete(token),30000);
+    port.postMessage({ok:true});
   }else if(event.data?.type==='RESET_VIEWED_TILES'){
     event.waitUntil(resetViewedTiles().then(
       ()=>event.ports?.[0]?.postMessage({ok:true}),
@@ -297,6 +319,18 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET')return;
   const url=new URL(request.url);
+
+  if(url.origin===self.location.origin&&url.pathname.startsWith(exportDownloadPath)){
+    const token=url.pathname.slice(exportDownloadPath.length);
+    const entry=exportDownloads.get(token);
+    if(entry&&(!event.clientId||event.clientId===entry.clientId)){
+      exportDownloads.delete(token);
+      event.respondWith(entry.response);
+    }else{
+      event.respondWith(new Response(null,{status:404,headers:{'Cache-Control':'no-store'}}));
+    }
+    return;
+  }
 
   // Leaflet is served from the installation cache even when offline.
   if(LEAFLET.includes(url.href)){

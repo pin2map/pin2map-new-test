@@ -14,7 +14,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
   for(const view of [{name:"desktop",width:1100,height:780,mobile:false},
                      {name:"iphone",width:375,height:667,mobile:true}]){
    const context=await browser.newContext({viewport:{width:view.width,height:view.height},
-     isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:"block"});
+     isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:view.mobile?"allow":"block"});
    try{
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
@@ -23,9 +23,14 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
           return window.obsidianClipboard;
         }}});
     });
+    if(view.mobile)await page.addInitScript(()=>{
+      Object.defineProperty(navigator,"platform",{value:"MacIntel"});
+      Object.defineProperty(navigator,"maxTouchPoints",{value:5});
+    });
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:25000});
+    if(view.mobile)await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:45000});
     const encoded=await page.evaluate(()=>{
       const project=window.Pin2MapProjectModel.defaultProject();
       project.pins=[{id:"imported-pin",name:"Transfervertrag",layerId:"private",
@@ -106,7 +111,12 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#transferExport").click();
     const download=await downloadPromise;
     assert.equal(download.suggestedFilename(),"Reiseexport.pin2map");
-    assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
+    if(view.mobile){
+      assert.match(download.url(),/\/__p2m_download__\/[a-f0-9-]+$/);
+      assert.equal(await page.evaluate(()=>window.projectExportType),undefined);
+    }else{
+      assert.equal(await page.evaluate(()=>window.projectExportType),"application/octet-stream");
+    }
     const bytes=fs.readFileSync(await download.path(),"utf8");
     assert.ok(bytes.includes("Transfervertrag"),"Downloaded project contains imported pin");
     await panel.waitFor({state:"hidden"});
