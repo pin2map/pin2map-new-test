@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v419 veröffentlicht**. Auswahlumfang für den Notizexport.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v420 veröffentlicht**. Strukturierte Obsidian-Notizen als Pins importieren.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v420 – Obsidian-Notiz importieren
 
-Unter „Importieren“ nimmt „Obsidian-Notiz“ den Markdown-Quelltext und den Obsidian-Link der Ursprungsnotiz entgegen. Jeder vollständige Block mit Überschrift der Ebene 4, Koordinaten, Datum und Uhrzeit sowie Leerzeile vor `---` ergibt einen Pin. Eine URL unmittelbar nach Datum und Uhrzeit wird übersprungen. Die Pin-URL verweist auf die Ursprungsnotiz. Die Uhrzeit wird in der lokalen Zeitzone des Importgeräts interpretiert. Nach der Prüfung werden die Pins in eine neue Ebene übernommen.
+Unter „Importieren“ nimmt „Obsidian-Notiz“ den Markdown-Quelltext und den Obsidian-Link der Ursprungsnotiz entgegen. Jeder vollständige Block mit Überschrift der Ebene 4, Koordinaten, Datum und Uhrzeit sowie Leerzeile vor `---` ergibt einen Pin. Eine URL unmittelbar nach Datum und Uhrzeit wird übersprungen. Die Pin-URL verweist auf die Ursprungsnotiz. Die Uhrzeit wird in der lokalen Zeitzone des Importgeräts interpretiert. Nach der Prüfung werden die Pins in eine neue Ebene übernommen. 841 Node-Tests und die Architekturprüfungen sind bestanden. Die veröffentlichte HTTPS-Vorschau wurde im Desktop- und iPhone-Browserprofil mit zwei Blöcken, fehlerhafter Eingabe und unverändert vorhandenen Geometrien geprüft. Worker und App-Dateien sind über HTTPS abgeglichen. Der Start der installierten Obsidian-App per Pin-Link wurde im Browser nicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/0caae05) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47165264043)
 
 ### v419 – Auswahlumfang für den Notizexport
 
