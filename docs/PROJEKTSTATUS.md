@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v416 veröffentlicht**. Objektnotizen in der installierten iPad-App.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v418 veröffentlicht**. Übergang vom Dateidialog zu den Objektnotizen auf dem iPad.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,7 @@
 
 Die Gerätebeobachtung grenzt v416 auf den letzten Tipp auf „Speichern“ ein. Die Oberkante bleibt bis dahin scharf und wird beim Anzeigen der Objektliste weich. Der Transferdialog der installierten iPad-App nutzt jetzt wie die Objektliste eine feste Dokumentebene. So entfällt beim Wechsel zur Liste der native Dialogabschluss mit seiner impliziten Fokuswiederherstellung. Dateinamensauswahl, Tastaturpositionierung und Kartenabdunklung sind weiter Teil des Transferdialogs. Die native Wirkung auf der Statusleistenkante ist am iPad offen.
 
-Der erste Build v417 änderte unbeabsichtigt auch die Größe des einzelnen Notizeditors. Die Browserprüfung der Objektdialoge hat diesen Fehler erkannt. v418 stellt dessen ursprüngliche CSS-Regel wieder her und verwendet eine neue Worker-Kennung für bereits aktualisierte Clients.
+Der erste Build v417 änderte unbeabsichtigt auch die Größe des einzelnen Notizeditors. Die Browserprüfung der Objektdialoge hat diesen Fehler erkannt. v418 stellt dessen ursprüngliche CSS-Regel wieder her und verwendet eine neue Worker-Kennung für bereits aktualisierte Clients. Worker und geänderte App-Dateien sind über HTTPS abgeglichen. Der Übergang vom Dateidialog bis zur Rückkehr von der Karte ist auf der veröffentlichten Vorschau in Chromium und WebKit geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/fec6e28) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47153555553)
 
 ### v416 – Objektnotizen in der installierten iPad-App
 
