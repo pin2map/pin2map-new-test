@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v422 veröffentlicht**. Obsidian-Notiz direkt aus der Zwischenablage lesen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v423 veröffentlicht**. Dateiendung beim pin2map-Export.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v423 – Dateiendung beim pin2map-Export
 
-Der Dateiname des Projektexports endet auf `.pin2map`. Der Download verwendet den generischen MIME-Typ für Dateien, damit der native Speicherdialog aus dem bisherigen JSON-MIME-Typ keine Endung `.json` ableitet. Der Projektinhalt bleibt im bisherigen JSON-basierten pin2map-Format.
+Der Dateiname des Projektexports endet auf `.pin2map`. Der Download verwendet den generischen MIME-Typ für Dateien, damit der native Speicherdialog aus dem bisherigen JSON-MIME-Typ keine Endung `.json` ableitet. Der Projektinhalt bleibt im bisherigen JSON-basierten pin2map-Format. 841 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit prüfen Dateiname, MIME-Typ und Inhalt beim Download. Die veröffentlichte HTTPS-Vorschau ist abgeglichen und der Export live geprüft. Der native Speicherdialog auf einem Apple-Gerät wurde nicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/b9b255b) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47189184490)
 
 ### v422 – Obsidian-Notiz direkt aus der Zwischenablage lesen
 
