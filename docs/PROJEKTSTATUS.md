@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v407 veröffentlicht**. Import/Export und Bereinigung sichtbarer GPX-Tracks sind angepasst.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v408 veröffentlicht**. Mobiler Exportdialog und Autozoom mit Hervorhebung nach dem Hinzufügen von Pins.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v408 – Mobiler Exportdialog und Hervorhebung nach dem Import
 
-Der Exportdialog richtet sich nach dem sichtbaren Ausschnitt bei eingeblendeter Tastatur. Größere Abstände trennen die Optionen und Aktionen. Beim Hinzufügen aus einer Datei oder einem GPX-Ordner passt die Karte auf die neuen Pins. Die Karte wird zehn Sekunden lang abgedunkelt und die neuen Pins bleiben in hellen Kreisen sichtbar. Der Kartenknopf für Import und Export ist grün mit weißem Symbol. 835 Node-Tests und die Architekturprüfungen sind bestanden. Die Prüfung mit nativer iPhone-Tastatur steht aus.
+Der Exportdialog richtet sich nach dem sichtbaren Ausschnitt bei eingeblendeter Tastatur. Größere Abstände trennen die Optionen und Aktionen. Beim Hinzufügen aus einer Datei oder einem GPX-Ordner passt die Karte auf die neuen Pins. Die Karte wird zehn Sekunden lang abgedunkelt und die neuen Pins bleiben in hellen Kreisen sichtbar. Der Kartenknopf für Import und Export ist grün mit weißem Symbol. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die veröffentlichten Transferfunktionen in schmaler und breiter Ansicht geprüft, einschließlich des an die simulierte Tastaturfläche angepassten Dialogs. Service Worker und geänderte Assets sind auf der Live-Adresse per HTTPS geprüft. Die Prüfung mit nativer iPhone-Tastatur steht aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/27b040b) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47044745590)
 
 ### v407 – GPX-Anzeige und Import / Export
 
