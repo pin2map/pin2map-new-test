@@ -727,7 +727,7 @@
     const label=type==="area"?mapAdapter.getAreaLabelTargets().find(target=>target.id===item.id):null;
     geometryEditor.show(type,item,state.layers,{
       x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
-    });
+    },{showFit:!notesMapView});
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
     features:projectFeatures,getProject:()=>state,

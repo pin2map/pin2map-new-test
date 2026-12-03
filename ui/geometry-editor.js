@@ -315,7 +315,7 @@
       this.urlController.show(true);
     }
 
-    show(type,item,layers,screen){
+    show(type,item,layers,screen,{showFit=true}={}){
       this.close(false);
       this.type=type;this.model=item;this.layers=layers.filter(layer=>layer?.id);
       this.panel.classList.remove("is-river");
@@ -341,7 +341,7 @@
       this.notesInput.value=item.note||"";
       this.linkButton.classList.toggle("has-url",Boolean(item.url));
       this.panel.classList.remove("hidden");
-      this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea);
+      this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea||!showFit);
       this.reposition(screen);
       this.removeButton.classList.remove("river-remove");
     }
