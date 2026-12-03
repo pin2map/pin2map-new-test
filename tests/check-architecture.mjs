@@ -154,7 +154,7 @@ assert.ok(source("sw.js").includes('"./ui/map-favorites-controller.js"'));
 const presentation=source("ui/project-object-presentation.js");
 assert.match(app,/new window\.Pin2MapProjectObjectPresentation/);
 assert.match(app,/function renderGeometry\(\)\{objectPresentation\.renderGeometry\(\);\}/);
-assert.match(app,/function renderMarkers\(\)\{objectPresentation\.renderMarkers\(\);\}/);
+assert.match(app,/function renderMarkers\(\)\{\s*pinGpxActions\.reconcile\([^\n]+\);\s*objectPresentation\.renderMarkers\(\);\s*\}/);
 assert.doesNotMatch(app,/function renderMarkers\(\)\{\s*const regular=pinFilter\.visiblePins\(/,
   "Visible-object selection belongs to the new presentation owner");
 assert.match(presentation,/this\.mapPort\.renderProjectGeometry\(/);
