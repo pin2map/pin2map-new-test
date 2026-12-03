@@ -587,7 +587,12 @@
     }
     getMarkerElement(marker) { return marker.getElement(); }
     onMarker(marker,event,callback) {
-      const handler=e=>callback(event==="drag"||event==="dragend"?this.getMarkerPosition(e.target):e);
+      const handler=e=>{
+        // Permanent tooltips propagate their own click through the marker.
+        // Their label callback has already handled that gesture.
+        if(event==="click"&&e.sourceTarget&&e.sourceTarget!==marker)return;
+        callback(event==="drag"||event==="dragend"?this.getMarkerPosition(e.target):e);
+      };
       marker.on(event,handler);
       return ()=>marker.off(event,handler);
     }
