@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-02 (Entwicklung **v406 veröffentlicht**. Favoriten speichern die Labelanzeige. Kartenknöpfe und Meldungen sind neu angeordnet.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v407 veröffentlicht**. Import/Export und Bereinigung sichtbarer GPX-Tracks sind angepasst.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v407 – GPX-Anzeige und Import / Export
 
-Beim Löschen des zugehörigen Pins oder seiner Ebene wird ein angezeigter GPX-Track sofort aus der Karte entfernt. Der Import und Export laufen über zentrierte modale Dialoge mit abgedunkelter Karte. Der grüne Kartenknopf führt erst zur Auswahl Importieren / Exportieren. Der Export bietet pin2map, GPX und die Pin-Texte sichtbarer Pins wie in der Vorgänger-App zum Kopieren. Der Import bietet Projekt- oder GPX-Datei sowie GPX-Startpunkte aus einer Datei oder einem Ordner.
+Beim Löschen des zugehörigen Pins oder seiner Ebene wird ein angezeigter GPX-Track sofort aus der Karte entfernt. Der Import und Export laufen über zentrierte modale Dialoge mit abgedunkelter Karte. Der grüne Kartenknopf führt erst zur Auswahl Importieren / Exportieren. Der Export bietet pin2map, GPX und die Pin-Texte sichtbarer Pins wie in der Vorgänger-App zum Kopieren. Der Import bietet Projekt- oder GPX-Datei sowie GPX-Startpunkte aus einer Datei oder einem Ordner. 835 Node-Tests und die Architekturprüfungen sind bestanden. Chromium prüfte die beiden GPX-Löschfälle und den Transfer auf der Live-Adresse. WebKit prüfte die modalen Dialoge, Download, Pin-Texte und GPX-Datei-/Ordnerimport. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/3452edb) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47042068360)
 
 ### v406 – Favoriten mit Labelzustand und neue Kartenanordnung
 
