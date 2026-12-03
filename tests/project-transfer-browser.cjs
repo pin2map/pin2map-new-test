@@ -225,7 +225,11 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator('#deleteDialog button[value="confirm"]').click();
     await track.first().waitFor({state:"detached"});
     await showTrack("West");
-    await page.locator("#map .pin-icon:has(.pin-marker.selected)").dispatchEvent("click");
+    await page.locator("#map .pin-icon:has(.pin-marker.selected)").evaluate((marker,pointerType)=>{
+      const init={pointerId:1,pointerType,button:0,bubbles:true,cancelable:true};
+      marker.dispatchEvent(new PointerEvent("pointerdown",init));
+      marker.dispatchEvent(new PointerEvent("pointerup",init));
+    },view.mobile?"touch":"mouse");
     await page.locator("#pinPanel").waitFor({state:"hidden"});
     assert.ok(await track.count(),"Closing the pin preserves its track");
     await page.locator("#layersButton").click();
