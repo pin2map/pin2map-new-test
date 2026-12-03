@@ -18,7 +18,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
    try{
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
-      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;}}});
+      Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;},readText:async()=>window.obsidianClipboard}});
     });
     page.on("pageerror",e=>errors.push(e.message));
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
@@ -413,8 +413,19 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await source.fill("Einleitung ohne Pin");
     await page.getByRole("button",{name:"Pins prüfen"}).click();
     assert.match(await page.locator("#transferFeedback").textContent(),/Keine vollständigen Pin-Blöcke/);
-    await source.fill("Einleitung\n#### Hafen\n48.1, 9.2\n03.12.2026 • 12:34\nhttps://example.org/alt\nAm Wasser\n\n---\nZwischentext\n#### Markt\n49, 9\n04.12.2026 • 10:11\nMarkttag\n\n---\nNachtrag");
-    await page.getByRole("button",{name:"Pins prüfen"}).click();
+    await page.evaluate(url=>{
+      window.obsidianClipboard=JSON.stringify({
+        format:"pin2map-obsidian-v1",url,
+        markdown:"Einleitung\n#### Hafen\n48.1, 9.2\n03.12.2026 • 12:34\nhttps://example.org/alt\nAm Wasser\n\n---\nZwischentext\n#### Markt\n49, 9\n04.12.2026 • 10:11\nMarkttag\n\n---\nNachtrag"
+      });
+      const schedule=window.setTimeout;
+      window.setTimeout=function(fn,delay,...args){
+        if(delay===15000)window.obsidianHighlightDuration=delay;
+        return schedule.call(this,fn,delay,...args);
+      };
+    },sourceLink);
+    await page.getByRole("button",{name:"Obsidian-Notiz einfügen",exact:true}).click();
+    await page.locator("#transferConfirm").waitFor();
     assert.match(await page.locator("#transferFileSummary").textContent(),/^2 Pins/);
     assert.equal(await page.locator("#transferReplace").isVisible(),false);
     await page.locator("#transferAdd").click();
@@ -424,6 +435,11 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       {name:"Hafen",note:"Am Wasser",url:sourceLink},
       {name:"Markt",note:"Markttag",url:sourceLink}
     ]);
+    assert.deepEqual(obsidianImport.pins.map(pin=>pin.layerId),["private","private"]);
+    assert.equal(obsidianImport.layers.length,shapes.project.layers.length);
+    await spotlight.waitFor({state:"visible"});
+    await page.waitForFunction(()=>document.querySelectorAll(".p2m-import-spotlight mask circle").length===2);
+    assert.equal(await page.evaluate(()=>window.obsidianHighlightDuration),15000);
     assert.equal(obsidianImport.areas.length,2);
     assert.equal(obsidianImport.rivers.length,1);
     assert.equal(errors.length,0,errors.join("; "));

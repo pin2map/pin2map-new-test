@@ -12,11 +12,14 @@
       const previous=this.getProject();
       const candidate=choice==="add"
         ?this.transfer.addInNewLayer(previous,incoming,filename,options)
-        :this.transfer.safeProject(incoming);
+        :choice==="obsidian"
+          ?this.transfer.merge(previous,incoming)
+          :this.transfer.safeProject(incoming);
       const next={...this.defaults(),...candidate};
       if(!["street","international","humanitarian","topo","satellite"].includes(next.basemap))
         next.basemap=previous.basemap;
       this.repairPrivate(next);
+      if(choice==="obsidian")next.layers.find(layer=>layer.id==="private").visible=true;
       this.ensureFeatures(next);
       this.cleanupSearch(next);
       if(!Number.isFinite(next.viewport?.lat)||!Number.isFinite(next.viewport?.lng)||

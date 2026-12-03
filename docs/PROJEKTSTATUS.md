@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v421 – Templater-Übergabe und Obsidian-Import nach Privat
+
+Die [Templater-Vorlage](Obsidian-an-pin2map.md) kopiert den Link und den Quelltext der aktiven Notiz als einen Zwischenablage-Eintrag. „Obsidian-Notiz einfügen“ prüft den Eintrag und öffnet die Importvorschau. Das direkte Einfügen in das Linkfeld bleibt als Alternative verfügbar. Nach Bestätigung werden die Pins zur vorhandenen Ebene „Privat“ hinzugefügt. Die Ebene wird bei Bedarf sichtbar geschaltet. Der Kartenausschnitt wird auf die neu hinzugefügten Pins gesetzt und sie werden 15 Sekunden hervorgehoben.
+
 ### v420 – Obsidian-Notiz importieren
 
 Unter „Importieren“ nimmt „Obsidian-Notiz“ den Markdown-Quelltext und den Obsidian-Link der Ursprungsnotiz entgegen. Jeder vollständige Block mit Überschrift der Ebene 4, Koordinaten, Datum und Uhrzeit sowie Leerzeile vor `---` ergibt einen Pin. Eine URL unmittelbar nach Datum und Uhrzeit wird übersprungen. Die Pin-URL verweist auf die Ursprungsnotiz. Die Uhrzeit wird in der lokalen Zeitzone des Importgeräts interpretiert. Nach der Prüfung werden die Pins in eine neue Ebene übernommen. 841 Node-Tests und die Architekturprüfungen sind bestanden. Die veröffentlichte HTTPS-Vorschau wurde im Desktop- und iPhone-Browserprofil mit zwei Blöcken, fehlerhafter Eingabe und unverändert vorhandenen Geometrien geprüft. Worker und App-Dateien sind über HTTPS abgeglichen. Der Start der installierten Obsidian-App per Pin-Link wurde im Browser nicht geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/0caae05) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47165264043)

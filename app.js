@@ -451,7 +451,7 @@
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
-    onApplied:(project,choice)=>{
+    onApplied:(project,choice,previousPinCount)=>{
       if(choice==="replace")pinGpxActions.hide();
       if(notesMapView){
         notesMapView=null;
@@ -466,10 +466,12 @@
         // Add-import appends one layer. Fit before building markers and labels.
         const layerId=project.layers.at(-1)?.id;
         importPins=project.pins.filter(pin=>pin.layerId===layerId);
-        if(importPins.length&&objectSearchController.view){
-          endObjectSearch();
-          searchTypeMenu.exitSearchMode();
-        }
+      }else if(choice==="obsidian"){
+        importPins=project.pins.slice(previousPinCount);
+      }
+      if(importPins.length&&objectSearchController.view){
+        endObjectSearch();
+        searchTypeMenu.exitSearchMode();
       }
       if(!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
         mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
@@ -481,7 +483,7 @@
       if(importPins.length){
         importedPinIds=new Set(importPins.map(pin=>pin.id));
         importSpotlight.setActive(true);
-        importSpotlightTimer=setTimeout(clearImportSpotlight,10000);
+        importSpotlightTimer=setTimeout(clearImportSpotlight,choice==="obsidian"?15000:10000);
       }
     },
     onNotice:message=>showNotice(message),

@@ -74,6 +74,7 @@
     }
     showImport(){
       this.pending=null;
+      this.readGeneration++;
       this.showStep("transferImportOptions","Importieren","transferImport");
     }
     showExport(){
@@ -180,6 +181,8 @@
       const {addOnly}=result;
       this.pending={...result,filename};
       this.el("transferReplace").classList.toggle("hidden",Boolean(addOnly));
+      this.el("transferAdd").textContent=addOnly
+        ?"Pins zu Privat hinzufügen":"Hinzufügen: Neue Ebene mit Importnamen";
       this.el("transferFileInfo").textContent=filename;
       const project=result.project;
       const counts=project.pins.length+" Pins, "+(project.areas||[]).length+
@@ -200,16 +203,43 @@
         this.el("transferFeedback").textContent=error.message;
       }
     }
+    fillObsidianClipboard(text){
+      let payload;
+      try{payload=JSON.parse(text);}catch{}
+      if(payload?.format!=="pin2map-obsidian-v1"||
+        typeof payload.url!=="string"||typeof payload.markdown!=="string")
+        throw Error("Die Zwischenablage enthält keine Obsidian-Notiz aus der pin2map-Vorlage.");
+      this.el("transferObsidianLink").value=payload.url;
+      this.el("transferObsidianText").value=payload.markdown;
+      this.chooseObsidian();
+    }
+    async pasteObsidian(){
+      const generation=++this.readGeneration;
+      let text;
+      try{text=await this.document.defaultView.navigator.clipboard.readText();}
+      catch{
+        if(generation===this.readGeneration&&!this.el("transferObsidianOptions").classList.contains("hidden"))
+          this.el("transferFeedback").textContent="Bitte den kopierten Inhalt direkt in das Feld „Obsidian-Link zur Notiz“ einfügen.";
+        return;
+      }
+      if(generation!==this.readGeneration||this.el("transferObsidianOptions").classList.contains("hidden"))return;
+      try{this.fillObsidianClipboard(text);}
+      catch(error){this.el("transferFeedback").textContent=error.message;}
+    }
     async apply(choice){
       if(this.busy||!this.pending||this.pending.addOnly&&choice!=="add")return;
       this.busy=true;
       let committed=false;
       try{
-        const next=await this.session.commit(choice,this.pending.project,this.pending.filename,{ownedIncoming:true});
+        const mode=this.pending.addOnly?"obsidian":choice;
+        const previousPinCount=mode==="obsidian"?this.getProject().pins.length:0;
+        const next=await this.session.commit(mode,this.pending.project,this.pending.filename,{ownedIncoming:true});
         committed=true;
         this.close();
-        await this.onApplied(next,choice);
-        this.onNotice(choice==="add"?"Objekte in neue Ebene importiert":"Projekt vollständig ersetzt");
+        if(mode==="obsidian")await this.onApplied(next,mode,previousPinCount);
+        else await this.onApplied(next,choice);
+        this.onNotice(mode==="obsidian"?"Pins zu Privat hinzugefügt":
+          mode==="add"?"Objekte in neue Ebene importiert":"Projekt vollständig ersetzt");
       }catch(error){
         if(committed){
           this.close();
@@ -239,6 +269,14 @@
         button.addEventListener("click",()=>this.close());
       const showObsidian=()=>this.showStep("transferObsidianOptions","Obsidian-Notiz importieren","transferObsidianLink");
       this.el("transferOpenObsidian").addEventListener("click",showObsidian);
+      this.el("transferObsidianPaste").addEventListener("click",()=>void this.pasteObsidian());
+      this.el("transferObsidianLink").addEventListener("paste",event=>{
+        const text=event.clipboardData?.getData("text/plain");
+        if(!text?.trimStart().startsWith("{"))return;
+        event.preventDefault();
+        try{this.fillObsidianClipboard(text);}
+        catch(error){this.el("transferFeedback").textContent=error.message;}
+      });
       this.el("transferObsidianBack").addEventListener("click",()=>this.showImport());
       this.el("transferObsidianOptions").addEventListener("submit",event=>{
         event.preventDefault();
