@@ -682,7 +682,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 /* Weather replaces the entire navigation-and-notes middle region without
    shifting the header/footer or changing the dialog's outer height. */
-#pinPanel.pin-weather-mode .pin-navigation-row{display:none}
+#pinPanel.pin-weather-mode :is(.pin-navigation-row,.pin-gpx-actions){display:none}
 /* Keep the native fieldset border/legend painting: flex on fieldset itself
    suppresses the upper border to the right of the legend in WebKit/Chromium. */
 #pinPanel.pin-weather-mode .pin-detail-region{
@@ -1052,7 +1052,7 @@ body.pin-open #refreshButton.refresh-map-button{display:none!important}
 /* A map launcher may close other menus, but must never hide other map
    launchers. Old favorites-open hiding selectors were removed in v227. */
 body.pin-open #app #favoritesPanel,
-body.pin-open #app #favoritesButton,
+body.pin-open #app #favoritesButton.favorites-map-button.p2m-icon-control,
 body.pin-open #app button:is(#settingsButton,#refreshButton,#layersButton,#labelsToggle,#basemapButton,#pinInfoButton),
 body.pin-open #app #transferButton.transfer-map-button.p2m-icon-control,
 body.pin-open #app #basemapMenu,
@@ -3525,7 +3525,10 @@ body.pin-open #app #routeToggleHolder{display:none}
 #pinNotesExport > header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px}
 #pinNotesExport h2{font-size:19px;margin:0}
 #pinNotesExportHideEmpty{min-height:40px;margin-left:auto;font-size:13px;white-space:nowrap}
-#pinNotesExportHideEmpty[aria-pressed="true"]{background:#dce9f6}
+#pinNotesExportList .notes-object-link{
+  appearance:none;border:0;padding:0;background:transparent;color:#125599;
+  text-align:left;font:inherit;text-decoration:underline;overflow-wrap:anywhere;
+}
 #pinNotesExportList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 #pinNotesExportList form{border:1px solid #ccd3da;border-radius:10px;padding:12px;margin:0 0 10px}
 #pinNotesExportList h4{margin:0 0 4px;font-size:16px}

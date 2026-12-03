@@ -116,6 +116,15 @@
    legend.textContent=labels[type]||"Objekt-URL";
    legend.classList.add("object-url-title");
   }
+  static positionBelowAnchor(action,screen,rect){
+   const half=action.offsetWidth/2;
+   const left=Math.max(rect.left+half+8,Math.min(screen.x,rect.right-half-8));
+   const below=(screen.labelBottom??screen.y+13)+6;
+   const top=Math.max(rect.top+8,Math.min(below,rect.bottom-action.offsetHeight-8));
+   action.style.left=left+"px";
+   action.style.top=top+"px";
+  }
+
   static normalizedUrl(raw){
    try{
     const value=String(raw||"").trim();if(!value)return null;

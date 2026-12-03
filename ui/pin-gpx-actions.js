@@ -3,11 +3,12 @@
  * UI owns transient selection and controls only. Map/render/export are ports. */
 (function(root){
   class PinGpxActions{
-    constructor({getElement,getPin,mapPort,icon,prepareExport,download,onNotice}){
+    constructor({getElement,getPin,mapPort,icon,prepareExport,download,onNotice,onShow=()=>{}}){
       if([getElement,getPin,prepareExport,download,onNotice].some(f=>typeof f!=="function")||
         !mapPort||typeof mapPort.show!=="function"||typeof mapPort.clear!=="function")
         throw new TypeError("Pin GPX action ports required");
-      this.getPin=getPin;this.mapPort=mapPort;
+      this.getPin=getPin;
+      this.onShow=onShow;this.mapPort=mapPort;
       this.prepareExport=prepareExport;this.download=download;this.onNotice=onNotice;
       this.routeButton=getElement("pinGpxRoute");
       this.exportButton=getElement("pinGpxExport");
@@ -35,8 +36,9 @@
       else{
         this.mapPort.show(pin.id,attachment.chains);
         this.activePins.add(pin.id);
+        this.onShow();
       }
-      this.render(pin);
+      this.render(this.getPin());
     }
     render(pin){
       const active=this.activePins.has(pin?.id);

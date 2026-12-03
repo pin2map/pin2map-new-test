@@ -364,14 +364,8 @@
       this.tip.style.left=geometry.tip.left+"px";
       // CSS bottom:-14px attaches the 15px triangle to the LIVE panel edge.
       // Never use a stale offsetHeight from before the final browser layout.
-      if(!this.fitArea.classList.contains("hidden")){
-        const half=this.fitArea.offsetWidth/2;
-        const left=Math.max(rect.left+half+8,Math.min(screen.x,rect.right-half-8));
-        const belowLabel=(screen.labelBottom??screen.y+13)+6;
-        const top=Math.max(rect.top+8,Math.min(belowLabel,rect.bottom-this.fitArea.offsetHeight-8));
-        this.fitArea.style.left=left+"px";
-        this.fitArea.style.top=top+"px";
-      }
+      if(!this.fitArea.classList.contains("hidden"))
+        root.Pin2MapObjectDialogCore.positionBelowAnchor(this.fitArea,screen,rect);
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
     }

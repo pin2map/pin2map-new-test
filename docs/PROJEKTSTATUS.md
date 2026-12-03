@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v414 – Objektnotizen, Kartenrücksprung und GPX-Dialog
+
+Der Notizexport umfasst Pins, Flächen, Seen und Flüsse. Fehlende Angaben entfallen in Liste und Ausgabe. Lange Obsidian-Exporte öffnen die App direkt nach dem Schreiben der Zwischenablage. Der Filterknopf bleibt dunkel. Objektnamen in der Liste öffnen anhand ihrer ID den zugehörigen Kartendialog. „Zurück“ verwendet dieselbe Platzierung wie die Flächen-Aktion und stellt Filter und Listenposition wieder her. Im Wettermodus sind die GPX-Aktionen verborgen. Der Favoriten-Knopf verschwindet beim offenen Pin-Dialog. „Route anzeigen“ öffnet den Track und schließt den Pin-Dialog.
+
 ### v413 – Notizfilter für den Export
 
 „Leere ausblenden“ blendet leere und ausschließlich aus Leerzeichen bestehende Notizen in der Liste aus und nimmt sie aus Kopie, TXT und Obsidian heraus. Beim Öffnen des Dialogs sind alle Pins einschließlich leerer Notizen enthalten. 838 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit prüften die drei Exportformate, die Metadaten, die Leerzeile für Obsidian, die Höhe des Notizfelds und die zwei roten GPX-Tracks in Desktop- und Mobilansicht. Worker und Assets sind über HTTPS verifiziert. Die native Prüfung des unteren Abstands auf dem iPhone steht aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/e920299) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47095065906)

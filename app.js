@@ -433,7 +433,9 @@
   }));
   const notesExport=new window.Pin2MapPinNotesExport({
     getElement:$,document,icons:window.Pin2MapIcons,
-    updateNote:(id,note)=>{
+    getProject:()=>state,onOpenObject:openNoteObject,onReturn:()=>closeAllMapMenus(),
+    updateNote:(type,id,note)=>{
+      if(type!=="pin"){saveGeometry(type,id,{note});return;}
       if(pinOps.updateDetails(state,id,{note})){save();renderMarkers();renderPinPanel();}
     },
     writeClipboard:text=>navigator.clipboard.writeText(text),
@@ -441,7 +443,7 @@
     getObsidian:readObsidian,openObsidian:url=>{location.href=url;}
   });
   const transferController=new window.Pin2MapProjectTransferController({
-    getElement:$,document,openNotes:(pins,options)=>notesExport.open(pins,options),transfer:projectTransfer,
+    getElement:$,document,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
     session:transferSession,getProject:()=>state,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     onCloseOtherMenus:()=>closeAllMapMenus(),
@@ -479,7 +481,7 @@
   });
   const pinGpxActions=new window.Pin2MapPinGpxActions({
     getElement:$,getPin:selectedPin,icon:name=>window.Pin2MapIcons.svg(name,document),
-    mapPort:{
+    onShow:()=>closeAllMapMenus(),mapPort:{
       show:(id,chains)=>mapAdapter.showAttachedGpx(id,chains),
       clear:id=>mapAdapter?.clearAttachedGpx?.(id)
     },
@@ -528,6 +530,7 @@
     },
     movePreview:{positionBar:()=>moveView.positionBar()},
     onGeometryLayout:()=>{
+      positionNotesReturn();
       if(!geometryEditor?.model)return;
       const item=geometryEditor.model;
       const target=geometryEditor.type==="river"?
@@ -655,6 +658,35 @@
     getAreaOverlapHandler:()=>featureOverlapZoom?.handleTap.bind(featureOverlapZoom)
   });
   function renderGeometry(){objectPresentation.renderGeometry();}
+  function noteGeometryTarget(type,id){
+    return (type==="river"?mapAdapter.getRiverLabelTargets():mapAdapter.getAreaLabelTargets())
+      .find(target=>target.id===id);
+  }
+  function openNoteObject(type,id){
+    const item=(type==="pin"?state.pins:type==="river"?state.rivers:state.areas)?.find(entry=>entry.id===id);
+    if(!item)return false;
+    if(type==="pin"){
+      mapAdapter.setView({center:{lat:item.lat,lng:item.lng},zoom:mapAdapter.getViewport().zoom},{animate:false});
+      selectPin(id);
+    }else{
+      mapAdapter.fitGeometry(item,{maxZoom:mapAdapter.getViewport().zoom});
+      openGeometryEditor(type,item,noteGeometryTarget(type,id)?.position||mapAdapter.getViewport().center);
+    }
+    scheduleMapOverlayUpdate();
+    return true;
+  }
+  function positionNotesReturn(){
+    const visit=notesExport.excursion;
+    if(!visit)return;
+    const {type,id}=visit;
+    const target=type==="pin"?markerView.hitTargets({ids:new Set([id]),includeLabels:false})[0]:
+      noteGeometryTarget(type,id);
+    const fallback=type==="pin"?pinOps.findPin(state,id):mapAdapter.getViewport().center;
+    const rect=mapAdapter.getContainer().getBoundingClientRect();
+    const position=target?.position||fallback;
+    const xy=position?mapAdapter.project(position):{x:rect.width/2,y:rect.height/2};
+    notesExport.positionReturn({x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:target?.rects?.[0]?.bottom},rect);
+  }
   function openGeometryEditor(type,item,position){
     if(!geometryEditor)return;
     closeAllMapMenus();

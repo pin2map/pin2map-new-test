@@ -90,12 +90,12 @@
       try{
         const project=this.getProject();
         if(type==="pintext"){
-          if(!project.pins.length){
-            this.el("transferFeedback").textContent="Keine Pins zum Exportieren vorhanden.";
+          if(!project.pins.length&&!project.areas?.length&&!project.rivers?.length){
+            this.el("transferFeedback").textContent="Keine Objekte zum Exportieren vorhanden.";
             return;
           }
           this.close();
-          this.openNotes(project.pins,{name:this.filename("txt")});
+          this.openNotes(project,{name:this.filename("txt")});
           return;
         }
         const subset=this.transfer.exportSubset(project,{

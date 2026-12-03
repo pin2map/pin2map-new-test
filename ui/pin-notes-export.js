@@ -7,11 +7,13 @@
     return Number.isNaN(date.getTime())?"":dateFormat.format(date)+" • "+timeFormat.format(date);
   }
   class PinNotesExport{
-    constructor({document,getElement,icons,updateNote,writeClipboard,download,getObsidian,openObsidian}){
-      Object.assign(this,{document,getElement,updateNote,writeClipboard,download,getObsidian,openObsidian});
+    constructor({document,getElement,icons,updateNote,getProject,onOpenObject,onReturn,writeClipboard,download,getObsidian,openObsidian}){
+      Object.assign(this,{document,getElement,updateNote,getProject,onOpenObject,onReturn,writeClipboard,download,getObsidian,openObsidian});
       this.dialog=getElement("pinNotesExport");
       this.list=getElement("pinNotesExportList");
       this.feedback=getElement("pinNotesExportFeedback");
+      this.returnAction=getElement("notesMapReturn");
+      getElement("notesMapReturnButton").onclick=()=>this.resume();
       this.emptyToggle=getElement("pinNotesExportHideEmpty");
       this.emptyToggle.onclick=()=>{
         this.hideEmpty=!this.hideEmpty;
@@ -49,24 +51,38 @@
       for(const [key,value] of Object.entries({top:pageTop,left:pageLeft,height,width}))
         this.dialog.style.setProperty("--notes-view-"+key,value+"px");
     }
-    open(pins,{name}){
+    open(project,{name,hideEmpty=false,scrollTop=0,focusId=null}){
+      this.excursion=null;
+      this.returnAction.classList.add("hidden");
       this.name=name;
       this.feedback.textContent="";
-      this.hideEmpty=false;
+      this.hideEmpty=hideEmpty;
       this.rows=new Map();
       const date=pin=>Date.parse(pin.createdAt)||0;
       const fragment=this.document.createDocumentFragment();
-      for(const pin of [...pins].sort((a,b)=>date(a)-date(b))){
+      const entries=[
+        ...project.pins.map(item=>({item,type:"pin"})),
+        ...(project.areas||[]).map(item=>({item,type:"area"})),
+        ...(project.rivers||[]).map(item=>({item,type:"river"}))
+      ].sort((a,b)=>date(a.item)-date(b.item));
+      let focus;
+      for(const {item,type} of entries){
         const form=this.document.createElement("form");
         const heading=this.document.createElement("h4");
         const coords=this.document.createElement("div");
         const created=this.document.createElement("div");
         const urlLine=this.document.createElement("div");
         const field=this.document.createElement("textarea");
-        heading.textContent=pin.name||"Pin";
-        coords.textContent=pin.lat+", "+pin.lng;
-        created.textContent=formatCreatedAt(pin.createdAt);
-        const url=String(pin.url||"").trim();
+        const name=this.document.createElement("button");
+        name.type="button";
+        name.className="notes-object-link";
+        name.textContent=item.name||"Objekt";
+        name.onclick=()=>this.visit(type,item.id);
+        heading.append(name);
+        if(item.id===focusId)focus=name;
+        coords.textContent=type==="pin"?item.lat+", "+item.lng:"";
+        created.textContent=formatCreatedAt(item.createdAt);
+        const url=String(item.url||"").trim();
         const href=root.Pin2MapObjectDialogCore.normalizedUrl(url);
         if(href){
           const link=this.document.createElement("a");
@@ -76,14 +92,16 @@
           link.textContent=url;
           urlLine.append(link);
         }else urlLine.textContent=url;
-        field.value=pin.note||"";
+        field.value=item.note||"";
         field.rows=1;
         field.setAttribute("aria-label","Notiz zu "+heading.textContent);
-        form.append(heading,coords,created,urlLine,field);
+        form.append(heading);
+        for(const line of [coords,created,urlLine])if(line.textContent)form.append(line);
+        form.append(field);
         form.addEventListener("submit",event=>event.preventDefault());
         fragment.append(form);
         this.rows.set(field,{
-          id:pin.id,form,heading:heading.textContent,coords:coords.textContent,
+          id:item.id,type,form,heading:heading.textContent,coords:coords.textContent,
           created:created.textContent,url,note:field.value
         });
       }
@@ -92,7 +110,29 @@
       this.dialog.showModal();
       this.layout();
       this.fitFields?.();
-      this.list.scrollTop=0;
+      focus?.focus({preventScroll:true});
+      this.list.scrollTop=scrollTop;
+    }
+    visit(type,id){
+      this.commitActive();
+      this.excursion={type,id,scrollTop:this.list.scrollTop};
+      this.dialog.close();
+      if(this.onOpenObject(type,id))return;
+      this.resume();
+      this.feedback.textContent="Das Objekt ist auf der Karte nicht mehr verfügbar.";
+    }
+    resume(){
+      if(!this.excursion)return;
+      const {id,scrollTop}=this.excursion;
+      this.excursion=null;
+      this.returnAction.classList.add("hidden");
+      this.onReturn();
+      this.open(this.getProject(),{name:this.name,hideEmpty:this.hideEmpty,scrollTop,focusId:id});
+    }
+    positionReturn(anchor,rect){
+      if(!this.excursion||!anchor)return;
+      this.returnAction.classList.remove("hidden");
+      root.Pin2MapObjectDialogCore.positionBelowAnchor(this.returnAction,anchor,rect);
     }
     updateEmptyFilter(){
       this.emptyToggle.textContent=this.hideEmpty?"Leere einblenden":"Leere ausblenden";
@@ -102,7 +142,7 @@
     commit(field){
       const row=this.rows?.get(field);
       if(!row||field.value===row.note)return;
-      this.updateNote(row.id,field.value);
+      this.updateNote(row.type,row.id,field.value);
       row.note=field.value;
       row.form.hidden=this.hideEmpty&&!row.note.trim();
     }
@@ -111,7 +151,7 @@
       const blocks=[];
       for(const [field,{form,heading,coords,created,url}] of this.rows){
         if(form.hidden)continue;
-        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,url,field.value].join("\n"));
+        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,url,field.value.trim()?field.value:""].filter(Boolean).join("\n"));
       }
       return blocks.join("\n\n")+(markdown&&blocks.length?"\n\n":"");
     }
@@ -137,24 +177,21 @@
       }
       const filename=this.name.replace(/\.txt$/i,"")+".md";
       const file=[folder.replace(/^\/+|\/+$/g,""),filename].filter(Boolean).join("/");
-      const params=new URLSearchParams({vault,file,content:this.text(true)});
+      const content=this.text(true);
+      const params=new URLSearchParams({vault,file,content});
       const uri=()=>"obsidian://new?"+params.toString().replace(/\+/g,"%20");
       if(uri().length<=2000){
         this.openObsidian(uri());
         return;
       }
-      // A long export can exceed the platform's protocol URL limit.
-      // Keep the app-opening tap explicit after writing the clipboard.
+      // Long exports use Obsidian's clipboard URI in the same button action.
       try{
         const rows=this.rows;
-        await this.writeClipboard(this.text(true));
+        await this.writeClipboard(content);
         if(!this.dialog.open||this.rows!==rows)return;
         params.delete("content");
         params.set("clipboard","true");
-        const link=this.document.createElement("a");
-        link.href=uri();
-        link.textContent="Export in Obsidian öffnen";
-        this.feedback.replaceChildren(link);
+        this.openObsidian(uri());
       }catch{
         this.feedback.textContent="Die Notizen konnten für Obsidian nicht kopiert werden. Speichern erstellt eine Textdatei.";
       }
