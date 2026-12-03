@@ -67,6 +67,15 @@
     }
     return {zoom:max,separated:allSeparated(pins,pin=>projectAtZoom(pin,max))};
   }
+  function focusPinZoom(pin,pins,current,max,projectAtZoom){
+    let conflicts=[];
+    for(let zoom=Math.min(Math.ceil(current),max);zoom<=max;zoom++){
+      const anchor=projectAtZoom(pin,zoom);
+      conflicts=pins.filter(other=>other.id!==pin.id&&overlaps(anchor,projectAtZoom(other,zoom),GAP));
+      if(!conflicts.length)return {zoom,conflicts};
+    }
+    return {zoom:max,conflicts};
+  }
   // Keep the entire initial collision component on screen. A second tap can
   // zoom the smaller residual component, instead of losing distant members.
   function fittingZoom(pins,current,max,projectAtZoom,size,padding=76){
@@ -197,7 +206,7 @@
       return "choices";
     }
   }
-  const api=Object.freeze({HIT_WIDTH,HIT_HEIGHT,GAP,overlaps,connectedPins,allSeparated,zoomDecision,fittingZoom,PinOverlapZoom});
+  const api=Object.freeze({HIT_WIDTH,HIT_HEIGHT,GAP,overlaps,connectedPins,allSeparated,zoomDecision,focusPinZoom,fittingZoom,PinOverlapZoom});
   root.Pin2MapPinOverlapZoom=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

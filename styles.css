@@ -2878,7 +2878,7 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
 }
 
 /* v282 – soft, pointer-transparent map dimming with real spotlight apertures. */
-#map :is(.p2m-object-search-spotlight,.p2m-import-spotlight){
+#map :is(.p2m-object-search-spotlight,.p2m-import-spotlight,.p2m-notes-spotlight){
   position:absolute;inset:0;width:100%;height:100%;
   z-index:590;pointer-events:none;overflow:visible;
 }
@@ -3529,7 +3529,7 @@ body.pin-open #app #routeToggleHolder{display:none}
   appearance:none;border:0;padding:0;background:transparent;color:#125599;
   text-align:left;font:inherit;text-decoration:underline;overflow-wrap:anywhere;
 }
-#pinNotesExportList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+#pinNotesExportList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none}
 #pinNotesExportList form{border:1px solid #ccd3da;border-radius:10px;padding:12px;margin:0 0 10px}
 #pinNotesExportList h4{margin:0 0 4px;font-size:16px}
 #pinNotesExportList form div{font-size:13px;color:#516274;min-height:1.2em;overflow-wrap:anywhere}
@@ -3545,6 +3545,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #pinNotesExportDone{margin-left:auto;background:#c4ebcc;color:#1f592e}
 @media (pointer:coarse),(max-width:700px){
   #pinNotesExport[open]{
+    position:fixed;left:var(--notes-view-left,0px);top:var(--notes-view-top,0px);transform:none;
     width:var(--notes-view-width,100vw);height:var(--notes-view-height,100dvh);
     border:0;border-radius:0;padding:12px max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
   }
@@ -3553,8 +3554,9 @@ body.pin-open #app #routeToggleHolder{display:none}
   #pinNotesExport[open]{
     --notes-bottom-gap:max(20px,env(safe-area-inset-bottom));
     height:calc(var(--notes-view-height,100dvh) - var(--notes-bottom-gap));
-    top:var(--notes-view-top,0px);transform:translateX(-50%);
+
   }
+  #pinNotesExport.notes-keyboard-visible[open]{height:var(--notes-view-height,100dvh)}
   #pinNotesExport footer button{font-size:12px;padding:5px;gap:3px;white-space:normal}
   #pinNotesExport footer :is(svg,img){width:15px;height:15px}
 }

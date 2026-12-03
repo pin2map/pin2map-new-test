@@ -32,7 +32,7 @@
   });
   const currentPinFilter = pinFilter.createFilter();
   const objectSearch=window.Pin2MapObjectSearch;
-  let objectSearchSpotlight=null,importSpotlight=null;
+  let objectSearchSpotlight=null,importSpotlight=null,notesSpotlight=null,notesMapView=null;
   let importedPinIds=new Set(),importSpotlightTimer;
   const recentObjectFlash=new window.Pin2MapRecentObjectFlash({
     now:()=>Date.now(),
@@ -433,7 +433,7 @@
   }));
   const notesExport=new window.Pin2MapPinNotesExport({
     getElement:$,document,icons:window.Pin2MapIcons,
-    getProject:()=>state,onOpenObject:openNoteObject,onReturn:()=>closeAllMapMenus(),
+    getProject:()=>state,onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
     updateNote:(type,id,note)=>{
       if(type!=="pin"){saveGeometry(type,id,{note});return;}
       if(pinOps.updateDetails(state,id,{note})){save();renderMarkers();renderPinPanel();}
@@ -450,6 +450,11 @@
     onSave:()=>persistence.writeNow(),
     onApplied:(project,choice)=>{
       if(choice==="replace")pinGpxActions.hide();
+      if(notesMapView){
+        notesMapView=null;
+        notesSpotlight?.setActive(false);
+        notesExport.cancelVisit();
+      }
       clearImportSpotlight();
       uiState.clearSelection();uiState.moveMode=false;
       setTileLayer();
@@ -573,6 +578,7 @@
   };
   const dbWrite = () => persistence.writeNow();
   function persistViewport() {
+    if(notesMapView)return;
     persistence.saveViewport(mapAdapter.getViewport());
   }
   const mapHistoryController=new window.Pin2MapMapViewHistoryController({
@@ -582,7 +588,7 @@
       setView:(view,options)=>mapAdapter.setView(view,options),
       updateZoomHistory:availability=>mapAdapter.updateZoomHistory(availability),
       addZoomControls:handlers=>mapAdapter.addZoomControls(handlers),
-      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",handler)
+      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",()=>{if(!notesMapView)handler();})
     },
     loadHistory:()=>projectStore?.loadViewHistory(),
     saveHistory:value=>projectStore?.saveViewHistory(value),
@@ -638,7 +644,7 @@
     });
   }
   const objectPresentation=new window.Pin2MapProjectObjectPresentation({
-    getProject:()=>state,
+    getProject:()=>state,getNoteMapView:()=>notesMapView,
     getSearchView:()=>objectSearchController.view,
     getPinFilter:project=>pinFilter.visiblePins(project.pins,project.layers,currentPinFilter),
     getSelectedPinId:()=>uiState.selectedPinId,
@@ -665,16 +671,42 @@
   function openNoteObject(type,id){
     const item=(type==="pin"?state.pins:type==="river"?state.rivers:state.areas)?.find(entry=>entry.id===id);
     if(!item)return false;
+    flushHistoryRecord();
+    const viewport=mapAdapter.getViewport();
+    notesMapView={type,id,viewport};
+    clearImportSpotlight();
+    objectSearchSpotlight?.setActive(false);
+    const maxZoom=state.basemap==="topo"?17:19;
     if(type==="pin"){
-      mapAdapter.setView({center:{lat:item.lat,lng:item.lng},zoom:mapAdapter.getViewport().zoom},{animate:false});
+      const {zoom,conflicts}=window.Pin2MapPinOverlapZoom.focusPinZoom(
+        item,markerView.visiblePins(),viewport.zoom,maxZoom,(pin,z)=>mapAdapter.projectAtZoom(pin,z));
+      notesMapView.hiddenPins=new Set(conflicts.map(pin=>pin.id));
+      mapAdapter.setView({center:{lat:item.lat,lng:item.lng},zoom},{animate:false});
+      renderGeometry();
       selectPin(id);
+      notesSpotlight.setActive(true);
     }else{
-      mapAdapter.fitGeometry(item,{maxZoom:mapAdapter.getViewport().zoom});
+      if(type==="area")notesMapView.hiddenAreas=mapAdapter.overlappingAreas(item,state.areas);
+      renderGeometry();
+      mapAdapter.fitGeometry(item,{maxZoom});
       openGeometryEditor(type,item,noteGeometryTarget(type,id)?.position||mapAdapter.getViewport().center);
     }
     scheduleMapOverlayUpdate();
     return true;
   }
+  function restoreNotesMapView(){
+    closeAllMapMenus();
+    if(!notesMapView)return;
+    const {viewport}=notesMapView;
+    notesMapView=null;
+    notesSpotlight?.setActive(false);
+    mapAdapter.setView(viewport,{animate:false});
+    renderGeometry();
+    renderMarkers();
+    const search=objectSearchController.view;
+    objectSearchSpotlight?.setActive(!!search?.matches.length&&!search.onlyHits);
+  }
+
   function positionNotesReturn(){
     const visit=notesExport.excursion;
     if(!visit)return;
@@ -879,7 +911,7 @@
   }
   const objectSearchController=new window.Pin2MapObjectSearchController({
     document,getElement:$,searchDomain:objectSearch,
-    getProject:()=>state,getSpotlight:()=>objectSearchSpotlight,
+    getProject:()=>state,getSpotlight:()=>notesMapView?null:objectSearchSpotlight,
     getMenu:()=>searchTypeMenu,
     render:()=>{renderMarkers();renderGeometry();},
     onFit:selected=>fitVisibleProject.fit({project:selected,pinFilter,
@@ -1364,6 +1396,11 @@
       document,mapPort:mapAdapter,overlayClass:"p2m-import-spotlight",
       deferMotion:()=>importedPinIds.size>=100,
       getTargets:()=>markerView.hitTargets({ids:importedPinIds,includeLabels:false})
+    });
+    notesSpotlight=new window.Pin2MapObjectSearchSpotlight.ObjectSearchSpotlight({
+      document,mapPort:mapAdapter,overlayClass:"p2m-notes-spotlight",
+      getTargets:()=>notesMapView?.type==="pin"?
+        markerView.hitTargets({ids:new Set([notesMapView.id]),includeLabels:false}):[]
     });
     featureOverlapZoom=new window.Pin2MapFeatureOverlapZoom.FeatureOverlapZoom({
       mapPort:mapAdapter,

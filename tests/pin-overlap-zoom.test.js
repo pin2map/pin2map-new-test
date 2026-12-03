@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {HIT_WIDTH,HIT_HEIGHT,overlaps,connectedPins,allSeparated,zoomDecision,fittingZoom,PinOverlapZoom}
+const {HIT_WIDTH,HIT_HEIGHT,overlaps,connectedPins,allSeparated,zoomDecision,focusPinZoom,fittingZoom,PinOverlapZoom}
   =require("../ui/pin-overlap-zoom.js");
 
 test("real 52x56 hitbox rectangles, not visible 30x40 art, define overlaps",()=>{
@@ -29,6 +29,15 @@ test("provider maximum caps zoom and identical coordinates require chooser",()=>
   const pins=[{id:"a",x:8,y:15},{id:"b",x:8,y:15}];
   assert.deepEqual(zoomDecision(pins,14,17,p=>p),{zoom:17,separated:false});
   assert.deepEqual(zoomDecision(pins,19,19,p=>p),{zoom:19,separated:false});
+});
+test("note map focus isolates the chosen pin and reports only unavoidable overlaps",()=>{
+  const selected={id:"target",x:0,y:0};
+  const neighboring={id:"neighbor",x:10,y:0};
+  const identical={id:"identical",x:0,y:0};
+  const project=(pin,z)=>({x:pin.x*2**(z-10),y:pin.y*2**(z-10)});
+  assert.deepEqual(focusPinZoom(selected,[selected,neighboring],10,19,project),{zoom:13,conflicts:[]});
+  assert.deepEqual(focusPinZoom(selected,[selected,neighboring,identical],10,17,project),
+    {zoom:17,conflicts:[identical]});
 });
 function fixture(pins,maxZoom=19,zoom=10){
   const selected=[],pans=[],nodes=[];

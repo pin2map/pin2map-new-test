@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v415 – Kartenfokus aus Objektnotizen und mobiler Textbereich
+
+Obsidian erhält vor dem ersten Trenner eine Leerzeile. Ein Sprung zum Pin zoomt bis zur Trennung, hebt den Pin mit dem Suchkreis hervor und blendet Flächen aus. Bei am maximalen Zoom kollidierenden Pins werden nur die verbleibenden Konkurrenten vorübergehend ausgeblendet. Der Flächensprung zeigt die ganze Geometrie und unterdrückt andere Flächen mit sich überschneidenden Begrenzungsrahmen. Die Rückkehr stellt den ursprünglichen Kartenausschnitt und die reguläre Objektanzeige wieder her. Der mobile Notizdialog reicht bei geöffneter Tastatur bis zum sichtbaren Viewport-Ende und scrollt das bearbeitete Feld innerhalb der Liste in den sichtbaren Bereich. Für den erneut gemeldeten weichen iPad-Rand ist die native Prüfung offen. Der berührungsoptimierte Notizdialog verwendet jetzt dieselbe feste Viewport-Positionierung wie der extern bearbeitbare Pin-Notizdialog.
+
 ### v414 – Objektnotizen, Kartenrücksprung und GPX-Dialog
 
 Der Notizexport umfasst Pins, Flächen, Seen und Flüsse. Fehlende Angaben entfallen in Liste und Ausgabe. Lange Obsidian-Exporte öffnen die App direkt nach dem Schreiben der Zwischenablage. Der Filterknopf bleibt dunkel. Objektnamen in der Liste öffnen anhand ihrer ID den zugehörigen Kartendialog. „Zurück“ verwendet dieselbe Platzierung wie die Flächen-Aktion und stellt Filter und Listenposition wieder her. Im Wettermodus sind die GPX-Aktionen verborgen. Der Favoriten-Knopf verschwindet beim offenen Pin-Dialog. „Route anzeigen“ öffnet den Track und schließt den Pin-Dialog. 838 Node-Tests und die Architekturprüfungen sind bestanden. Chromium und WebKit haben die Funktionen in breiten und schmalen Browserfenstern geprüft. Die HTTPS-Vorschau liefert Worker und Assets. Der tatsächliche Start der installierten Obsidian-App und die native iPhone-Ansicht stehen als Geräteprüfung aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/bbf0b29) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47109805305)

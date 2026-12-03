@@ -6,7 +6,7 @@
   class ProjectObjectPresentation{
     constructor({getProject,getSearchView,getPinFilter,getSelectedPinId,
       getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler}){
+      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null}){
       const callbacks=[getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,getMarkerView,getPinInfoMarkup,
         onAreaLabel,onRiverLine,getAreaOverlapHandler];
@@ -15,19 +15,22 @@
         throw new TypeError("Project object presentation ports required");
       Object.assign(this,{getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler});
+        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView});
     }
     renderGeometry(){
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
       const project=this.getProject(),view=this.getSearchView();
+      const visit=this.getNoteMapView();
       const visible=new Set(project.layers.filter(l=>l.visible).map(l=>l.id));
       const isMatch=(type,id,layerId)=>
         view?.onlyHits?view.ids.has(type+":"+id):
           visible.has(layerId)||!!view?.ids.has(type+":"+id);
       const layerColors=Object.fromEntries(project.layers.map(l=>[l.id,l.color]));
       this.mapPort.renderProjectGeometry({
-        areas:(project.areas||[]).filter(a=>isMatch(a.kind==="lake"?"lakes":"areas",a.id,a.layerId)),
-        rivers:(project.rivers||[]).filter(r=>isMatch("rivers",r.id,r.layerId)),
+        areas:(project.areas||[]).filter(a=>
+          visit?.type==="area"&&a.id===visit.id ||
+          visit?.type!=="pin"&&!visit?.hiddenAreas?.has(a.id)&&isMatch(a.kind==="lake"?"lakes":"areas",a.id,a.layerId)),
+        rivers:(project.rivers||[]).filter(r=>visit?.type==="river"&&r.id===visit.id||isMatch("rivers",r.id,r.layerId)),
         layerColors,labelTypes:project.labelsVisible===false?{}:project.labelTypes,highlightIds:view?.onlyHits?null:view?.ids,
         flashIds:this.getFlashIds(),
         onAreaLabel:(area,point)=>{
@@ -53,13 +56,20 @@
           visible.push(match.object);seen.add(match.id);
         }
       }
+      const visit=this.getNoteMapView();
+      let displayed=visible;
+      if(visit?.type==="pin"){
+        displayed=visible.filter(pin=>!visit.hiddenPins.has(pin.id));
+        const pin=project.pins.find(pin=>pin.id===visit.id);
+        if(pin&&!seen.has(pin.id))displayed.push(pin);
+      }
       const temporary=this.getTemporaryInfoPin();
-      this.pinInfoService.setVisiblePins(temporary?[...visible,temporary.point]:visible);
+      this.pinInfoService.setVisiblePins(temporary?[...displayed,temporary.point]:displayed);
       markerView.render({
-        pins:visible,layers:project.layers,
+        pins:displayed,layers:project.layers,
         selectedPinId:this.getSelectedPinId(),labelsVisible:project.labelsVisible!==false&&project.labelTypes?.pins!==false,
         flashIds:new Set([...this.getFlashIds()].filter(id=>id.startsWith("pins:")).map(id=>id.slice(5))),
-        highlightIds:onlyHits?null:
+        highlightIds:visit?.type==="pin"?new Set([visit.id]):onlyHits?null:
           new Set([...(view?.ids||[])].filter(id=>id.startsWith("pins:")).map(id=>id.slice(5)))
       });
       this.renderTemporaryPinInfo();

@@ -47,7 +47,7 @@ test("Kartentip pin immediately enters the regular stored pin-info dataflow",()=
  assert.match(app,/privateId:PRIVATE_ID/);
  const presentation=source("ui/project-object-presentation.js");
  assert.match(app,/getTemporaryInfoPin:\(\)=>temporaryInfoPin/);
- assert.match(presentation,/this\.pinInfoService\.setVisiblePins\(temporary\?\[\.\.\.visible,temporary\.point\]:visible\)/);
+ assert.match(presentation,/this\.pinInfoService\.setVisiblePins\(temporary\?\[\.\.\.displayed,temporary\.point\]:displayed\)/);
  assert.match(acceptance,/this.onSave\(\);\s*this.onRender\(\)/);
  assert.match(acceptance,/void this.onPersist\(\)\.catch/);
  assert.doesNotMatch(acceptance,/temporaryInfoPin=entry|platePanel\.show|temporaryLayerPicker\.show/);

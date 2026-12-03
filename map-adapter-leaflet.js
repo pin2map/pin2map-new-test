@@ -891,15 +891,23 @@
       }
       this.updateFeatureLabels();
     }
+    geometryBounds(item){
+      if(item.geometry&&["Polygon","MultiPolygon"].includes(item.geometry.type))
+        return window.L.geoJSON(item.geometry,{interactive:false}).getBounds();
+      if(Array.isArray(item.chains)&&item.chains.length)return window.L.latLngBounds(item.chains.flat());
+      return null;
+    }
+    overlappingAreas(item,areas){
+      const bounds=this.geometryBounds(item);
+      if(!bounds?.isValid())return new Set();
+      return new Set(areas.filter(area=>{
+        if(area.id===item.id)return false;
+        const other=this.geometryBounds(area);
+        return other?.isValid()&&bounds.intersects(other);
+      }).map(area=>area.id));
+    }
     fitGeometry(item,{maxZoom=11}={}){
-      let bbox=null;
-      if(item.geometry&&["Polygon","MultiPolygon"].includes(item.geometry.type)){
-        const geo=window.L.geoJSON(item.geometry,{interactive:false});
-        bbox=geo.getBounds();
-      }else if(Array.isArray(item.chains)&&item.chains.length){
-        const pts=item.chains.flat().map(p=>[p[0],p[1]]);
-        bbox=window.L.latLngBounds(pts);
-      }
+      const bbox=this.geometryBounds(item);
       if(bbox?.isValid())this.map.fitBounds(bbox,{
         paddingTopLeft:[45,90],paddingBottomRight:[45,55],maxZoom,animate:false
       });

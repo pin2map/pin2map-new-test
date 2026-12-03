@@ -20,7 +20,9 @@
         this.updateEmptyFilter();
         this.fitFields?.();
       };
-      this.viewport=document.defaultView.visualViewport;
+      this.window=document.defaultView;
+      this.touchLayout=this.window.matchMedia("(pointer:coarse),(max-width:700px)");
+      this.viewport=this.window.visualViewport;
       const resize=()=>this.layout();
       this.viewport?.addEventListener("resize",resize);
       this.viewport?.addEventListener("scroll",resize);
@@ -39,6 +41,11 @@
         });
         resize.observe(this.list);
       }
+      this.list.addEventListener("pointerdown",event=>{
+        if(!this.rows?.has(event.target))return;
+        this.editPoint={field:event.target,y:event.clientY-event.target.getBoundingClientRect().top};
+      });
+      this.list.addEventListener("focusin",()=>this.layout());
       this.list.addEventListener("focusout",event=>this.commit(event.target));
       getElement("pinNotesExportCopy").onclick=()=>void this.copy();
       getElement("pinNotesExportSave").onclick=()=>{this.commitActive();this.download(this.text(),this.name);};
@@ -47,13 +54,36 @@
     }
     layout(){
       if(!this.dialog.open||!this.viewport)return;
-      const {pageTop,pageLeft,height,width}=this.viewport;
-      for(const [key,value] of Object.entries({top:pageTop,left:pageLeft,height,width}))
-        this.dialog.style.setProperty("--notes-view-"+key,value+"px");
+      const {pageTop,pageLeft,offsetTop,offsetLeft,height,width}=this.viewport;
+      const touch=this.touchLayout.matches;
+      const field=this.document.activeElement;
+      const editing=this.rows?.has(field);
+      const keyboard=touch&&this.window.innerHeight-height>90;
+      this.dialog.classList.toggle("notes-keyboard-visible",keyboard);
+      for(const [key,value] of Object.entries({top:touch?offsetTop:pageTop,left:touch?offsetLeft:pageLeft,height,width}))
+        this.dialog.style.setProperty("--notes-view-"+key,(value||0)+"px");
+      if(!touch||!editing)return;
+      this.window.cancelAnimationFrame(this.editFrame);
+      this.editFrame=this.window.requestAnimationFrame(()=>{
+        if(!this.dialog.open||this.document.activeElement!==field)return;
+        const bounds=this.list.getBoundingClientRect(),box=field.getBoundingClientRect(),padding=8;
+        if(box.height<=bounds.height-padding*2){
+          if(box.top<bounds.top+padding)this.list.scrollTop+=box.top-bounds.top-padding;
+          else if(box.bottom>bounds.bottom-padding)this.list.scrollTop+=box.bottom-bounds.bottom+padding;
+        }else{
+          const y=box.top+(this.editPoint?.field===field?this.editPoint.y:0);
+          if(y<bounds.top+padding||y>bounds.bottom-padding)
+            this.list.scrollTop+=y-(bounds.top+bounds.height/2);
+        }
+      });
     }
-    open(project,{name,hideEmpty=false,scrollTop=0,focusId=null}){
+    cancelVisit(){
       this.excursion=null;
       this.returnAction.classList.add("hidden");
+    }
+    open(project,{name,hideEmpty=false,scrollTop=0,focusId=null}){
+      if(this.excursion)this.onReturn();
+      this.cancelVisit();
       this.name=name;
       this.feedback.textContent="";
       this.hideEmpty=hideEmpty;
@@ -153,7 +183,8 @@
         if(form.hidden)continue;
         blocks.push([markdown?"---\n#### "+heading:heading,coords,created,url,field.value.trim()?field.value:""].filter(Boolean).join("\n"));
       }
-      return blocks.join("\n\n")+(markdown&&blocks.length?"\n\n":"");
+      const content=blocks.join("\n\n");
+      return markdown&&content?"\n"+content+"\n\n":content;
     }
     finish(){
       this.commitActive();
