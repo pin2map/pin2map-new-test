@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v413 – Notizfilter für den Export
+
+„Leere ausblenden“ blendet leere und ausschließlich aus Leerzeichen bestehende Notizen in der Liste aus und nimmt sie aus Kopie, TXT und Obsidian heraus. Beim Öffnen des Dialogs sind alle Pins einschließlich leerer Notizen enthalten.
+
 ### v412 – Rote GPX-Tracks und vollständiger Pin-Notizexport
 
 Der Nutzer hat GPX-Importgeschwindigkeit und Zwei-Finger-Zoom auf dem Mobilgerät bestätigt. Alle angezeigten GPX-Tracks verwenden Rot. Der Notizdialog nimmt alle Pins aus dem Projekt auf. „Leere ausblenden“ wirkt nur auf die Anzeigeliste. Die Felder beginnen mit einer Zeile und wachsen mit dem Inhalt. Auf schmalen Bildschirmen reserviert der Dialog 20 CSS-Pixel oder den größeren Safe-Area-Abstand unten. Kopie und TXT enthalten Pinname, Koordinaten, Erstellungsdatum und Uhrzeit, URL und Notiz. Obsidian ergänzt pro Pin einen Trenner und eine Markdown-Überschrift sowie eine abschließende Leerzeile.

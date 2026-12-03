@@ -108,9 +108,12 @@
     }
     commitActive(){this.commit(this.document.activeElement);}
     text(markdown=false){
-      const blocks=Array.from(this.rows,([field,{heading,coords,created,url}])=>
-        [markdown?"---\n#### "+heading:heading,coords,created,url,field.value].join("\n"));
-      return blocks.join("\n\n")+(markdown?"\n\n":"");
+      const blocks=[];
+      for(const [field,{form,heading,coords,created,url}] of this.rows){
+        if(form.hidden)continue;
+        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,url,field.value].join("\n"));
+      }
+      return blocks.join("\n\n")+(markdown&&blocks.length?"\n\n":"");
     }
     finish(){
       this.commitActive();
