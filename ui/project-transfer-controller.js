@@ -119,7 +119,8 @@
       const blob=new Blob([content],{type:mime}),name=preferredName||this.filename(extension);
       const attachment=await this.prepareMobileDownload(blob,name);
       const url=attachment||URL.createObjectURL(blob),link=this.document.createElement("a");
-      link.href=url;link.download=name;
+      link.href=url;
+      if(!attachment)link.download=name;
       this.document.body.append(link);link.click();link.remove();
       if(!attachment)setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
