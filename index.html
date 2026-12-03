@@ -310,7 +310,7 @@
     </div>
     <form id="transferExportOptions" class="transfer-options hidden">
       <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
-      <fieldset class="transfer-scope"><legend>Was speichern?</legend>
+      <fieldset id="transferScope" class="transfer-scope"><legend>Was speichern?</legend>
         <label><input type="radio" name="transferScope" value="visible"> Nur Sichtbare</label>
         <label><input type="radio" name="transferScope" value="all" checked> Alles</label>
       </fieldset>
@@ -487,13 +487,16 @@
   </section>
 </div></aside>
   <dialog id="pinNotesExport" aria-labelledby="pinNotesExportTitle">
-    <h2 id="pinNotesExportTitle" tabindex="-1" autofocus>Pin Notizen</h2>
+    <header>
+      <h2 id="pinNotesExportTitle" tabindex="-1" autofocus>Pin Notizen</h2>
+      <button id="pinNotesExportHideEmpty" type="button" aria-pressed="false">Leere ausblenden</button>
+    </header>
     <div id="pinNotesExportList"></div>
     <p id="pinNotesExportFeedback" role="status"></p>
     <footer>
       <button type="button" id="pinNotesExportCopy">Kopieren</button>
       <button type="button" id="pinNotesExportSave">Speichern</button>
-      <button type="button" id="pinNotesExportObsidian"><img src="./assets/obsidian.svg" alt="">Als Obsidian Notiz</button>
+      <button type="button" id="pinNotesExportObsidian"><img src="./assets/obsidian.svg" alt="">Obsidian</button>
       <button type="button" id="pinNotesExportDone">Fertig</button>
     </footer>
   </dialog>

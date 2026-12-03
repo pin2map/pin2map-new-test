@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v412 – Rote GPX-Tracks und vollständiger Pin-Notizexport
+
+Der Nutzer hat GPX-Importgeschwindigkeit und Zwei-Finger-Zoom auf dem Mobilgerät bestätigt. Alle angezeigten GPX-Tracks verwenden Rot. Der Notizdialog nimmt alle Pins aus dem Projekt auf. „Leere ausblenden“ wirkt nur auf die Anzeigeliste. Die Felder beginnen mit einer Zeile und wachsen mit dem Inhalt. Auf schmalen Bildschirmen reserviert der Dialog 20 CSS-Pixel oder den größeren Safe-Area-Abstand unten. Kopie und TXT enthalten Pinname, Koordinaten, Erstellungsdatum und Uhrzeit, URL und Notiz. Obsidian ergänzt pro Pin einen Trenner und eine Markdown-Überschrift sowie eine abschließende Leerzeile.
+
 ### v411 – GPX-Ordner aus macOS-Archiven
 
 Der Ordnerimport überspringt AppleDouble-Begleitdateien mit Präfix `._` und Einträge unter `__MACOSX`. Die Nutzerarchive Provence und Normandie enthalten neben 34 beziehungsweise 36 GPX-Dateien je ebenso viele AppleDouble-Dateien mit GPX-Endung. Die GPX-Inhalte bleiben lokal und werden nicht im Repository abgelegt. Auf der Live-Vorschau haben Chromium und WebKit 70 Startpins mit 19.301 Trackpunkten und den Beschriftungen aus beiden Archiven verifiziert. Die Summe aus Einlesen und Anwenden beträgt im Labortest 318 ms (Chromium) bzw. 459 ms (WebKit), ohne native Dateiauswahl und die Zeit bis zur Bestätigung. 838 Node-Tests, die Architekturprüfungen und der simulierte Pinch auf der Live-Vorschau sind bestanden. Die native Messung auf dem iPhone 17 Pro ist offen. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/3e5dfc4) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47081338263)

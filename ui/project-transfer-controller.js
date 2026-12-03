@@ -61,6 +61,11 @@
         this.el("transferExportName").value="pin2map-"+new Date().toISOString().slice(0,10);
       this.showStep("transferExportOptions","Speichern","transferExportName");
       this.el("transferExportName").select();
+      this.syncExportScope();
+    }
+    syncExportScope(){
+      this.el("transferScope").classList.toggle("hidden",
+        this.document.querySelector('input[name="transferFormat"]:checked')?.value==="pintext");
     }
     exportScope(){
       return this.document.querySelector('input[name="transferScope"]:checked')?.value;
@@ -85,14 +90,12 @@
       try{
         const project=this.getProject();
         if(type==="pintext"){
-          const visible=scope==="visible";
-          const pins=project.pins.filter(pin=>pin.note?.trim()&&(!visible||this.filterPins(pin,project)));
-          if(!pins.length){
-            this.el("transferFeedback").textContent="Keine Pin-Notizen zum Exportieren vorhanden.";
+          if(!project.pins.length){
+            this.el("transferFeedback").textContent="Keine Pins zum Exportieren vorhanden.";
             return;
           }
           this.close();
-          this.openNotes(pins,{visible,name:this.filename("txt")});
+          this.openNotes(project.pins,{name:this.filename("txt")});
           return;
         }
         const subset=this.transfer.exportSubset(project,{
@@ -216,6 +219,7 @@
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
       this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
       const exportForm=this.el("transferExportOptions");
+      this.el("transferFormat").addEventListener("change",()=>this.syncExportScope());
       exportForm.addEventListener("submit",event=>{event.preventDefault();void this.export();});
       this.el("transferAdd").addEventListener("click",()=>void this.apply("add"));
       this.el("transferReplace").addEventListener("click",()=>{

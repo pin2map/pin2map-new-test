@@ -1,11 +1,23 @@
 "use strict";
 (function(root){
+  const dateFormat=new Intl.DateTimeFormat("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+  const timeFormat=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
+  function formatCreatedAt(value){
+    const date=new Date(value||"");
+    return Number.isNaN(date.getTime())?"":dateFormat.format(date)+" • "+timeFormat.format(date);
+  }
   class PinNotesExport{
     constructor({document,getElement,icons,updateNote,writeClipboard,download,getObsidian,openObsidian}){
       Object.assign(this,{document,getElement,updateNote,writeClipboard,download,getObsidian,openObsidian});
       this.dialog=getElement("pinNotesExport");
       this.list=getElement("pinNotesExportList");
       this.feedback=getElement("pinNotesExportFeedback");
+      this.emptyToggle=getElement("pinNotesExportHideEmpty");
+      this.emptyToggle.onclick=()=>{
+        this.hideEmpty=!this.hideEmpty;
+        this.updateEmptyFilter();
+        this.fitFields?.();
+      };
       this.viewport=document.defaultView.visualViewport;
       const resize=()=>this.layout();
       this.viewport?.addEventListener("resize",resize);
@@ -17,7 +29,7 @@
         const fit=field=>{field.style.height="auto";field.style.height=(field.scrollHeight+field.offsetHeight-field.clientHeight)+"px";};
         this.list.addEventListener("input",event=>fit(event.target));
         let width;
-        this.fitFields=()=>{for(const field of this.rows.keys())fit(field);};
+        this.fitFields=()=>{for(const [field,{form}] of this.rows)if(!form.hidden)fit(field);};
         const resize=new document.defaultView.ResizeObserver(([entry])=>{
           if(!this.dialog.open||entry.contentRect.width===width)return;
           width=entry.contentRect.width;
@@ -37,11 +49,10 @@
       for(const [key,value] of Object.entries({top:pageTop,left:pageLeft,height,width}))
         this.dialog.style.setProperty("--notes-view-"+key,value+"px");
     }
-    open(pins,{visible,name}){
+    open(pins,{name}){
       this.name=name;
       this.feedback.textContent="";
-      this.getElement("pinNotesExportTitle").textContent=
-        "Pin Notizen ("+(visible?"Nur sichtbare Notizen":"Alle Notizen")+")";
+      this.hideEmpty=false;
       this.rows=new Map();
       const date=pin=>Date.parse(pin.createdAt)||0;
       const fragment=this.document.createDocumentFragment();
@@ -49,33 +60,57 @@
         const form=this.document.createElement("form");
         const heading=this.document.createElement("h4");
         const coords=this.document.createElement("div");
+        const created=this.document.createElement("div");
+        const urlLine=this.document.createElement("div");
         const field=this.document.createElement("textarea");
         heading.textContent=pin.name||"Pin";
         coords.textContent=pin.lat+", "+pin.lng;
+        created.textContent=formatCreatedAt(pin.createdAt);
+        const url=String(pin.url||"").trim();
+        const href=root.Pin2MapObjectDialogCore.normalizedUrl(url);
+        if(href){
+          const link=this.document.createElement("a");
+          link.href=href;
+          link.target="_blank";
+          link.rel="noopener noreferrer";
+          link.textContent=url;
+          urlLine.append(link);
+        }else urlLine.textContent=url;
         field.value=pin.note||"";
-        field.rows=3;
+        field.rows=1;
         field.setAttribute("aria-label","Notiz zu "+heading.textContent);
-        form.append(heading,coords,field);
+        form.append(heading,coords,created,urlLine,field);
         form.addEventListener("submit",event=>event.preventDefault());
         fragment.append(form);
-        this.rows.set(field,{id:pin.id,heading:heading.textContent,coords:coords.textContent,note:field.value});
+        this.rows.set(field,{
+          id:pin.id,form,heading:heading.textContent,coords:coords.textContent,
+          created:created.textContent,url,note:field.value
+        });
       }
       this.list.replaceChildren(fragment);
+      this.updateEmptyFilter();
       this.dialog.showModal();
       this.layout();
       this.fitFields?.();
       this.list.scrollTop=0;
+    }
+    updateEmptyFilter(){
+      this.emptyToggle.textContent=this.hideEmpty?"Leere einblenden":"Leere ausblenden";
+      this.emptyToggle.setAttribute("aria-pressed",String(this.hideEmpty));
+      for(const [field,{form}] of this.rows)form.hidden=this.hideEmpty&&!field.value.trim();
     }
     commit(field){
       const row=this.rows?.get(field);
       if(!row||field.value===row.note)return;
       this.updateNote(row.id,field.value);
       row.note=field.value;
+      row.form.hidden=this.hideEmpty&&!row.note.trim();
     }
     commitActive(){this.commit(this.document.activeElement);}
     text(markdown=false){
-      return Array.from(this.rows,([field,{heading,coords}])=>
-        (markdown?"#### ":"")+heading+"\n"+coords+"\n"+field.value).join("\n\n");
+      const blocks=Array.from(this.rows,([field,{heading,coords,created,url}])=>
+        [markdown?"---\n#### "+heading:heading,coords,created,url,field.value].join("\n"));
+      return blocks.join("\n\n")+(markdown?"\n\n":"");
     }
     finish(){
       this.commitActive();

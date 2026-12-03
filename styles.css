@@ -3522,14 +3522,17 @@ body.pin-open #app #routeToggleHolder{display:none}
   border:1px solid #c6d1dd;border-radius:17px;background:#fff;color:#26394c;
 }
 #pinNotesExport::backdrop{background:#15243555}
-#pinNotesExport h2{flex:none;font-size:19px;margin:0}
+#pinNotesExport > header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px}
+#pinNotesExport h2{font-size:19px;margin:0}
+#pinNotesExportHideEmpty{min-height:40px;margin-left:auto;font-size:13px;white-space:nowrap}
+#pinNotesExportHideEmpty[aria-pressed="true"]{background:#dce9f6}
 #pinNotesExportList{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
 #pinNotesExportList form{border:1px solid #ccd3da;border-radius:10px;padding:12px;margin:0 0 10px}
 #pinNotesExportList h4{margin:0 0 4px;font-size:16px}
-#pinNotesExportList form div{font-size:13px;color:#516274}
+#pinNotesExportList form div{font-size:13px;color:#516274;min-height:1.2em;overflow-wrap:anywhere}
 #pinNotesExportList textarea{
   display:block;box-sizing:border-box;width:100%;margin-top:8px;
-  min-height:5em;font:inherit;font-size:16px;field-sizing:content;resize:none;overflow:hidden;
+  min-height:0;font:inherit;font-size:16px;line-height:1.35;field-sizing:content;resize:none;overflow:hidden;
 }
 #pinNotesExportFeedback{font-size:13px;margin:0}
 #pinNotesExportFeedback:empty{display:none}
@@ -3544,6 +3547,11 @@ body.pin-open #app #routeToggleHolder{display:none}
   }
 }
 @media (max-width:520px){
+  #pinNotesExport[open]{
+    --notes-bottom-gap:max(20px,env(safe-area-inset-bottom));
+    height:calc(var(--notes-view-height,100dvh) - var(--notes-bottom-gap));
+    top:var(--notes-view-top,0px);transform:translateX(-50%);
+  }
   #pinNotesExport footer button{font-size:12px;padding:5px;gap:3px;white-space:normal}
   #pinNotesExport footer :is(svg,img){width:15px;height:15px}
 }

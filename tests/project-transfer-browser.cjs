@@ -14,7 +14,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
   for(const view of [{name:"desktop",width:1100,height:780,mobile:false},
                      {name:"iphone",width:375,height:667,mobile:true}]){
    const context=await browser.newContext({viewport:{width:view.width,height:view.height},
-     isMobile:view.mobile,hasTouch:view.mobile,acceptDownloads:true,serviceWorkers:"block"});
+     isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:"block"});
    try{
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
@@ -26,7 +26,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const encoded=await page.evaluate(()=>{
       const project=window.Pin2MapProjectModel.defaultProject();
       project.pins=[{id:"imported-pin",name:"Transfervertrag",layerId:"private",
-        lat:48.1,lng:9.2,note:"Beibehalten",url:""}];
+        lat:48.1,lng:9.2,note:"Beibehalten",url:"https://example.org/weg",createdAt:"2026-12-01T12:34:00Z"}];
       return window.Pin2MapProjectTransfer.encodeProject(project);
     });
     const upload=async(name,content)=>{
@@ -102,12 +102,13 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#transferOpenExport").click();
     const name=page.locator("#transferExportName");
     assert.equal(await name.evaluate(field=>field.selectionEnd-field.selectionStart), (await name.inputValue()).length);
-    await page.getByLabel("Pin-Notizen",{exact:true}).check();
     await page.getByLabel("Nur Sichtbare",{exact:true}).check();
+    await page.getByLabel("Pin-Notizen",{exact:true}).check();
+    assert.equal(await page.locator("#transferScope").isVisible(),false);
     await page.locator("#transferExport").click();
     const notes=page.locator("#pinNotesExport");
     await notes.waitFor({state:"visible"});
-    assert.equal(await notes.locator("h2").textContent(),"Pin Notizen (Nur sichtbare Notizen)");
+    assert.equal(await notes.locator("h2").textContent(),"Pin Notizen");
     assert.equal(await notes.locator("h4").textContent(),"Transfervertrag");
     const note=notes.locator("textarea");
     assert.equal(await note.inputValue(),"Beibehalten");
@@ -117,7 +118,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         visualViewport.dispatchEvent(new Event("resize"));
       });
       const footer=await notes.locator("footer").boundingBox();
-      assert.ok(footer.y+footer.height<=390);
+      assert.ok(footer.y+footer.height<=370);
       await page.evaluate(()=>{
         delete visualViewport.height;
         visualViewport.dispatchEvent(new Event("resize"));
@@ -128,12 +129,27 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.ok(await notes.locator("#pinNotesExportList").evaluate(list=>list.scrollHeight>list.clientHeight));
     await note.fill("Erweiterte Notiz");
     await page.locator("#pinNotesExportCopy").click();
-    await page.waitForFunction(()=>window.copiedPinTexts==="Transfervertrag\n48.1, 9.2\nErweiterte Notiz");
+    const plain="Transfervertrag\n48.1, 9.2\n01.12.2026 • 13:34\nhttps://example.org/weg\nErweiterte Notiz";
+    await page.waitForFunction(expected=>window.copiedPinTexts===expected,plain);
+    assert.equal(await notes.locator("a").getAttribute("href"),"https://example.org/weg");
+    assert.equal(await notes.locator("a").getAttribute("target"),"_blank");
+    await page.evaluate(()=>{
+      const prototype=window.Pin2MapPinNotesExport.prototype;
+      const send=prototype.send;
+      prototype.send=function(){
+        this.getObsidian=()=>({vault:"Test",folder:""});
+        this.openObsidian=uri=>{window.obsidianUri=uri;};
+        return send.call(this);
+      };
+    });
+    await notes.getByRole("button",{name:"Obsidian",exact:true}).click();
+    const uri=new URL(await page.evaluate(()=>window.obsidianUri));
+    assert.equal(uri.searchParams.get("content"),"---\n#### "+plain+"\n\n");
     const textDownload=page.waitForEvent("download");
     await page.locator("#pinNotesExportSave").click();
     const textFile=await textDownload;
     assert.match(textFile.suggestedFilename(),/\.txt$/);
-    assert.equal(fs.readFileSync(await textFile.path(),"utf8"),"Transfervertrag\n48.1, 9.2\nErweiterte Notiz");
+    assert.equal(fs.readFileSync(await textFile.path(),"utf8"),plain);
     await page.locator("#pinNotesExportDone").click();
     await page.waitForFunction(async()=>{
       const db=await window.Pin2MapIndexedDBProjectStore.open();
@@ -220,7 +236,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       });
     }),true,"Both newly imported pins fit inside the map");
     assert.match(pins.find(pin=>pin.name.startsWith("Ost (")).name,/^Ost \(\d+,\d km, 182 Hm\)$/);
-    const track=page.locator('.leaflet-overlay-pane path:is([stroke="#ed4035"],[stroke="#246bd2"])');
+    const track=page.locator('.leaflet-overlay-pane path[stroke="#ed4035"]');
     const showTrack=async name=>{
       if(await page.locator("#pinPanel").isVisible())await page.locator("#closePin").dispatchEvent("click");
       await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
@@ -251,6 +267,32 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await folderLayer.getByRole("button",{name:"Ebene oder ihre Objekte löschen"}).click();
     await page.getByRole("button",{name:"Die Ebene als Ganzes"}).click();
     await track.first().waitFor({state:"detached"});
+    const withEmpty=JSON.parse(encoded);
+    withEmpty.project.layers.push({id:"hidden",name:"Ausgeblendet",color:"#326cc2",visible:false});
+    withEmpty.project.pins.push({id:"empty",name:"Leerer Pin",layerId:"hidden",lat:49,lng:10});
+    await launcher.click();
+    await page.locator("#transferOpenImport").click();
+    await upload("Alle-Notizen.pin2map",JSON.stringify(withEmpty));
+    await page.locator("#transferReplace").click();
+    await page.locator("#transferReplaceProceed").click();
+    await panel.waitFor({state:"hidden"});
+    await launcher.click();
+    await page.locator("#transferOpenExport").click();
+    await page.getByLabel("Pin-Notizen",{exact:true}).check();
+    await page.locator("#transferExport").click();
+    const empty=notes.getByRole("textbox",{name:"Notiz zu Leerer Pin"});
+    assert.equal(await empty.inputValue(),"");
+    assert.ok(await empty.evaluate(field=>field.clientHeight<45));
+    const hide=notes.getByRole("button",{name:"Leere ausblenden"});
+    await hide.click();
+    await empty.waitFor({state:"hidden"});
+    await page.locator("#pinNotesExportCopy").click();
+    const all=await page.evaluate(()=>window.copiedPinTexts);
+    assert.ok(all.startsWith("Leerer Pin\n49, 10\n\n\n\n"));
+    await notes.getByRole("button",{name:"Leere einblenden"}).click();
+    await empty.waitFor({state:"visible"});
+    await empty.fill("Neue Notiz");
+    await page.locator("#pinNotesExportDone").click();
     assert.equal(errors.length,0,errors.join("; "));
     console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace, GPX single file and folder");
    }finally{await context.close();}

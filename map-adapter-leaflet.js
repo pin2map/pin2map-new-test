@@ -783,20 +783,17 @@
     }
     showAttachedGpx(id,chains){
       this.attachedGpxLayers??=new Map();
-      const palette=["#ed4035","#246bd2","#208155","#8c45b7","#be6700","#167c88"];
-      const occupied=new Set([...this.attachedGpxLayers.values()].map(item=>item.color));
-      const color=palette.find(value=>!occupied.has(value))||palette[this.attachedGpxLayers.size%palette.length];
       const group=window.L.featureGroup().addTo(this.map);
       for(const chain of chains){
-        window.L.polyline(chain,{color,weight:5,opacity:.92,interactive:false}).addTo(group);
+        window.L.polyline(chain,{color:"#ed4035",weight:5,opacity:.92,interactive:false}).addTo(group);
       }
-      this.attachedGpxLayers.set(id,{group,color});
+      this.attachedGpxLayers.set(id,group);
       const bounds=window.L.latLngBounds([]);
-      for(const item of this.attachedGpxLayers.values())bounds.extend(item.group.getBounds());
+      for(const layer of this.attachedGpxLayers.values())bounds.extend(layer.getBounds());
       if(bounds.isValid())this.map.fitBounds(bounds,{padding:[40,40],maxZoom:15});
     }
     clearAttachedGpx(id){
-      for(const [key,{group}] of this.attachedGpxLayers||[]){
+      for(const [key,group] of this.attachedGpxLayers||[]){
         if(id!==undefined&&key!==id)continue;
         this.map.removeLayer(group);
         this.attachedGpxLayers.delete(key);
