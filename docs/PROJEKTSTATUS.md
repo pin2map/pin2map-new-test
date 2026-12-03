@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-03 (Entwicklung **v418 veröffentlicht**. Übergang vom Dateidialog zu den Objektnotizen auf dem iPad.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-03 (Entwicklung **v419 veröffentlicht**. Auswahlumfang für den Notizexport.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v419 – Auswahlumfang für den Notizexport
 
-„Was speichern?“ bleibt bei „Pin-Notizen“ sichtbar. „Nur Sichtbare“ übernimmt dieselbe Auswahl wie der Datei-Export. „Alles“ enthält auch Objekte ausgeblendeter Ebenen. Die gewählte Einstellung gilt weiter, wenn man von einem Kartenobjekt zur Notizliste zurückkehrt.
+„Was speichern?“ bleibt bei „Pin-Notizen“ sichtbar. „Nur Sichtbare“ übernimmt dieselbe Auswahl wie der Datei-Export. „Alles“ enthält auch Objekte ausgeblendeter Ebenen. Die gewählte Einstellung gilt weiter, wenn man von einem Kartenobjekt zur Notizliste zurückkehrt. 839 Node-Tests und die Architekturprüfungen sind bestanden. Die neue Browserprüfung erkennt auf v418 die ausgeblendete Auswahl und bestätigt auf v419 beide Umfänge sowie den Rücksprung zur Liste. Worker, App-Dateien sowie Export und iPad-Dialogübergang sind auf der HTTPS-Vorschau geprüft. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/5aea153) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47156069234)
 
 ### v418 – Übergang von „Speichern“ zu den Objektnotizen auf dem iPad
 
