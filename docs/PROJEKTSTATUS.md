@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v435 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v436 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,6 +23,9 @@
 
 - Der Testpfad erfasst den aktiven Routingplan als eigenes Projektobjekt und gespeicherte Routing-Sets anhand ihrer IDs. Die Abbildung des Plans übernimmt Start, Ziel, echte Zwischenziele und Reihenfolgeregel, Modus, Profile, die ausgewählte Variante und ihre Richtungsflaggen sowie den aktiven ÖPNV-Vergleich. Das Beenden des Routings wird als Löschung erfasst.
 - **Gate 3:** Verlustschutz, Import einer vollständigen Sicherung und Offline-Neustart sind durch die v428-Geräteabnahme belegt. Automatisierte Browserprüfungen decken den regulären Transfer sowie Kartenobjekte und Routing ab. Eine zusammenhängende fachliche Freigabe der wesentlichen Vorgänger-Workflows steht noch aus. Offene Abnahmebereiche sind Pin- und Ebenenbearbeitung, Flächen und Gewässer, GPX-Anzeige und Variantenwahl im Routing, soweit noch kein realer Nachweis für den jeweiligen Ablauf vorliegt. Dafür reicht ein synthetisches Projekt in der Vorschau. Die v428-Wiederherstellungsprüfung muss nicht wiederholt werden. Der Serverpilot wird erst nach Bestätigung dieses Gates aktiviert.
+
+**Prüfnachweise:** 853 Node-Tests und Architekturprüfungen bestanden. Der lokale Chromium-Routingtest und die Browserprüfung in Chromium und WebKit bestätigten die neue Journalabbildung, ihre Persistenz und die Löschung. Die Vorschau liefert den v436-Worker und die bytegleichen Routing-/Journalmodule. Der Journaltest ist auch über Live-HTTPS in beiden Engines grün. [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/9a96a4b) · [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47327989192) · [Routingprüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/47327989400).
+
 
 ### v435 – Supabase-Datenvertrag und lokale Vorbereitung
 
