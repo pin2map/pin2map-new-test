@@ -102,19 +102,26 @@
           this.uiShell.closePanel(button.dataset.close);
         })
       );
-      listen(this.document,"click",event=>{
-        if(event.detail===0)return;
-        const target=event.target;
-        const dialog=target.matches?.("dialog[open]:modal")?target:
-          this.document.querySelector("dialog[open][aria-modal=true]:not(:modal)");
-        if(!dialog)return;
+      const dialogAt=target=>target.matches?.("dialog[open]:modal")?target:
+        this.document.querySelector?.("dialog[open][aria-modal=true]:not(:modal)");
+      const isOutside=(dialog,event)=>{
         const rect=dialog.getBoundingClientRect();
-        if(event.clientX>=rect.left&&event.clientX<=rect.right&&
-          event.clientY>=rect.top&&event.clientY<=rect.bottom)return;
+        return event.clientX<rect.left||event.clientX>rect.right||
+          event.clientY<rect.top||event.clientY>rect.bottom;
+      };
+      let pressedBackdrop=null;
+      listen(this.document,"click",event=>{
+        const dialog=pressedBackdrop;
+        pressedBackdrop=null;
+        if(!dialog?.open||event.detail===0||dialog!==dialogAt(event.target)||!isOutside(dialog,event))return;
         const cancel=new this.document.defaultView.Event("cancel",{cancelable:true});
         if(dialog.dispatchEvent(cancel))dialog.close("cancel");
       });
       listen(this.document,"pointerdown",event=>{
+        const dialog=dialogAt(event.target);
+        // Only a gesture that began on an existing backdrop may dismiss it.
+        // On iPad the launcher opens the fixed surface before click bubbles.
+        pressedBackdrop=dialog&&isOutside(dialog,event)?dialog:null;
         if(this.searchView.isVisible()&&!event.target.closest("#searchResults, #searchForm")){
           this.searchView.hide();
           this.onCancelGeometrySearch();

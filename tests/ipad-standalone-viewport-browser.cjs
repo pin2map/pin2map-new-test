@@ -63,6 +63,11 @@ async function check(browser,type){
   const transfer=page.locator("#transferPanel");
   assert.equal(await transfer.evaluate(node=>node.matches(":modal")),false);
   assert.equal(await frame.evaluate(node=>node.inert),true);
+  await page.touchscreen.tap(4,4);
+  await transfer.waitFor({state:"hidden"});
+  assert.equal(await frame.evaluate(node=>node.inert),false);
+  await page.locator("#transferButton").tap();
+  await transfer.waitFor({state:"visible"});
   await page.locator("#transferOpenExport").tap();
   assert.equal(await page.locator("#transferExportName").evaluate(node=>node===document.activeElement),true);
   await page.getByLabel("Pin-Notizen",{exact:true}).check();

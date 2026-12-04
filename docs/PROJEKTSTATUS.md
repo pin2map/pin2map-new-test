@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v430 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v430 veröffentlicht**. iPad-Korrektur in v431. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -19,14 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v430 – Ebenen und weitere Praxistest-Anpassungen
+### v431 – Ebenen und weitere Praxistest-Anpassungen
 
 - Importebenen erscheinen direkt unter Privat. Neu importierte GPX-Pins haben einen eigenständigen Namen und zeigen Distanz und Höhendifferenz als zweite Beschriftungszeile. Bestehende GPX-Namen mit dem früheren Zusammenfassungssuffix werden bei der Anzeige ebenfalls aufgeteilt.
 - Ebenen bieten eine gespeicherte Objektauswahl. „Ebenen“ zeigt die Landflächen, „Gewässer“ zeigt Seen und Flüsse. Die Auswahl wird auch für „Nur Sichtbare“ berücksichtigt. Löschen steht im Bearbeiten-Dialog.
 - Auf dem iPhone steuert die Größe des gezeichneten Pins und seine direkte Nachbarschaft den Überlappungszoom. Vollständig umschlossene Flächen und Seen erhalten in derselben Ebene einen weißen Rand mit der bisherigen Strichstärke.
 - Die Sofortnavigation sucht in Name, Adresse und Notizen. Die Liste zeigt einen zusätzlichen Eintrag. Tippen auf die Fläche außerhalb bricht Dialoge ab. Die Routenplanung bleibt bei Karteninteraktionen offen.
 
-**Prüfnachweise:** 846 Node-Tests und die Architekturprüfungen erfolgreich. Der v430-Worker und die geänderten Assets wurden per HTTPS abgeglichen. In Chromium und WebKit wurden Ebenenfilter einschließlich Wiederherstellung nach Neuladen, weiße Innenränder, Abbruch durch Tippen außerhalb und Sofortnavigation geprüft. Die iPhone-WebKit-Emulation hat sowohl das direkte Öffnen des vereinzelten Pins als auch den Zoom bei direkter Überlagerung mit der veröffentlichten Version bestätigt. Für die neuen Änderungen steht die Abnahme auf physischen Geräten aus. [Release-Commit](https://github.com/pin2map/pin2map-new-test/commit/22d51d7) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47299361357) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47299361305) · [Routing-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47299361322)
+**iPad-Korrektur in v431:** Ein Tipp auf den Export-Knopf öffnete in v430 die auf dem iPad verwendete feste Dialogfläche. Derselbe Tipp erreichte den globalen Abbruch-Handler und schloss sie sofort wieder. Jetzt muss die Geste außerhalb eines bereits geöffneten Dialogs beginnen. Der iPad-Browsertest prüft Öffnen, Abbruch außerhalb und erneutes Öffnen sowie den Notiz- und Tastaturablauf.
 
 ### v428 – Lokaler Verlustschutz und Wiederherstellung
 
