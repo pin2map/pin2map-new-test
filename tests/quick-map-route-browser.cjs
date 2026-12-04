@@ -87,6 +87,7 @@ async function check(engine){
   const openEnd=async()=>{
    await page.locator("#routeEnd").click();
    await end.waitFor();
+   assert.equal(await end.getByRole("button",{name:"Nur Route löschen"}).evaluate(el=>getComputedStyle(el).borderRadius),"7px");
   };
   await openEnd();
   await page.mouse.click(4,4);
@@ -125,6 +126,7 @@ async function check(engine){
   assert.equal(await location.isHidden(),true);
   assert.equal(await choices.count(),6);
   const listBox=await dialog.locator("#quickMapRoutePins").boundingBox();
+  assert.equal(await choices.first().evaluate(el=>getComputedStyle(el).borderRadius),"7px");
   const fifth=await choices.nth(4).boundingBox();
   const sixth=await choices.nth(5).boundingBox();
   assert.ok(fifth.y+fifth.height<=listBox.y+listBox.height);
