@@ -1,14 +1,15 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { createServer } = require("node:http");
 const { chromium, webkit, devices } = require("playwright");
 
 const base = process.env.PIN2MAP_DEVICE_PILOT_URL || "http://127.0.0.1:8765/sync-pilot/";
 const host = "https://btdpjpxdgpfzrovdwyot.supabase.co";
 const shellOnly = process.argv.includes("--shell-only");
 
-async function ready(page) {
-  await page.goto(base);
+async function ready(page, url = base) {
+  await page.goto(url);
   await page.getByText("Testseite für den Offline-Start gespeichert.").waitFor();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
@@ -18,6 +19,41 @@ async function ready(page) {
   });
   const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   assert.equal(overflowing, false);
+}
+
+async function verifyWebKitOffline(browser, published) {
+  // WebKit's inspector offline switch can abort navigation before the worker.
+  // Serve the same published bytes locally, then actually shut the server down.
+  const urls = await published.evaluate(async () => {
+    const cache = await caches.open("pin2map-device-sync-pilot-v1");
+    return (await cache.keys()).map(request => request.url);
+  });
+  assert.equal(urls.length, 11);
+  urls.push(new URL("sw.js", base).href);
+  const responses = new Map(await Promise.all(urls.map(async url => {
+    const response = await fetch(url);
+    assert.ok(response.ok);
+    return [new URL(url).pathname, {
+      type: response.headers.get("content-type"),
+      bytes: Buffer.from(await response.arrayBuffer())
+    }];
+  })));
+  const server = createServer((request, response) => {
+    const asset = responses.get(new URL(request.url, base).pathname);
+    if (!asset) { response.writeHead(404).end(); return; }
+    response.writeHead(200, { "Content-Type": asset.type }).end(asset.bytes);
+  });
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const address = "http://127.0.0.1:" + server.address().port + new URL(base).pathname;
+  const page = await browser.newPage();
+  try {
+    await ready(page, address);
+  } finally {
+    await new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
+  }
+  await page.reload();
+  await page.getByText("Testseite für den Offline-Start gespeichert.").waitFor();
+  await page.close();
 }
 
 async function setup(context) {
@@ -78,12 +114,11 @@ async function run() {
     const [a, b] = await Promise.all([first.newPage(), second.newPage()]);
     await Promise.all([ready(a), ready(b)]);
     if (shellOnly) {
-      for (const [page, context] of [[a, first], [b, second]]) {
-        await context.setOffline(true);
-        await page.reload();
-        await page.getByRole("heading", { name: "pin2map Sync-Pilot" }).waitFor();
-        await page.getByText("Offline", { exact: true }).waitFor();
-      }
+      await first.setOffline(true);
+      await a.reload();
+      await a.getByRole("heading", { name: "pin2map Sync-Pilot" }).waitFor();
+      await a.getByText("Offline", { exact: true }).waitFor();
+      await verifyWebKitOffline(secondBrowser, b);
       console.log("Published sync pilot shell: Chromium and WebKit offline reload");
       return;
     }
