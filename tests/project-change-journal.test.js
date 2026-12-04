@@ -27,3 +27,14 @@ test("changes carry attachment data, order and deletions while skipping device s
   assert.deepEqual(changes(before,{...before,viewport:{zoom:11}}),[]);
   assert.throws(()=>changes(before,{pins:[pin,pin]}),/duplicate ID/);
 });
+
+test("routing sets and active routing have independent journal identities",()=>{
+  const set={id:"saved",layerId:"private"},route={mode:"car",selectedVariant:1};
+  assert.deepEqual(changes({}, {routingSets:[set],activeRouting:route}),[
+    {collection:"routingSets",id:"saved",type:"upsert",value:set},
+    {collection:"activeRouting",id:"active",type:"upsert",value:route}
+  ]);
+  assert.deepEqual(changes({routingSets:[set],activeRouting:route},{routingSets:[set],activeRouting:null}),
+    [{collection:"activeRouting",id:"active",type:"delete"}]);
+  assert.deepEqual(changes({activeRouting:null},{}),[]);
+});

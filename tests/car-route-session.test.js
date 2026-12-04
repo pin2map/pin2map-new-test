@@ -555,3 +555,35 @@ test("reversing transit starts a fresh search with the same query and active fla
  assert.equal(plan.profile,"country");
  assert.equal(plan.avoidTolls,true);
 });
+
+test("journal snapshot retains route intent and active comparison without runtime state",()=>{
+ const plan=new ActiveCarRoute();
+ const guide={id:"flag",lat:50,lng:10,precise:true};
+ const session=new CarRouteSession({plan,getPin:()=>null,onError:()=>{},onChange:()=>{},
+  getGuides:key=>{assert.equal(key,session.guideKey());return [guide];},
+  calculate:()=>assert.fail("journal snapshot must not calculate")});
+ assert.equal(session.snapshotForJournal(),null);
+ plan.setEndpoint("start","a");
+ assert.equal(session.snapshotForJournal().plan.targetId,null);
+ plan.setEndpoint("target","z");
+ plan.addWaypoint("b");
+ plan.setOptions({profile:"country",avoidTolls:true});
+ session.mode="transit";
+ session.selectedVariant=1;
+ session.loading=true;
+ session.transitQuery={time:1796383200000,arriveBy:true,when:"arrive"};
+ session.transitComparison={branch:1,active:"alternative",original:{legs:[]},
+  alternative:{legs:[{from:"A",to:"B"}]}};
+ const snapshot=session.snapshotForJournal();
+ assert.deepEqual(snapshot,{
+  plan:{startId:"a",targetId:"z",waypointIds:["b"],order:"fixed",profile:"country",avoidTolls:true},
+  mode:"transit",timeProfile:"standard",activeProfiles:{bicycle:"everyday",pedestrian:"normal"},
+  selectedVariant:1,allVisibleActive:false,guides:{"transit:1":[guide]},
+  transit:{query:session.transitQuery,journey:session.transitComparison.alternative,
+   comparison:session.transitComparison}
+ });
+ session.transitComparison.active="original";
+ assert.equal(snapshot.transit.comparison.active,"alternative");
+ session.mode="bicycle";
+ assert.equal(session.snapshotForJournal().transit,null);
+});

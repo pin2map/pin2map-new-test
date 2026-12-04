@@ -19,6 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v436 – Aktiver Routingplan im lokalen Änderungsjournal
+
+- Der Testpfad erfasst den aktiven Routingplan als eigenes Projektobjekt und gespeicherte Routing-Sets anhand ihrer IDs. Die Abbildung des Plans übernimmt Start, Ziel, echte Zwischenziele und Reihenfolgeregel, Modus, Profile, die ausgewählte Variante und ihre Richtungsflaggen sowie den aktiven ÖPNV-Vergleich. Das Beenden des Routings wird als Löschung erfasst.
+- **Gate 3:** Verlustschutz, Import einer vollständigen Sicherung und Offline-Neustart sind durch die v428-Geräteabnahme belegt. Automatisierte Browserprüfungen decken den regulären Transfer sowie Kartenobjekte und Routing ab. Eine zusammenhängende fachliche Freigabe der wesentlichen Vorgänger-Workflows steht noch aus. Offene Abnahmebereiche sind Pin- und Ebenenbearbeitung, Flächen und Gewässer, GPX-Anzeige und Variantenwahl im Routing, soweit noch kein realer Nachweis für den jeweiligen Ablauf vorliegt. Dafür reicht ein synthetisches Projekt in der Vorschau. Die v428-Wiederherstellungsprüfung muss nicht wiederholt werden. Der Serverpilot wird erst nach Bestätigung dieses Gates aktiviert.
+
 ### v435 – Supabase-Datenvertrag und lokale Vorbereitung
 
 - Der [Datenvertrag im Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md#supabase-datenvertrag-und-lokale-vorbereitung-04122026) legt Projektumfang, gerätelokale Felder, Identitäten, Löschungen, Reihenfolge und die Regeln für Erstübernahme und Konflikte fest.

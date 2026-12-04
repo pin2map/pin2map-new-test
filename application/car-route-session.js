@@ -121,6 +121,21 @@
    this.mode=mode;
    return this.restoreView();
   }
+  snapshotForJournal(){
+   const {startId,targetId,waypointIds,order,profile,avoidTolls}=this.plan;
+   if(!startId&&!targetId)return null;
+   const guideKey=this.guideKey();
+   const transit=this.mode==="transit"?{
+    query:this.transitQuery,journey:this.activeTransitJourney()??null,
+    comparison:this.transitComparison??null
+   }:null;
+   return structuredClone({
+    plan:{startId,targetId,waypointIds,order,profile,avoidTolls},
+    mode:this.mode,timeProfile:this.timeProfile,activeProfiles:this.activeProfiles,
+    selectedVariant:this.selectedVariant,allVisibleActive:this.allVisibleActive,
+    guides:{[guideKey]:this.getGuides(guideKey)},transit
+   });
+  }
   exportSet(){
    this.rememberView();
    const {startId,targetId,waypointIds,order,profile,avoidTolls}=this.plan;

@@ -1,7 +1,7 @@
 "use strict";
 /* Local synchronization preparation. Inputs are project records and injected IDs. */
 (function(root){
-  const collections=Object.freeze(["layers","pins","areas","rivers","favorites"]);
+  const collections=Object.freeze(["layers","pins","areas","rivers","favorites","routingSets"]);
 
   function migrateFavoriteIds(project,createId){
     const favorites=project.favorites||[];
@@ -54,6 +54,12 @@
         const order=[...next.keys()];
         if(!equal([...previous.keys()],order))operations.push({collection,type:"order",ids:order});
       }
+    }
+    const previousRoute=before.activeRouting??null,nextRoute=after.activeRouting??null;
+    if(!equal(previousRoute,nextRoute)){
+      operations.push(nextRoute===null
+        ?{collection:"activeRouting",id:"active",type:"delete"}
+        :{collection:"activeRouting",id:"active",type:"upsert",value:nextRoute});
     }
     return operations;
   }
