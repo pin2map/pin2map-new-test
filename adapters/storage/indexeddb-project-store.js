@@ -149,18 +149,42 @@
       if(current!==checkpoint)throw new Error("Project changed outside the pilot journal");
       return {available:revision<=(checkpoint??0),entry};
     }
-    acknowledgePilotStep(previous,replica){
-      return this.write((records,_revision,abort)=>{
+    updatePilotOutbox(previous,update,{finalRevision,project=false}={}){
+      return this.write((records,nextRevision,abort)=>{
         const request=records.get(PILOT_OUTBOX);
-        request.onsuccess=()=>{
+        const revision=records.get(REVISION_KEY);
+        revision.onsuccess=()=>{
           const current=request.result;
-          if(current?.projectId!==previous.projectId||current.revision!==previous.revision){
+          if(current?.projectId!==previous.projectId||current.revision!==previous.revision||
+             current.resolution?.batch.id!==previous.resolution?.batch.id||
+             (finalRevision!==undefined&&revision.result!==finalRevision)){
             abort(new Error("Sync pilot checkpoint changed"));
             return;
           }
-          records.put({...current,revision:current.revision+1,replica},PILOT_OUTBOX);
+          records.put(update(current,records,nextRevision),PILOT_OUTBOX);
         };
-      });
+      },{project});
+    }
+    acknowledgePilotStep(previous,replica){
+      return this.updatePilotOutbox(previous,current=>({
+        projectId:current.projectId,revision:current.revision+1,replica
+      }));
+    }
+    stagePilotResolution(previous,resolution){
+      return this.updatePilotOutbox(previous,current=>({...current,resolution}),
+        {finalRevision:previous.revision+1});
+    }
+    clearPilotResolution(previous){
+      return this.updatePilotOutbox(previous,current=>({
+        projectId:current.projectId,revision:current.revision,replica:current.replica
+      }));
+    }
+    acceptPilotRemote(previous,replica,project){
+      return this.updatePilotOutbox(previous,(current,records,nextRevision)=>{
+        records.put(project,PROJECT_KEY);
+        records.put(nextRevision,JOURNAL_CHECKPOINT);
+        return {projectId:current.projectId,revision:nextRevision,replica};
+      },{finalRevision:previous.revision+2,project:true});
     }
     saveViewport(viewport){return this.write(records=>records.put(viewport,VIEWPORT_KEY));}
     loadViewHistory(){return this.read(VIEW_HISTORY_KEY);}

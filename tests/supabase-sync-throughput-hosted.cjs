@@ -66,9 +66,24 @@ async function flush(page, projectId) {
   return page.evaluate(async projectId => {
     const store = await Pin2MapIndexedDBProjectStore.open();
     try {
-      return await Pin2MapSyncPilot.flushOutbox({ store, projectId, submit: window.submitPilotBatch });
+      return await Pin2MapSyncPilot.flushOutbox({ store, projectId, submit: async batch => {
+        const { cursor, status } = await window.submitPilotBatch(batch);
+        if (status) throw Object.assign(Error("Pilot submit failed (HTTP " + status + ")"), { status });
+        return cursor;
+      } });
     } finally { store.close(); }
   }, projectId);
+}
+
+async function reviewOrResolve(page, projectId, decision) {
+  return page.evaluate(async ({ projectId, decision }) => {
+    const store = await Pin2MapIndexedDBProjectStore.open();
+    try {
+      const options = { store, projectId, read: window.readPilotBatches };
+      if (!decision) return await Pin2MapSyncPilot.reviewConflict(options);
+      await Pin2MapSyncPilot.resolveConflict({ ...options, ...decision, createId: () => crypto.randomUUID() });
+    } finally { store.close(); }
+  }, { projectId, decision });
 }
 
 async function snapshot(page) {
@@ -102,16 +117,22 @@ async function run() {
   async function startSender() {
     browserA = await chromium.launchPersistentContext(profile, { serviceWorkers: "block" });
     const page = await openReplica(browserA);
+    await page.exposeFunction("readPilotBatches", cursor => remote.read(first.token, projectId, cursor));
     await page.exposeFunction("submitPilotBatch", async batch => {
       if (fail === "offline") throw Error("Pilot transport offline");
       submissions += 1;
-      const cursor = await submit(batch);
+      let cursor;
+      try { cursor = await submit(batch); }
+      catch (error) {
+        if (error.status) return { status: error.status };
+        throw error;
+      }
       if (fail === "receipt") {
         lostBatch = batch;
         throw Error("Pilot receipt lost");
       }
       if (lostBatch) assert.deepEqual(batch, lostBatch);
-      return cursor;
+      return { cursor };
     });
     return page;
   }
@@ -171,7 +192,63 @@ async function run() {
     assert.equal(persisted.pilotReplica.versions.upsert, 2);
     assert.equal(persisted.layers[0].visible, false);
     assert.deepEqual(await remote.read(second.token, projectId, 2), []);
-    console.log("Hosted sync pilot passed: offline queue, browser restart, lost receipt, idempotent retry and WebKit replica");
+    lostBatch = null;
+
+    let receiverReplica = persisted.pilotReplica;
+    async function editOnReceiver(visible) {
+      const batch = prepare({ ...edit, id: randomUUID(), operations: edit.operations.map(op => ({
+        ...op, value: { ...op.value, visible }
+      })) }, receiverReplica);
+      assert.equal(await remote.submit(second.token, projectId, batch.id, batch.operations),
+        receiverReplica.cursor + 1);
+      const incoming = await remote.read(second.token, projectId, receiverReplica.cursor);
+      await receive(receiver, incoming);
+      receiverReplica = applyBatches(receiverReplica, incoming);
+    }
+
+    await journal(sender, true);
+    await editOnReceiver(true);
+    await editOnReceiver(false);
+    await assert.rejects(flush(sender, projectId), /HTTP 409/);
+    const review = await reviewOrResolve(sender, projectId);
+    assert.equal(review.localLayer.visible, true);
+    assert.equal(review.remoteLayer.visible, false);
+    await editOnReceiver(false);
+    await assert.rejects(reviewOrResolve(sender, projectId, { review, choice: "local" }), /review it again/);
+    const refreshed = await reviewOrResolve(sender, projectId);
+    await reviewOrResolve(sender, projectId, { review: refreshed, choice: "local" });
+    const staged = (await outbox(sender, projectId)).resolution;
+    assert.notEqual(staged.batch.id, refreshed.entryId);
+    await browserA.close();
+    browserA = null;
+    sender = await startSender();
+    fail = "receipt";
+    await assert.rejects(flush(sender, projectId), /Pilot receipt lost/);
+    assert.deepEqual(lostBatch, staged.batch);
+    fail = null;
+    const kept = await flush(sender, projectId);
+    const localResolution = await remote.read(second.token, projectId, refreshed.remoteCursor);
+    assert.deepEqual(localResolution.map(batch => batch.batch_id), [staged.batch.id]);
+    assert.equal(kept.replica.layers[0].visible, true);
+    await receive(receiver, localResolution);
+    receiverReplica = applyBatches(receiverReplica, localResolution);
+    lostBatch = null;
+
+    await journal(sender, false);
+    await editOnReceiver(false);
+    await editOnReceiver(true);
+    await assert.rejects(flush(sender, projectId), /HTTP 409/);
+    const takeRemote = await reviewOrResolve(sender, projectId);
+    assert.equal(takeRemote.localLayer.visible, false);
+    assert.equal(takeRemote.remoteLayer.visible, true);
+    await reviewOrResolve(sender, projectId, { review: takeRemote, choice: "remote" });
+    await sender.reload();
+    assert.equal((await snapshot(sender)).layers[0].visible, true);
+    assert.equal((await outbox(sender, projectId)).replica.cursor, takeRemote.remoteCursor);
+    assert.deepEqual(await remote.read(second.token, projectId, takeRemote.remoteCursor), []);
+    await journal(sender, false);
+    assert.equal((await flush(sender, projectId)).replica.cursor, takeRemote.remoteCursor + 1);
+    console.log("Hosted sync pilot passed: offline retry, stale conflict review, explicit local and remote resolution");
   } finally {
     try {
       await browserB?.close();

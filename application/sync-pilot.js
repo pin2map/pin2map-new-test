@@ -55,16 +55,79 @@
     return next;
   }
 
-  async function flushOutbox({ store, projectId, submit }) {
-    let checkpoint = await store.loadPilotOutbox();
+  async function boundOutbox(store, projectId) {
+    const checkpoint = await store.loadPilotOutbox();
     if (!checkpoint || checkpoint.projectId !== projectId) throw new Error("Sync pilot project is not bound");
+    return checkpoint;
+  }
+
+  async function inspectConflict({ store, projectId, read }) {
+    const checkpoint = await boundOutbox(store, projectId);
+    if (checkpoint.resolution) throw new Error("An earlier resolution is awaiting a receipt");
+    const revision = checkpoint.revision + 1;
+    const { entry } = await store.readPilotJournalStep(revision);
+    const later = await store.readPilotJournalStep(revision + 1);
+    if (!entry || later.available) throw new Error("Conflict review requires one final pending revision");
+
+    const batch = prepare(entry, checkpoint.replica);
+    const batches = await read(0);
+    if (batches.some(item => item.batch_id === batch.id)) throw new Error("Retry the already accepted batch");
+    const remote = applyBatches(emptyReplica(), batches);
+    const conflicting = batch.operations.filter(op =>
+      op.expectedVersion !== (remote.versions[op.type] ?? 0));
+    if (conflicting.length === 0) throw new Error("There is no conflicting server version");
+
+    return {
+      checkpoint,
+      entry,
+      remote,
+      review: {
+        projectId, revision, entryId: entry.id, remoteCursor: remote.cursor,
+        localLayer: batch.operations.find(op => op.type === "upsert")?.value,
+        remoteLayer: remote.layers[0]
+      }
+    };
+  }
+
+  async function reviewConflict(options) {
+    return (await inspectConflict(options)).review;
+  }
+
+  async function resolveConflict({ store, projectId, read, review, choice, createId }) {
+    if (choice !== "local" && choice !== "remote") throw new Error("Select the local or server version");
+    const inspected = await inspectConflict({ store, projectId, read });
+    const current = inspected.review;
+    if (review?.projectId !== projectId || review.revision !== current.revision ||
+        review.entryId !== current.entryId || review.remoteCursor !== current.remoteCursor) {
+      throw new Error("Sync conflict changed; review it again");
+    }
+    const { checkpoint, entry, remote } = inspected;
+    if (choice === "remote") {
+      const project = await store.loadProject();
+      await store.acceptPilotRemote(checkpoint, remote, { ...project, layers: remote.layers });
+      return;
+    }
+    const id = createId();
+    if (!id || id === entry.id) throw new Error("A conflict resolution requires a new batch ID");
+    const batch = prepare({ ...entry, id }, remote);
+    await store.stagePilotResolution(checkpoint, { batch, replica: remote });
+  }
+
+  async function flushOutbox({ store, projectId, submit }) {
+    let checkpoint = await boundOutbox(store, projectId);
     while (true) {
       const { available, entry } = await store.readPilotJournalStep(checkpoint.revision + 1);
       if (!available) return checkpoint;
-      let replica = checkpoint.replica;
+      let replica = checkpoint.resolution?.replica ?? checkpoint.replica;
       if (entry) {
-        const batch = prepare(entry, replica);
-        const cursor = await submit(batch);
+        const batch = checkpoint.resolution?.batch ?? prepare(entry, replica);
+        let cursor;
+        try {
+          cursor = await submit(batch);
+        } catch (error) {
+          if (error.status === 409 && checkpoint.resolution) await store.clearPilotResolution(checkpoint);
+          throw error;
+        }
         if (!Number.isSafeInteger(cursor) || cursor <= replica.cursor) {
           throw new Error("Invalid pilot receipt");
         }
@@ -74,11 +137,11 @@
         replica = { ...applied, cursor };
       }
       await store.acknowledgePilotStep(checkpoint, replica);
-      checkpoint = { ...checkpoint, revision: checkpoint.revision + 1, replica };
+      checkpoint = { projectId, revision: checkpoint.revision + 1, replica };
     }
   }
 
-  const api = Object.freeze({ emptyReplica, prepare, applyBatches, flushOutbox });
+  const api = Object.freeze({ emptyReplica, prepare, applyBatches, flushOutbox, reviewConflict, resolveConflict });
   root.Pin2MapSyncPilot = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
