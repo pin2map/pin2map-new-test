@@ -41,6 +41,16 @@
     return entry.operations.length ? { ...state, draft: project, pending: entry } : state;
   }
 
+  function move(state, direction) {
+    const project = structuredClone(state.project);
+    const [pin] = project.pins;
+    const offsets = { north: [0.001, 0], east: [0, 0.001] };
+    const [lat, lng] = offsets[direction];
+    root.Pin2MapPinOperations.movePin(project, pin.id,
+      { lat: pin.lat + lat, lng: pin.lng + lng }, { validatePosition: root.Pin2MapProjectModel.position });
+    return edit(state, project);
+  }
+
   async function pull(state, remote, token) {
     const { code } = state;
     let { project, checkpoint } = state;
@@ -110,5 +120,5 @@
     return choice === "local" ? edit(next, state.draft) : next;
   }
 
-  root.Pin2MapDevicePilot = Object.freeze({ createState, joinState, parseAttachment, edit, sync, resolve });
+  root.Pin2MapDevicePilot = Object.freeze({ createState, joinState, parseAttachment, edit, move, sync, resolve });
 })(window);

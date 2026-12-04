@@ -8,6 +8,8 @@
   <title>pin2map Sync-Pilot</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
+  <script defer src="project-model.js"></script>
+  <script defer src="pin-operations.js"></script>
   <script defer src="project-change-journal.js"></script>
   <script defer src="project-transfer.js"></script>
   <script defer src="sync-pilot-gpx.js"></script>
@@ -77,6 +79,11 @@
         <label>Pinname <input name="pinName" maxlength="120" required></label>
         <button type="submit">Lokal speichern</button>
       </form>
+      <p id="pin-position"></p>
+      <div class="actions">
+        <button id="move-north" type="button">Nach Norden verschieben</button>
+        <button id="move-east" type="button">Nach Osten verschieben</button>
+      </div>
       <p id="attachment"></p>
       <div class="actions">
         <button id="replace-gpx" type="button">GPX ersetzen</button>
@@ -89,6 +96,10 @@
         <dt>Lokaler Entwurf</dt><dd id="local-version"></dd>
         <dt>Serverstand</dt><dd id="remote-version"></dd>
       </dl>
+      <figure id="position-comparison" hidden>
+        <canvas id="position-plot" width="360" height="180" aria-hidden="true"></canvas>
+        <figcaption>L = lokaler Entwurf, S = Serverstand. Norden ist oben.</figcaption>
+      </figure>
       <div class="actions">
         <button id="keep-local" type="button">Lokal behalten</button>
         <button id="keep-remote" type="button">Serverstand übernehmen</button>

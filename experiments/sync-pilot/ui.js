@@ -47,6 +47,54 @@
     get("cancel-switch").disabled = busy;
   }
 
+  const coordinate = new Intl.NumberFormat("de-DE", {
+    minimumFractionDigits: 6, maximumFractionDigits: 6
+  });
+  const positionText = pin => "Breite " + coordinate.format(pin.lat) + "°, Länge " + coordinate.format(pin.lng) + "°";
+
+  function renderConflict(state) {
+    get("conflict").hidden = !state?.conflict;
+    if (!state?.conflict) return;
+    const local = state.draft.pins[0];
+    const server = state.conflict.project.pins[0];
+    const describe = pin => pin.name + " · " + (pin.gpxAttachment?.filename ?? "kein GPX-Anhang") +
+      " · " + positionText(pin);
+    get("local-version").textContent = describe(local);
+    get("remote-version").textContent = describe(server);
+
+    const east = local.lng - server.lng;
+    const north = local.lat - server.lat;
+    const different = east !== 0 || north !== 0;
+    get("position-comparison").hidden = !different;
+    if (!different) return;
+    const canvas = get("position-plot");
+    const context = canvas.getContext("2d");
+    const middle = [canvas.width / 2, canvas.height / 2];
+    const scale = Math.min(256 / Math.max(Math.abs(east), 0.0001), 110 / Math.max(Math.abs(north), 0.0001));
+    const locations = [
+      { x: middle[0] + east * scale / 2, y: middle[1] - north * scale / 2, text: "L", color: "#145a55" },
+      { x: middle[0] - east * scale / 2, y: middle[1] + north * scale / 2, text: "S", color: "#8e311c" }
+    ];
+    context.clearRect(0, 0, canvas.width, canvas.height);
+    context.strokeStyle = "#738b89";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(locations[0].x, locations[0].y);
+    context.lineTo(locations[1].x, locations[1].y);
+    context.stroke();
+    context.font = "bold 15px system-ui";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    for (const { x, y, text, color } of locations) {
+      context.fillStyle = color;
+      context.beginPath();
+      context.arc(x, y, 14, 0, 2 * Math.PI);
+      context.fill();
+      context.fillStyle = "#fff";
+      context.fillText(text, x, y);
+    }
+  }
+
   function render() {
     const state = saved?.state;
     const project = state?.draft ?? state?.project;
@@ -75,12 +123,9 @@
       ? "GPX-Anhang: " + pin.gpxAttachment.filename : "Kein GPX-Anhang";
     get("replace-gpx").disabled = busy || !canEdit;
     get("remove-gpx").disabled = busy || !canEdit || !pin?.gpxAttachment;
-    get("conflict").hidden = !state?.conflict;
-    if (state?.conflict) {
-      const describe = pin => pin.name + " · " + (pin.gpxAttachment?.filename ?? "kein GPX-Anhang");
-      get("local-version").textContent = describe(state.draft.pins[0]);
-      get("remote-version").textContent = describe(state.conflict.project.pins[0]);
-    }
+    get("pin-position").textContent = pin ? positionText(pin) : "";
+    get("move-north").disabled = get("move-east").disabled = busy || !canEdit;
+    renderConflict(state);
     get("keep-local").disabled = get("keep-remote").disabled = busy || !token || !navigator.onLine;
     renderSwitch(state);
   }
@@ -210,6 +255,10 @@
     const name = edit.elements.pinName.value.trim();
     if (name) void updatePin(pin => ({ ...pin, name }));
   });
+  for (const direction of ["north", "east"]) {
+    get("move-" + direction).addEventListener("click", () =>
+      void run(async () => save(pilot.move(saved.state, direction))));
+  }
   get("replace-gpx").addEventListener("click", () => void updatePin(pin => ({
     ...pin, gpxAttachment: pilot.parseAttachment(replacement, "Ersatzstrecke.gpx")
   })));

@@ -42,3 +42,13 @@ dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 #conflict { border-color: #bf8656; }
 #switch-project { margin-top: 1rem; border-top: 1px solid #cbdcdb; }
 #switch-project form, #switch-confirmation, #cancel-switch { margin-top: .75rem; }
+#position-comparison { margin: 0 0 1rem; }
+#position-plot {
+  display: block;
+  width: min(100%, 360px);
+  height: auto;
+  background: #f2f7f6;
+  border: 1px solid #cbdcdb;
+  border-radius: .4rem;
+}
+figcaption { margin-top: .35rem; }

@@ -30,7 +30,7 @@ async function verifyWebKitOffline(browser, published) {
     const cache = await caches.open(name);
     return (await cache.keys()).map(request => request.url);
   });
-  assert.equal(urls.length, 11);
+  assert.equal(urls.length, 13);
   urls.push(new URL("sw.js", base).href);
   const responses = new Map(await Promise.all(urls.map(async url => {
     const response = await fetch(url);
@@ -215,10 +215,48 @@ async function run() {
     await send(b, 7);
     assert.equal(await b.getByLabel("Pinname").inputValue(), "Gesicherter Entwurf");
 
+    await first.setOffline(true);
+    await a.getByRole("button", { name: "Nach Norden verschieben" }).click();
+    await a.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
+    await b.getByRole("button", { name: "Nach Osten verschieben" }).click();
+    await send(b, 8);
+    await first.setOffline(false);
+    await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
+    await a.locator("#position-comparison").waitFor();
+    assert.match(await a.locator("#local-version").innerText(), /Breite 0,001000°, Länge 0,000000°/);
+    assert.match(await a.locator("#remote-version").innerText(), /Breite 0,000000°, Länge 0,001000°/);
+    const markers = await a.locator("#position-plot").evaluate(canvas => {
+      const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      const found = [false, false];
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i] === 20 && pixels[i + 1] === 90 && pixels[i + 2] === 85 && pixels[i + 3] === 255) found[0] = true;
+        if (pixels[i] === 142 && pixels[i + 1] === 49 && pixels[i + 2] === 28 && pixels[i + 3] === 255) found[1] = true;
+      }
+      return found;
+    });
+    assert.deepEqual(markers, [true, true]);
+    await a.reload();
+    await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
+    await a.locator("#position-comparison").waitFor();
+    await login(a);
+    await a.getByRole("button", { name: "Serverstand übernehmen" }).click();
+    await a.getByText("Server bestätigt · Stand 8", { exact: true }).waitFor();
+    assert.equal(await a.locator("#pin-position").innerText(), await b.locator("#pin-position").innerText());
+
+    await a.getByRole("button", { name: "Nach Norden verschieben" }).click();
+    await b.getByRole("button", { name: "Nach Osten verschieben" }).click();
+    await send(b, 9);
+    await a.getByRole("button", { name: "Jetzt synchronisieren" }).click();
+    await a.locator("#position-comparison").waitFor();
+    await a.getByRole("button", { name: "Lokal behalten" }).click();
+    await a.getByText("Server bestätigt · Stand 10", { exact: true }).waitFor();
+    await send(b, 10);
+    assert.match(await b.locator("#pin-position").innerText(), /Breite 0,001000°, Länge 0,001000°/);
+
     const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
-    console.log("Hosted browser pilot: sync, conflict, GPX, project switch and offline draft restoration");
+    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration and position conflict");
   } finally {
     await secondBrowser?.close();
     await firstBrowser.close();
