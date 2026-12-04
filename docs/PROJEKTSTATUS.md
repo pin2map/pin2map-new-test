@@ -19,6 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v435 – Supabase-Datenvertrag und lokale Vorbereitung
+
+- Der [Datenvertrag im Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md#supabase-datenvertrag-und-lokale-vorbereitung-04122026) legt Projektumfang, gerätelokale Felder, Identitäten, Löschungen, Reihenfolge und die Regeln für Erstübernahme und Konflikte fest.
+- Für isolierte Testprojekte gibt es einen expliziten IndexedDB-Aufruf, der fehlende Favoriten-IDs ergänzt und Projektstand und Änderungsjournal atomar speichert. Das Journal erfasst Ebenen, Pins mit GPX-Anhängen, Flächen, Seen, Flüsse und Favoriten. Der reguläre Start aktiviert den Journalpfad nicht. Routing, Anmeldung und Serveranbindung gehören zu den folgenden Schritten.
+
 ### v434 – Platzierung der Flächenlabels
 
 - Flächen- und Seelabels erhalten innerhalb der sichtbaren Geometrie mindestens acht CSS-Pixel Abstand. Hervorgehobene und kleinere Flächen haben Vorrang. Bei Platzmangel wird ein Label erst bei einem geeigneten Kartenausschnitt wieder eingeblendet. Die Klick-Zoom-Regel für überlappende Objekte gilt weiterhin.

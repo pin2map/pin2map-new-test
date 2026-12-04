@@ -9,6 +9,8 @@
   const VIEW_HISTORY_KEY="localMapViewHistory-v1";
   const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
+  const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
+  const journalKey=revision=>["localJournalEntry-v1",revision];
   class IndexedDBProjectStore {
     constructor(db){this.db=db;}
     static get cacheScope(){return DATABASE.includes("-preview-")?"pin2map-preview":"pin2map";}
@@ -53,9 +55,10 @@
         const records=tx.objectStore(STORE);
         const generation=records.get(RESET_KEY);
         let conflict=false,nextRevision;
+        const abort=error=>{reject(error);tx.abort();};
         const apply=()=>{
-          try{update(records);}
-          catch(error){reject(error);tx.abort();}
+          try{update(records,nextRevision,abort);}
+          catch(error){abort(error);}
         };
         generation.onsuccess=()=>{
           // A tab opened before a reset may still have writes queued.
@@ -95,6 +98,32 @@
         records.delete(VIEWPORT_KEY);
       },{project:true});
     }
+    // Explicit preparation entry point for an isolated project. The checkpoint
+    // detects any intervening write through the ordinary project API.
+    async saveJournaledProject(value,{migrateFavoriteIds,changes,createId}){
+      const snapshot=migrateFavoriteIds(structuredClone(value),createId);
+      await this.write((records,revision,abort)=>{
+        const checkpoint=records.get(JOURNAL_CHECKPOINT);
+        const previous=records.get(PROJECT_KEY);
+        previous.onsuccess=()=>{
+          try{
+            const last=checkpoint.result;
+            if(last!==undefined&&last!==revision-1)
+              throw Object.assign(new Error("Project changed outside the journal"),{code:"PROJECT_JOURNAL_GAP"});
+            const before=last===undefined?{}:previous.result;
+            const operations=changes(before,snapshot);
+            if(operations.length){
+              records.add({version:1,id:createId(),revision,operations},journalKey(revision));
+            }
+            records.put(snapshot,PROJECT_KEY);
+            records.delete(VIEWPORT_KEY);
+            records.put(revision,JOURNAL_CHECKPOINT);
+          }catch(error){abort(error);}
+        };
+      },{project:true});
+      return snapshot;
+    }
+    loadJournalEntry(revision){return this.read(journalKey(revision));}
     saveViewport(viewport){return this.write(records=>records.put(viewport,VIEWPORT_KEY));}
     loadViewHistory(){return this.read(VIEW_HISTORY_KEY);}
     saveViewHistory(value){return this.write(records=>records.put(value,VIEW_HISTORY_KEY));}

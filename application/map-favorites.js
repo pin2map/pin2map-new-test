@@ -43,7 +43,8 @@
   function replace(project,index,view,layers,date,name="",basemap="street"){
     const values=list(project);
     if(!Number.isInteger(index)||index<0||index>=values.length)return false;
-    values[index]={...capture(view,layers,date,name,basemap),display:displaySnapshot(project)};
+    const id=values[index].id;
+    values[index]={...capture(view,layers,date,name,basemap),display:displaySnapshot(project),...(id?{id}:{})};
     return true;
   }
   function rename(project,index,name){
