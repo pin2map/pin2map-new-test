@@ -1,0 +1,11 @@
+{
+  "name": "pin2map Sync-Pilot",
+  "short_name": "Sync-Pilot",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "icons": [{"src": "icon.png", "sizes": "192x192", "type": "image/png"}],
+  "display": "standalone",
+  "background_color": "#eff5f5",
+  "theme_color": "#eff5f5"
+}

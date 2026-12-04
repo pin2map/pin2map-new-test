@@ -1,0 +1,114 @@
+"use strict";
+
+(function(root) {
+  const { publishGpxBatch, restoreGpxProject, applyGpxChange } = root.Pin2MapSyncPilotGpx;
+  const { changes } = root.Pin2MapProjectChangeJournal;
+  const { gpxRead, safeProject } = root.Pin2MapProjectTransfer;
+  const codePattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+  const pinId = code => "pilot-" + code;
+  const demo = '<gpx version="1.1" creator="pin2map pilot"><trk><name>Teststrecke</name>' +
+    '<trkseg><trkpt lat="0" lon="0"/><trkpt lat="0.001" lon="0.001"/></trkseg></trk></gpx>';
+
+  function parseAttachment(source, filename) {
+    return gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment;
+  }
+
+  function fixture(code) {
+    const { project } = gpxRead(demo, root.DOMParser, { filename: "Teststrecke.gpx", startPinOnly: true });
+    const [pin] = project.pins;
+    return { ...project, pins: [{ ...pin, name: "Testpin", id: pinId(code) }] };
+  }
+
+  function pending(before, after, id = root.crypto.randomUUID()) {
+    return { id, version: 1, operations: changes(before ?? {}, after) };
+  }
+
+  function createState() {
+    const code = root.crypto.randomUUID();
+    const draft = fixture(code);
+    return { code, draft, pending: pending(null, draft), checkpoint: { cursor: 0, pinVersion: 0 },
+      creating: true };
+  }
+
+  function joinState(code) {
+    if (!codePattern.test(code)) throw Error("Der Projektcode ist ungültig.");
+    return { code, checkpoint: { cursor: 0, pinVersion: 0 } };
+  }
+
+  function edit(state, project) {
+    if (!state?.project || state.pending) throw Error("Zuerst die wartende Änderung klären.");
+    const entry = pending(state.project, project);
+    return entry.operations.length ? { ...state, draft: project, pending: entry } : state;
+  }
+
+  async function pull(state, remote, token) {
+    const { code } = state;
+    let { project, checkpoint } = state;
+    let accepted = false;
+    const batches = await remote.read(token, code, checkpoint.cursor);
+    for (const batch of batches) {
+      const transfer = { batch, readGpx: hash => remote.readGpx(token, code, hash), parseAttachment };
+      if (!project) {
+        const pin = batch.operations.find(op => op.collection === "pins");
+        if (pin?.id !== pinId(code)) throw Error("Der Code gehört zu keinem Pilotprojekt.");
+        project = await restoreGpxProject(transfer);
+        checkpoint = { cursor: 1, pinVersion: 1 };
+      } else {
+        ({ project, checkpoint } = await applyGpxChange({ project, checkpoint, ...transfer }));
+      }
+      if (batch.batch_id === state.pending?.id) accepted = true;
+    }
+    return { project: project && safeProject(project), checkpoint, accepted };
+  }
+
+  function confirmed(state, { project, checkpoint }) {
+    return { code: state.code, project, checkpoint };
+  }
+
+  async function sync(state, remote, token) {
+    if (!state.pending) {
+      if (state.conflict) return state;
+      const server = await pull(state, remote, token);
+      if (!server.project) throw Error("Das Pilotprojekt ist nicht verfügbar.");
+      return confirmed(state, server);
+    }
+    if (state.conflict) return state;
+    if (state.creating) {
+      try { await remote.createProject(token, state.code); }
+      catch (error) { if (error.status !== 409) throw error; }
+    }
+
+    // Check an earlier receipt before transmitting from the stored base version.
+    const before = await pull(state, remote, token);
+    if (before.accepted) return confirmed(state, before);
+    if (before.checkpoint.cursor !== state.checkpoint.cursor) return { ...state, conflict: before };
+
+    try {
+      await publishGpxBatch({
+        entry: state.pending, expectedVersion: state.checkpoint.pinVersion, parseAttachment,
+        storeGpx: (hash, bytes) => remote.storeGpx(token, state.code, hash, bytes),
+        submit: batch => remote.submit(token, state.code, batch.id, batch.operations)
+      });
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      const server = await pull(state, remote, token);
+      if (server.accepted) return confirmed(state, server);
+      if (server.checkpoint.cursor > state.checkpoint.cursor) return { ...state, conflict: server };
+      throw error;
+    }
+    const server = await pull(state, remote, token);
+    if (!server.accepted) throw Error("Die Sendebestätigung ist noch nicht abrufbar.");
+    return confirmed(state, server);
+  }
+
+  async function resolve(state, choice, remote, token) {
+    if (!state.conflict || !["remote", "local"].includes(choice)) throw Error("Keine Konfliktentscheidung.");
+    const server = await pull(state, remote, token);
+    if (server.accepted) return confirmed(state, server);
+    if (server.checkpoint.cursor !== state.conflict.checkpoint.cursor) return { ...state, conflict: server };
+    const next = confirmed(state, server);
+    return choice === "local" ? edit(next, state.draft) : next;
+  }
+
+  root.Pin2MapDevicePilot = Object.freeze({ createState, joinState, parseAttachment, edit, sync, resolve });
+})(window);

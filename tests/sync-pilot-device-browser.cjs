@@ -1,0 +1,145 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { chromium, webkit, devices } = require("playwright");
+
+const base = process.env.PIN2MAP_DEVICE_PILOT_URL || "http://127.0.0.1:8765/sync-pilot/";
+const host = "https://btdpjpxdgpfzrovdwyot.supabase.co";
+const shellOnly = process.argv.includes("--shell-only");
+
+async function ready(page) {
+  await page.goto(base);
+  await page.getByText("Testseite für den Offline-Start gespeichert.").waitFor();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(resolve => navigator.serviceWorker.addEventListener("controllerchange", resolve, { once: true }));
+    }
+  });
+  const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+  assert.equal(overflowing, false);
+}
+
+async function setup(context) {
+  if (shellOnly || process.env.PIN2MAP_DEVICE_DIRECT === "1") return;
+  await context.route(host + "/**", async route => {
+    const request = route.request();
+    const headers = await request.allHeaders();
+    delete headers.host;
+    delete headers["content-length"];
+    delete headers.connection;
+    const response = await fetch(request.url(), {
+      method: request.method(), headers, body: request.postDataBuffer() ?? undefined,
+      redirect: "error", signal: AbortSignal.timeout(20000)
+    });
+    const output = {};
+    for (const header of ["content-type", "access-control-allow-origin", "access-control-allow-headers",
+      "access-control-allow-methods"]) {
+      const value = response.headers.get(header);
+      if (value) output[header] = value;
+    }
+    await route.fulfill({ status: response.status, headers: output, body: Buffer.from(await response.arrayBuffer()) });
+  });
+}
+
+async function login(page) {
+  const values = {
+    "E-Mail": process.env.PIN2MAP_PILOT_EMAIL_A,
+    Passwort: process.env.PIN2MAP_PILOT_PASSWORD_A,
+    "Supabase Publishable Key": process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY
+  };
+  if (Object.values(values).some(value => !value)) throw Error("Set pilot account A and publishable key");
+  for (const [label, value] of Object.entries(values)) await page.getByLabel(label, { exact: true }).fill(value);
+  await page.getByRole("button", { name: "Anmelden", exact: true }).click();
+  await page.getByRole("button", { name: "Abmelden", exact: true }).waitFor();
+}
+
+async function saveName(page, name) {
+  await page.getByLabel("Pinname").fill(name);
+  await page.getByRole("button", { name: "Lokal speichern" }).click();
+  await page.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
+}
+
+async function send(page, cursor) {
+  await page.getByRole("button", { name: "Jetzt synchronisieren" }).click();
+  await page.getByText("Server bestätigt · Stand " + cursor, { exact: true }).waitFor();
+}
+
+async function run() {
+  const firstBrowser = await chromium.launch();
+  let secondBrowser;
+  try {
+    secondBrowser = await webkit.launch();
+    const first = await firstBrowser.newContext({ ...devices["iPhone 13"], defaultBrowserType: undefined,
+      ignoreHTTPSErrors: true });
+    const second = await secondBrowser.newContext({ ...devices["iPad (gen 7)"], defaultBrowserType: undefined,
+      ignoreHTTPSErrors: true });
+    await Promise.all([setup(first), setup(second)]);
+    const [a, b] = await Promise.all([first.newPage(), second.newPage()]);
+    await Promise.all([ready(a), ready(b)]);
+    if (shellOnly) {
+      for (const [page, context] of [[a, first], [b, second]]) {
+        await context.setOffline(true);
+        await page.reload();
+        await page.getByRole("heading", { name: "pin2map Sync-Pilot" }).waitFor();
+        await page.getByText("Offline", { exact: true }).waitFor();
+      }
+      console.log("Published sync pilot shell: Chromium and WebKit offline reload");
+      return;
+    }
+
+    await login(a);
+    await a.getByRole("button", { name: "Testprojekt erstellen" }).click();
+    await a.getByText("Server bestätigt · Stand 1").waitFor();
+    const code = await a.getByLabel("Code für das zweite Gerät").inputValue();
+    await login(b);
+    await b.getByLabel("Projektcode", { exact: true }).fill(code);
+    await b.getByRole("button", { name: "Testprojekt verbinden" }).click();
+    await b.getByText("Server bestätigt · Stand 1").waitFor();
+
+    await first.setOffline(true);
+    await saveName(a, "Offline-Testpin");
+    await a.reload();
+    await a.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
+    assert.equal(await a.getByLabel("Pinname").inputValue(), "Offline-Testpin");
+    await first.setOffline(false);
+    await login(a);
+    await a.getByText("Server bestätigt · Stand 2").waitFor();
+    await send(b, 2);
+    assert.equal(await b.getByLabel("Pinname").inputValue(), "Offline-Testpin");
+
+    await saveName(a, "Fassung A");
+    await saveName(b, "Fassung B");
+    await send(b, 3);
+    await a.getByRole("button", { name: "Jetzt synchronisieren" }).click();
+    await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
+    assert.match(await a.locator("#local-version").innerText(), /Fassung A/);
+    assert.match(await a.locator("#remote-version").innerText(), /Fassung B/);
+    await a.getByRole("button", { name: "Lokal behalten" }).click();
+    await a.getByText("Server bestätigt · Stand 4").waitFor();
+    await send(b, 4);
+    assert.equal(await b.getByLabel("Pinname").inputValue(), "Fassung A");
+
+    await a.getByRole("button", { name: "GPX ersetzen" }).click();
+    await send(a, 5);
+    await send(b, 5);
+    await b.getByText("GPX-Anhang: Ersatzstrecke.gpx").waitFor();
+    await a.getByRole("button", { name: "GPX entfernen" }).click();
+    await send(a, 6);
+    await send(b, 6);
+    await b.getByText("Kein GPX-Anhang", { exact: true }).waitFor();
+    const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
+    assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
+    assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
+    console.log("Hosted browser pilot: create/join, offline reload, conflict and GPX replacement/removal");
+  } finally {
+    await secondBrowser?.close();
+    await firstBrowser.close();
+  }
+}
+
+run().catch(error => {
+  // Browser locator errors can include the value passed to a failed fill.
+  console.error(error instanceof assert.AssertionError ? error.code : error.message.split("\n")[0]);
+  process.exitCode = 1;
+});

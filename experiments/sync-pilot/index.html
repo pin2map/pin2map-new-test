@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff5f5">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://btdpjpxdgpfzrovdwyot.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>pin2map Sync-Pilot</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="project-change-journal.js"></script>
+  <script defer src="project-transfer.js"></script>
+  <script defer src="sync-pilot-gpx.js"></script>
+  <script defer src="supabase-pilot.js"></script>
+  <script defer src="session.js"></script>
+  <script defer src="store.js"></script>
+  <script defer src="ui.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>pin2map Sync-Pilot</h1>
+      <p>Isolierter Zwei-Geräte-Test. Bitte ausschließlich Testkonten und synthetische Daten verwenden.</p>
+    </header>
+    <section>
+      <h2>Testkonto</h2>
+      <p id="connection" role="status">Abgemeldet</p>
+      <form id="login">
+        <label>E-Mail <input name="email" type="email" autocomplete="username" required></label>
+        <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
+        <label>Supabase Publishable Key <input name="key" autocomplete="off" autocapitalize="off" spellcheck="false" required></label>
+        <button type="submit">Anmelden</button>
+      </form>
+      <button id="logout" type="button" hidden>Abmelden</button>
+    </section>
+    <section>
+      <h2>Testprojekt</h2>
+      <div id="setup">
+        <button id="create" type="button" disabled>Testprojekt erstellen</button>
+        <form id="join">
+          <label>Projektcode <input name="code" autocapitalize="off" spellcheck="false" required></label>
+          <button type="submit" disabled>Testprojekt verbinden</button>
+        </form>
+      </div>
+      <div id="project" hidden>
+        <label>Code für das zweite Gerät <input id="project-code" readonly></label>
+        <p id="state" role="status"></p>
+        <button id="sync" type="button">Jetzt synchronisieren</button>
+      </div>
+      <p id="message" role="alert"></p>
+      <p id="offline-ready" role="status"></p>
+    </section>
+    <section id="editor" hidden>
+      <h2>Testpin</h2>
+      <form id="edit">
+        <label>Pinname <input name="pinName" maxlength="120" required></label>
+        <button type="submit">Lokal speichern</button>
+      </form>
+      <p id="attachment"></p>
+      <div class="actions">
+        <button id="replace-gpx" type="button">GPX ersetzen</button>
+        <button id="remove-gpx" type="button">GPX entfernen</button>
+      </div>
+    </section>
+    <section id="conflict" hidden>
+      <h2>Konflikt prüfen</h2>
+      <dl>
+        <dt>Lokaler Entwurf</dt><dd id="local-version"></dd>
+        <dt>Serverstand</dt><dd id="remote-version"></dd>
+      </dl>
+      <div class="actions">
+        <button id="keep-local" type="button">Lokal behalten</button>
+        <button id="keep-remote" type="button">Serverstand übernehmen</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -125,6 +125,9 @@ jobs:
           test -s site-root/routing-ui-lab/index.html
           test ! -e site-root/preview/routing-ui-mockup.html
 
+      - name: Package the isolated two-device sync pilot
+        run: bash preview-source/scripts/package-sync-pilot.sh preview-source site-root/sync-pilot
+
       - name: Assert Preview allowlist excludes historical experiments
         run: |
           python3 - <<'PY'
@@ -535,6 +538,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: Verify published isolated sync pilot starts offline
+        env:
+          PIN2MAP_DEVICE_PILOT_URL: https://pin2map.github.io/pin2map-new-test/sync-pilot/
+        run: node tests/sync-pilot-device-browser.cjs --shell-only
+
       - name: Verify published historical v388 and development Preview side by side
         env:
           PIN2MAP_PAGES_URL: https://pin2map.github.io/pin2map-new-test/
