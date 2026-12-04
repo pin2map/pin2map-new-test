@@ -19,7 +19,7 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v429 – Ebenen und weitere Praxistest-Anpassungen
+### v430 – Ebenen und weitere Praxistest-Anpassungen
 
 - Importebenen erscheinen direkt unter Privat. Neu importierte GPX-Pins haben einen eigenständigen Namen und zeigen Distanz und Höhendifferenz als zweite Beschriftungszeile. Bestehende GPX-Namen mit dem früheren Zusammenfassungssuffix werden bei der Anzeige ebenfalls aufgeteilt.
 - Ebenen bieten eine gespeicherte Objektauswahl. „Ebenen“ zeigt die Landflächen, „Gewässer“ zeigt Seen und Flüsse. Die Auswahl wird auch für „Nur Sichtbare“ berücksichtigt. Löschen steht im Bearbeiten-Dialog.
