@@ -64,7 +64,7 @@
     }
     return best;
   }
-  function visibleAnchor(geometry,project,width,height,{padding=42}={}){
+  function visibleAnchor(geometry,project,width,height,{padding=42,accept=()=>true}={}){
     if(!geometry||!["Polygon","MultiPolygon"].includes(geometry.type))return null;
     const border=Math.min(padding,width*.22,height*.22);
     const left=border,top=border,right=width-border,bottom=height-border;
@@ -102,7 +102,7 @@
         candidates.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
       }
       for(const point of candidates){
-        if(!valid(point))continue;
+        if(!accept(point)||!valid(point))continue;
         const clearance=nearestSquared(point,clipped);
         const centerPenalty=((point.x-width/2)/width)**2+
           ((point.y-height/2)/height)**2;

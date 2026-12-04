@@ -19,6 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v434 – Platzierung der Flächenlabels
+
+- Flächen- und Seelabels erhalten innerhalb der sichtbaren Geometrie mindestens acht CSS-Pixel Abstand. Hervorgehobene und kleinere Flächen haben Vorrang. Bei Platzmangel wird ein Label erst bei einem geeigneten Kartenausschnitt wieder eingeblendet. Die Klick-Zoom-Regel für überlappende Objekte gilt weiterhin.
+- Ein isolierter Mobilbrowser-Test reproduzierte in v433 die Labelüberlagerung und bestätigte in v434 den Abstand und die direkte Auswahl nach einem Zoom in Chromium und WebKit. Die Veröffentlichung wird über den Pages-Workflow geprüft.
+
 ### v433 – Kompakte Dialoge, Kartenfilter und GPX-Import
 
 - Die Objektwahl öffnet an der Ebenenzeile ein einspaltiges Menü nach dem Muster des Apple-Menüs. „Ebene ändern?“ und „Übernehmen“ gelten auch für Privat.

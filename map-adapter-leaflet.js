@@ -747,7 +747,7 @@
       };
       return (this.areaNameMarkers||[]).flatMap(item=>{
         const element=item.marker.getElement()?.querySelector(".p2m-area-name-label");
-        if(!element||item.marker.options.opacity===0)return [];
+        if(!element||item.marker.getElement().style.visibility==="hidden")return [];
         const r=rect(element);
         if(r.right<=r.left||r.bottom<=r.top)return [];
         const ll=item.marker.getLatLng();
@@ -759,22 +759,39 @@
       if(!this.areaNameMarkers?.length)return;
       const {x:width,y:height}=this.getSize();
       const anchor=window.Pin2MapAreaLabelAnchor;
-      for(const item of this.areaNameMarkers){
-        // Reserve space for longer labels so the whole tappable name
-        // remains inside the viewport, not merely its zero-sized anchor.
-        const renderedWidth=item.marker.getElement()?.querySelector(".p2m-area-name-label")?.getBoundingClientRect()?.width;
-        const padding=Math.max(45,Math.min(185,
-          Number.isFinite(renderedWidth)&&renderedWidth>0?renderedWidth/2+10:item.name.length*3.9+30));
+      const occupied=[];
+      const gap=8;
+      // Give highlighted and smaller areas first choice of space.
+      const items=[...this.areaNameMarkers].sort((a,b)=>
+        b.marker.options.zIndexOffset-a.marker.options.zIndexOffset||a.extent-b.extent);
+      // Measure every label before moving any markers.
+      const measurements=items.flatMap(item=>{
+        const icon=item.marker.getElement();
+        const label=icon?.querySelector(".p2m-area-name-label");
+        if(!label)return [];
+        const iconRect=icon.getBoundingClientRect();
+        const rect=label.getBoundingClientRect();
+        return [{item,icon,padding:Math.max(45,Math.min(185,rect.width/2+10)),
+          offsets:{left:rect.left-iconRect.left,right:rect.right-iconRect.left,
+            top:rect.top-iconRect.top,bottom:rect.bottom-iconRect.top}}];
+      });
+      for(const {item,icon,padding,offsets} of measurements){
+        const boxAt=(x,y)=>({left:x+offsets.left,right:x+offsets.right,
+          top:y+offsets.top,bottom:y+offsets.bottom});
+        const accept=point=>{
+          // Leaflet rounds the marker position to a whole pixel.
+          const box=boxAt(Math.round(point.x),Math.round(point.y));
+          return box.left>=0&&box.right<=width&&box.top>=0&&box.bottom<=height&&
+            occupied.every(other=>box.right+gap<=other.left||box.left>=other.right+gap||
+              box.bottom+gap<=other.top||box.top>=other.bottom+gap);
+        };
         const point=anchor.visibleAnchor(item.geometry,
-          latLng=>this.project(latLng),width,height,{padding});
-        if(!point){
-          item.marker.setOpacity(0);
-          if(item.marker.getElement())item.marker.getElement().style.pointerEvents="none";
-          continue;
-        }
-        item.marker.setLatLng(this.map.containerPointToLatLng([point.x,point.y]));
-        item.marker.setOpacity(1);
-        if(item.marker.getElement())item.marker.getElement().style.pointerEvents="";
+          latLng=>this.project(latLng),width,height,{padding,accept});
+        icon.style.visibility=point?"":"hidden";
+        if(!point)continue;
+        const x=Math.round(point.x),y=Math.round(point.y);
+        occupied.push(boxAt(x,y));
+        item.marker.setLatLng(this.map.containerPointToLatLng([x,y]));
       }
     }
     updateFeatureLabels(){
@@ -853,7 +870,8 @@
           onAreaLabel(area,{lat:ll.lat,lng:ll.lng});
         });
         this.areaNameMarkers.push({marker,id:area.id,kind:area.kind,
-          geometry:prepared.geometry,name:area.name});
+          geometry:prepared.geometry,name:area.name,
+          extent:(bounds.getEast()-bounds.getWest())*(bounds.getNorth()-bounds.getSouth())});
       }
       for(const outline of outlines)outline.addTo(group);
       for(const river of rivers){
