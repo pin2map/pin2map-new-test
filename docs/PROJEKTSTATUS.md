@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v434 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v435 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,6 +23,9 @@
 
 - Der [Datenvertrag im Entwicklungsfahrplan](ENTWICKLUNGSFAHRPLAN.md#supabase-datenvertrag-und-lokale-vorbereitung-04122026) legt Projektumfang, gerätelokale Felder, Identitäten, Löschungen, Reihenfolge und die Regeln für Erstübernahme und Konflikte fest.
 - Für isolierte Testprojekte gibt es einen expliziten IndexedDB-Aufruf, der fehlende Favoriten-IDs ergänzt und Projektstand und Änderungsjournal atomar speichert. Das Journal erfasst Ebenen, Pins mit GPX-Anhängen, Flächen, Seen, Flüsse und Favoriten. Der reguläre Start aktiviert den Journalpfad nicht. Routing, Anmeldung und Serveranbindung gehören zu den folgenden Schritten.
+
+**Prüfnachweise:** 851 Node-Tests und Architekturprüfungen erfolgreich. Chromium und WebKit bestätigten die lokale Migration, persistente Journaloperationen, das Abweisen alter und ungültiger Schreibvorgänge, die Erkennung eines Journalbruchs und die lokale Rücksetzung. Die reguläre Chromium-Import-/Exportregression bestand lokal und auf Pages. Die Live-HTTPS-Prüfung bestätigte den v435-Worker, die erwarteten Module und den Journaltest in beiden Engines. [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/c494422) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47326031377) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47326031613).
+
 
 ### v434 – Platzierung der Flächenlabels
 
