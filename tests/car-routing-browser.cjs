@@ -17,6 +17,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const base=URL_BASE.endsWith("/")?URL_BASE:URL_BASE+"/";
    const routeRequests=[],shapeRequests=[];
    let ferryFixture=false;
+   // Map-created fixture pins may trigger an address lookup. Keep the
+   // isolated routing contract independent of the geocoder's availability.
+   await page.route("https://nominatim.openstreetmap.org/reverse?**",route=>
+    route.fulfill({status:200,json:{address:{}},headers:{"Access-Control-Allow-Origin":"*"}}));
    await page.route(/router\.project-osrm\.org\/route\/v1\/driving\//,async route=>{
     const url=new URL(route.request().url());
     const coords=decodeURIComponent(url.pathname.split("/driving/").at(-1)).split(";").map(s=>s.split(",").map(Number));
