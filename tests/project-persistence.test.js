@@ -50,12 +50,15 @@ test("missing storage remains safe and does not change project object",async()=>
   const x=fixture();x.setStore(null);x.persistence.save();await x.fire();
   assert.equal(x.writes.length,0);assert.equal(x.state.pins.length,1);
 });
-test("debounced write errors notify user but hidden-page flush stays silent",async()=>{
-  const x=fixture();x.setStore({saveProject:()=>Promise.reject(new Error("disk"))});
+test("failed writes stay pending and are retried on the next flush",async()=>{
+  const x=fixture();let attempts=0;
+  x.setStore({saveProject:async()=>{if(++attempts===1)throw new Error("disk");}});
   x.persistence.save();await x.fire();
   assert.deepEqual(x.errors,["Lokales Speichern fehlgeschlagen"]);
+  assert.equal(x.persistence.hasPendingProject,true);
   await x.persistence.flushOnHidden();
-  assert.equal(x.errors.length,1);
+  assert.equal(attempts,2);
+  assert.equal(x.persistence.hasPendingProject,false);
 });
 test("disposing pending scheduled save removes timer without removing user data",async()=>{
   const x=fixture();x.persistence.save();x.persistence.dispose();
@@ -76,4 +79,21 @@ test("HTML and offline shell load persistence before app; IndexedDB adapter rema
   assert.match(sw,/const CACHE='pin2map-new-v\d+'/);
   assert.match(storage,/const DATABASE="pin2map-new-v1"/);
   assert.match(storage,/const VERSION=1/);
+});
+
+
+test("a successful older write leaves later edits pending",async()=>{
+  const x=fixture();
+  let resolveFirst;
+  x.setStore({saveProject:()=>new Promise(resolve=>{resolveFirst=resolve;})});
+  x.persistence.save();
+  const first=x.persistence.writePending();
+  await Promise.resolve();
+  x.persistence.save();
+  resolveFirst();
+  await first;
+  assert.equal(x.persistence.hasPendingProject,true);
+  x.setStore({saveProject:async()=>{}});
+  await x.fire();
+  assert.equal(x.persistence.hasPendingProject,false);
 });

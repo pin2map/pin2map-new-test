@@ -13,13 +13,13 @@ const db={
   const kv={
    get(key){
     const req={result:undefined,onsuccess:null,onerror:null};
-    queueMicrotask(()=>{req.result=structuredClone(records.get(key));req.onsuccess?.();if(mode==="readonly")tx.oncomplete?.();});
+    queueMicrotask(()=>{req.result=structuredClone(records.get(key));req.onsuccess?.();if(mode==="readonly")queueMicrotask(()=>tx.oncomplete?.());});
     return req;
    },
    clear(){queueMicrotask(()=>records.clear());},
    delete(key){queueMicrotask(()=>records.delete(key));},
    put(value,key){
-    queueMicrotask(()=>{records.set(key,value);tx.oncomplete?.();});
+    queueMicrotask(()=>{records.set(key,value);queueMicrotask(()=>tx.oncomplete?.());});
    }
   };
   tx.objectStore=name=>{assert.equal(name,"kv");return kv;};
@@ -42,7 +42,7 @@ assert.equal(await store.loadProject(),undefined);
 const project={pins:[{id:"p1",layerId:"private",lat:48.7,lng:9.1}],layers:[{id:"private"}]};
 await store.saveProject(project);
 assert.deepEqual(await store.loadProject(),project);
-assert.deepEqual(transactions.map(t=>t.mode),["readonly","readonly","readonly","readwrite","readonly","readonly"]);
+assert.deepEqual(transactions.map(t=>t.mode),["readonly","readonly","readwrite","readonly"]);
 const viewport={lat:48.2,lng:8.1,zoom:11};
 await store.saveViewport(viewport);
 assert.deepEqual(await store.loadProject(),{...project,viewport});
@@ -50,6 +50,10 @@ assert.deepEqual(records.get("appState"),project);
 await store.saveProject({...project,viewport:{lat:52,lng:13,zoom:9}});
 assert.equal((await store.loadProject()).viewport.zoom,9);
 const peer=await Store.open(indexedDBMock);
+await peer.loadProject({trackRevision:true});
+await store.saveProject({...project,pins:[]});
+await peer.loadProject(); // Diagnostics must not change the tracked write revision.
+await assert.rejects(()=>peer.saveProject(project),{code:"PROJECT_REVISION_CONFLICT"});
 await store.saveViewHistory({entries:[{zoom:2}]});
 await store.reset();
 assert.equal(await peer.loadProject(),undefined);

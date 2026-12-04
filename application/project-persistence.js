@@ -3,44 +3,62 @@
  * The storage adapter alone owns IndexedDB. No schema or data migration. */
 (function(root){
   class ProjectPersistence{
-    constructor({getProject,getStore,onError,
+    constructor({getProject,getStore,onError,onRecovered=()=>{},
       setTimer=(callback,ms)=>root.setTimeout(callback,ms),
       clearTimer=id=>root.clearTimeout(id),delay=300}){
       if([getProject,getStore,onError,setTimer,clearTimer].some(fn=>typeof fn!=="function"))
         throw new TypeError("Persistence callbacks required");
-      this.getProject=getProject;this.getStore=getStore;this.onError=onError;
+      this.getProject=getProject;this.getStore=getStore;this.onError=onError;this.onRecovered=onRecovered;
       this.setTimer=setTimer;this.clearTimer=clearTimer;this.delay=delay;
-      this.pending=null;this.dirtyProject=false;this.dirtyViewport=false;
+      this.pending=null;this.projectChanges=0;this.viewportChanges=0;
+      this.savedProject=0;this.savedViewport=0;this.writeQueue=Promise.resolve();this.errorCode=null;
     }
+    get hasPendingProject(){return this.projectChanges!==this.savedProject;}
     writeNow(){
-      if(this.pending!==null){this.clearTimer(this.pending);this.pending=null;}
-      this.dirtyProject=false;this.dirtyViewport=false;
-      const store=this.getStore();
-      return store?store.saveProject(this.getProject()):Promise.resolve();
+      this.projectChanges++;
+      return this.writePending();
     }
     writePending(){
-      const store=this.getStore();
-      if(this.dirtyProject||!store?.saveViewport)return this.writeNow();
       if(this.pending!==null){this.clearTimer(this.pending);this.pending=null;}
-      if(!this.dirtyViewport)return Promise.resolve();
-      this.dirtyViewport=false;
-      return store.saveViewport(this.getProject().viewport);
+      const write=this.writeQueue.then(async()=>{
+        const projectChanges=this.projectChanges,viewportChanges=this.viewportChanges;
+        const projectDirty=projectChanges!==this.savedProject;
+        if(!projectDirty&&viewportChanges===this.savedViewport)return;
+        try{
+          const store=this.getStore();
+          if(!store)throw new Error("Lokaler Projektspeicher nicht verfügbar");
+          if(projectDirty||!store.saveViewport)await store.saveProject(this.getProject());
+          else await store.saveViewport(this.getProject().viewport);
+          if(projectDirty)this.savedProject=projectChanges;
+          this.savedViewport=viewportChanges;
+          if(this.errorCode){this.errorCode=null;this.onRecovered();}
+        }catch(error){
+          const code=error?.code||"WRITE_FAILED";
+          if(this.errorCode!==code){
+            this.errorCode=code;
+            this.onError("Lokales Speichern fehlgeschlagen",error);
+          }
+          throw error;
+        }
+      });
+      this.writeQueue=write.catch(()=>{});
+      return write;
     }
     schedule(){
       if(this.pending!==null)this.clearTimer(this.pending);
       this.pending=this.setTimer(()=>{
         this.pending=null;
-        Promise.resolve().then(()=>this.writePending()).catch(()=>this.onError("Lokales Speichern fehlgeschlagen"));
+        void this.writePending().catch(()=>{});
       },this.delay);
     }
     save(){
-      this.dirtyProject=true;
+      this.projectChanges++;
       this.schedule();
     }
     saveViewport(view){
       const state=this.getProject();
       state.viewport={lat:view.center.lat,lng:view.center.lng,zoom:view.zoom};
-      this.dirtyViewport=true;
+      this.viewportChanges++;
       this.schedule();
     }
     flushOnHidden(){

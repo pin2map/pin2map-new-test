@@ -16,6 +16,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
    const context=await browser.newContext({viewport:{width:view.width,height:view.height},
      isMobile:view.mobile,hasTouch:view.mobile,timezoneId:"Europe/Berlin",acceptDownloads:true,serviceWorkers:"block"});
    try{
+    await context.route("https://nominatim.openstreetmap.org/**",route=>route.fulfill({json:{}}));
     const page=await context.newPage(),errors=[];
     await page.addInitScript(()=>{
       Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>{window.copiedPinTexts=text;},readText:async()=>{
@@ -491,6 +492,31 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.equal(await page.evaluate(()=>window.obsidianHighlightDuration),15000);
     assert.equal(obsidianImport.areas.length,2);
     assert.equal(obsidianImport.rivers.length,1);
+    if(!view.mobile){
+      const peer=await context.newPage();
+      await peer.goto(base,{waitUntil:"domcontentloaded"});
+      await peer.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+      const addPin=async(target,x)=>{
+        await target.mouse.click(x,Math.round(view.height*.68));
+        await target.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
+      };
+      await addPin(page,330);
+      await page.waitForFunction(async()=>{
+        const db=await Pin2MapIndexedDBProjectStore.open();
+        try{return (await db.loadProject()).pins.length===3;}finally{db.close();}
+      });
+      const committed=(await snapshot()).pins.map(pin=>pin.id);
+      await addPin(peer,760);
+      await peer.getByRole("alert").filter({hasText:"Ein anderer Tab hat dieses Projekt gespeichert"}).waitFor();
+      assert.deepEqual((await snapshot()).pins.map(pin=>pin.id),committed);
+      const recovery=peer.waitForEvent("download");
+      await peer.getByRole("button",{name:"Sicherung exportieren"}).click();
+      const backup=await recovery;
+      const recovered=JSON.parse(fs.readFileSync(await backup.path(),"utf8")).project.pins;
+      assert.equal(recovered.length,3);
+      assert.equal(recovered.filter(pin=>!committed.includes(pin.id)).length,1);
+      await peer.close();
+    }
     assert.equal(errors.length,0,errors.join("; "));
     console.log("[project-transfer] PASS "+view.name+" add, download, invalid-input isolation, replace, GPX single file and folder");
    }finally{await context.close();}

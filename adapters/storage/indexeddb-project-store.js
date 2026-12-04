@@ -7,6 +7,7 @@
   const PROJECT_KEY="appState";
   const VIEWPORT_KEY="localViewport-v1";
   const VIEW_HISTORY_KEY="localMapViewHistory-v1";
+  const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
   class IndexedDBProjectStore {
     constructor(db){this.db=db;}
@@ -21,7 +22,7 @@
         };
         request.onsuccess=async()=>{
           const store=new IndexedDBProjectStore(request.result);
-          try{store.generation=await store.read(RESET_KEY);resolve(store);}
+          try{[store.generation,store.revision]=await store.readMany([RESET_KEY,REVISION_KEY]);resolve(store);}
           catch(error){store.close();reject(error);}
         };
         request.onerror=()=>reject(request.error||new Error("Cannot open project database"));
@@ -37,31 +38,62 @@
         tx.onabort=()=>reject(tx.error||new Error("Project read aborted"));
       });
     }
-    write(update){
+    readMany(keys){
+      return new Promise((resolve,reject)=>{
+        const tx=this.db.transaction(STORE,"readonly");
+        const records=tx.objectStore(STORE);
+        const requests=keys.map(key=>records.get(key));
+        tx.oncomplete=()=>resolve(requests.map(request=>request.result));
+        tx.onerror=tx.onabort=()=>reject(tx.error||new Error("Project read failed"));
+      });
+    }
+    write(update,{project=false}={}){
       return new Promise((resolve,reject)=>{
         const tx=this.db.transaction(STORE,"readwrite");
         const records=tx.objectStore(STORE);
         const generation=records.get(RESET_KEY);
+        let conflict=false,nextRevision;
+        const apply=()=>{
+          try{update(records);}
+          catch(error){reject(error);tx.abort();}
+        };
         generation.onsuccess=()=>{
           // A tab opened before a reset may still have writes queued.
           if(generation.result!==this.generation){tx.abort();return;}
-          update(records);
+          if(!project){apply();return;}
+          const revision=records.get(REVISION_KEY);
+          revision.onsuccess=()=>{
+            if(revision.result!==this.revision){conflict=true;tx.abort();return;}
+            nextRevision=(revision.result||0)+1;
+            records.put(nextRevision,REVISION_KEY);
+            apply();
+          };
         };
-        tx.oncomplete=()=>resolve();
+        tx.oncomplete=()=>{
+          if(project)this.revision=nextRevision;
+          resolve();
+        };
         tx.onerror=()=>reject(tx.error||new Error("Project write failed"));
-        tx.onabort=()=>reject(tx.error||new Error("Project write aborted"));
+        tx.onabort=()=>{
+          if(conflict){
+            reject(Object.assign(new Error("Project revision conflict"),{code:"PROJECT_REVISION_CONFLICT"}));
+          }else reject(tx.error||new Error("Project write aborted"));
+        };
       });
     }
-    async loadProject(){
-      const [project,viewport]=await Promise.all([this.read(PROJECT_KEY),this.read(VIEWPORT_KEY)]);
+    async loadProject({trackRevision=false}={}){
+      const [project,viewport,revision]=await this.readMany([PROJECT_KEY,VIEWPORT_KEY,REVISION_KEY]);
+      if(trackRevision)this.revision=revision;
       if(project&&viewport)project.viewport=viewport;
       return project;
     }
     saveProject(value){
+      // Capture the state at submission. IndexedDB reads the revision asynchronously.
+      const snapshot=structuredClone(value);
       return this.write(records=>{
-        records.put(value,PROJECT_KEY);
+        records.put(snapshot,PROJECT_KEY);
         records.delete(VIEWPORT_KEY);
-      });
+      },{project:true});
     }
     saveViewport(viewport){return this.write(records=>records.put(viewport,VIEWPORT_KEY));}
     loadViewHistory(){return this.read(VIEW_HISTORY_KEY);}

@@ -200,7 +200,7 @@ test("UI never launches share sheet from a download-only export",()=>{
   const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const download=fs.readFileSync(path.join(__dirname,"../ui/project-transfer-controller.js"),"utf8");
-  assert.doesNotMatch(download.slice(download.indexOf("    download("),download.indexOf("    async export()")),/share|handOffProjectFile/);
+  assert.doesNotMatch(download.slice(download.indexOf("    download("),download.indexOf("    async exportRecovery()")),/share|handOffProjectFile/);
   assert.match(download,/link\.download=name/);
   assert.match(html,/name="transferScope" value="visible"/);
   assert.match(html,/id="transferImportHike"/);
@@ -357,4 +357,18 @@ test("Obsidian import rejects invalid source links and ignores fenced examples a
     block.replace("03.12.","31.02."),block.replace("\n\n---","\n---")]){
     assert.throws(()=>transfer.obsidianRead(sample,link),/vollständigen Pin-Blöcke/);
   }
+});
+
+
+test("restore a valid pin2map backup larger than the individual GPX import limit",async()=>{
+  const project=base();
+  const sourceGpx="x".repeat(26*1024*1024);
+  project.pins=Array.from({length:2},(_,i)=>({...project.pins[0],id:"pin"+i,
+    gpxAttachment:{sourceGpx,chains:[[[50,8],[50.1,8.1]]]}}));
+  const file=transfer.encodeProject(project);
+  assert.ok(Buffer.byteLength(file)>50*1024*1024);
+  const Controller=require("../ui/project-transfer-controller.js");
+  const controller=new Controller({document:{},transfer});
+  const restored=await controller.read({name:"Sicherung.pin2map",size:Buffer.byteLength(file),text:async()=>file});
+  assert.deepEqual(restored.project.pins,project.pins);
 });

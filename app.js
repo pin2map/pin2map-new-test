@@ -564,10 +564,20 @@
       return script.origin===expected.origin&&script.pathname===expected.pathname?registration.active:null;
     },
     MessageChannel:window.MessageChannel,BroadcastChannel:window.BroadcastChannel,
-    onPeerReset:()=>location.reload()
+    onPeerReset:()=>{
+      if(persistence.hasPendingProject)appLifecycle.showStorageWarning("Die lokalen Daten wurden in einem anderen Tab gelöscht. Sichere die Änderungen in diesem Tab vor dem Neuladen.");
+      else location.reload();
+    }
   });
   const persistence = new window.Pin2MapProjectPersistence({
-    getProject:()=>state,getStore:()=>projectStore,onError:message=>showNotice(message)
+    getProject:()=>state,getStore:()=>projectStore,
+    onError:(_message,error)=>{
+      const conflict=error?.code==="PROJECT_REVISION_CONFLICT";
+      appLifecycle.showStorageWarning(conflict
+        ?"Ein anderer Tab hat dieses Projekt gespeichert. Sichere den Stand dieses Tabs vor dem Neuladen."
+        :"Lokales Speichern fehlgeschlagen. Die Änderungen sind noch offen.",!conflict&&Boolean(projectStore));
+    },
+    onRecovered:()=>appLifecycle.hideStorageWarning()
   });
   // Project mutations re-evaluate the live search without moving the map.
   // The microtask runs after the caller has completed its object update.
@@ -1045,7 +1055,10 @@
     onRefresh:()=>window.Pin2MapPwaRefresh.refresh({
       button:$("refreshButton"),save:dbWrite,showNotice
     }),
-    onHidden:()=>{flushHistoryRecord();persistence.flushOnHidden();}
+    onHidden:()=>{flushHistoryRecord();persistence.flushOnHidden();},
+    hasUnsavedProject:()=>persistence.hasPendingProject,
+    onRetryStorage:()=>persistence.writePending().catch(()=>{}),
+    onBackupStorage:()=>transferController.exportRecovery()
   });
   function bind() {
     transferController.bind();
@@ -1121,8 +1134,11 @@
   async function init() {
     if(!window.L){$("notice").textContent="Die Kartenbibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen."; $("notice").classList.remove("hidden");return;}
     let savedProject;
-    try {projectStore=await window.Pin2MapIndexedDBProjectStore.open();savedProject=await projectStore.loadProject();}
-    catch(e){showNotice("IndexedDB nicht verfügbar – Änderungen können verloren gehen");}
+    try {projectStore=await window.Pin2MapIndexedDBProjectStore.open();savedProject=await projectStore.loadProject({trackRevision:true});}
+    catch(e){
+      projectStore?.close();projectStore=null;
+      appLifecycle.showStorageWarning("Der lokale Projektspeicher konnte nicht geladen werden. Neue Änderungen sind nur in diesem Tab verfügbar.",false);
+    }
     state=window.Pin2MapProjectHydration.hydrate(savedProject,{
       defaults,privateLayerId:PRIVATE_ID,cleanupSearch:project=>placeSearch.cleanup(project)
     });

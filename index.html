@@ -611,6 +611,11 @@
     </form>
   </dialog>
   <dialog id="bulkDialog"><form method="dialog"><h2 id="bulkTitle"></h2><p id="bulkDescription"></p><div class="dialog-actions"><button value="cancel" class="secondary">Abbrechen</button><button value="confirm" class="danger">Löschen</button></div></form></dialog>
+  <section id="storageWarning" class="hidden" aria-label="Lokale Speicherung">
+    <p id="storageWarningText" role="alert"></p>
+    <button id="storageRetry" type="button">Erneut speichern</button>
+    <button id="storageBackup" type="button">Sicherung exportieren</button>
+  </section>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
   <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" class="danger">Löschen</button><button value="cancel" class="secondary">Abbrechen</button></div></form></dialog>
 </div>

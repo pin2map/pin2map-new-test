@@ -3570,3 +3570,13 @@ body.pin-open #app #routeToggleHolder{display:none}
   #pinNotesExport footer button{font-size:12px;padding:5px;gap:3px;white-space:normal}
   #pinNotesExport footer :is(svg,img){width:15px;height:15px}
 }
+
+#storageWarning {
+  position:fixed; z-index:1800; left:50%; transform:translateX(-50%);
+  bottom:calc(16px + env(safe-area-inset-bottom,0px));
+  width:min(440px,calc(100% - 104px)); box-sizing:border-box;
+  padding:12px; border:1px solid #a85836; border-radius:12px;
+  background:#fff5ee; color:#512619; box-shadow:0 6px 20px #0003;
+}
+#storageWarning p { margin:0 0 8px; }
+#storageWarning button { margin:2px; min-height:36px; }

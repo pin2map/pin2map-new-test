@@ -197,10 +197,11 @@
     return {project:removeEmptyLayers(safeProject(doc.project)),unresolved:0,legacy:false};
   }
   function parseProject(text,name="Projekt.pin2map"){
-    if(typeof text!=="string"||text.length>50*1024*1024)throw Error("Datei ist zu groß.");
+    if(typeof text!=="string")throw Error("Ungültige pin2map-Datei.");
     const trimmed=text.startsWith("PIN2MAP\n")?text.slice(8):text;
     let doc;try{doc=JSON.parse(trimmed)}catch(_){throw Error("Ungültige pin2map/JSON-Datei.");}
     if(doc?.format==="pin2map-new")return fromNew(doc);
+    if(text.length>50*1024*1024)throw Error("Datei ist zu groß.");
     if(doc?.format==="pin2map")return fromLegacy(doc,name);
     throw Error("Unbekanntes pin2map-Dateiformat.");
   }

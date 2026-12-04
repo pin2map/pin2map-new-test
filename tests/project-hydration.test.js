@@ -68,7 +68,7 @@ test("integration boundary and packaging preserve existing repository schema",()
   const read=p=>fs.readFileSync(path.resolve(__dirname,"..",p),"utf8");
   const app=read("app.js"),html=read("index.html"),sw=read("sw.js"),db=read("adapters/storage/indexeddb-project-store.js");
   assert.match(app,/Pin2MapProjectHydration\.hydrate\(savedProject/);
-  assert.match(app,/savedProject=await projectStore\.loadProject\(\)/);
+  assert.match(app,/savedProject=await projectStore\.loadProject\(\{trackRevision:true\}\)/);
   assert.ok(html.indexOf("./application/project-hydration.js")<html.indexOf("./app.js"));
   assert.match(sw,/"\.\/application\/project-hydration\.js"/);
   assert.match(sw,/const CACHE='pin2map-new-v\d+'/);

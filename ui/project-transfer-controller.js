@@ -110,6 +110,18 @@
       this.document.body.append(link);link.click();link.remove();
       setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
+    async exportRecovery(){
+      const name="pin2map-sicherung-"+new Date().toISOString().replace(/[:.]/g,"-")+".pin2map";
+      try{
+        const content=this.transfer.encodeProject(this.getProject());
+        const handoff=this.handOffProjectFile(content,name);
+        if(handoff)await handoff;
+        else this.download(content,"pin2map","application/octet-stream",name);
+        this.onNotice("Sicherung zum Speichern übergeben.");
+      }catch(error){
+        if(error?.name!=="AbortError")this.onNotice("Sicherung fehlgeschlagen: "+error.message);
+      }
+    }
     async export(){
       if(this.busy)return;
       this.busy=true;
@@ -147,7 +159,7 @@
       }finally{this.busy=false;}
     }
     async read(file){
-      if(file.size>50*1024*1024)throw Error("Maximale Dateigröße: 50 MB.");
+      if(/\.gpx$/i.test(file.name)&&file.size>50*1024*1024)throw Error("Maximale GPX-Dateigröße: 50 MB.");
       const contents=await file.text();
       return /\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,{filename:file.name}):
         this.transfer.parseProject(contents,file.name);
