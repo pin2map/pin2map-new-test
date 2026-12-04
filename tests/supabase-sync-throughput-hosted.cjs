@@ -8,12 +8,15 @@ const { tmpdir } = require("node:os");
 const { chromium, webkit } = require("playwright");
 const { createSupabasePilot } = require("../adapters/sync/supabase-pilot");
 const { emptyReplica, applyBatches, prepare } = require("../application/sync-pilot");
+const { publishGpxBatch } = require("../application/sync-pilot-gpx");
 
 const origin = "http://localhost:8765";
 const files = [
   "domain/project-change-journal.js",
   "adapters/storage/indexeddb-project-store.js",
-  "application/sync-pilot.js"
+  "application/sync-pilot.js",
+  "application/sync-pilot-gpx.js",
+  "application/project-transfer.js"
 ];
 
 async function openReplica(context) {
@@ -94,11 +97,100 @@ async function snapshot(page) {
   });
 }
 
+async function verifyGpx({ sender, receiver, remote, owner, reader, foreign }) {
+  const projectId = randomUUID();
+  await remote.createProject(owner.token, projectId);
+  const source = [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="pin2map pilot" xmlns="http://www.topografix.com/GPX/1/1">',
+    '<trk><name>Teststrecke ä</name><trkseg>',
+    '<trkpt lat="0" lon="0"><ele>4</ele></trkpt>',
+    '<trkpt lat="0.001" lon="0.001"><ele>9</ele></trkpt>',
+    '</trkseg></trk></gpx>'
+  ].join("\r\n");
+  const { entry, pin } = await sender.evaluate(async source => {
+    const { project } = Pin2MapProjectTransfer.gpxRead(source, DOMParser, {
+      filename: "Teststrecke ä.gpx", startPinOnly: true
+    });
+    const store = await Pin2MapIndexedDBProjectStore.open();
+    try {
+      await store.saveJournaledProject(project, {
+        ...Pin2MapProjectChangeJournal, createId: () => crypto.randomUUID()
+      });
+      return { entry: await store.loadJournalEntry(store.revision), pin: project.pins[0] };
+    } finally { store.close(); }
+  }, source);
+
+  const parseAttachment = (source, filename) => sender.evaluate(({ source, filename }) =>
+    Pin2MapProjectTransfer.gpxRead(source, DOMParser, { filename, startPinOnly: true })
+      .project.pins[0].gpxAttachment, { source, filename });
+  let loseUploadReceipt = true;
+  const options = {
+    entry, parseAttachment,
+    async storeGpx(hash, bytes) {
+      await remote.storeGpx(owner.token, projectId, hash, bytes);
+      if (loseUploadReceipt) throw Error("Pilot GPX upload receipt lost");
+    },
+    submit: batch => remote.submit(owner.token, projectId, batch.id, batch.operations)
+  };
+  await assert.rejects(publishGpxBatch(options), /upload receipt lost/);
+  assert.deepEqual(await remote.read(reader.token, projectId, 0), []);
+  loseUploadReceipt = false;
+  assert.equal(await publishGpxBatch(options), 1);
+  assert.equal(await publishGpxBatch(options), 1);
+
+  const batches = await remote.read(reader.token, projectId, 0);
+  assert.equal(batches.length, 1);
+  const attachmentPin = batches[0].operations.find(op => op.collection === "pins").value;
+  const reference = attachmentPin.gpxReference;
+  assert.equal(reference.filename, pin.gpxAttachment.filename);
+  assert.equal(attachmentPin.gpxAttachment, undefined);
+  assert.ok(!JSON.stringify(batches).includes("<trk"));
+  const bytes = await remote.readGpx(reader.token, projectId, reference.sha256);
+  assert.deepEqual(Buffer.from(bytes), Buffer.from(source, "utf8"));
+  assert.deepEqual(await remote.read(foreign.token, projectId, 0), []);
+  const denied = error => [400, 401, 403, 404].includes(error.status);
+  await assert.rejects(remote.readGpx(foreign.token, projectId, reference.sha256), denied);
+  await assert.rejects(remote.storeGpx(foreign.token, projectId, "0".repeat(64), bytes), denied);
+
+  async function restore(rejectDownload, corrupt) {
+    await receiver.evaluate(async ({ batch, bytes, rejectDownload, corrupt }) => {
+      const project = await Pin2MapSyncPilotGpx.restoreGpxProject({
+        batch,
+        readGpx: async () => {
+          if (rejectDownload) throw Error("Pilot GPX download interrupted");
+          const downloaded = Uint8Array.from(bytes);
+          if (corrupt) downloaded[0] ^= 1;
+          return downloaded;
+        },
+        parseAttachment: (source, filename) => Pin2MapProjectTransfer.gpxRead(source, DOMParser, {
+          filename, startPinOnly: true
+        }).project.pins[0].gpxAttachment
+      });
+      const store = await Pin2MapIndexedDBProjectStore.open();
+      try { await store.saveProject(Pin2MapProjectTransfer.safeProject(project)); }
+      finally { store.close(); }
+    }, { batch: batches[0], bytes: Array.from(bytes), rejectDownload, corrupt });
+  }
+
+  await assert.rejects(restore(true, false), /download interrupted/);
+  await assert.rejects(restore(false, true), /integrity check failed/);
+  assert.equal(await snapshot(receiver), undefined);
+  await restore(false, false);
+  await receiver.reload();
+  const saved = (await snapshot(receiver)).pins[0];
+  assert.equal(saved.id, pin.id);
+  assert.deepEqual(saved.gpxAttachment, pin.gpxAttachment);
+}
+
 async function run() {
   const url = process.env.PIN2MAP_PILOT_URL;
   const { PIN2MAP_PILOT_EMAIL_A: email, PIN2MAP_PILOT_PASSWORD_A: password,
+    PIN2MAP_PILOT_EMAIL_B: otherEmail, PIN2MAP_PILOT_PASSWORD_B: otherPassword,
     PIN2MAP_PILOT_PUBLISHABLE_KEY: publishableKey } = process.env;
-  if (!url || !publishableKey || !email || !password) throw Error("Set pilot project and account A variables");
+  if (!url || !publishableKey || !email || !password || !otherEmail || !otherPassword) {
+    throw Error("Set the pilot project and both test accounts");
+  }
 
   const remote = createSupabasePilot({ url, publishableKey, fetch });
   const first = await remote.signIn(email, password);
@@ -249,6 +341,17 @@ async function run() {
     await journal(sender, false);
     assert.equal((await flush(sender, projectId)).replica.cursor, takeRemote.remoteCursor + 1);
     console.log("Hosted sync pilot passed: offline retry, stale conflict review, explicit local and remote resolution");
+
+    const foreign = await remote.signIn(otherEmail, otherPassword);
+    assert.notEqual(foreign.userId, first.userId);
+    const gpxBrowser = await chromium.launch();
+    try {
+      const gpxSender = await gpxBrowser.newContext({ serviceWorkers: "block" });
+      const gpxReceiver = await browserB.newContext({ serviceWorkers: "block" });
+      await verifyGpx({ sender: await openReplica(gpxSender), receiver: await openReplica(gpxReceiver),
+        remote, owner: first, reader: second, foreign });
+    } finally { await gpxBrowser.close(); }
+    console.log("Hosted GPX pilot passed: immutable upload retry, foreign account denial and verified browser restoration");
   } finally {
     try {
       await browserB?.close();

@@ -8,12 +8,13 @@
       throw new Error("Provide an HTTPS project origin and a publishable key");
     }
 
-    async function request(path, { method = "GET", token, payload, expected = 200 } = {}) {
+    async function request(path, { method = "GET", token, payload, gpx, expected = 200 } = {}) {
       const headers = { apikey: publishableKey };
       if (token) headers.Authorization = "Bearer " + token;
       if (payload !== undefined) headers["Content-Type"] = "application/json";
+      if (gpx !== undefined) headers["Content-Type"] = "application/gpx+xml";
       const response = await fetch(new URL(path, origin), {
-        method, headers, body: JSON.stringify(payload),
+        method, headers, body: gpx ?? JSON.stringify(payload),
         redirect: "error", cache: "no-store", signal: AbortSignal.timeout(20000)
       });
       if (response.status !== expected) {
@@ -24,7 +25,37 @@
       return response;
     }
 
+    function gpxPath(projectId, digest) {
+      if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(projectId) ||
+          !/^[0-9a-f]{64}$/.test(digest)) throw new Error("Invalid pilot attachment path");
+      return "/pin2map-sync-pilot/" + projectId + "/" + digest + ".gpx";
+    }
+
+    async function readGpx(token, projectId, digest) {
+      const response = await request("/storage/v1/object/authenticated" + gpxPath(projectId, digest), { token });
+      return new Uint8Array(await response.arrayBuffer());
+    }
+
     return {
+      readGpx,
+
+      async storeGpx(token, projectId, digest, bytes) {
+        try {
+          const response = await request("/storage/v1/object" + gpxPath(projectId, digest), {
+            method: "POST", token, gpx: bytes
+          });
+          await response.body?.cancel();
+        } catch (error) {
+          if (![400, 409].includes(error.status)) throw error;
+          // A lost upload response may leave the immutable object in place.
+          const existing = await readGpx(token, projectId, digest).catch(() => null);
+          if (!existing) throw error;
+          if (existing.length !== bytes.length || !existing.every((byte, i) => byte === bytes[i])) {
+            throw new Error("Stored pilot GPX content differs");
+          }
+        }
+      },
+
       async signIn(email, password) {
         const response = await request("/auth/v1/token?grant_type=password", {
           method: "POST", payload: { email, password }
