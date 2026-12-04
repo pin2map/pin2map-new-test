@@ -39,6 +39,7 @@
     if (archives.some(archive => archive.code === selected)) selection.value = selected;
     restoreForm.hidden = archives.length === 0;
     for (const control of switchForm.elements) control.disabled = busy || !token || !navigator.onLine;
+    get("switch-new").disabled = busy || !token || !navigator.onLine;
     for (const control of restoreForm.elements) control.disabled = busy;
     get("switch-confirmation").hidden = !candidate;
     get("switch-summary").textContent = candidate?.summary ?? "";
@@ -156,6 +157,11 @@
     render();
     get("open-switch").focus();
   });
+  get("switch-new").addEventListener("click", () => void run(async () => {
+    const target = pilot.createState();
+    candidate = { target, revision: saved.revision,
+      summary: "Neues Testprojekt erstellen · " + target.code.slice(0, 8) };
+  }));
   function clearCandidate() {
     if (candidate) {
       candidate = undefined;
@@ -192,9 +198,12 @@
       candidate = undefined;
       throw Error("Der Teststand hat sich geändert. Bereite den Wechsel erneut vor.");
     }
-    saved = await store.switchProject(saved, candidate.target);
+    const target = candidate.target;
+    if (target.creating && (!token || !navigator.onLine)) throw Error("Zum Erstellen bitte online anmelden.");
+    saved = await store.switchProject(saved, target);
     closeSwitch();
     get("message").textContent = "Projekt gewechselt. Der vorherige Teststand ist lokal gesichert.";
+    if (target.creating) await sync();
   }));
   edit.addEventListener("submit", event => {
     event.preventDefault();

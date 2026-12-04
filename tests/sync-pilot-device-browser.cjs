@@ -165,14 +165,18 @@ async function run() {
     await send(a, 6);
     await send(b, 6);
     await b.getByText("Kein GPX-Anhang", { exact: true }).waitFor();
-    const spareContext = await secondBrowser.newContext({ ignoreHTTPSErrors: true });
-    await setup(spareContext);
-    const spare = await spareContext.newPage();
-    await ready(spare);
-    await login(spare);
-    await spare.getByRole("button", { name: "Testprojekt erstellen" }).click();
-    await spare.getByText("Server bestätigt · Stand 1").waitFor();
-    const otherCode = await spare.getByLabel("Code für das zweite Gerät").inputValue();
+    await b.getByRole("button", { name: "Projekt wechseln", exact: true }).click();
+    await b.getByRole("button", { name: "Neues Testprojekt vorbereiten" }).click();
+    await b.getByRole("button", { name: "Wechsel bestätigen" }).click();
+    await b.getByText("Server bestätigt · Stand 1").waitFor();
+    const otherCode = await b.getByLabel("Code für das zweite Gerät").inputValue();
+    assert.notEqual(otherCode, code);
+
+    await b.getByRole("button", { name: "Projekt wechseln", exact: true }).click();
+    await b.getByLabel("Gesichertes Projekt").selectOption(code);
+    await b.getByRole("button", { name: "Wiederherstellung vorbereiten" }).click();
+    await b.getByRole("button", { name: "Wechsel bestätigen" }).click();
+    await b.getByText("Server bestätigt · Stand 6").waitFor();
 
     await saveName(a, "Gesicherter Entwurf");
     const pending = await a.evaluate(async () => (await Pin2MapDevicePilotStore.load()).state.pending.id);
