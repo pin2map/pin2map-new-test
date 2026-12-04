@@ -14,8 +14,29 @@ async function check(browser,type){
    Object.defineProperty(navigator,"standalone",{value:true});
   });
   const page=await ctx.newPage();
-  await page.goto(base,{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  const startupFailures=[];
+  page.on("pageerror",error=>startupFailures.push(error.message));
+  page.on("requestfailed",request=>{
+   if(request.resourceType()==="script")startupFailures.push(request.url()+" "+request.failure()?.errorText);
+  });
+  const start=async url=>{
+   await page.goto(url,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  };
+  try{await start(base);}
+  catch(error){
+   const state=await page.evaluate(()=>({
+    url:location.href,leaflet:!!window.L,notice:document.querySelector("#notice")?.textContent,
+    version:document.querySelector('meta[name="pin2map-preview-version"]')?.content
+   }));
+   console.error("iPad preview startup",type,JSON.stringify(state),startupFailures,error.message);
+   if(!base.startsWith("https:"))throw error;
+   // The Pages startup probe may hit a stale CDN response. Require the exact
+   // same viewport and interaction assertions after one fresh navigation.
+   const retryUrl=new URL(base);
+   retryUrl.searchParams.set("__p2m_ipad_retry",String(Date.now()));
+   await start(retryUrl.href);
+  }
   const frame=page.locator("#app");
   assert.equal(await frame.evaluate(el=>el.style.getPropertyValue("--p2m-stable-frame-height")),"1180px");
   await page.touchscreen.tap(320,530);
