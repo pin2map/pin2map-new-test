@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v427 veröffentlicht**. Revision vor Supabase.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v428 veröffentlicht**. Geräteabnahme für Wiederherstellung offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,13 @@
 
 ### v428 – Lokaler Verlustschutz und Wiederherstellung
 
-Der IndexedDB-Adapter vergleicht eine lokale Schreibrevision in derselben Transaktion mit dem gespeicherten Stand. Ein veralteter Tab erhält einen dauerhaften Hinweis und kann seinen offenen Stand als vollständige pin2map-Datei sichern. Der Stand in IndexedDB bleibt erreichbar. Ausstehende Änderungen werden erst nach erfolgreichem Schreiben quittiert. Fehlgeschlagene Schreibvorgänge können erneut versucht werden. Große pin2map-Sicherungen sind wieder importierbar. Die Grenze für einzelne GPX- und Legacy-Dateien bleibt erhalten. Der Schutz setzt voraus, dass alle geöffneten Tabs die neue Version ausführen. Die Geräteabnahme in den installierten PWAs bleibt offen.
+Der IndexedDB-Adapter vergleicht eine lokale Schreibrevision in derselben Transaktion mit dem gespeicherten Stand. Ein veralteter Tab erhält einen dauerhaften Hinweis und kann seinen offenen Stand als vollständige pin2map-Datei sichern. Der Stand in IndexedDB bleibt erreichbar. Ausstehende Änderungen werden erst nach erfolgreichem Schreiben quittiert. Fehlgeschlagene Schreibvorgänge können erneut versucht werden. Große pin2map-Sicherungen sind wieder importierbar. Die Grenze für einzelne GPX- und Legacy-Dateien bleibt erhalten. Der Schutz setzt voraus, dass alle geöffneten Tabs die neue Version ausführen. Bei einem Konflikt bleibt der offene Stand bis zum Sichern im Tab. Wird der Tab vom Betriebssystem beendet, kann dieser Stand verloren gehen.
+
+**Prüfnachweise:** 843 Node-Tests und die Architekturprüfungen erfolgreich. Chromium und WebKit haben eine 52-MiB-Sicherung samt GPX-Anhängen über den Importdialog eingelesen und nach einem Neustart der Seite wieder geöffnet. In Chromium gelang derselbe Neustart im Offline-Modus mit dem ausgelieferten Preview-Worker. Beide Browser haben über IndexedDB auch „Bearbeiten nach Löschen“ und „Import nach Bearbeitung“ gegen den jeweils neueren Stand geprüft. Der Chromium-Transfer-Test prüft zusätzlich den Konflikthinweis und den tatsächlich heruntergeladenen Sicherungsinhalt aus einem zweiten Tab. Worker und betroffene Assets wurden von der HTTPS-Preview geprüft.
+
+**Vor Supabase verbleibt die Geräteabnahme:** In der installierten PWA auf iPhone und iPad mit einem Testprojekt die `.pin2map`-Datei in „Dateien“ sichern, Endung und Wiederimport prüfen, im Flugmodus bearbeiten und nach erneutem Start den gespeicherten Stand kontrollieren. Die Vorschau wurde mit Playwright-Browsern geprüft.
+
+[Implementierung 7b4d30c](https://github.com/pin2map/pin2map-new-test/commit/7b4d30c) · [Preview-Workflow](https://github.com/pin2map/pin2map-new-test/actions/runs/47267689816) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47267689787) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/47267689902)
 
 ### Revision vor Supabase – 04.12.2026
 
