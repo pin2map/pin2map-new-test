@@ -25,7 +25,9 @@ async function verifyWebKitOffline(browser, published) {
   // WebKit's inspector offline switch can abort navigation before the worker.
   // Serve the same published bytes locally, then actually shut the server down.
   const urls = await published.evaluate(async () => {
-    const cache = await caches.open("pin2map-device-sync-pilot-v1");
+    const keys = await caches.keys();
+    const name = keys.find(key => key.startsWith("pin2map-device-sync-pilot-"));
+    const cache = await caches.open(name);
     return (await cache.keys()).map(request => request.url);
   });
   assert.equal(urls.length, 11);
@@ -163,10 +165,56 @@ async function run() {
     await send(a, 6);
     await send(b, 6);
     await b.getByText("Kein GPX-Anhang", { exact: true }).waitFor();
+    const spareContext = await secondBrowser.newContext({ ignoreHTTPSErrors: true });
+    await setup(spareContext);
+    const spare = await spareContext.newPage();
+    await ready(spare);
+    await login(spare);
+    await spare.getByRole("button", { name: "Testprojekt erstellen" }).click();
+    await spare.getByText("Server bestätigt · Stand 1").waitFor();
+    const otherCode = await spare.getByLabel("Code für das zweite Gerät").inputValue();
+
+    await saveName(a, "Gesicherter Entwurf");
+    const pending = await a.evaluate(async () => (await Pin2MapDevicePilotStore.load()).state.pending.id);
+    await a.getByRole("button", { name: "Projekt wechseln", exact: true }).click();
+    await a.getByLabel("Anderes Projekt verbinden").fill("00000000-0000-4000-8000-000000000001");
+    await a.getByRole("button", { name: "Verbindung vorbereiten" }).click();
+    await a.getByText("Das Pilotprojekt ist nicht verfügbar.").waitFor();
+    assert.equal(await a.getByLabel("Code für das zweite Gerät").inputValue(), code);
+    await a.getByLabel("Anderes Projekt verbinden").fill(otherCode);
+    await a.getByRole("button", { name: "Verbindung vorbereiten" }).click();
+    await a.getByRole("button", { name: "Wechsel bestätigen" }).waitFor();
+    await a.getByRole("button", { name: "Abbrechen" }).click();
+    assert.equal(await a.getByLabel("Code für das zweite Gerät").inputValue(), code);
+    assert.equal(await a.getByLabel("Pinname").inputValue(), "Gesicherter Entwurf");
+
+    await a.getByRole("button", { name: "Projekt wechseln", exact: true }).click();
+    await a.getByLabel("Anderes Projekt verbinden").fill(otherCode);
+    await a.getByRole("button", { name: "Verbindung vorbereiten" }).click();
+    await a.getByRole("button", { name: "Wechsel bestätigen" }).click();
+    await a.getByText("Projekt gewechselt. Der vorherige Teststand ist lokal gesichert.").waitFor();
+    assert.equal(await a.getByLabel("Code für das zweite Gerät").inputValue(), otherCode);
+
+    await first.setOffline(true);
+    await a.reload();
+    await a.getByRole("button", { name: "Projekt wechseln", exact: true }).click();
+    await a.getByLabel("Gesichertes Projekt").selectOption(code);
+    await a.getByRole("button", { name: "Wiederherstellung vorbereiten" }).click();
+    await a.getByRole("button", { name: "Wechsel bestätigen" }).click();
+    await a.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
+    assert.equal(await a.getByLabel("Code für das zweite Gerät").inputValue(), code);
+    assert.equal(await a.getByLabel("Pinname").inputValue(), "Gesicherter Entwurf");
+    assert.equal(await a.evaluate(async () => (await Pin2MapDevicePilotStore.load()).state.pending.id), pending);
+    await first.setOffline(false);
+    await login(a);
+    await a.getByText("Server bestätigt · Stand 7").waitFor();
+    await send(b, 7);
+    assert.equal(await b.getByLabel("Pinname").inputValue(), "Gesicherter Entwurf");
+
     const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
-    console.log("Hosted browser pilot: create/join, offline reload, conflict and GPX replacement/removal");
+    console.log("Hosted browser pilot: sync, conflict, GPX, project switch and offline draft restoration");
   } finally {
     await secondBrowser?.close();
     await firstBrowser.close();

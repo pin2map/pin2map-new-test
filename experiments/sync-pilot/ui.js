@@ -7,12 +7,44 @@
   const login = get("login");
   const join = get("join");
   const edit = get("edit");
+  const switchForm = get("switch-form");
+  const restoreForm = get("restore-form");
   const replacement = '<gpx version="1.1" creator="pin2map pilot"><trk><name>Ersatzstrecke</name>' +
     '<trkseg><trkpt lat="0" lon="0"/><trkpt lat="0.002" lon="0.002"/></trkseg></trk></gpx>';
   let saved;
   let remote;
   let token;
   let busy = false;
+  let switching = false;
+  let candidate;
+
+  function closeSwitch() {
+    switching = false;
+    candidate = undefined;
+    switchForm.reset();
+  }
+
+  function renderSwitch(state) {
+    get("open-switch").disabled = busy || switching;
+    get("open-switch").setAttribute("aria-expanded", String(switching));
+    get("switch-project").hidden = !switching || !state;
+    if (!switching) return;
+    const archives = Object.values(saved.archived ?? {});
+    const selection = restoreForm.elements.archive;
+    const selected = selection.value;
+    selection.replaceChildren(...archives.map(archive => {
+      const pin = (archive.draft ?? archive.project).pins[0];
+      return new Option(pin.name + " · " + archive.code.slice(0, 8), archive.code);
+    }));
+    if (archives.some(archive => archive.code === selected)) selection.value = selected;
+    restoreForm.hidden = archives.length === 0;
+    for (const control of switchForm.elements) control.disabled = busy || !token || !navigator.onLine;
+    for (const control of restoreForm.elements) control.disabled = busy;
+    get("switch-confirmation").hidden = !candidate;
+    get("switch-summary").textContent = candidate?.summary ?? "";
+    get("confirm-switch").disabled = busy;
+    get("cancel-switch").disabled = busy;
+  }
 
   function render() {
     const state = saved?.state;
@@ -49,6 +81,7 @@
       get("remote-version").textContent = describe(state.conflict.project.pins[0]);
     }
     get("keep-local").disabled = get("keep-remote").disabled = busy || !token || !navigator.onLine;
+    renderSwitch(state);
   }
 
   async function run(action) {
@@ -111,6 +144,58 @@
     void run(async () => save(await pilot.sync(pilot.joinState(code), remote, token)));
   });
   get("sync").addEventListener("click", () => void run(sync));
+  get("open-switch").addEventListener("click", () => {
+    switching = true;
+    render();
+    if (!switchForm.elements.code.disabled) switchForm.elements.code.focus();
+    else if (!restoreForm.hidden) restoreForm.elements.archive.focus();
+    else get("cancel-switch").focus();
+  });
+  get("cancel-switch").addEventListener("click", () => {
+    closeSwitch();
+    render();
+    get("open-switch").focus();
+  });
+  function clearCandidate() {
+    if (candidate) {
+      candidate = undefined;
+      render();
+    }
+  }
+  switchForm.elements.code.addEventListener("input", clearCandidate);
+  restoreForm.elements.archive.addEventListener("change", clearCandidate);
+  switchForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const code = switchForm.elements.code.value.trim().toLowerCase();
+    candidate = undefined;
+    void run(async () => {
+      if (code === saved.state.code) throw Error("Dieses Testprojekt ist bereits geöffnet.");
+      if (Object.hasOwn(saved.archived ?? {}, code)) {
+        throw Error("Dieser Teststand ist bereits lokal gesichert. Öffne die Sicherung.");
+      }
+      const target = await pilot.sync(pilot.joinState(code), remote, token);
+      candidate = { target, revision: saved.revision,
+        summary: "Verbinden: " + target.project.pins[0].name + " · " + code.slice(0, 8) };
+    });
+  });
+  restoreForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const code = restoreForm.elements.archive.value;
+    const archive = saved.archived?.[code];
+    if (!archive) return;
+    candidate = { target: code, revision: saved.revision,
+      summary: "Wieder öffnen: " + (archive.draft ?? archive.project).pins[0].name };
+    render();
+  });
+  get("confirm-switch").addEventListener("click", () => void run(async () => {
+    if (!candidate || candidate.revision !== saved.revision) {
+      candidate = undefined;
+      throw Error("Der Teststand hat sich geändert. Bereite den Wechsel erneut vor.");
+    }
+    saved = await store.switchProject(saved, candidate.target);
+    closeSwitch();
+    get("message").textContent = "Projekt gewechselt. Der vorherige Teststand ist lokal gesichert.";
+  }));
   edit.addEventListener("submit", event => {
     event.preventDefault();
     const name = edit.elements.pinName.value.trim();

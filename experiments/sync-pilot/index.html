@@ -45,7 +45,27 @@
       <div id="project" hidden>
         <label>Code für das zweite Gerät <input id="project-code" readonly></label>
         <p id="state" role="status"></p>
-        <button id="sync" type="button">Jetzt synchronisieren</button>
+        <div class="actions">
+          <button id="sync" type="button">Jetzt synchronisieren</button>
+          <button id="open-switch" type="button" aria-expanded="false" aria-controls="switch-project">Projekt wechseln</button>
+        </div>
+      </div>
+      <div id="switch-project" hidden>
+        <h3>Projekt wechseln</h3>
+        <p>Der aktuelle Teststand bleibt mit wartenden Änderungen auf diesem Gerät gesichert.</p>
+        <form id="switch-form">
+          <label>Anderes Projekt verbinden <input name="code" autocapitalize="off" spellcheck="false" required></label>
+          <button type="submit">Verbindung vorbereiten</button>
+        </form>
+        <form id="restore-form" hidden>
+          <label>Gesichertes Projekt <select name="archive" required></select></label>
+          <button type="submit">Wiederherstellung vorbereiten</button>
+        </form>
+        <div id="switch-confirmation" hidden>
+          <p id="switch-summary" role="status"></p>
+          <button id="confirm-switch" type="button">Wechsel bestätigen</button>
+        </div>
+        <button id="cancel-switch" type="button">Abbrechen</button>
       </div>
       <p id="message" role="alert"></p>
       <p id="offline-ready" role="status"></p>

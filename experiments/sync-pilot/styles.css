@@ -23,8 +23,8 @@ section {
 form { display: grid; gap: .75rem; justify-items: start; }
 #join { margin-top: 1rem; }
 label { display: grid; gap: .25rem; width: 100%; font-weight: 600; }
-input, button { font: inherit; border-radius: .4rem; min-height: 44px; }
-input { width: 100%; padding: .5rem .65rem; border: 1px solid #738b89; }
+input, select, button { font: inherit; border-radius: .4rem; min-height: 44px; }
+input, select { width: 100%; padding: .5rem .65rem; border: 1px solid #738b89; }
 input[readonly] { background: #f2f7f6; }
 button {
   background: #145a55;
@@ -40,3 +40,5 @@ dt { font-weight: 650; }
 dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 #message { color: #8e311c; }
 #conflict { border-color: #bf8656; }
+#switch-project { margin-top: 1rem; border-top: 1px solid #cbdcdb; }
+#switch-project form, #switch-confirmation, #cancel-switch { margin-top: .75rem; }
