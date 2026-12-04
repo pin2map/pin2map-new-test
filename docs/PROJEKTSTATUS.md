@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v433 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v434 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -22,7 +22,8 @@
 ### v434 – Platzierung der Flächenlabels
 
 - Flächen- und Seelabels erhalten innerhalb der sichtbaren Geometrie mindestens acht CSS-Pixel Abstand. Hervorgehobene und kleinere Flächen haben Vorrang. Bei Platzmangel wird ein Label erst bei einem geeigneten Kartenausschnitt wieder eingeblendet. Die Klick-Zoom-Regel für überlappende Objekte gilt weiterhin.
-- Ein isolierter Mobilbrowser-Test reproduzierte in v433 die Labelüberlagerung und bestätigte in v434 den Abstand und die direkte Auswahl nach einem Zoom in Chromium und WebKit. Die Veröffentlichung wird über den Pages-Workflow geprüft.
+- Ein isolierter Mobilbrowser-Test reproduzierte in v433 die Labelüberlagerung und bestätigte in v434 den Abstand und die direkte Auswahl nach einem Zoom in Chromium und WebKit. Lokal bestanden 849 Node-Tests, die Architekturprüfungen und die Chromium-Geometrie- und Pin-Zoom-Regressionen. Über HTTPS bestätigt: Worker v434, identische Platzierungsdateien und der neue Label-Test in beiden Browser-Engines. Eine physische Geräteabnahme steht aus.
+- Veröffentlichung aus Commit `a24a532`. [Pages und Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47323562335) · [Routing-Prüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/47323562365).
 
 ### v433 – Kompakte Dialoge, Kartenfilter und GPX-Import
 
