@@ -211,7 +211,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       await layer.getAttribute("data-item-id"),"Created layer inserted at index 1");
     await layer.getByRole("button",{name:"Ebene bearbeiten"}).click();
     const renameEditor=page.locator("#layersList .layer-inline-editor");
-    assert.equal(await renameEditor.locator(".layer-editor-title").textContent(),"Ebene umbenennen?");
+    assert.equal(await renameEditor.locator(".layer-editor-title").textContent(),"Ebene ändern?");
     assert.equal(await renameEditor.locator(".layer-name-caption").textContent(),"Farbe und Name der Ebene:");
     const renameHeight=await renameEditor.evaluate(el=>el.getBoundingClientRect().height);
     await renameEditor.locator(".layer-swatch").click();
@@ -284,6 +284,11 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await layer.getByRole("button",{name:"Objekte anzeigen: Alle"}).click();
     const objectOptions=page.getByRole("group",{name:"Sichtbare Objekte in Contract Test Layer"});
     assert.equal(await objectOptions.getByRole("button").count(),4);
+    assert.equal(await objectOptions.evaluate(node=>getComputedStyle(node).position),"fixed");
+    const optionBoxes=await Promise.all((await objectOptions.getByRole("button").all()).map(button=>button.boundingBox()));
+    assert.ok(optionBoxes.every((box,index)=>box.x===optionBoxes[0].x&&
+      (index===0||box.y>optionBoxes[index-1].y)));
+
     await objectOptions.getByRole("button",{name:"Nur Pins"}).click();
     const filtered=layer.getByRole("button",{name:"Objekte anzeigen: Nur Pins"});
     assert.equal(await filtered.evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(23, 100, 191)");

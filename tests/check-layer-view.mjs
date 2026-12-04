@@ -73,7 +73,7 @@ assert.equal(els.layersUnite.classList.contains("hidden"),false,
 assert.equal(els.layersUnite.disabled,true,"One selected layer cannot be merged");
 workRow.children[3].trigger("click");
 assert.equal(view.objectMenuId,"a");
-assert.equal(els.layersList.children.at(-1).children.length,4);
+assert.equal(els.layersPanel.children.at(-1).children.length,4);
 view.objectMenuId=null;
 view.start("delete",1);
 assert.equal(view.mode,"delete");

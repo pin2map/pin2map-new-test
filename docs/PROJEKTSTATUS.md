@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v433 – Kompakte Dialoge, Kartenfilter und GPX-Import
+
+- Die Objektwahl öffnet an der Ebenenzeile ein einspaltiges Menü nach dem Muster des Apple-Menüs. „Ebene ändern?“ und „Übernehmen“ gelten auch für Privat.
+- Jede sichtbare, sich mit einer anderen sichtbaren Fläche überschneidende Fläche erhält einen weißen Rand. Der globale Kartenfilter schaltet zwischen allen Objekten, Pins, Landflächen und Flüssen um. Verdeckte Objekte einer Ebene bleiben dabei ausgeblendet.
+- Geografische Suchtreffer haben keinen Abbruchstreifen. Die kompakten Transferdialoge verwenden die angeforderten Lucide-Symbole. Der Export einer gewählten sichtbaren Ebene enthält alle ihre Objekte und schlägt ihren Namen als Dateinamen vor.
+- Ein gültiger Tipp auf eine Schaltfläche im Pin-Dialog löst ihre Aktion beim Loslassen aus. Der Desktop-Klickpfad bleibt erhalten.
+- Der Startpunktimport für Dateien und Ordner erzeugt pro GPX-Datei einen Pin und übernimmt die Tracksegmente. Zwischenwegpunkte des Originals bleiben in der GPX-Datei. Die Testarchive ergaben 36 Pins für 36 Dateien in Normandie und 52 für 52 in Uckermark.
+
 ### v432 – Ebenen und weitere Praxistest-Anpassungen
 
 - Importebenen erscheinen direkt unter Privat. Neu importierte GPX-Pins haben einen eigenständigen Namen und zeigen Distanz und Höhendifferenz als zweite Beschriftungszeile. Bestehende GPX-Namen mit dem früheren Zusammenfassungssuffix werden bei der Anzeige ebenfalls aufgeteilt.

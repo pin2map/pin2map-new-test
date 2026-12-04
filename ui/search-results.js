@@ -205,7 +205,8 @@
         notice.textContent="Weitere Flächen werden gesucht …";
         items.append(notice);
       }
-      this.container.append(items,this.cancelFooter());
+      this.container.append(items);
+      if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();
       // Predecessor: first result is the keyboard selection on opening.

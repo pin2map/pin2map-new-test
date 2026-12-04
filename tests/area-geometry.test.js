@@ -64,18 +64,22 @@ test("measured lake surface accounts for island holes and multipolygons",()=>{
  assert.equal(areaSquareMeters({type:"MultiPolygon",coordinates:[[square],[square,hole]]}),total+withHole);
 });
 
-test("only fully enclosed same-layer areas receive contrasting outlines",()=>{
+test("nested areas overlap, while an area entirely within a hole does not",()=>{
   const geometry=require("../domain/area-geometry.js");
-  const ring=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]];
-  const area=(id,coordinates,layerId="a")=>({id,layerId,geometry:{type:"Polygon",coordinates}});
-  const outer=area("outer",[ring(0,0,20,20),ring(12,12,4,4)]);
-  const inside=area("inside",[ring(2,2,6,6)]);
-  const alsoInside=area("alsoInside",[ring(6,6,4,4)]);
-  const crossesOuter=area("crossesOuter",[ring(17,17,5,5)]);
-  const crossesHole=area("crossesHole",[ring(10,11,7,5)]);
-  const wrapsHole=area("wrapsHole",[ring(11,11,6,6)]);
-  const differentLayer=area("differentLayer",[ring(1,1,1,1)],"b");
-  assert.deepEqual([...geometry.enclosedAreaIds([
-    outer,inside,alsoInside,crossesOuter,crossesHole,wrapsHole,differentLayer
-  ])],["inside","alsoInside"]);
+  const ring=(x,y,n)=>[[x,y],[x+n,y],[x+n,y+n],[x,y+n],[x,y]];
+  const area=(id,coordinates)=>({id,geometry:{type:"Polygon",coordinates}});
+  assert.deepEqual([...geometry.overlappingAreaIds([
+    area("outer",[ring(0,0,20),ring(12,12,4)]),
+    area("inside",[ring(2,2,6)]),
+    area("inside-hole",[ring(13,13,2)])
+  ])],["outer","inside"]);
+});
+
+test("white outlines cover both overlapping areas across layers, including partial overlap",()=>{
+  const geometry=require("../domain/area-geometry.js");
+  const area=(id,x,y,layerId)=>({id,layerId,geometry:{type:"Polygon",coordinates:[
+    [[x,y],[x+5,y],[x+5,y+5],[x,y+5],[x,y]]
+  ]}});
+  const areas=[area("a",0,0,"one"),area("b",4,1,"two"),area("touch",9,1,"two"),area("separate",30,30,"one")];
+  assert.deepEqual([...geometry.overlappingAreaIds(areas)],["a","b"]);
 });

@@ -449,7 +449,7 @@
     (navigator.standalone===true||window.matchMedia("(display-mode: standalone)").matches);
   const notesExport=new window.Pin2MapPinNotesExport({
     getElement:$,document,icons:window.Pin2MapIcons,fixedSurface:standaloneIpad,
-    getProject:visible=>transferController.getExportProject(visible),onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
+    getProject:(visible,layerId)=>transferController.getExportProject(visible,layerId),onOpenObject:openNoteObject,onReturn:restoreNotesMapView,
     updateNote:(type,id,note)=>{
       if(type!=="pin"){saveGeometry(type,id,{note});return;}
       if(pinOps.updateDetails(state,id,{note})){save();renderMarkers();renderPinPanel();}
@@ -462,6 +462,7 @@
     getElement:$,document,fixedSurface:standaloneIpad,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
     session:transferSession,getProject:()=>state,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
+    getMapObjectMode:()=>mapObjectMode,
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
     onApplied:(project,choice,previousPinCount)=>{
@@ -662,8 +663,9 @@
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads
     });
   }
+  let mapObjectMode="all";
   const objectPresentation=new window.Pin2MapProjectObjectPresentation({
-    getProject:()=>state,getNoteMapView:()=>notesMapView,
+    getProject:()=>state,getNoteMapView:()=>notesMapView,getMapObjectMode:()=>mapObjectMode,
     getSearchView:()=>objectSearchController.view,
     getPinFilter:project=>pinFilter.visiblePins(project.pins,project.layers,currentPinFilter),
     getSelectedPinId:()=>uiState.selectedPinId,
@@ -1046,6 +1048,11 @@
   const mapViewControls=new window.Pin2MapMapViewControls({
     getElement:$,document,
     onLabelCycle:()=>nameLabelMenu.cycle(),
+    onObjectMode:mode=>{
+      mapObjectMode=mode;
+      if(mode!=="all")pinGpxActions.hide();
+      renderMarkers();renderGeometry();
+    },
     getLabelsVisible:()=>state.labelsVisible,
     setLabelsVisible:visible=>{state.labelsVisible=visible;},
     onSave:()=>save(),

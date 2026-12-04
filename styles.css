@@ -1056,7 +1056,7 @@ body.pin-open #refreshButton.refresh-map-button{display:none!important}
    launchers. Old favorites-open hiding selectors were removed in v227. */
 body.pin-open #app #favoritesPanel,
 body.pin-open #app #favoritesButton.favorites-map-button.p2m-icon-control,
-body.pin-open #app button:is(#settingsButton,#refreshButton,#layersButton,#labelsToggle,#basemapButton,#pinInfoButton),
+body.pin-open #app button:is(#settingsButton,#refreshButton,#layersButton,#labelsToggle,#basemapButton,#pinInfoButton,#mapObjectFilter),
 body.pin-open #app #transferButton.transfer-map-button.p2m-icon-control,
 body.pin-open #app #basemapMenu,
 body.pin-open #app #pinInfoMenu,
@@ -3598,21 +3598,13 @@ dialog button.danger{border-color:#bc2833;background:#bc2833;color:#fff}
 #app #layersPanel .layer-inline-editor .favorite-confirm-actions .favorite-action-danger{
  background:#bc2833;border-color:#bc2833;color:#fff;
 }
-#app #layersPanel .layer-object-filter img,
-#app #layersPanel .layer-object-options img{width:18px;height:18px}
-#app #layersPanel .layer-object-filter.list-toggle-active img,
-#app #layersPanel .layer-object-options [aria-pressed=true] img{filter:brightness(0) invert(1)}
-#app #layersPanel .layer-object-options{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
- padding:6px;border:1px solid #aebfce;border-radius:7px;background:#fff;
+#app #layersPanel .layer-object-filter img{width:18px;height:18px}
+#app #layersPanel .layer-object-filter.list-toggle-active img{filter:brightness(0) invert(1)}
+#app #layersPanel .layer-object-options .pin-apple-choice{
+ display:flex;gap:8px;align-items:center;
 }
-#app #layersPanel .layer-object-options button{
- display:flex;gap:6px;align-items:center;padding:6px 8px;
- background:#eaf3ff;color:#19436c;text-align:left;
-}
-#app #layersPanel .layer-object-options button svg{width:18px;height:18px}
-#app #layersPanel .layer-object-options button[aria-pressed=true]{background:#1764bf;color:#fff}
-
+#app #layersPanel .layer-object-options :is(svg,img){width:18px;height:18px;flex:none}
+#app #layersPanel .layer-object-options button[aria-pressed=true]{background:#e2edfb;color:#19436c}
 #transferPanel .transfer-options button,
 #pinNotesExport :is(footer button,#pinNotesExportHideEmpty){border-radius:7px}
 
@@ -3622,3 +3614,22 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  display:block;position:fixed;inset:0;z-index:1899;
  background:transparent;border:0;padding:0;appearance:none;
 }
+
+#app #mapObjectFilter.p2m-icon-control{
+ position:absolute;z-index:1190;right:var(--p2m-top-corner-inset);
+ bottom:calc(var(--p2m-bottom-control-baseline) + 3 * (var(--p2m-map-circle-size) + 8px));
+ --p2m-map-control-bg:#f8dfeb;--p2m-map-control-border:#d8b8cd;
+}
+#app #mapObjectFilter.p2m-icon-control[aria-pressed=true]{
+ --p2m-map-control-bg:#1764bf;--p2m-map-control-ink:#fff;--p2m-map-control-border:#1764bf;
+}
+#mapObjectFilter img{width:21px;height:21px;filter:brightness(0) invert(1);pointer-events:none}
+#transferPanel.transfer-compact[open]{width:min(360px,calc(100% - 24px))}
+#transferPanel.transfer-compact.transfer-exporting[open]{width:min(360px,calc(var(--transfer-view-width,100vw) - 24px))}
+#transferPanel #transferClose{--p2m-button-shadow:none;box-shadow:none}
+#transferPanel :is(#transferTitle,h3){display:flex;align-items:center;gap:7px}
+#transferTitleIcon:empty{display:none}
+#transferPanel :is(#transferMain,#transferImportOptions) button{display:flex;align-items:center;justify-content:center;gap:8px}
+#transferExportLayer{width:100%;margin-top:5px;padding:7px;border:1px solid #aeb9c4;border-radius:7px}
+#transferExportLayer:disabled{display:none}
+#pinPanel button{touch-action:manipulation}

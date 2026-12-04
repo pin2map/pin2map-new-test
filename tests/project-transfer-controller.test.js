@@ -39,7 +39,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
  const controls={},events={},notice=[],applied=[];
  function element(id){
   if(!controls[id])controls[id]={
-   id,value:"",textContent:"",attributes:{},classList:{set:new Set(["hidden"]),
+   id,value:"",textContent:"",attributes:{},replaceChildren(){},classList:{set:new Set(["hidden"]),
     add(x){this.set.add(x)},remove(x){this.set.delete(x)},toggle(x,on){if(on)this.add(x);else this.remove(x);},contains(x){return this.set.has(x)}},
    setAttribute(k,v){this.attributes[k]=v},
    addEventListener(type,cb){events[id+":"+type]=cb;},
@@ -55,7 +55,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
  const c=new Controller({
   getElement:element,document:{querySelector:()=>null},writeClipboard:async()=>{},
   transfer:{gpxRead:(content,dom,opts)=>{
-   assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);
+   assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);assert.equal(opts.startPinOnly,true);
    return {project:imported,gpx:true,unresolved:0};
   }},
   session,getProject:()=>imported,filterPins:()=>true,
@@ -64,7 +64,7 @@ test("UI controller preserves import mode, confirmation and download-only contra
  });
  c.bind();events["transferImportHike:click"]();
  assert.equal(element("transferFileInput").accept,".gpx");assert.equal(element("transferFileInput").clickCount,1);
- c.choose({size:7,name:"route.gpx",text:async()=>"<gpx/>"});
+ events["transferFileInput:change"]({target:{files:[{size:7,name:"route.gpx",text:async()=>"<gpx/>"}]}});
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(c.pending.filename,"route.gpx");
  await c.apply("add");

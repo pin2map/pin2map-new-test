@@ -133,3 +133,11 @@ test("administrative hierarchy rows show territory asset, left name and right Ge
   assert.equal(country.children[0].children[2].textContent,"Land");
   assert.equal(village.children[0].children[2].textContent,"Ort");
 });
+
+test("geographic results show the selection without a cancel footer",()=>{
+  const {container,view}=fixture();
+  for(const __featureType of ["area","lake","river"]){
+    view.show([{name:"Treffer",place:"Deutschland",__featureType}]);
+    assert.deepEqual(container.children.map(node=>node.className),["results-items"]);
+  }
+});

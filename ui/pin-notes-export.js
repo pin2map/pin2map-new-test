@@ -93,11 +93,11 @@
       this.excursion=null;
       this.returnAction.classList.add("hidden");
     }
-    open(project,{name,visible=false,hideEmpty=false,scrollTop=0,focusId=null}){
+    open(project,{name,visible=false,layerId=null,hideEmpty=false,scrollTop=0,focusId=null}){
       if(this.excursion)this.onReturn();
       this.cancelVisit();
       this.name=name;
-      this.visible=visible;
+      this.visible=visible;this.layerId=layerId;
       this.feedback.textContent="";
       this.hideEmpty=hideEmpty;
       this.rows=new Map();
@@ -175,7 +175,7 @@
       this.excursion=null;
       this.returnAction.classList.add("hidden");
       this.onReturn();
-      this.open(this.getProject(this.visible),{name:this.name,visible:this.visible,hideEmpty:this.hideEmpty,scrollTop,focusId:id});
+      this.open(this.getProject(this.visible,this.layerId),{name:this.name,visible:this.visible,layerId:this.layerId,hideEmpty:this.hideEmpty,scrollTop,focusId:id});
     }
     positionReturn(anchor,rect){
       if(!this.excursion||!anchor)return;

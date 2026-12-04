@@ -295,19 +295,17 @@
   <button id="settingsButton" type="button" data-pin-icon="settings" class="settings-map-button" title="Einstellungen" aria-label="Einstellungen" aria-expanded="false" aria-controls="settingsPanel">⚙</button>
   <button id="transferButton" type="button" data-pin-icon="arrow-up-down" class="transfer-map-button" title="Daten importieren oder exportieren" aria-label="Daten importieren oder exportieren" aria-haspopup="dialog" aria-expanded="false" aria-controls="transferPanel"></button>
   <dialog id="transferPanel" class="transfer-panel hidden" aria-labelledby="transferTitle">
-    <div class="panel-head"><h2 id="transferTitle">Importieren / Exportieren</h2><button type="button" id="transferClose" class="close" data-pin-icon="x" aria-label="Schließen">×</button></div>
+    <div class="panel-head"><h2 id="transferTitle"><span id="transferTitleIcon" aria-hidden="true"></span><span id="transferTitleText">Importieren / Exportieren</span></h2><button type="button" id="transferClose" class="close" data-pin-icon="x" aria-label="Schließen">×</button></div>
     <div id="transferMain" class="transfer-options">
-      <button type="button" id="transferOpenExport">Exportieren</button>
-      <button type="button" id="transferOpenImport">Importieren</button>
-      <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
+      <button type="button" id="transferOpenImport"><span data-pin-icon="square-arrow-up-enter" aria-hidden="true"></span> Importieren</button>
+      <button type="button" id="transferOpenExport"><span data-pin-icon="download" aria-hidden="true"></span> Exportieren</button>
     </div>
     <div id="transferImportOptions" class="transfer-options hidden">
-      <button type="button" id="transferImport">pin2map oder GPX</button>
+      <button type="button" id="transferImport"><span data-pin-icon="map-pinned" aria-hidden="true"></span> pin2map / GPX</button>
       <button type="button" id="transferOpenObsidian">Obsidian-Notiz</button>
-      <h3>GPX-Startpunkte mit integrierten Tracks:</h3>
-      <button type="button" id="transferImportHike">Einzeldatei</button>
-      <button type="button" id="transferImportFolder">Alle im Ordner</button>
-      <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
+      <h3><span data-pin-icon="route" aria-hidden="true"></span> GPX-Startpunkte mit integrierten Tracks:</h3>
+      <button type="button" id="transferImportHike"><span data-pin-icon="file-symlink" aria-hidden="true"></span> Einzeldatei</button>
+      <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> Alle im Ordner</button>
     </div>
     <form id="transferObsidianOptions" class="transfer-options hidden">
       <button type="button" id="transferObsidianPaste">Obsidian-Notiz einfügen</button>
@@ -321,19 +319,21 @@
       </div>
     </form>
     <form id="transferExportOptions" class="transfer-options hidden">
-      <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
       <fieldset id="transferScope" class="transfer-scope"><legend>Was speichern?</legend>
-        <label><input type="radio" name="transferScope" value="visible"> Nur Sichtbare</label>
         <label><input type="radio" name="transferScope" value="all" checked> Alles</label>
+        <label><input type="radio" name="transferScope" value="visible"> Nur Sichtbare</label>
+        <label><input id="transferLayerScope" type="radio" name="transferScope" value="layer"> Bitte wählen …</label>
+        <select id="transferExportLayer" aria-label="Ebene zum Exportieren" disabled required><option value="">Bitte wählen …</option></select>
       </fieldset>
       <fieldset id="transferFormat" class="transfer-scope"><legend>Dateiformat</legend>
         <label><input type="radio" name="transferFormat" value="pintext"> Pin-Notizen</label>
         <label><input type="radio" name="transferFormat" value="gpx"> GPX</label>
         <label><input type="radio" name="transferFormat" value="project" checked> pin2map</label>
       </fieldset>
+      <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
       <div class="transfer-footer">
         <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
-        <button type="submit" id="transferExport">Speichern</button>
+        <button type="submit" id="transferExport">Exportieren</button>
       </div>
     </form>
     <div id="transferConfirm" class="transfer-options hidden">
@@ -377,6 +377,7 @@
       <label class="pin-info-mode-choice"><input type="radio" name="pinInfoMode" value="zone"><span data-pin-icon="rotate-cw-clock"></span><span>Zeitabweichung</span></label>
     </div>
   </section>
+  <button id="mapObjectFilter" data-pin-icon="map-pinned" type="button" aria-label="Objektanzeige wechseln: Alle" aria-pressed="false"></button>
   <button id="labelsToggle" data-pin-icon="tags" class="labels-toggle" type="button" aria-expanded="false" aria-controls="nameLabelMenu" title="Pin-Beschriftungen ein- oder ausblenden" aria-label="Namenslabels anzeigen, auswählen oder ausblenden"></button>
   <section id="nameLabelMenu" class="basemap-menu name-label-menu hidden" aria-label="Namenslabels">
     <label><input type="checkbox" data-name-label="pins"> Pins</label>

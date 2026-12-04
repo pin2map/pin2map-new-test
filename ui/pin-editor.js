@@ -9,6 +9,25 @@
    if(typeof getElement!=="function"||!doc||typeof scheduleFrame!=="function")
      throw new TypeError("Pin editor dependencies required");
    this.element=getElement;this.document=doc;this.scheduleFrame=scheduleFrame;
+   const surface=this.element("pinPanel");
+   let touch=null;
+   surface.addEventListener?.("touchstart",event=>{
+    const button=event.target.closest?.("button:not(:disabled)");
+    const point=event.touches[0];
+    touch=button&&event.touches.length===1?{button,id:point.identifier,x:point.clientX,y:point.clientY}:null;
+   },{passive:true});
+   surface.addEventListener?.("touchcancel",()=>{touch=null;});
+   surface.addEventListener?.("touchend",event=>{
+    const start=touch;
+    touch=null;
+    if(!start||event.touches.length||!event.cancelable||start.button.disabled||!surface.contains(start.button))return;
+    const point=Array.from(event.changedTouches).find(item=>item.identifier===start.id);
+    if(!point||Math.hypot(point.clientX-start.x,point.clientY-start.y)>10||
+      !start.button.contains(doc.elementFromPoint(point.clientX,point.clientY)))return;
+    // Use the real touch release before mobile focus/hover can swallow the click.
+    event.preventDefault();
+    start.button.click();
+   },{passive:false});
    const core=root.Pin2MapObjectDialogCore;
    if(core){
     core.configureSurface(this.element("pinPanel"),

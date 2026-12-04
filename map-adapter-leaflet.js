@@ -814,7 +814,7 @@
       this.featureLayers=group;
       const touch=/iPad|iPhone|iPod/.test(navigator.userAgent)||
         /MacIntel|MacARM/.test(navigator.platform)&&navigator.maxTouchPoints>1;
-      const enclosed=window.Pin2MapAreaGeometry.enclosedAreaIds(areas);
+      const enclosed=window.Pin2MapAreaGeometry.overlappingAreaIds(areas);
       const outlines=[];
       let pointTotal=0;
       for(const area of areas){

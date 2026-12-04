@@ -30,12 +30,16 @@
    this.selectedIds=new Set();this.mergeMode=false;this.mergeTargetId=null;
    this.counts={};this.geometryCounts={};this.selectedLayerId=null;this.objectMenuId=null;
    document.addEventListener?.("pointerdown",event=>{
-    if(this.objectMenuId&&!event.target.closest?.(".layer-object-filter,.layer-object-options")){
-     this.objectMenuId=null;
-     this.el("layersList")?.querySelector(".layer-object-options")?.remove();
-     this.el("layersList")?.querySelector(".layer-object-filter[aria-expanded=true]")?.setAttribute("aria-expanded","false");
+    if(!event.target.closest?.(".layer-object-filter,.layer-object-options"))this.closeObjectMenu();
+   });
+   document.addEventListener?.("keydown",event=>{
+    if(event.key==="Escape"&&this.objectMenuId){
+     this.el("layersList")?.querySelector(".layer-object-filter[aria-expanded=true]")?.focus({preventScroll:true});
+     this.closeObjectMenu();
     }
    });
+   this.el("layersList")?.addEventListener("scroll",()=>this.positionObjectMenu?.());
+   document.defaultView?.addEventListener?.("resize",()=>this.positionObjectMenu?.());
    this.visibilityCycle=0;this.originalVisibility=null;
    this.el("layersVisibilityCycle")?.addEventListener("click",()=>this.cycleVisibility());
    if(this.el("layersSearch")&&this.el("layersSearchClear"))this.bindFilter();
@@ -55,6 +59,12 @@
       {attributes:true,attributeFilter:["class"]});
    }
   }
+  closeObjectMenu(){
+   if(!this.objectMenuId)return;
+   this.objectMenuId=null;this.positionObjectMenu=null;
+   this.el("layersPanel")?.querySelector(".layer-object-options")?.remove();
+   this.el("layersList")?.querySelector(".layer-object-filter[aria-expanded=true]")?.setAttribute("aria-expanded","false");
+  }
   show(){
    this.open=true;this.mode=null;this.index=null;
    this.mergeMode=false;this.mergeTargetId=null;this.selectedIds.clear();
@@ -67,6 +77,7 @@
    this.el("layersClose")?.focus?.({preventScroll:true});
   }
   close(){
+   this.closeObjectMenu();
    this.open=false;this.mode=null;this.index=null;this.mergeMode=false;this.mergeTargetId=null;
    this.el("layersPanel").classList.add("hidden");
    this.el("layersButton")?.setAttribute("aria-expanded","false");
@@ -78,6 +89,7 @@
   toggle(){this.open?this.close():this.show();}
   beginMerge(){
    if(this.selectedIds.size<2||![...this.selectedIds].some(id=>id!=="private"))return;
+   this.closeObjectMenu();
    this.mergeMode=true;this.mergeTargetId=null;this.mode=null;this.index=null;this.render();
   }
   cycleVisibility(){
@@ -164,9 +176,9 @@
       (Number.isInteger(layer.paletteIndex)?layer.paletteIndex:0);
     this.draftColor=creating?this.getPalette()[this.draftIndex]:layer.color;
     return this.actionEditor({
-     mode,index,title:creating?"Neue Ebene erstellen:":privateColor?"Farbe der Ebene Privat:":"Ebene umbenennen?",
+     mode,index,title:creating?"Neue Ebene erstellen:":"Ebene ändern?",
      nameLabel:"Farbe und Name der Ebene:",nameValue:name,
-     confirmLabel:creating?"Erstellen":privateColor?"Farbe übernehmen":"Übernehmen",
+     confirmLabel:creating?"Erstellen":"Übernehmen",
      onConfirm:value=>{
       if(creating){
         this.el("layersList").scrollTop=0;
@@ -210,7 +222,8 @@
    const list=this.el("layersList"),select=this.el("pinLayer");
    if(!list||!select)return;
    const previous=select.value;
-   const scroll=list.scrollTop;list.replaceChildren();select.replaceChildren();
+   const scroll=list.scrollTop;this.el("layersPanel")?.querySelector(".layer-object-options")?.remove();
+   list.replaceChildren();select.replaceChildren();
    for(const layer of layers){
     const option=this.doc.createElement("option");
     option.value=layer.id;option.textContent=layer.name;select.append(option);
@@ -245,6 +258,7 @@
      list.append(banner);
     }
    let pendingFocus=null;
+   this.positionObjectMenu=null;
    if(!matches.length){
     const empty=this.doc.createElement("p");empty.className="favorites-empty";
     empty.textContent=layers.length?"Keine passenden Ebenen gefunden.":"Keine Ebenen vorhanden.";
@@ -297,21 +311,31 @@
     list.append(row);
     if(!this.mergeMode&&this.objectMenuId===id){
      const choices=this.doc.createElement("div");
-     choices.className="layer-object-options";
+     choices.className="pin-apple-menu layer-object-options";
      choices.setAttribute("role","group");
      choices.setAttribute("aria-label","Sichtbare Objekte in "+layer.name);
      for(const [key,label,icon] of OBJECT_MODES){
-      const option=this.button(icon,label,()=>{
+      const option=this.button(null,label,()=>{
        this.objectMenuId=null;
        this.onObjectVisibility(id,key);
-      },"p2m-dialog-action");
-      if(key==="waters")option.append(objectIcons().element("river",this.doc,this.icons));
+      },"pin-apple-choice");
+      const glyph=icon?this.icons.svg?.(icon,this.doc):objectIcons().element("river",this.doc,this.icons);
+      if(glyph)option.append(glyph);
       const caption=this.doc.createElement("span");caption.textContent=label;
       option.append(caption);
       option.setAttribute("aria-pressed",String(mode[0]===key));
       choices.append(option);
      }
-     list.append(choices);
+     const panel=this.el("layersPanel");
+     const viewport=this.doc.defaultView;
+     panel.append(choices);
+     if(filterButton?.getBoundingClientRect&&viewport)this.positionObjectMenu=()=>{
+      const anchor=filterButton.getBoundingClientRect();
+      const width=170,height=choices.offsetHeight;
+      const left=Math.max(8,Math.min(anchor.right-width,viewport.innerWidth-width-8));
+      const top=anchor.bottom+height+14<=viewport.innerHeight?anchor.bottom+6:Math.max(8,anchor.top-height-6);
+      Object.assign(choices.style,{left:left+"px",top:top+"px",width:width+"px"});
+     };
     }
     if(!this.mergeMode){
      for(const set of routingSets.filter(item=>item.layerId===id)){
@@ -330,6 +354,7 @@
     pendingFocus=editor.focus;
    }
    list.scrollTop=scroll;
+   this.positionObjectMenu?.();
    if(!this.mergeMode&&!this.mode&&!this.searchText)
      this.wireReorder({activation:"longpress",holdMs:1000,handle:"row",allow:id=>id!=="private",
        onMove:(from,to)=>this.onReorder(from,to)});

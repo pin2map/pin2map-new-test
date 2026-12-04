@@ -7,7 +7,7 @@
   class ProjectObjectPresentation{
     constructor({getProject,getSearchView,getPinFilter,getSelectedPinId,
       getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null}){
+      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null,getMapObjectMode=()=>"all"}){
       const callbacks=[getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,getMarkerView,getPinInfoMarkup,
         onAreaLabel,onRiverLine,getAreaOverlapHandler];
@@ -16,15 +16,16 @@
         throw new TypeError("Project object presentation ports required");
       Object.assign(this,{getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView});
+        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView,getMapObjectMode});
     }
     renderGeometry(){
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
-      const project=this.getProject(),view=this.getSearchView();
+      const project=this.getProject(),view=this.getSearchView(),mode=this.getMapObjectMode();
       const visit=this.getNoteMapView();
       const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
       const isMatch=(type,id,layerId)=>{
         const layer=layers.get(layerId);
+        if(mode!=="all"&&(mode!==type||!layer?.visible))return false;
         if(!filter.showsObject(layer,type==="areas"?"areas":"waters"))return false;
         return view?.onlyHits?view.ids.has(type+":"+id):
           layer?.visible||!!view?.ids.has(type+":"+id);
@@ -49,15 +50,17 @@
     renderMarkers(){
       const markerView=this.getMarkerView();
       if(!markerView)return;
-      const project=this.getProject(),view=this.getSearchView();
-      const regular=this.getPinFilter(project);
+      const project=this.getProject(),view=this.getSearchView(),mode=this.getMapObjectMode();
+      const regular=mode==="all"||mode==="pins"?this.getPinFilter(project):[];
       const onlyHits=!!view?.onlyHits;
       const visible=onlyHits?[]:[...regular],seen=new Set(visible.map(p=>p.id));
       if(view){
         const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
         // Canonical search IDs win; no older duplicate or unmatched hidden pin.
         for(const match of view.matches){
-          if(match.type!=="pins"||seen.has(match.id)||!filter.showsObject(layers.get(match.object.layerId),"pins"))continue;
+          const layer=layers.get(match.object.layerId);
+          if(match.type!=="pins"||seen.has(match.id)||!filter.showsObject(layer,"pins")||
+            mode!=="all"&&(mode!=="pins"||!layer?.visible))continue;
           visible.push(match.object);seen.add(match.id);
         }
       }

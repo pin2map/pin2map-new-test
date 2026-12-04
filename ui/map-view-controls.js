@@ -7,7 +7,7 @@
   class MapViewControls{
     constructor({getElement,document:doc,onLabelCycle=null,getLabelsVisible,setLabelsVisible,
       onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-      onToggleSettings,
+      onToggleSettings,onObjectMode=null,
       readLocalPreference,writeLocalPreference}){
       const callbacks=[getElement,getLabelsVisible,setLabelsVisible,onSave,
         onRenderMarkers,onUpdateLabelButton,onToggleSettings,readLocalPreference,writeLocalPreference];
@@ -16,7 +16,7 @@
         throw new TypeError("Map view control ports required");
       Object.assign(this,{getElement,doc,getLabelsVisible,setLabelsVisible,onLabelCycle,
         onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-        onToggleSettings,
+        onToggleSettings,onObjectMode,
         readLocalPreference,writeLocalPreference});
       this.listeners=[];this.mapBound=false;this.settingsBound=false;
     }
@@ -40,6 +40,21 @@
     bindMapButtons(){
       if(this.mapBound)return;
       this.mapBound=true;
+      if(this.onObjectMode){
+        const modes=[["all","Alle","map-pinned"],["pins","Nur Pins","map-pin"],
+          ["areas","Nur Landflächen","layers"],["rivers","Nur Flüsse",null]];
+        let index=0;
+        this.listen("mapObjectFilter","click",event=>{
+          index=(index+1)%modes.length;
+          const [mode,label,icon]=modes[index],button=event.currentTarget;
+          button.replaceChildren(icon?root.Pin2MapIcons.svg(icon,this.doc):
+            root.Pin2MapObjectTypeIcons.element("river",this.doc));
+          button.setAttribute("aria-label","Objektanzeige wechseln: "+label);
+          button.title=label;
+          button.setAttribute("aria-pressed",String(index!==0));
+          this.onObjectMode(mode);
+        });
+      }
       this.listen("labelsToggle","click",()=>{
         if(this.onLabelCycle){this.onLabelCycle();return;}
         this.setLabelsVisible(!this.getLabelsVisible());

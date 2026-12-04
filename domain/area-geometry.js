@@ -168,47 +168,47 @@
     const side=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
     return side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0;
   }
-  function polygonEncloses(outer,inner){
-    if(!outer[0]?.length||!inner[0]?.length)return false;
-    const a=boundsOf(outer),bounds=boundsOf(inner);
-    if(!(a[0]<bounds[0]&&a[1]<bounds[1]&&a[2]>bounds[2]&&a[3]>bounds[3]))return false;
-    if(!containsPoint({type:"Polygon",coordinates:outer},...inner[0][0].slice(0,2)))return false;
-    // The sample point proves containment only when the boundaries never
-    // cross and the inner area does not surround a hole of the outer area.
-    const boundary=outer.flatMap(edges).filter(([a,b])=>
-      Math.max(a[0],b[0])>=bounds[0]&&Math.min(a[0],b[0])<=bounds[2]&&
-      Math.max(a[1],b[1])>=bounds[1]&&Math.min(a[1],b[1])<=bounds[3]);
-    if(boundary.length){
-      const innerEdges=inner.flatMap(edges);
-      if(boundary.some(edge=>innerEdges.some(other=>edgesMeet(edge,other))))return false;
-    }
-    const shape={type:"Polygon",coordinates:inner};
-    return !outer.slice(1).some(hole=>hole[0]&&containsPoint(shape,...hole[0].slice(0,2)));
+  const overlapCache=new WeakMap();
+  function polygonsOverlap(left,right){
+    const a=boundsOf(left),b=boundsOf(right);
+    if(a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1])return false;
+    const inside=(polygon,boundary,point)=>containsPoint({type:"Polygon",coordinates:polygon},point[0],point[1])&&
+      !boundary.some(edge=>edgesMeet(edge,[point,point]));
+    const insideFrom=(source,target,boundary)=>{
+      const first=source[0]?.[0];
+      return first&&inside(target,boundary,first);
+    };
+    const interiorEdge=(source,target,boundary)=>edges(source[0]).some(([p,q])=>
+      inside(target,boundary,p)||inside(target,boundary,[(p[0]+q[0])/2,(p[1]+q[1])/2]));
+    const sign=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+    const aEdges=left.flatMap(edges),bEdges=right.flatMap(edges);
+    if(insideFrom(left,right,bEdges)||insideFrom(right,left,aEdges))return true;
+    if(aEdges.some(([p,q])=>bEdges.some(([r,s])=>
+      sign(p,q,r)*sign(p,q,s)<0&&sign(r,s,p)*sign(r,s,q)<0)))return true;
+    if(interiorEdge(left,right,bEdges)||interiorEdge(right,left,aEdges))return true;
+    // Coincident exterior rings, with their respective holes accounted for.
+    return aEdges.length===bEdges.length&&
+      aEdges.every(([p,q])=>bEdges.some(([r,s])=>
+        (p[0]===r[0]&&p[1]===r[1]&&q[0]===s[0]&&q[1]===s[1])||
+        (p[0]===s[0]&&p[1]===s[1]&&q[0]===r[0]&&q[1]===r[1])));
   }
-  const enclosureCache=new WeakMap();
-  function enclosesGeometry(outer,inner){
-    if(!outer||!inner||outer===inner)return false;
-    if(!enclosureCache.has(outer))enclosureCache.set(outer,new WeakMap());
-    const cache=enclosureCache.get(outer);
-    if(!cache.has(inner)){
-      const components=polygonsOf(inner),containers=polygonsOf(outer);
-      cache.set(inner,components.length>0&&components.every(part=>
-        containers.some(container=>polygonEncloses(container,part))));
-    }
-    return cache.get(inner);
-  }
-  function enclosedAreaIds(areas){
-    const byLayer=new Map();
-    for(const area of areas){
-      if(!byLayer.has(area.layerId))byLayer.set(area.layerId,[]);
-      byLayer.get(area.layerId).push(area);
-    }
+  function overlappingAreaIds(areas){
     const ids=new Set();
-    for(const sameLayer of byLayer.values())for(const inner of sameLayer)
-      if(sameLayer.some(outer=>outer!==inner&&enclosesGeometry(outer.geometry,inner.geometry)))ids.add(inner.id);
+    for(let i=0;i<areas.length;i++){
+      const left=areas[i].geometry;
+      if(!left)continue;
+      if(!overlapCache.has(left))overlapCache.set(left,new WeakMap());
+      const cached=overlapCache.get(left);
+      for(let j=i+1;j<areas.length;j++){
+        const right=areas[j].geometry;
+        if(!right)continue;
+        if(!cached.has(right))cached.set(right,polygonsOf(left).some(a=>polygonsOf(right).some(b=>polygonsOverlap(a,b))));
+        if(cached.get(right)){ids.add(areas[i].id);ids.add(areas[j].id);}
+      }
+    }
     return ids;
   }
-  const api=Object.freeze({pointCount,tolerance,simplifyRing,withTolerance,simplify,prepare,containsPoint,areaSquareMeters,enclosedAreaIds});
+  const api=Object.freeze({pointCount,tolerance,simplifyRing,withTolerance,simplify,prepare,containsPoint,areaSquareMeters,overlappingAreaIds});
   root.Pin2MapAreaGeometry=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -303,15 +303,15 @@
     return validateProject(result);
   }
   const kilometers=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
-  function trackPin(track,filename,sourceGpx,label=track.name){
-    const [lat,lng]=track.chains[0][0];
+  function trackPin(track,filename,sourceGpx,label=track.name,start=track.chains[0][0]){
+    const [lat,lng]=start;
     const elevation=Number.isFinite(track.minElevation)
       ? ", "+Math.round(track.maxElevation-track.minElevation)+" Hm":"";
     const summary="("+kilometers.format(track.meters/1000)+" km"+elevation+")";
     return {id:id(),name:label.slice(0,120),lat,lng,layerId:"private",
       gpxAttachment:{filename,name:track.name,summary,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
   }
-  function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx"}={}){
+  function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx",startPinOnly=false}={}){
     if(!DOMParserApi)throw Error("GPX/XML-Parser nicht verfügbar.");
     const doc=new DOMParserApi().parseFromString(text,"application/xml");
     if(doc.getElementsByTagName("parsererror").length||
@@ -319,7 +319,8 @@
       throw Error("Ungültige GPX-Datei.");
     const elements=(element,name)=>Array.from(element.getElementsByTagNameNS("*",name));
     const names=el=>elements(el,"name")[0]?.textContent?.trim()||"GPX-Punkt";
-    const pins=elements(doc,"wpt").map((w,i)=>{
+    const waypoints=elements(doc,"wpt");
+    const pins=(startPinOnly?[]:waypoints).map((w,i)=>{
       const p=point(w.getAttribute("lat"),w.getAttribute("lon"));
       return {id:id(),name:(names(w)||"GPX-Punkt "+(i+1)).slice(0,120),
         ...p,layerId:"private"};
@@ -362,7 +363,22 @@
     }
     for(const trk of elements(doc,"trk"))readTrack(trk,elements(trk,"trkseg"),"trkpt");
     for(const route of elements(doc,"rte"))readTrack(route,[route],"rtept");
-    for(const track of attachments){
+    if(startPinOnly){
+      if(!attachments.length)throw Error("GPX enthält keinen Track oder keine Route mit mindestens zwei Punkten.");
+      const combined=attachments.reduce((track,part)=>{
+        track.chains.push(...part.chains);
+        track.meters+=part.meters;
+        track.minElevation=Math.min(track.minElevation,part.minElevation);
+        track.maxElevation=Math.max(track.maxElevation,part.maxElevation);
+        return track;
+      },{name:attachments[0].name,chains:[],meters:0,minElevation:Infinity,maxElevation:-Infinity});
+      const explicit=waypoints.find(w=>/^(?:start(?:punkt)?|départ|departure|begin)(?:$|\s|[-_:])/iu.test(names(w)));
+      const waypoint=explicit||waypoints[0];
+      const start=waypoint?point(waypoint.getAttribute("lat"),waypoint.getAttribute("lon")):null;
+      pins.push(trackPin(combined,filename,text,string(filename).replace(/\.gpx$/i,"")||combined.name,
+        start?[start.lat,start.lng]:undefined));
+    }
+    for(const track of startPinOnly?[]:attachments){
       const single=attachments.length===1;
       const label=single?(string(filename).replace(/\.gpx$/i,"")||track.name):track.name;
       pins.push(trackPin(track,filename,single?text:undefined,label));
@@ -402,16 +418,23 @@
     }
     out.push('</gpx>');return out.join("\n");
   }
-  function exportSubset(state,{visible=false,filterPins=null}={}){
+  function exportSubset(state,{visible=false,filterPins=null,layerId=null,mapMode="all"}={}){
     const source=safeProject(state);
+    if(layerId!==null){
+      const inLayer=item=>item.layerId===layerId;
+      return removeEmptyLayers(safeProject({...source,pins:source.pins.filter(inLayer),
+        areas:(source.areas||[]).filter(inLayer),rivers:(source.rivers||[]).filter(inLayer),
+        routingSets:(source.routingSets||[]).filter(inLayer),favorites:[],
+        layers:source.layers.filter(layer=>layer.id==="private"||layer.id===layerId)}));
+    }
     if(!visible)return removeEmptyLayers(source);
     const filter=root.Pin2MapPinFilter||(typeof require==="function"?require("../domain/pin-filter.js"):null);
     const active=new Map(source.layers.filter(l=>l.visible).map(l=>[l.id,l]));
     const visibleObject=(item,kind)=>active.has(item.layerId)&&filter.showsObject(active.get(item.layerId),kind);
     const project={...source,
-      pins:source.pins.filter(pin=>visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
-      areas:(source.areas||[]).filter(a=>visibleObject(a,a.kind==="lake"?"waters":"areas")),
-      rivers:(source.rivers||[]).filter(r=>visibleObject(r,"waters")),
+      pins:source.pins.filter(pin=>(mapMode==="all"||mapMode==="pins")&&visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
+      areas:(source.areas||[]).filter(a=>(mapMode==="all"||mapMode==="areas"&&a.kind!=="lake")&&visibleObject(a,a.kind==="lake"?"waters":"areas")),
+      rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode==="rivers")&&visibleObject(r,"waters")),
       favorites:[],
       layers:source.layers.filter(l=>l.id==="private"||active.has(l.id))
     };

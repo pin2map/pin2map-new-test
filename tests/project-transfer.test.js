@@ -191,6 +191,15 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   assert.equal(pin.gpxAttachment.filename,"PV_Tour_4.gpx");
   assert.equal(pin.gpxAttachment.sourceGpx,"<gpx/>");
   assert.equal(pin.gpxAttachment.chains[0].length,353);
+  root.children.unshift(
+    new Element("wpt",{lat:"44",lon:"5"},[new Element("name",{},[],"Start")]),
+    new Element("wpt",{lat:"45",lon:"6"},[new Element("name",{},[],"Zwischenpunkt")])
+  );
+  const hike=transfer.gpxRead("<gpx/>",Parser,{filename:"Tour.gpx",startPinOnly:true}).project;
+  assert.equal(hike.pins.length,1);
+  assert.deepEqual([hike.pins[0].lat,hike.pins[0].lng],[44,5]);
+  assert.equal(hike.pins[0].gpxAttachment.chains[0].length,353);
+  assert.equal(transfer.gpxRead("<gpx/>",Parser).project.pins.length,3);
   const restored=transfer.parseProject(transfer.encodeProject(data.project));
   assert.deepEqual(restored.project.pins[0].gpxAttachment,pin.gpxAttachment);
   const exported=transfer.encodeGpx(restored.project);
@@ -382,4 +391,16 @@ test("visible-only backup honours layer object filters and full backup retains a
   layer.objectVisibility="waters";
   assert.equal(transfer.exportSubset(project,{visible:true}).pins.some(pin=>pin.layerId===layer.id),false);
   assert.equal(transfer.parseProject(transfer.encodeProject(project)).project.pins.length,project.pins.length);
+});
+
+test("layer export includes hidden object types in the selected layer and excludes other layers",()=>{
+  const project=base();
+  const layerId=project.pins[0].layerId;
+  project.layers.find(layer=>layer.id===layerId).objectVisibility="waters";
+  const selected=transfer.exportSubset(project,{layerId,mapMode:"rivers"});
+  assert.deepEqual(selected.pins,project.pins.filter(pin=>pin.layerId===layerId));
+  assert.deepEqual(selected.areas,project.areas.filter(area=>area.layerId===layerId));
+  assert.deepEqual(selected.rivers,project.rivers.filter(river=>river.layerId===layerId));
+  assert.ok(selected.layers.every(layer=>layer.id==="private"||layer.id===layerId));
+  assert.equal(transfer.exportSubset(project,{visible:true,mapMode:"rivers"}).pins.length,0);
 });

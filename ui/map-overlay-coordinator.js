@@ -67,7 +67,7 @@
       const selector=[
         "#favoritesButton","#layersButton","#settingsButton","#transferButton","#basemapButton",
         "#pinInfoButton","#searchTypeButton","#refreshButton",
-        "#labelsToggle",".pin-zoom-buttons button"
+        "#labelsToggle","#mapObjectFilter",".pin-zoom-buttons button"
       ].join(",");
       const onClick=event=>{
         const button=event.target?.closest?.(selector);
