@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v432 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-04 (Entwicklung **v433 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -26,6 +26,8 @@
 - Geografische Suchtreffer haben keinen Abbruchstreifen. Die kompakten Transferdialoge verwenden die angeforderten Lucide-Symbole. Der Export einer gewählten sichtbaren Ebene enthält alle ihre Objekte und schlägt ihren Namen als Dateinamen vor.
 - Ein gültiger Tipp auf eine Schaltfläche im Pin-Dialog löst ihre Aktion beim Loslassen aus. Der Desktop-Klickpfad bleibt erhalten.
 - Der Startpunktimport für Dateien und Ordner erzeugt pro GPX-Datei einen Pin und übernimmt die Tracksegmente. Zwischenwegpunkte des Originals bleiben in der GPX-Datei. Die Testarchive ergaben 36 Pins für 36 Dateien in Normandie und 52 für 52 in Uckermark.
+
+**Prüfnachweise:** 849 Node-Tests und die Architekturprüfungen erfolgreich. Worker und geänderte Module per HTTPS abgeglichen. In Chromium und WebKit wurden Menüposition, Kartenfilter, weiße Überlappungsränder, Ebenenexport, Bedienung per einmaligem Tipp und beide bereitgestellten GPX-Archive geprüft. Die iPad-Emulation hat den Export- und Tastaturablauf bestätigt. Die Abnahme auf physischen Geräten steht für v433 aus. [Release-Stand](https://github.com/pin2map/pin2map-new-test/commit/8e8fcf0) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47314065573) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47314065574)
 
 ### v432 – Ebenen und weitere Praxistest-Anpassungen
 
