@@ -514,6 +514,11 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install webkit chromium
+      - name: Verify installed iPad viewport lifecycle in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/ipad-standalone-viewport-browser.cjs
+
       - name: REQUIRED published WebKit + Chromium + PWA version regression
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
@@ -534,11 +539,6 @@ jobs:
         env:
           PIN2MAP_PAGES_URL: https://pin2map.github.io/pin2map-new-test/
         run: node tests/historical-v388-browser.cjs
-
-      - name: Verify installed iPad viewport lifecycle in Chromium and WebKit
-        env:
-          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
-        run: node tests/ipad-standalone-viewport-browser.cjs
 
       - name: Preserve post-publication screenshots
         if: always()
