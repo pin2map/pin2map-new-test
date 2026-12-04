@@ -2,8 +2,9 @@
 
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
-const { readFile } = require("node:fs/promises");
+const { mkdtemp, readFile, rm } = require("node:fs/promises");
 const path = require("node:path");
+const { tmpdir } = require("node:os");
 const { chromium, webkit } = require("playwright");
 const { createSupabasePilot } = require("../adapters/sync/supabase-pilot");
 const { emptyReplica, applyBatches, prepare } = require("../application/sync-pilot");
@@ -15,8 +16,8 @@ const files = [
   "application/sync-pilot.js"
 ];
 
-async function openReplica(browser) {
-  const page = await browser.newPage({ serviceWorkers: "block" });
+async function openReplica(context) {
+  const page = await context.newPage();
   await page.route(origin + "/**", async route => {
     const file = new URL(route.request().url()).pathname.slice(1);
     if (files.includes(file)) {
@@ -51,6 +52,25 @@ async function receive(page, batches) {
   }, batches);
 }
 
+async function outbox(page, projectId, bind = false) {
+  return page.evaluate(async ({ projectId, bind }) => {
+    const store = await Pin2MapIndexedDBProjectStore.open();
+    try {
+      if (bind) await store.bindPilotOutbox(projectId);
+      return await store.loadPilotOutbox();
+    } finally { store.close(); }
+  }, { projectId, bind });
+}
+
+async function flush(page, projectId) {
+  return page.evaluate(async projectId => {
+    const store = await Pin2MapIndexedDBProjectStore.open();
+    try {
+      return await Pin2MapSyncPilot.flushOutbox({ store, projectId, submit: window.submitPilotBatch });
+    } finally { store.close(); }
+  }, projectId);
+}
+
 async function snapshot(page) {
   return page.evaluate(async () => {
     const store = await Pin2MapIndexedDBProjectStore.open();
@@ -69,45 +89,97 @@ async function run() {
   const first = await remote.signIn(email, password);
   const second = await remote.signIn(email, password);
   assert.equal(first.userId, second.userId);
-  const browserA = await chromium.launch();
+  const projectId = randomUUID();
+  await remote.createProject(first.token, projectId);
+  const profile = await mkdtemp(path.join(tmpdir(), "pin2map-sync-pilot-"));
+  let browserA;
+  let browserB;
+  let fail = null;
+  let lostBatch;
+  let submissions = 0;
+  const submit = batch => remote.submit(first.token, projectId, batch.id, batch.operations);
+
+  async function startSender() {
+    browserA = await chromium.launchPersistentContext(profile, { serviceWorkers: "block" });
+    const page = await openReplica(browserA);
+    await page.exposeFunction("submitPilotBatch", async batch => {
+      if (fail === "offline") throw Error("Pilot transport offline");
+      submissions += 1;
+      const cursor = await submit(batch);
+      if (fail === "receipt") {
+        lostBatch = batch;
+        throw Error("Pilot receipt lost");
+      }
+      if (lostBatch) assert.deepEqual(batch, lostBatch);
+      return cursor;
+    });
+    return page;
+  }
+
   try {
-    const browserB = await webkit.launch();
+    let sender = await startSender();
+    browserB = await webkit.launch();
+    const contextB = await browserB.newContext({ serviceWorkers: "block" });
+    const receiver = await openReplica(contextB);
+    assert.equal(await snapshot(receiver), undefined);
+
+    await outbox(sender, projectId, true);
+    await journal(sender, true);
+    assert.equal((await flush(sender, projectId)).replica.cursor, 1);
+    const baseline = await remote.read(second.token, projectId, 0);
+    await receive(receiver, baseline);
+    const checkpoint = applyBatches(emptyReplica(), baseline);
+    assert.equal(checkpoint.layers[0].visible, true);
+
+    await browserA.setOffline(true);
+    fail = "offline";
+    const edit = await journal(sender, false);
+    assert.equal(await journal(sender, false), undefined);
+    await assert.rejects(flush(sender, projectId), /Pilot transport offline/);
+    assert.equal((await outbox(sender, projectId)).revision, 1);
+    assert.deepEqual(await remote.read(second.token, projectId, 1), []);
+
+    await browserA.close();
+    browserA = null;
+    sender = await startSender();
+    assert.equal((await snapshot(sender)).layers[0].visible, false);
+    assert.equal((await outbox(sender, projectId)).revision, 1);
+    fail = "receipt";
+    await assert.rejects(flush(sender, projectId), /Pilot receipt lost/);
+    assert.equal(lostBatch.id, edit.id);
+    assert.equal(lostBatch.operations[0].expectedVersion, 1);
+    assert.equal((await outbox(sender, projectId)).revision, 1);
+    const update = await remote.read(second.token, projectId, 1);
+    assert.deepEqual(update.map(batch => batch.batch_id), [edit.id]);
+
+    await browserA.close();
+    browserA = null;
+    sender = await startSender();
+    fail = null;
+    const sent = await flush(sender, projectId);
+    assert.equal(sent.replica.cursor, 2);
+    assert.equal(sent.revision, 3);
+    assert.deepEqual(await flush(sender, projectId), sent);
+    assert.equal(submissions, 3);
+    const stale = prepare({ ...edit, id: randomUUID() }, checkpoint);
+    await assert.rejects(submit(stale), { status: 409 });
+
+    await receive(receiver, update);
+    await receiver.reload();
+    const persisted = await snapshot(receiver);
+    assert.equal(persisted.pilotReplica.cursor, 2);
+    assert.equal(persisted.pilotReplica.versions.upsert, 2);
+    assert.equal(persisted.layers[0].visible, false);
+    assert.deepEqual(await remote.read(second.token, projectId, 2), []);
+    console.log("Hosted sync pilot passed: offline queue, browser restart, lost receipt, idempotent retry and WebKit replica");
+  } finally {
     try {
-      const sender = await openReplica(browserA);
-      const receiver = await openReplica(browserB);
-      assert.equal(await snapshot(receiver), undefined);
-
-      const projectId = randomUUID();
-      await remote.createProject(first.token, projectId);
-      const initial = prepare(await journal(sender, true), emptyReplica());
-      const submit = batch => remote.submit(first.token, projectId, batch.id, batch.operations);
-      assert.equal(await submit(initial), 1);
-
-      const baseline = await remote.read(second.token, projectId, 0);
-      await receive(receiver, baseline);
-      const checkpoint = applyBatches(emptyReplica(), baseline);
-      assert.equal(checkpoint.layers[0].visible, true);
-
-      const edit = prepare(await journal(sender, false), checkpoint);
-      assert.equal(edit.operations.length, 1);
-      assert.equal(edit.operations[0].expectedVersion, 1);
-      assert.equal(await submit(edit), 2);
-      assert.equal(await submit(edit), 2);
-      const stale = prepare(await journal(sender, true), checkpoint);
-      await assert.rejects(submit(stale), { status: 409 });
-
-      const update = await remote.read(second.token, projectId, checkpoint.cursor);
-      assert.equal(update.length, 1);
-      await receive(receiver, update);
-      await receiver.reload();
-      const persisted = await snapshot(receiver);
-      assert.equal(persisted.pilotReplica.cursor, 2);
-      assert.equal(persisted.pilotReplica.versions.upsert, 2);
-      assert.equal(persisted.layers[0].visible, false);
-      assert.deepEqual(await remote.read(second.token, projectId, 2), []);
-      console.log("Hosted sync pilot passed: Chromium journal to Supabase HTTPS to WebKit IndexedDB");
-    } finally { await browserB.close(); }
-  } finally { await browserA.close(); }
+      await browserB?.close();
+      await browserA?.close();
+    } finally {
+      await rm(profile, { recursive: true, force: true });
+    }
+  }
 }
 
 run().catch(error => {

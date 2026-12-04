@@ -55,7 +55,30 @@
     return next;
   }
 
-  const api = Object.freeze({ emptyReplica, prepare, applyBatches });
+  async function flushOutbox({ store, projectId, submit }) {
+    let checkpoint = await store.loadPilotOutbox();
+    if (!checkpoint || checkpoint.projectId !== projectId) throw new Error("Sync pilot project is not bound");
+    while (true) {
+      const { available, entry } = await store.readPilotJournalStep(checkpoint.revision + 1);
+      if (!available) return checkpoint;
+      let replica = checkpoint.replica;
+      if (entry) {
+        const batch = prepare(entry, replica);
+        const cursor = await submit(batch);
+        if (!Number.isSafeInteger(cursor) || cursor <= replica.cursor) {
+          throw new Error("Invalid pilot receipt");
+        }
+        // The sender tracks its own accepted writes; the receiving replica
+        // still reads the complete feed in cursor order.
+        const applied = applyBatches(replica, [{ cursor: replica.cursor + 1, operations: batch.operations }]);
+        replica = { ...applied, cursor };
+      }
+      await store.acknowledgePilotStep(checkpoint, replica);
+      checkpoint = { ...checkpoint, revision: checkpoint.revision + 1, replica };
+    }
+  }
+
+  const api = Object.freeze({ emptyReplica, prepare, applyBatches, flushOutbox });
   root.Pin2MapSyncPilot = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

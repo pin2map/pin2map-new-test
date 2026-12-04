@@ -10,6 +10,7 @@
   const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
   const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
+  const PILOT_OUTBOX="syncPilotOutbox-v1";
   const journalKey=revision=>["localJournalEntry-v1",revision];
   class IndexedDBProjectStore {
     constructor(db){this.db=db;}
@@ -104,11 +105,13 @@
       const snapshot=migrateFavoriteIds(structuredClone(value),createId);
       await this.write((records,revision,abort)=>{
         const checkpoint=records.get(JOURNAL_CHECKPOINT);
+        const outbox=records.get(PILOT_OUTBOX);
         const previous=records.get(PROJECT_KEY);
         previous.onsuccess=()=>{
           try{
             const last=checkpoint.result;
-            if(last!==undefined&&last!==revision-1)
+            if((last!==undefined&&last!==revision-1)||
+               (outbox.result&&last===undefined&&previous.result!==undefined))
               throw Object.assign(new Error("Project changed outside the journal"),{code:"PROJECT_JOURNAL_GAP"});
             const before=last===undefined?{}:previous.result;
             const operations=changes(before,snapshot);
@@ -124,6 +127,41 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
+    bindPilotOutbox(projectId){
+      return this.write((records,_revision,abort)=>{
+        const binding=records.get(PILOT_OUTBOX);
+        const project=records.get(PROJECT_KEY);
+        project.onsuccess=()=>{
+          if(binding.result?.projectId===projectId)return;
+          if(!projectId||binding.result||project.result!==undefined){
+            abort(new Error("Sync pilot requires a fresh local project"));
+            return;
+          }
+          records.add({projectId,revision:0,replica:{cursor:0,versions:{},layers:[]}},PILOT_OUTBOX);
+        };
+      });
+    }
+    loadPilotOutbox(){return this.read(PILOT_OUTBOX);}
+    async readPilotJournalStep(revision){
+      const [current,checkpoint,entry]=await this.readMany([
+        REVISION_KEY,JOURNAL_CHECKPOINT,journalKey(revision)
+      ]);
+      if(current!==checkpoint)throw new Error("Project changed outside the pilot journal");
+      return {available:revision<=(checkpoint??0),entry};
+    }
+    acknowledgePilotStep(previous,replica){
+      return this.write((records,_revision,abort)=>{
+        const request=records.get(PILOT_OUTBOX);
+        request.onsuccess=()=>{
+          const current=request.result;
+          if(current?.projectId!==previous.projectId||current.revision!==previous.revision){
+            abort(new Error("Sync pilot checkpoint changed"));
+            return;
+          }
+          records.put({...current,revision:current.revision+1,replica},PILOT_OUTBOX);
+        };
+      });
+    }
     saveViewport(viewport){return this.write(records=>records.put(viewport,VIEWPORT_KEY));}
     loadViewHistory(){return this.read(VIEW_HISTORY_KEY);}
     saveViewHistory(value){return this.write(records=>records.put(value,VIEW_HISTORY_KEY));}
