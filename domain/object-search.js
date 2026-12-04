@@ -95,7 +95,14 @@
   }
   return hits;
  }
- const api=Object.freeze({search,searchExpanded,dateKey,calendarDay,TYPES});
+ function matchNavigationPins(pins,query){
+  const terms=text(query).trim().split(/\s+/);
+  return pins.filter(pin=>{
+   const fields=[pin.name,pin.address,pin.note].map(text);
+   return terms.every(term=>fields.some(field=>field.includes(term)));
+  });
+ }
+ const api=Object.freeze({matchNavigationPins,search,searchExpanded,dateKey,calendarDay,TYPES});
  root.Pin2MapObjectSearch=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

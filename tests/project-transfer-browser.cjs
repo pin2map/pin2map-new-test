@@ -277,10 +277,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     current=await snapshot();
     assert.equal(current.rivers.length,0);
     const pins=current.pins.filter(pin=>pin.gpxAttachment);
-    assert.deepEqual(pins.map(pin=>pin.name.split(" (")[0]).sort(),["Einzelroute","Ost","West"]);
+    assert.deepEqual(pins.map(pin=>pin.name).sort(),["Einzelroute","Ost","West"]);
     const layer=current.layers.find(item=>item.name==="Radtouren");
     assert.equal(pins.filter(pin=>pin.layerId===layer.id).length,2);
-    assert.deepEqual(pins.find(pin=>pin.name.startsWith("West (")).gpxAttachment.chains,[[[47,8],[48,9]]]);
+    assert.deepEqual(pins.find(pin=>pin.name==="West").gpxAttachment.chains,[[[47,8],[48,9]]]);
     await page.waitForFunction(()=>document.querySelectorAll(".p2m-import-spotlight mask circle").length===2);
     assert.equal(await spotlight.evaluate(svg=>{
       const {width,height}=svg.viewBox.baseVal;
@@ -294,7 +294,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const openTrackPin=async name=>{
       if(await page.locator("#pinPanel").isVisible())await page.locator("#closePin").dispatchEvent("click");
       await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
-      await page.locator("#map .address-label").getByText(pins.find(pin=>pin.name.startsWith(name+" (")).name,{exact:true}).dispatchEvent("click");
+      await page.locator("#map .address-label").getByText(name+"\n"+pins.find(pin=>pin.name===name).gpxAttachment.summary,{exact:true}).dispatchEvent("click");
     };
     const showTrack=async name=>{
       await openTrackPin(name);

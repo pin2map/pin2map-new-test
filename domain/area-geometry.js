@@ -140,7 +140,75 @@
     return polygons.reduce((sum,[outer,...holes])=>outer?sum+
       Math.max(0,ringArea(outer)-holes.reduce((area,ring)=>area+ringArea(ring),0)):sum,0);
   }
-  const api=Object.freeze({pointCount,tolerance,simplifyRing,withTolerance,simplify,prepare,containsPoint,areaSquareMeters});
+  const polygonsOf=geometry=>geometry?.type==="Polygon"?[geometry.coordinates]:
+    geometry?.type==="MultiPolygon"?geometry.coordinates:[];
+  const polygonBounds=new WeakMap();
+  function boundsOf(polygon){
+    if(!polygonBounds.has(polygon)){
+      const bounds=[Infinity,Infinity,-Infinity,-Infinity];
+      for(const [x,y] of polygon[0]||[]){
+        bounds[0]=Math.min(bounds[0],x);bounds[1]=Math.min(bounds[1],y);
+        bounds[2]=Math.max(bounds[2],x);bounds[3]=Math.max(bounds[3],y);
+      }
+      polygonBounds.set(polygon,bounds);
+    }
+    return polygonBounds.get(polygon);
+  }
+  function edges(ring){
+    const pairs=[];
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      if(a[0]!==b[0]||a[1]!==b[1])pairs.push([a,b]);
+    }
+    return pairs;
+  }
+  function edgesMeet([a,b],[c,d]){
+    if([0,1].some(axis=>Math.max(a[axis],b[axis])<Math.min(c[axis],d[axis])||
+      Math.max(c[axis],d[axis])<Math.min(a[axis],b[axis])))return false;
+    const side=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+    return side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0;
+  }
+  function polygonEncloses(outer,inner){
+    if(!outer[0]?.length||!inner[0]?.length)return false;
+    const a=boundsOf(outer),bounds=boundsOf(inner);
+    if(!(a[0]<bounds[0]&&a[1]<bounds[1]&&a[2]>bounds[2]&&a[3]>bounds[3]))return false;
+    if(!containsPoint({type:"Polygon",coordinates:outer},...inner[0][0].slice(0,2)))return false;
+    // The sample point proves containment only when the boundaries never
+    // cross and the inner area does not surround a hole of the outer area.
+    const boundary=outer.flatMap(edges).filter(([a,b])=>
+      Math.max(a[0],b[0])>=bounds[0]&&Math.min(a[0],b[0])<=bounds[2]&&
+      Math.max(a[1],b[1])>=bounds[1]&&Math.min(a[1],b[1])<=bounds[3]);
+    if(boundary.length){
+      const innerEdges=inner.flatMap(edges);
+      if(boundary.some(edge=>innerEdges.some(other=>edgesMeet(edge,other))))return false;
+    }
+    const shape={type:"Polygon",coordinates:inner};
+    return !outer.slice(1).some(hole=>hole[0]&&containsPoint(shape,...hole[0].slice(0,2)));
+  }
+  const enclosureCache=new WeakMap();
+  function enclosesGeometry(outer,inner){
+    if(!outer||!inner||outer===inner)return false;
+    if(!enclosureCache.has(outer))enclosureCache.set(outer,new WeakMap());
+    const cache=enclosureCache.get(outer);
+    if(!cache.has(inner)){
+      const components=polygonsOf(inner),containers=polygonsOf(outer);
+      cache.set(inner,components.length>0&&components.every(part=>
+        containers.some(container=>polygonEncloses(container,part))));
+    }
+    return cache.get(inner);
+  }
+  function enclosedAreaIds(areas){
+    const byLayer=new Map();
+    for(const area of areas){
+      if(!byLayer.has(area.layerId))byLayer.set(area.layerId,[]);
+      byLayer.get(area.layerId).push(area);
+    }
+    const ids=new Set();
+    for(const sameLayer of byLayer.values())for(const inner of sameLayer)
+      if(sameLayer.some(outer=>outer!==inner&&enclosesGeometry(outer.geometry,inner.geometry)))ids.add(inner.id);
+    return ids;
+  }
+  const api=Object.freeze({pointCount,tolerance,simplifyRing,withTolerance,simplify,prepare,containsPoint,areaSquareMeters,enclosedAreaIds});
   root.Pin2MapAreaGeometry=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

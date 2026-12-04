@@ -92,12 +92,12 @@
     return fitting;
   }
   class PinOverlapZoom{
-    constructor({mapPort,getPins,getMaxZoom,onSelect,onBeforeZoom,onHistoryChange=()=>{},getElement,document:doc}){
+    constructor({mapPort,getPins,getMaxZoom,onSelect,onBeforeZoom,onHistoryChange=()=>{},getElement,document:doc,preferDirectHit=false}){
       if(!mapPort||[getPins,getMaxZoom,onSelect,onBeforeZoom,getElement].some(fn=>typeof fn!=="function")||!doc)
         throw new TypeError("Pin overlap dependencies required");
       this.map=mapPort;this.getPins=getPins;this.getMaxZoom=getMaxZoom;
       this.onSelect=onSelect;this.onBeforeZoom=onBeforeZoom;
-      this.doc=doc;this.el=getElement;this.menu=null;
+      this.doc=doc;this.el=getElement;this.menu=null;this.preferDirectHit=preferDirectHit;
       this.lastViewport=null;this.onHistoryChange=onHistoryChange;
       doc.addEventListener("keydown",event=>{
         if(event.key==="Escape"&&this.menu){event.preventDefault();this.close();}
@@ -163,7 +163,15 @@
     handleTap(id,pinsOverride=null){
       this.close();
       const pins=pinsOverride||this.getPins();
-      const group=connectedPins(pins,id,pin=>this.map.project(pin));
+      const picked=pins.find(pin=>pin.id===id);
+      const project=pin=>this.map.project(pin);
+      // On iPhone the invisible touch target is larger than the drawn pin.
+      // A chain of neighbouring touch targets must not open a list for a distinct pin.
+      const anchor=picked&&this.preferDirectHit?project(picked):null;
+      const group=anchor?pins.filter(pin=>{
+        const point=project(pin);
+        return Math.abs(anchor.x-point.x)<30&&Math.abs(anchor.y-point.y)<40;
+      }):connectedPins(pins,id,project);
       if(group.length<=1){
         this.onSelect(id);
         return "selected";

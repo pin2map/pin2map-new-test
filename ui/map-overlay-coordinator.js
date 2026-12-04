@@ -19,7 +19,7 @@
       this.listeners=[];
     }
     isAnyMapMenuOpen(){
-      const ids=["pinPanel","geometryEditor","settingsPanel","layersPanel","transferPanel",
+      const ids=["pinPanel","geometryEditor","pinMobileNoteEditor","settingsPanel","layersPanel","transferPanel",
         "searchResults","searchTypeMenu","favoritesPanel","basemapMenu",
         "pinInfoMenu","nameLabelMenu","mapActionChooser","gpsPinPrompt","plateAreaConfirm","temporaryLayerPicker"];
       return ids.some(id=>{
@@ -102,6 +102,18 @@
           this.uiShell.closePanel(button.dataset.close);
         })
       );
+      listen(this.document,"click",event=>{
+        if(event.detail===0)return;
+        const target=event.target;
+        const dialog=target.matches?.("dialog[open]:modal")?target:
+          this.document.querySelector("dialog[open][aria-modal=true]:not(:modal)");
+        if(!dialog)return;
+        const rect=dialog.getBoundingClientRect();
+        if(event.clientX>=rect.left&&event.clientX<=rect.right&&
+          event.clientY>=rect.top&&event.clientY<=rect.bottom)return;
+        const cancel=new this.document.defaultView.Event("cancel",{cancelable:true});
+        if(dialog.dispatchEvent(cancel))dialog.close("cancel");
+      });
       listen(this.document,"pointerdown",event=>{
         if(this.searchView.isVisible()&&!event.target.closest("#searchResults, #searchForm")){
           this.searchView.hide();

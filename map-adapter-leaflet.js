@@ -814,6 +814,8 @@
       this.featureLayers=group;
       const touch=/iPad|iPhone|iPod/.test(navigator.userAgent)||
         /MacIntel|MacARM/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+      const enclosed=window.Pin2MapAreaGeometry.enclosedAreaIds(areas);
+      const outlines=[];
       let pointTotal=0;
       for(const area of areas){
         if(!["Polygon","MultiPolygon"].includes(area.geometry?.type))continue;
@@ -825,8 +827,11 @@
         const geo=window.L.geoJSON(prepared.geometry,{
           interactive:false,
           className:flashIds?.has((area.kind==="lake"?"lakes":"areas")+":"+area.id)?"p2m-new-object-blink-geometry":"",
-          style:{color,weight:2,fillColor:color,fillOpacity:.24,interactive:false}
+          style:{color,stroke:!enclosed.has(area.id),weight:2,fillColor:color,fillOpacity:.24,interactive:false}
         }).addTo(group);
+        if(enclosed.has(area.id))outlines.push(window.L.geoJSON(prepared.geometry,{
+          interactive:false,style:{color:"#fff",weight:2,fill:false,interactive:false}
+        }));
         const bounds=geo.getBounds();
         if(!bounds.isValid()||!area.name||(labelTypes&&!labelTypes[area.kind==="lake"?"lakes":"areas"]))continue;
         const content=window.Pin2MapFeatureLabel.create(
@@ -850,6 +855,7 @@
         this.areaNameMarkers.push({marker,id:area.id,kind:area.kind,
           geometry:prepared.geometry,name:area.name});
       }
+      for(const outline of outlines)outline.addTo(group);
       for(const river of rivers){
         const color=/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
         for(const chain of river.chains||[]){

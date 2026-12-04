@@ -11,10 +11,14 @@
       throw new TypeError("matches must be a function or null");
     return Object.freeze({matches});
   }
+  function showsObject(layer,kind){
+    const mode=layer?.objectVisibility;
+    return !["pins","areas","waters"].includes(mode)||mode===kind;
+  }
   function isVisible(pin,layers,filter=createFilter()){
     if(!pin||!Array.isArray(layers))return false;
     // Existing baseline: every pin belongs to exactly one layer.
-    if(!layers.some(layer=>layer.id===pin.layerId&&layer.visible===true))return false;
+    if(!layers.some(layer=>layer.id===pin.layerId&&layer.visible===true&&showsObject(layer,"pins")))return false;
     if(!filter||typeof filter!=="object")throw new TypeError("Invalid filter");
     return filter.matches===null||filter.matches===undefined
       ?true:Boolean(filter.matches(pin));
@@ -28,7 +32,7 @@
       layer.id,pins.filter(pin=>pin.layerId===layer.id).length
     ]));
   }
-  const api=Object.freeze({createFilter,isVisible,visiblePins,countByLayer});
+  const api=Object.freeze({createFilter,showsObject,isVisible,visiblePins,countByLayer});
   root.Pin2MapPinFilter=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

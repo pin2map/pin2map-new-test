@@ -147,3 +147,15 @@ test("thousands of identical visible pins form one selectable group without pair
   assert.equal(group[0].id,"pin-103");
   assert.deepEqual(new Set(group.map(p=>p.id)).size,2200);
 });
+
+test("iPhone opens a distinct drawn pin immediately even when invisible hitboxes form a long chain",()=>{
+  const pins=Array.from({length:16},(_,i)=>({id:String(i),lat:0,lng:i*40}));
+  const desktop=fixture(pins);
+  assert.notEqual(desktop.controller.handleTap("0"),"selected");
+  const iphone=fixture(pins);
+  iphone.controller.preferDirectHit=true;
+  assert.equal(iphone.controller.handleTap("0"),"selected");
+  assert.deepEqual(iphone.selected,["0"]);
+  pins[1].lng=24;
+  assert.equal(iphone.controller.handleTap("0"),"zoomed");
+});

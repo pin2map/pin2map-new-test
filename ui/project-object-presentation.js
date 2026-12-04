@@ -3,6 +3,7 @@
  * information. Map engine, search state, project state and rendering are ports.
  * No project mutations, storage calls or map-engine dependencies. */
 (function(root){
+  const filter=root.Pin2MapPinFilter||(typeof require==="function"?require("../domain/pin-filter.js"):null);
   class ProjectObjectPresentation{
     constructor({getProject,getSearchView,getPinFilter,getSelectedPinId,
       getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
@@ -21,10 +22,13 @@
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
       const project=this.getProject(),view=this.getSearchView();
       const visit=this.getNoteMapView();
-      const visible=new Set(project.layers.filter(l=>l.visible).map(l=>l.id));
-      const isMatch=(type,id,layerId)=>
-        view?.onlyHits?view.ids.has(type+":"+id):
-          visible.has(layerId)||!!view?.ids.has(type+":"+id);
+      const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
+      const isMatch=(type,id,layerId)=>{
+        const layer=layers.get(layerId);
+        if(!filter.showsObject(layer,type==="areas"?"areas":"waters"))return false;
+        return view?.onlyHits?view.ids.has(type+":"+id):
+          layer?.visible||!!view?.ids.has(type+":"+id);
+      };
       const layerColors=Object.fromEntries(project.layers.map(l=>[l.id,l.color]));
       this.mapPort.renderProjectGeometry({
         areas:(project.areas||[]).filter(a=>
@@ -50,9 +54,10 @@
       const onlyHits=!!view?.onlyHits;
       const visible=onlyHits?[]:[...regular],seen=new Set(visible.map(p=>p.id));
       if(view){
+        const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
         // Canonical search IDs win; no older duplicate or unmatched hidden pin.
         for(const match of view.matches){
-          if(match.type!=="pins"||seen.has(match.id))continue;
+          if(match.type!=="pins"||seen.has(match.id)||!filter.showsObject(layers.get(match.object.layerId),"pins"))continue;
           visible.push(match.object);seen.add(match.id);
         }
       }

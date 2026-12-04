@@ -591,8 +591,8 @@
   <div id="moveBar" class="move-bar hidden" role="group" aria-label="Neue Pin-Position bestätigen"><span id="moveText">Neue Position</span><button id="confirmMove" data-pin-icon="check" type="button" disabled aria-label="Neue Position übernehmen" title="Neue Position übernehmen">✓</button><button id="cancelMove" data-pin-icon="x" type="button" aria-label="Verschieben abbrechen" title="Verschieben abbrechen">×</button></div>
   <dialog id="quickMapRouteTarget" aria-labelledby="quickMapRouteTargetTitle">
     <form method="dialog" class="panel-head">
-      <h2 id="quickMapRouteTargetTitle">Sofortnavigation</h2>
-      <button class="close" data-pin-icon="x" aria-label="Sofortnavigation schließen" autofocus>×</button>
+      <h2 id="quickMapRouteTargetTitle" tabindex="-1" autofocus><span data-pin-icon="route-arrow-right" aria-hidden="true"></span>Sofortnavigation</h2>
+      <button class="close" data-pin-icon="x" aria-label="Sofortnavigation schließen">×</button>
     </form>
     <button id="quickMapRouteLocation" type="button" class="secondary" hidden>
       <span data-pin-icon="locate-fixed" aria-hidden="true"></span> Aktueller Standort
@@ -600,14 +600,12 @@
     <label for="quickMapRouteSearch">Ziel-Pin suchen</label>
     <input id="quickMapRouteSearch" type="search" autocomplete="off" placeholder="Pin suchen">
     <div id="quickMapRoutePins" role="group" aria-label="Ziel-Pins"></div>
-    <form method="dialog" class="dialog-actions"><button class="secondary">Abbrechen</button></form>
   </dialog>
   <dialog id="quickMapRouteEnd" aria-labelledby="quickMapRouteEndTitle">
     <form method="dialog" class="quick-route-end-actions">
-      <h2 id="quickMapRouteEndTitle">Sofortrouting abbrechen</h2>
+      <h2 id="quickMapRouteEndTitle" tabindex="-1" autofocus>Sofortrouting abbrechen</h2>
       <button value="pin" class="danger">Pin + Route löschen</button>
       <button value="route" class="secondary">Nur Route löschen</button>
-      <button value="cancel" class="secondary" autofocus>Abbrechen</button>
     </form>
   </dialog>
   <dialog id="bulkDialog"><form method="dialog"><h2 id="bulkTitle"></h2><p id="bulkDescription"></p><div class="dialog-actions"><button value="cancel" class="secondary">Abbrechen</button><button value="confirm" class="danger">Löschen</button></div></form></dialog>

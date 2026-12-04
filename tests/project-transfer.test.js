@@ -104,7 +104,8 @@ test("new GPX input contains strict waypoints and tracks",()=>{
   assert.equal(read.project.rivers.length,0);
   assert.deepEqual(read.project.pins[1].gpxAttachment.chains,[[[49,8],[50,9]]]);
   assert.equal(read.project.pins[0].name,"Wegpunkt");
-  assert.match(read.project.pins[1].name,/^Route \(132,6 km, 182 Hm\)$/);
+  assert.equal(read.project.pins[1].name,"Route");
+  assert.equal(read.project.pins[1].gpxAttachment.summary,"(132,6 km, 182 Hm)");
 });
 
 test("predecessor cache rehydrates named pins, polygons and drawn rivers offline",()=>{
@@ -183,7 +184,8 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   assert.equal(data.project.rivers.length,0);
   assert.equal(data.project.pins.length,1);
   const pin=data.project.pins[0];
-  assert.equal(pin.name,"PV_Tour_4 (0,5 km)");
+  assert.equal(pin.name,"PV_Tour_4");
+  assert.equal(pin.gpxAttachment.summary,"(0,5 km)");
   assert.equal(pin.lat,43.756605);
   assert.equal(pin.lng,4.83463);
   assert.equal(pin.gpxAttachment.filename,"PV_Tour_4.gpx");
@@ -278,7 +280,7 @@ test("repeated file imports use distinct layer names and remap IDs",()=>{
   let state=base();
   state=transfer.addInNewLayer(state,base(),"PV_Tour_4.gpx");
   state=transfer.addInNewLayer(state,base(),"PV_Tour_4.gpx");
-  assert.deepEqual(state.layers.slice(-2).map(l=>l.name),["PV_Tour_4.gpx","PV_Tour_4.gpx (2)"]);
+  assert.deepEqual(state.layers.slice(0,3).map(l=>l.name),["Privat","PV_Tour_4.gpx (2)","PV_Tour_4.gpx"]);
   assert.equal(new Set([...state.layers,...state.pins,...state.areas,...state.rivers].map(x=>x.id)).size,
     state.layers.length+state.pins.length+state.areas.length+state.rivers.length);
 });
@@ -371,4 +373,13 @@ test("restore a valid pin2map backup larger than the individual GPX import limit
   const controller=new Controller({document:{},transfer});
   const restored=await controller.read({name:"Sicherung.pin2map",size:Buffer.byteLength(file),text:async()=>file});
   assert.deepEqual(restored.project.pins,project.pins);
+});
+
+test("visible-only backup honours layer object filters and full backup retains all objects",()=>{
+  const project=base();
+  const layer=project.layers.find(layer=>layer.id===project.pins[0].layerId);
+  layer.visible=true;
+  layer.objectVisibility="waters";
+  assert.equal(transfer.exportSubset(project,{visible:true}).pins.some(pin=>pin.layerId===layer.id),false);
+  assert.equal(transfer.parseProject(transfer.encodeProject(project)).project.pins.length,project.pins.length);
 });

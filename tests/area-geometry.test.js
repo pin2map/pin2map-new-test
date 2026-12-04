@@ -63,3 +63,19 @@ test("measured lake surface accounts for island holes and multipolygons",()=>{
  assert.ok(withHole<total&&withHole>total*.95);
  assert.equal(areaSquareMeters({type:"MultiPolygon",coordinates:[[square],[square,hole]]}),total+withHole);
 });
+
+test("only fully enclosed same-layer areas receive contrasting outlines",()=>{
+  const geometry=require("../domain/area-geometry.js");
+  const ring=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]];
+  const area=(id,coordinates,layerId="a")=>({id,layerId,geometry:{type:"Polygon",coordinates}});
+  const outer=area("outer",[ring(0,0,20,20),ring(12,12,4,4)]);
+  const inside=area("inside",[ring(2,2,6,6)]);
+  const alsoInside=area("alsoInside",[ring(6,6,4,4)]);
+  const crossesOuter=area("crossesOuter",[ring(17,17,5,5)]);
+  const crossesHole=area("crossesHole",[ring(10,11,7,5)]);
+  const wrapsHole=area("wrapsHole",[ring(11,11,6,6)]);
+  const differentLayer=area("differentLayer",[ring(1,1,1,1)],"b");
+  assert.deepEqual([...geometry.enclosedAreaIds([
+    outer,inside,alsoInside,crossesOuter,crossesHole,wrapsHole,differentLayer
+  ])],["inside","alsoInside"]);
+});

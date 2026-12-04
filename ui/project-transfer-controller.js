@@ -262,12 +262,11 @@
       let committed=false;
       try{
         const mode=this.pending.addOnly?"obsidian":choice;
-        const previousPinCount=mode==="obsidian"?this.getProject().pins.length:0;
+        const previousPinCount=this.getProject().pins.length;
         const next=await this.session.commit(mode,this.pending.project,this.pending.filename,{ownedIncoming:true});
         committed=true;
         this.close();
-        if(mode==="obsidian")await this.onApplied(next,mode,previousPinCount);
-        else await this.onApplied(next,choice);
+        await this.onApplied(next,mode,previousPinCount);
         this.onNotice(mode==="obsidian"?"Pins zu Privat hinzugefügt":
           mode==="add"?"Objekte in neue Ebene importiert":"Projekt vollständig ersetzt");
       }catch(error){

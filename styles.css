@@ -4,7 +4,7 @@ body{margin:0;background:#fff}
 .hidden{display:none!important}
 .sr-only{position:absolute;left:-9999px}
 button,input,select{font:inherit}
-button{cursor:pointer;border:0;border-radius:9px;background:#214d83;color:white;padding:10px 13px}
+button{cursor:pointer;border:0;border-radius:7px;background:#214d83;color:white;padding:10px 13px}
 button:disabled{opacity:.5;cursor:wait}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #90c4fa;outline-offset:1px}
 .secondary{background:#e9f0f7;color:#172b49}
@@ -57,11 +57,14 @@ dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max
 #quickMapRouteEnd .quick-route-end-actions{display:grid;gap:8px}
 #quickMapRouteEndTitle{margin:0 0 4px}
 #quickMapRouteTarget{width:min(360px,calc(100vw - 24px))}
+#quickMapRouteTargetTitle{display:flex;align-items:center;gap:8px;outline:none}
+#quickMapRouteTarget .close{box-shadow:none}
+#quickMapRouteEndTitle:focus{outline:none}
 #quickMapRouteTarget label{display:block;margin:10px 0 5px;font-weight:650}
 #quickMapRouteLocation:not([hidden]){display:flex;align-items:center;gap:8px;width:100%}
 #quickMapRouteTarget .p2m-lucide{width:18px;height:18px;display:block}
 #quickMapRouteSearch{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px}
-#quickMapRoutePins{display:grid;grid-auto-rows:40px;gap:6px;max-height:178px;overflow:auto;margin:8px 0}
+#quickMapRoutePins{display:grid;grid-auto-rows:40px;gap:6px;max-height:224px;overflow:auto;margin:8px 0}
 #quickMapRoutePins button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog::backdrop{background:#1629457a}
 dialog h2{font-size:18px;margin:0 0 24px}
@@ -457,7 +460,7 @@ button.layer-delete.p2m-icon-control{color:#ad3540!important}
 #moveBar{border:1px solid var(--p2m-button-border)}
 .pin-actions button,#addLayer,.dialog-actions button{
   border:1px solid var(--p2m-button-border);
-  border-radius:999px!important;background:#fff;color:var(--p2m-button-ink);
+  border-radius:7px;background:#fff;color:var(--p2m-button-ink);
 }
 .pin-actions button:hover,#addLayer:hover,.dialog-actions button:hover{background:#f5f8fa}
 #deletePin,.dialog-actions .danger{color:#aa2e3b}
@@ -2176,7 +2179,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 .object-delete-dialog h2{margin:0;overflow-wrap:anywhere;font-size:17px}
 .object-delete-dialog .dialog-actions button{
- min-height:38px;padding:6px 16px;border-radius:999px;font-size:15px;
+ min-height:38px;padding:6px 16px;border-radius:7px;font-size:15px;
 }
 .object-delete-dialog .dialog-actions .danger{background:#bd2638;color:#fff}
 .object-delete-dialog .dialog-actions .secondary{background:#fff;color:#26394c}
@@ -3580,3 +3583,38 @@ body.pin-open #app #routeToggleHolder{display:none}
 }
 #storageWarning p { margin:0 0 8px; }
 #storageWarning button { margin:2px; min-height:36px; }
+
+/* Shared rectangular action style for dialog lists and text actions. Keep
+   the compact geometry of the map and icon-only controls. */
+dialog button:is(.secondary,.danger),
+#app .p2m-dialog-action{
+ border:1px solid #aebfce;
+ border-radius:7px;
+}
+dialog button.danger{border-color:#bc2833;background:#bc2833;color:#fff}
+#quickMapRouteTarget .close:focus-visible{
+ outline:2px solid #243b54;outline-offset:2px;box-shadow:none;
+}
+#app #layersPanel .layer-inline-editor .favorite-confirm-actions .favorite-action-danger{
+ background:#bc2833;border-color:#bc2833;color:#fff;
+}
+#app #layersPanel .favorite-row .layer-object-filter.is-active{
+ background:#1764bf;border-color:#1764bf;color:#fff;
+}
+#app #layersPanel .layer-object-filter img,
+#app #layersPanel .layer-object-options img{width:18px;height:18px}
+#app #layersPanel .layer-object-filter.is-active img,
+#app #layersPanel .layer-object-options [aria-pressed=true] img{filter:brightness(0) invert(1)}
+#app #layersPanel .layer-object-options{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+ padding:6px;border:1px solid #aebfce;border-radius:7px;background:#fff;
+}
+#app #layersPanel .layer-object-options button{
+ display:flex;gap:6px;align-items:center;padding:6px 8px;
+ background:#eaf3ff;color:#19436c;text-align:left;
+}
+#app #layersPanel .layer-object-options button svg{width:18px;height:18px}
+#app #layersPanel .layer-object-options button[aria-pressed=true]{background:#1764bf;color:#fff}
+
+#transferPanel .transfer-options button,
+#pinNotesExport :is(footer button,#pinNotesExportHideEmpty){border-radius:7px}

@@ -671,7 +671,8 @@ async function longPress(page,x,y,ms=725){
     });
     assert.ok(layerNames.includes("Reisen"),"New layer is saved in the existing project");
     console.log("[browser] PASS – create named layer, persisted in project");
-    await page.locator('#layersList .favorite-remove[aria-label="Alle Objekte in Privat löschen"]').click();
+    await page.getByRole("button",{name:"Farbe von Privat ändern"}).click();
+    await page.locator("#layersList .layer-inline-editor").getByRole("button",{name:"Löschen",exact:true}).click();
     const privateConfirm=page.locator("#layersList .favorite-confirm-danger");
     await privateConfirm.waitFor({state:"visible",timeout});
     assert.match(await privateConfirm.textContent(),/Alle Objekte in der Ebene/);

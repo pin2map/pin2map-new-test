@@ -25,6 +25,9 @@
       this.el("pinNoteInsertDate").addEventListener("click",()=>this.insert("date"));
       this.el("pinNoteInsertTime").addEventListener("click",()=>this.insert("time"));
       this.el("pinNoteEditorDone").addEventListener("click",()=>this.close());
+      this.document.addEventListener("pointerdown",event=>{
+        if(this.open&&!this.el("pinMobileNoteEditor").contains(event.target))this.close();
+      });
       this.document.addEventListener("keydown",event=>{
         if(this.open&&event.key==="Escape"){event.preventDefault();this.close();}
       });

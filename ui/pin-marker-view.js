@@ -82,7 +82,11 @@
     const roles=routeRoles(routeSnapshot);
     return pins.map(pin=>{
       const selected=pin.id===selectedPinId;
-      const label=labelsVisible?cleanText(pin.name):"";
+      const name=labelsVisible?cleanText(pin.name):"";
+      const legacy=name&&pin.gpxAttachment&&!pin.gpxAttachment.summary
+        ?name.match(/^(.*?) (\(\d+(?:,\d+)? km(?:, \d+ Hm)?\))$/):null;
+      const summary=pin.gpxAttachment?.summary||legacy?.[2];
+      const label=name&&summary?(legacy?.[1]||name)+"\n"+cleanText(summary):name;
       const color=colorsByLayer[pin.layerId]||defaultColor;
       return {pin,appearance:appearance({pin,color,selected,routeRole:roles.get(pin.id)}),selected,label,side:"right"};
     });

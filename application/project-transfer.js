@@ -286,7 +286,8 @@
       ids.add(value);return value;
     }
     const layerId=uniqueId();
-    result.layers.push({id:layerId,name,color:"#326cc2",visible:true});
+    const [privateLayer]=result.layers.splice(result.layers.findIndex(layer=>layer.id==="private"),1);
+    result.layers.unshift(privateLayer,{id:layerId,name,color:"#326cc2",visible:true});
     const pinIds=new Map();
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
@@ -306,9 +307,9 @@
     const [lat,lng]=track.chains[0][0];
     const elevation=Number.isFinite(track.minElevation)
       ? ", "+Math.round(track.maxElevation-track.minElevation)+" Hm":"";
-    const suffix=" ("+kilometers.format(track.meters/1000)+" km"+elevation+")";
-    return {id:id(),name:label.slice(0,120-suffix.length)+suffix,lat,lng,layerId:"private",
-      gpxAttachment:{filename,name:track.name,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
+    const summary="("+kilometers.format(track.meters/1000)+" km"+elevation+")";
+    return {id:id(),name:label.slice(0,120),lat,lng,layerId:"private",
+      gpxAttachment:{filename,name:track.name,summary,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
   }
   function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx"}={}){
     if(!DOMParserApi)throw Error("GPX/XML-Parser nicht verfügbar.");
@@ -404,11 +405,13 @@
   function exportSubset(state,{visible=false,filterPins=null}={}){
     const source=safeProject(state);
     if(!visible)return removeEmptyLayers(source);
-    const active=new Set(source.layers.filter(l=>l.visible).map(l=>l.id));
+    const filter=root.Pin2MapPinFilter||(typeof require==="function"?require("../domain/pin-filter.js"):null);
+    const active=new Map(source.layers.filter(l=>l.visible).map(l=>[l.id,l]));
+    const visibleObject=(item,kind)=>active.has(item.layerId)&&filter.showsObject(active.get(item.layerId),kind);
     const project={...source,
-      pins:source.pins.filter(pin=>active.has(pin.layerId)&&(!filterPins||filterPins(pin))),
-      areas:(source.areas||[]).filter(a=>active.has(a.layerId)),
-      rivers:(source.rivers||[]).filter(r=>active.has(r.layerId)),
+      pins:source.pins.filter(pin=>visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
+      areas:(source.areas||[]).filter(a=>visibleObject(a,a.kind==="lake"?"waters":"areas")),
+      rivers:(source.rivers||[]).filter(r=>visibleObject(r,"waters")),
       favorites:[],
       layers:source.layers.filter(l=>l.id==="private"||active.has(l.id))
     };

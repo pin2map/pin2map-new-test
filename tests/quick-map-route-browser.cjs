@@ -61,7 +61,9 @@ async function check(engine){
   await open();
   assert.equal(await location.isHidden(),true);
   assert.equal(await choices.count(),0);
-  await dialog.getByRole("button",{name:"Abbrechen",exact:true}).click();
+  if(mobile)await page.touchscreen.tap(4,4);
+  else await page.mouse.click(4,4);
+  await dialog.waitFor({state:"hidden"});
   assert.equal((await readPins()).length,0);
   assert.equal(requests.length,0);
   assert.equal(await chooser.isHidden(),true);
@@ -87,7 +89,8 @@ async function check(engine){
    await end.waitFor();
   };
   await openEnd();
-  await end.getByRole("button",{name:"Abbrechen",exact:true}).click();
+  await page.mouse.click(4,4);
+  await end.waitFor({state:"hidden"});
   assert.equal((await readPins()).length,2);
   assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
   await openEnd();
@@ -100,7 +103,7 @@ async function check(engine){
    try{
     const project=await store.loadProject();
     for(let i=0;i<4;i++)project.pins.push({id:"test-destination-"+i,name:"Testziel "+i,
-     createdAt:"2026-11-27T12:00:00Z",layerId:"private",lat:55+i,lng:18+i});
+     createdAt:"2026-11-27T12:00:00Z",address:i===1?"Birkenweg":"",note:i===1?"Wanderparkplatz":"",layerId:"private",lat:55+i,lng:18+i});
     await store.saveProject(project);
    }finally{store.close();}
   });
@@ -122,10 +125,13 @@ async function check(engine){
   assert.equal(await location.isHidden(),true);
   assert.equal(await choices.count(),6);
   const listBox=await dialog.locator("#quickMapRoutePins").boundingBox();
-  const fourth=await choices.nth(3).boundingBox();
   const fifth=await choices.nth(4).boundingBox();
-  assert.ok(fourth.y+fourth.height<=listBox.y+listBox.height);
-  assert.ok(fifth.y>=listBox.y+listBox.height);
+  const sixth=await choices.nth(5).boundingBox();
+  assert.ok(fifth.y+fifth.height<=listBox.y+listBox.height);
+  assert.ok(sixth.y>=listBox.y+listBox.height);
+  await search.fill("Birkenweg Wanderparkplatz");
+  assert.equal(await choices.count(),1);
+  assert.equal(await choices.first().textContent(),"Testziel 1");
   await search.fill("GPS");
   assert.equal(await choices.count(),1);
   assert.equal(await choices.first().textContent(),target.name);

@@ -4,10 +4,14 @@
 (function(root){
  const Core=root.Pin2MapListDialogCore||
   (typeof require==="function"?require("./list-dialog-core.js"):null);
+ const objectIcons=()=>root.Pin2MapObjectTypeIcons||
+  (typeof require==="function"?require("./object-type-icons.js"):null);
+ const OBJECT_MODES=[["all","Alle","map-pinned"],["pins","Nur Pins","map-pin"],
+  ["areas","Ebenen","layers"],["waters","Gewässer",null]];
  class LayerView extends Core{
   constructor({getElement,document,onVisibility,onDelete,onRename=()=>{},
    onCreate=()=>{},onChooseLayer=()=>{},onOpenRoutingSet=()=>{},onAddLayer=()=>false,onDeleteContents=null,onDeleteLayer=null,onMergeRequest=()=>{},
-   onVisibilityCycle=()=>{},onReorder=()=>{},
+   onVisibilityCycle=()=>{},onReorder=()=>{},onObjectVisibility=()=>{},
    getPalette=()=>[],getSuggestedName=()=>"Ebene 1",getNextIndex=()=>0,
    onClose=()=>{},onOpen=()=>{}}){
    super({getElement,document,icons:root.Pin2MapIcons||{
@@ -20,11 +24,18 @@
    this.onDeleteContents=onDeleteContents||onDelete;
    this.onDeleteLayer=onDeleteLayer||onDelete;
    this.onMergeRequest=onMergeRequest;this.onVisibilityCycle=onVisibilityCycle;
-   this.onReorder=onReorder;this.getPalette=getPalette;
+   this.onReorder=onReorder;this.onObjectVisibility=onObjectVisibility;this.getPalette=getPalette;
    this.getSuggestedName=getSuggestedName;this.getNextIndex=getNextIndex;
    this.onClose=onClose;this.onOpen=onOpen;
    this.selectedIds=new Set();this.mergeMode=false;this.mergeTargetId=null;
-   this.counts={};this.geometryCounts={};this.selectedLayerId=null;
+   this.counts={};this.geometryCounts={};this.selectedLayerId=null;this.objectMenuId=null;
+   document.addEventListener?.("pointerdown",event=>{
+    if(this.objectMenuId&&!event.target.closest?.(".layer-object-filter,.layer-object-options")){
+     this.objectMenuId=null;
+     this.el("layersList")?.querySelector(".layer-object-options")?.remove();
+     this.el("layersList")?.querySelector(".layer-object-filter[aria-expanded=true]")?.setAttribute("aria-expanded","false");
+    }
+   });
    this.visibilityCycle=0;this.originalVisibility=null;
    this.el("layersVisibilityCycle")?.addEventListener("click",()=>this.cycleVisibility());
    if(this.el("layersSearch")&&this.el("layersSearchClear"))this.bindFilter();
@@ -47,7 +58,7 @@
   show(){
    this.open=true;this.mode=null;this.index=null;
    this.mergeMode=false;this.mergeTargetId=null;this.selectedIds.clear();
-   this.resetVisibilityCycle();
+   this.resetVisibilityCycle();this.objectMenuId=null;
    this.el("layersPanel").classList.remove("hidden");
    this.el("layersButton")?.setAttribute("aria-expanded","true");
    this.el("layersButton")?.setAttribute("aria-pressed","true");
@@ -165,6 +176,7 @@
      },
      renderExtra:ports=>{
       if(creating)ports.confirm.dataset.layerCreateConfirm="";
+      else ports.actions.prepend(this.labeledButton("Löschen",()=>this.start("delete",index),"danger"));
       this.paletteEditor(ports);
       if(privateColor){ports.input.readOnly=true;ports.input.setAttribute("aria-readonly","true");}
      }
@@ -267,14 +279,39 @@
      " Flächen · "+(data.waters||0)+" Gewässer";
     const edit=this.mergeMode?null:this.button("square-pen",privateLayer?"Farbe von Privat ändern":"Ebene bearbeiten",
      ()=>this.start(privateLayer?"private-color":"rename",index),"favorite-icon favorite-edit");
-    const remove=this.mergeMode?null:this.button("trash",privateLayer?
-      "Alle Objekte in Privat löschen":"Ebene oder ihre Objekte löschen",
-     ()=>this.start("delete",index),"favorite-icon favorite-remove");
+    const mode=OBJECT_MODES.find(([key])=>key===layer.objectVisibility)||OBJECT_MODES[0];
+    const remove=this.mergeMode?null:this.button(mode[2],"Objekte anzeigen: "+mode[1],()=>{
+     this.objectMenuId=this.objectMenuId===id?null:id;
+     this.render();
+     this.el("layersList").querySelectorAll?.(".layer-object-filter")?.[matches.findIndex(entry=>entry.item.id===id)]?.focus({preventScroll:true});
+    },"favorite-icon layer-object-filter"+(mode[0]==="all"?"":" is-active"));
+    if(remove){
+     if(mode[0]==="waters")remove.append(objectIcons().element("river",this.doc,this.icons));
+     remove.setAttribute("aria-expanded",String(this.objectMenuId===id));
+    }
     const row=this.row({name:layer.name,detail,iconLeft:leading,edit,remove,
      onChoose:()=>{if(this.mergeMode)this.chooseMergeTarget(id);else this.onChooseLayer(id);},
      selectedMode:this.mode,selectedIndex:index,itemId:id});
     row.classList.toggle("layer-is-hidden",!layer.visible);
     list.append(row);
+    if(!this.mergeMode&&this.objectMenuId===id){
+     const choices=this.doc.createElement("div");
+     choices.className="layer-object-options";
+     choices.setAttribute("role","group");
+     choices.setAttribute("aria-label","Sichtbare Objekte in "+layer.name);
+     for(const [key,label,icon] of OBJECT_MODES){
+      const option=this.button(icon,label,()=>{
+       this.objectMenuId=null;
+       this.onObjectVisibility(id,key);
+      },"p2m-dialog-action");
+      if(key==="waters")option.append(objectIcons().element("river",this.doc,this.icons));
+      const caption=this.doc.createElement("span");caption.textContent=label;
+      option.append(caption);
+      option.setAttribute("aria-pressed",String(mode[0]===key));
+      choices.append(option);
+     }
+     list.append(choices);
+    }
     if(!this.mergeMode){
      for(const set of routingSets.filter(item=>item.layerId===id)){
       const open=this.labeledButton(set.name,()=>this.onOpenRoutingSet(set.id),"layer-routing-set");

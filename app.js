@@ -106,6 +106,19 @@
       fitVisibleProject.fit({project:state,pinFilter,currentFilter:currentPinFilter,
         mapPort:mapAdapter,onFit:updatePanelLayout});
     },
+    onObjectVisibility:(id,mode)=>{
+      const layer=layerById(id);
+      if(!layer)return;
+      if(mode==="all")delete layer.objectVisibility;
+      else layer.objectVisibility=mode;
+      if(mode==="areas"||mode==="waters"){
+        pinGpxActions.reconcile(pinId=>{
+          const pin=pinOps.findPin(state,pinId);
+          return pin?.layerId===id?null:pin;
+        });
+      }
+      save();renderLayers();renderMarkers();renderGeometry();
+    },
     onDelete:id=>deleteLayerOrPrivatePins(id),
     onDeleteContents:id=>{
       if(!layerOps.deleteContents(state,id))return;
@@ -461,14 +474,8 @@
       clearImportSpotlight();
       uiState.clearSelection();uiState.moveMode=false;
       setTileLayer();
-      let importPins=[];
-      if(choice==="add"){
-        // Add-import appends one layer. Fit before building markers and labels.
-        const layerId=project.layers.at(-1)?.id;
-        importPins=project.pins.filter(pin=>pin.layerId===layerId);
-      }else if(choice==="obsidian"){
-        importPins=project.pins.slice(previousPinCount);
-      }
+      const importPins=choice==="add"||choice==="obsidian"
+        ?project.pins.slice(previousPinCount):[];
       if(importPins.length&&objectSearchController.view){
         endObjectSearch();
         searchTypeMenu.exitSearchMode();
@@ -1305,7 +1312,7 @@
     });
     gpsLocation.bind();
     const quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
-      searchPins:(pins,query)=>window.Pin2MapObjectSearch.search({pins},{kind:"pins",query,texts:false}).map(hit=>hit.object)
+      searchPins:window.Pin2MapObjectSearch.matchNavigationPins
     });
     const quickMapRoute=new window.Pin2MapQuickMapRoute({
       chooseTarget:(pins,position)=>quickRouteDialog.choose(pins,position),
@@ -1437,7 +1444,7 @@
       document,getElement:$
     });
     pinOverlapZoom=new window.Pin2MapPinOverlapZoom.PinOverlapZoom({
-      mapPort:mapAdapter,
+      mapPort:mapAdapter,preferDirectHit:/iPhone|iPod/.test(navigator.userAgent),
       getPins:()=>markerView.visiblePins(),
       getMaxZoom:()=>state.basemap==="topo"?17:19,
       onSelect:id=>selectPin(id),

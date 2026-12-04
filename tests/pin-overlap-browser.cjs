@@ -731,6 +731,17 @@ async function zoom(page){
         assert.ok(afterBulk.history?.entries.length>0,
           "Clearing favorites must not erase device-local navigation history");
         await page.locator("#favoritesClose").click();
+        if(viewport.name==="iphone"){
+          await page.addInitScript(()=>Object.defineProperty(navigator,"userAgent",{value:"iPhone"}));
+          const chain=Array.from({length:7},(_,i)=>({id:"chain-"+i,
+            name:"Kette "+i,lat:48.7758,lng:9.1829+(i-3)*.014}));
+          await setPins(page,chain);
+          const marker=page.locator("#map .pin-icon").nth(3).locator(".pin-marker-shape");
+          await marker.tap();
+          await page.locator("#pinPanel").waitFor({state:"visible"});
+          assert.equal(await page.locator("#pinName").inputValue(),"Kette 3");
+          assert.equal(await page.locator(".pin-overlap-chooser").count(),0);
+        }
         assert.deepEqual(errors,[]);
         console.log("[favorites] PASS",viewport.name,
           "map content retained, save/replace/delete, Undo/Redo, restart persistence");
