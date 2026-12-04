@@ -18,10 +18,27 @@
     return { layer, pin };
   }
 
-  async function prepareGpxBatch(entry, parseAttachment) {
+  function pinUpdate(operations) {
+    const [pin] = operations;
+    if (operations.length !== 1 || pin?.collection !== "pins" || pin.type !== "upsert" ||
+        !pin.id || pin.value?.id !== pin.id || pin.value.layerId !== "private") {
+      throw new Error("GPX pilot requires one update to a private pin");
+    }
+    return pin;
+  }
+
+  async function prepareGpxBatch(entry, parseAttachment, expectedVersion = 0) {
     if (entry?.version !== 1 || !entry.id) throw new Error("Missing GPX pilot journal entry");
-    const { pin } = parts(entry.operations);
+    if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) {
+      throw new Error("Invalid GPX pilot pin version");
+    }
+    const { operations } = entry;
+    const pin = expectedVersion === 0 ? parts(operations).pin : pinUpdate(operations);
     const { gpxAttachment, ...value } = pin.value;
+    if (Object.hasOwn(value, "gpxReference")) throw new Error("Unexpected local GPX reference");
+    if (expectedVersion > 0 && gpxAttachment === undefined) {
+      return { batch: { id: entry.id, operations: [{ ...pin, expectedVersion }] } };
+    }
     const { filename, name, summary, chains, sourceGpx } = gpxAttachment ?? {};
     if (!sourceGpx || typeof sourceGpx !== "string" || typeof filename !== "string") {
       throw new Error("GPX pilot requires the original attachment text");
@@ -33,17 +50,32 @@
     const bytes = new TextEncoder().encode(sourceGpx);
     const sha256 = await digest(bytes);
     const reference = { sha256, filename, name, summary };
-    const operations = entry.operations.map(op => ({
+    const prepared = operations.map(op => ({
       ...(op === pin ? { ...op, value: { ...value, gpxReference: reference } } : op),
-      expectedVersion: 0
+      expectedVersion
     }));
-    return { batch: { id: entry.id, operations }, sha256, bytes };
+    return { batch: { id: entry.id, operations: prepared }, sha256, bytes };
   }
 
-  async function publishGpxBatch({ entry, parseAttachment, storeGpx, submit }) {
-    const { batch, sha256, bytes } = await prepareGpxBatch(entry, parseAttachment);
-    await storeGpx(sha256, bytes);
+  async function publishGpxBatch({ entry, expectedVersion, parseAttachment, storeGpx, submit }) {
+    const { batch, sha256, bytes } = await prepareGpxBatch(entry, parseAttachment, expectedVersion);
+    if (bytes) await storeGpx(sha256, bytes);
     return submit(batch);
+  }
+
+  async function restorePin(pin, { readGpx, parseAttachment, attachmentRequired = false }) {
+    const { gpxReference, ...value } = pin.value;
+    if (Object.hasOwn(value, "gpxAttachment")) throw new Error("Unexpected inline GPX attachment");
+    if (!attachmentRequired && gpxReference === undefined) return value;
+    const { sha256, filename, name, summary } = gpxReference ?? {};
+    if (!/^[0-9a-f]{64}$/.test(sha256) || typeof filename !== "string") {
+      throw new Error("Invalid pilot GPX reference");
+    }
+    const bytes = await readGpx(sha256);
+    if (await digest(bytes) !== sha256) throw new Error("GPX attachment integrity check failed");
+    const sourceGpx = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
+    const { chains } = await parseAttachment(sourceGpx, filename);
+    return { ...value, gpxAttachment: { filename, name, summary, chains, sourceGpx } };
   }
 
   async function restoreGpxProject({ batch, readGpx, parseAttachment }) {
@@ -51,22 +83,25 @@
       throw new Error("Unsupported GPX pilot baseline");
     }
     const { layer, pin } = parts(batch.operations);
-    const { gpxReference, ...value } = pin.value;
-    const { sha256, filename, name, summary } = gpxReference ?? {};
-    if (!/^[0-9a-f]{64}$/.test(sha256) || typeof filename !== "string" || value.gpxAttachment) {
-      throw new Error("Invalid pilot GPX reference");
+    const restored = await restorePin(pin, { readGpx, parseAttachment, attachmentRequired: true });
+    return { layers: [layer.value], pins: [restored] };
+  }
+
+  async function applyGpxChange({ project, checkpoint, batch, readGpx, parseAttachment }) {
+    const pin = pinUpdate(batch.operations);
+    if (batch.cursor !== checkpoint.cursor + 1 || pin.expectedVersion !== checkpoint.pinVersion ||
+        project.pins.length !== 1 || project.pins[0].id !== pin.id ||
+        project.pins[0].layerId !== pin.value.layerId) {
+      throw new Error("GPX pilot change does not follow the saved pin version");
     }
-    const bytes = await readGpx(sha256);
-    if (await digest(bytes) !== sha256) throw new Error("GPX attachment integrity check failed");
-    const sourceGpx = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
-    const { chains } = await parseAttachment(sourceGpx, filename);
+    const restored = await restorePin(pin, { readGpx, parseAttachment });
     return {
-      layers: [layer.value],
-      pins: [{ ...value, gpxAttachment: { filename, name, summary, chains, sourceGpx } }]
+      project: { ...project, pins: [restored] },
+      checkpoint: { cursor: batch.cursor, pinVersion: checkpoint.pinVersion + 1 }
     };
   }
 
-  const api = Object.freeze({ prepareGpxBatch, publishGpxBatch, restoreGpxProject });
+  const api = Object.freeze({ prepareGpxBatch, publishGpxBatch, restoreGpxProject, applyGpxChange });
   root.Pin2MapSyncPilotGpx = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

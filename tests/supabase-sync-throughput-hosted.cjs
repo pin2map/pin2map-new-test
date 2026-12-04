@@ -97,7 +97,7 @@ async function snapshot(page) {
   });
 }
 
-async function verifyGpx({ sender, receiver, remote, owner, reader, foreign }) {
+async function verifyGpx({ sender, receiver, delayedReceiver, remote, owner, reader, foreign }) {
   const projectId = randomUUID();
   await remote.createProject(owner.token, projectId);
   const source = [
@@ -153,9 +153,11 @@ async function verifyGpx({ sender, receiver, remote, owner, reader, foreign }) {
   await assert.rejects(remote.readGpx(foreign.token, projectId, reference.sha256), denied);
   await assert.rejects(remote.storeGpx(foreign.token, projectId, "0".repeat(64), bytes), denied);
 
-  async function restore(rejectDownload, corrupt) {
-    await receiver.evaluate(async ({ batch, bytes, rejectDownload, corrupt }) => {
-      const project = await Pin2MapSyncPilotGpx.restoreGpxProject({
+  async function restore(page, batch, { rejectDownload = false, corrupt = false } = {}) {
+    const hash = batch.operations.find(op => op.collection === "pins").value.gpxReference?.sha256;
+    const bytes = hash && !rejectDownload ? await remote.readGpx(reader.token, projectId, hash) : [];
+    await page.evaluate(async ({ batch, bytes, rejectDownload, corrupt }) => {
+      const transfer = {
         batch,
         readGpx: async () => {
           if (rejectDownload) throw Error("Pilot GPX download interrupted");
@@ -166,21 +168,83 @@ async function verifyGpx({ sender, receiver, remote, owner, reader, foreign }) {
         parseAttachment: (source, filename) => Pin2MapProjectTransfer.gpxRead(source, DOMParser, {
           filename, startPinOnly: true
         }).project.pins[0].gpxAttachment
-      });
+      };
       const store = await Pin2MapIndexedDBProjectStore.open();
-      try { await store.saveProject(Pin2MapProjectTransfer.safeProject(project)); }
-      finally { store.close(); }
-    }, { batch: batches[0], bytes: Array.from(bytes), rejectDownload, corrupt });
+      try {
+        const previous = await store.loadProject();
+        const { project, checkpoint } = previous
+          ? await Pin2MapSyncPilotGpx.applyGpxChange({
+            ...transfer, project: previous, checkpoint: previous.gpxPilotCheckpoint
+          })
+          : { project: await Pin2MapSyncPilotGpx.restoreGpxProject(transfer),
+            checkpoint: { cursor: 1, pinVersion: 1 } };
+        await store.saveProject(Pin2MapProjectTransfer.safeProject({ ...project, gpxPilotCheckpoint: checkpoint }));
+      } finally { store.close(); }
+    }, { batch, bytes: Array.from(bytes), rejectDownload, corrupt });
   }
 
-  await assert.rejects(restore(true, false), /download interrupted/);
-  await assert.rejects(restore(false, true), /integrity check failed/);
+  await assert.rejects(restore(receiver, batches[0], { rejectDownload: true }), /download interrupted/);
+  await assert.rejects(restore(receiver, batches[0], { corrupt: true }), /integrity check failed/);
   assert.equal(await snapshot(receiver), undefined);
-  await restore(false, false);
+  await restore(receiver, batches[0]);
   await receiver.reload();
-  const saved = (await snapshot(receiver)).pins[0];
-  assert.equal(saved.id, pin.id);
-  assert.deepEqual(saved.gpxAttachment, pin.gpxAttachment);
+  const original = await snapshot(receiver);
+  assert.equal(original.pins[0].id, pin.id);
+  assert.deepEqual(original.pins[0].gpxAttachment, pin.gpxAttachment);
+
+  async function editAttachment(attachment) {
+    return sender.evaluate(async attachment => {
+      const store = await Pin2MapIndexedDBProjectStore.open();
+      try {
+        const project = await store.loadProject();
+        const { gpxAttachment, ...previous } = project.pins[0];
+        const pin = attachment ? { ...previous, gpxAttachment: attachment } : previous;
+        await store.saveJournaledProject({ ...project, pins: [pin] }, {
+          ...Pin2MapProjectChangeJournal, createId: () => crypto.randomUUID()
+        });
+        return await store.loadJournalEntry(store.revision);
+      } finally { store.close(); }
+    }, attachment);
+  }
+
+  const replacementSource = source.replace("Teststrecke ä", "Neue Teststrecke").replaceAll("0.001", "0.002");
+  const replacement = await parseAttachment(replacementSource, "Neue Teststrecke.gpx");
+  const replaced = { ...options, entry: await editAttachment(replacement), expectedVersion: 1 };
+  assert.equal(await publishGpxBatch(replaced), 2);
+  assert.equal(await publishGpxBatch(replaced), 2);
+  const [change] = await remote.read(reader.token, projectId, 1);
+  const newReference = change.operations[0].value.gpxReference;
+  assert.notEqual(newReference.sha256, reference.sha256);
+  await assert.rejects(restore(receiver, change, { corrupt: true }), /integrity check failed/);
+  assert.deepEqual(await snapshot(receiver), original);
+  await restore(receiver, change);
+  assert.equal((await snapshot(receiver)).pins[0].id, pin.id);
+  assert.deepEqual((await snapshot(receiver)).pins[0].gpxAttachment, replacement);
+
+  const removed = { ...options, entry: await editAttachment(null), expectedVersion: 2,
+    storeGpx: async () => assert.fail("Removing a reference must not upload a file") };
+  assert.equal(await publishGpxBatch(removed), 3);
+  assert.equal(await publishGpxBatch(removed), 3);
+  await assert.rejects(publishGpxBatch({ ...replaced, entry: { ...replaced.entry, id: randomUUID() } }), { status: 409 });
+
+  const history = await remote.read(reader.token, projectId, 0);
+  assert.deepEqual(history.map(batch => batch.cursor), [1, 2, 3]);
+  await restore(receiver, history[2]);
+  await assert.rejects(restore(receiver, history[1]), /does not follow the saved pin version/);
+  await receiver.reload();
+  const final = await snapshot(receiver);
+  assert.equal(final.pins[0].id, pin.id);
+  assert.equal(final.pins[0].gpxAttachment, undefined);
+  assert.equal(final.gpxPilotCheckpoint.cursor, 3);
+
+  for (const batch of history) await restore(delayedReceiver, batch);
+  assert.deepEqual(await snapshot(delayedReceiver), final);
+  assert.deepEqual(Buffer.from(await remote.readGpx(reader.token, projectId, reference.sha256)), Buffer.from(source));
+  assert.deepEqual(Buffer.from(await remote.readGpx(reader.token, projectId, newReference.sha256)),
+    Buffer.from(replacementSource));
+  await assert.rejects(remote.readGpx(foreign.token, projectId, newReference.sha256), denied);
+  assert.deepEqual(await remote.read(foreign.token, projectId, 0), []);
+
 }
 
 async function run() {
@@ -348,10 +412,11 @@ async function run() {
     try {
       const gpxSender = await gpxBrowser.newContext({ serviceWorkers: "block" });
       const gpxReceiver = await browserB.newContext({ serviceWorkers: "block" });
+      const delayed = await browserB.newContext({ serviceWorkers: "block" });
       await verifyGpx({ sender: await openReplica(gpxSender), receiver: await openReplica(gpxReceiver),
-        remote, owner: first, reader: second, foreign });
+        delayedReceiver: await openReplica(delayed), remote, owner: first, reader: second, foreign });
     } finally { await gpxBrowser.close(); }
-    console.log("Hosted GPX pilot passed: immutable upload retry, foreign account denial and verified browser restoration");
+    console.log("Hosted GPX pilot passed: upload retry, versioned replacement and removal, delayed replay and foreign account denial");
   } finally {
     try {
       await browserB?.close();

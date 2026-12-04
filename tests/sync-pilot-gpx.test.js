@@ -2,7 +2,7 @@
 
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { publishGpxBatch, restoreGpxProject } = require("../application/sync-pilot-gpx");
+const { publishGpxBatch, restoreGpxProject, applyGpxChange } = require("../application/sync-pilot-gpx");
 
 test("GPX pilot publishes a reference only after upload and verifies the downloaded content", async () => {
   const attachment = { filename: "Track.gpx", name: "Track", summary: "(1 km)",
@@ -40,4 +40,28 @@ test("GPX pilot publishes a reference only after upload and verifies the downloa
   const restored = await restoreGpxProject({ batch: published, parseAttachment,
     readGpx: async () => stored.bytes });
   assert.deepEqual(restored, { layers: [layer], pins: [pin] });
+});
+
+test("GPX removal preserves pin identity and rejects cursor or version gaps", async () => {
+  const pin = { id: "pin", layerId: "private", lat: 0, lng: 0 };
+  const project = { layers: [{ id: pin.layerId }], pins: [{ ...pin, gpxAttachment: {} }] };
+  const checkpoint = { cursor: 2, pinVersion: 2 };
+  const entry = { version: 1, id: "remove", operations: [
+    { type: "upsert", collection: "pins", id: pin.id, value: pin }
+  ] };
+  let batch;
+  await publishGpxBatch({ entry, expectedVersion: 2,
+    storeGpx: async () => assert.fail("Removal must not upload"),
+    submit: async prepared => { batch = { cursor: 3, operations: prepared.operations }; }
+  });
+  const apply = change => applyGpxChange({ project, checkpoint, batch: change,
+    readGpx: async () => assert.fail("Removal must not download")
+  });
+  await assert.rejects(apply({ ...batch, cursor: 4 }), /does not follow/);
+  await assert.rejects(apply({ ...batch, operations: [{ ...batch.operations[0], expectedVersion: 1 }] }),
+    /does not follow/);
+  const updated = await apply(batch);
+  assert.deepEqual(updated, { project: { ...project, pins: [pin] },
+    checkpoint: { cursor: 3, pinVersion: 3 } });
+  assert.deepEqual(project.pins[0].gpxAttachment, {});
 });
