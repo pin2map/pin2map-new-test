@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### Supabase-Pilot nach Gate 3
+
+- Die [erste Migration](../supabase/migrations/20261204000000_sync_pilot.sql) legt private Projekte, versionierte Objekte und einen nach Projekt fortlaufenden Änderungsverlauf an. Der Schreibaufruf prüft Projektbesitz und Basisversionen und übernimmt einen Batch vollständig oder verwirft ihn vollständig. Eine Wiederholung desselben Batches liefert die ursprüngliche Quittung. Gelöschte Datensätze bleiben als versionierte Löschmarker erhalten. GPX-Uploads liegen in einem privaten Bucket unter dem jeweiligen Projektpfad.
+- Der reproduzierbare [SQL-Test](../tests/supabase-pilot-sql.cjs) lief mit PostgreSQL in PGlite 0.6.1 und minimalen Testtabellen für Supabase Auth und Storage. Er bestätigt zwei getrennte Konten, verweigerten Fremdzugriff auf Daten und Anhänge, atomaren Abbruch, Konflikte und Wiederholung. Der [HTTPS-Test](../tests/supabase-pilot-hosted.cjs) liegt für die tatsächlichen Auth-, PostgREST- und Storage-Endpunkte bereit.
+- Die Zielumgebung fehlt noch. Vor dem Ausrollen wird ein separates Supabase-Testprojekt mit Migrationszugriff und zwei Testkonten benötigt. Die Browser-App verwendet weiterhin v436. Ein Sync-Client, die Geräteprüfung und Gate 4 stehen aus. Die Migration dient dem Backend-Pilot und ist unabhängig vom Pages-Deploy.
+
 ### v436 – Aktiver Routingplan im lokalen Änderungsjournal
 
 - Der Testpfad erfasst den aktiven Routingplan als eigenes Projektobjekt und gespeicherte Routing-Sets anhand ihrer IDs. Die Abbildung des Plans übernimmt Start, Ziel, echte Zwischenziele und Reihenfolgeregel, Modus, Profile, die ausgewählte Variante und ihre Richtungsflaggen sowie den aktiven ÖPNV-Vergleich. Das Beenden des Routings wird als Löschung erfasst.
