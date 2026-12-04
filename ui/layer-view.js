@@ -280,18 +280,19 @@
     const edit=this.mergeMode?null:this.button("square-pen",privateLayer?"Farbe von Privat ändern":"Ebene bearbeiten",
      ()=>this.start(privateLayer?"private-color":"rename",index),"favorite-icon favorite-edit");
     const mode=OBJECT_MODES.find(([key])=>key===layer.objectVisibility)||OBJECT_MODES[0];
-    const remove=this.mergeMode?null:this.button(mode[2],"Objekte anzeigen: "+mode[1],()=>{
+    const filterButton=this.mergeMode?null:this.button(mode[2],"Objekte anzeigen: "+mode[1],()=>{
      this.objectMenuId=this.objectMenuId===id?null:id;
      this.render();
      this.el("layersList").querySelectorAll?.(".layer-object-filter")?.[matches.findIndex(entry=>entry.item.id===id)]?.focus({preventScroll:true});
-    },"favorite-icon layer-object-filter"+(mode[0]==="all"?"":" is-active"));
-    if(remove){
-     if(mode[0]==="waters")remove.append(objectIcons().element("river",this.doc,this.icons));
-     remove.setAttribute("aria-expanded",String(this.objectMenuId===id));
-    }
-    const row=this.row({name:layer.name,detail,iconLeft:leading,edit,remove,
+    },"favorite-icon layer-object-filter");
+    const row=this.row({name:layer.name,detail,iconLeft:leading,edit,remove:filterButton,
      onChoose:()=>{if(this.mergeMode)this.chooseMergeTarget(id);else this.onChooseLayer(id);},
      selectedMode:this.mode,selectedIndex:index,itemId:id});
+    if(filterButton){
+     if(mode[0]==="waters")filterButton.append(objectIcons().element("river",this.doc,this.icons));
+     Core.toggleButton(filterButton,mode[0]!=="all");
+     filterButton.setAttribute("aria-expanded",String(this.objectMenuId===id));
+    }
     row.classList.toggle("layer-is-hidden",!layer.visible);
     list.append(row);
     if(!this.mergeMode&&this.objectMenuId===id){

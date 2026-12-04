@@ -1,6 +1,8 @@
 "use strict";
 /* Pure stored object search, independent of layer visibility and map rendering. */
 (function(root){
+ const filter=()=>root.Pin2MapPinFilter||
+  (typeof require==="function"?require("./pin-filter.js"):null);
  const text=v=>String(v??"").normalize("NFKC").toLocaleLowerCase("de");
  const TYPES=Object.freeze(["all","all-name","pins","areas","lakes","rivers","texts"]);
  function dateKey(value){
@@ -61,7 +63,8 @@
   if(!TYPES.includes(kind))throw new TypeError("Unknown object search type");
   const needle=text(String(query).trim());
   if(!needle&&!track&&!link&&!note)return [];
-  const visible=new Set((project?.layers||[]).filter(l=>l.visible===true).map(l=>l.id));
+  const layers=new Map((project?.layers||[]).map(layer=>[layer.id,layer]));
+  const {showsObject}=filter();
   const hits=[],seen=new Set();
   for(const collection of ["pins","areas","rivers"]){
    for(const object of project?.[collection]||[]){
@@ -72,8 +75,10 @@
     const key=collection+":"+String(object.id);
     if(seen.has(key))continue;
     seen.add(key);
-    if(!includeHidden&&!visible.has(object.layerId))continue;
+    const layer=layers.get(object.layerId);
+    if(!includeHidden&&layer?.visible!==true)continue;
     const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):collection;
+    if(!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
     const gpx=object.gpxAttachment||{};
     const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);

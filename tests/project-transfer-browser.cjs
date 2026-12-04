@@ -289,7 +289,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
         return cx.baseVal.value>0&&cx.baseVal.value<width&&cy.baseVal.value>0&&cy.baseVal.value<height;
       });
     }),true,"Both newly imported pins fit inside the map");
-    assert.match(pins.find(pin=>pin.name.startsWith("Ost (")).name,/^Ost \(\d+,\d km, 182 Hm\)$/);
+    assert.match(pins.find(pin=>pin.name==="Ost").gpxAttachment.summary,/^\(\d+,\d km, 182 Hm\)$/);
     const track=page.locator('.leaflet-overlay-pane path[stroke="#ed4035"]');
     const openTrackPin=async name=>{
       if(await page.locator("#pinPanel").isVisible())await page.locator("#closePin").dispatchEvent("click");

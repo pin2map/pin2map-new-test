@@ -3598,12 +3598,9 @@ dialog button.danger{border-color:#bc2833;background:#bc2833;color:#fff}
 #app #layersPanel .layer-inline-editor .favorite-confirm-actions .favorite-action-danger{
  background:#bc2833;border-color:#bc2833;color:#fff;
 }
-#app #layersPanel .favorite-row .layer-object-filter.is-active{
- background:#1764bf;border-color:#1764bf;color:#fff;
-}
 #app #layersPanel .layer-object-filter img,
 #app #layersPanel .layer-object-options img{width:18px;height:18px}
-#app #layersPanel .layer-object-filter.is-active img,
+#app #layersPanel .layer-object-filter.list-toggle-active img,
 #app #layersPanel .layer-object-options [aria-pressed=true] img{filter:brightness(0) invert(1)}
 #app #layersPanel .layer-object-options{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
