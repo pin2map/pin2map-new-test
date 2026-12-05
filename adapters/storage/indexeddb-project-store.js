@@ -163,6 +163,32 @@
       });
       return batch;
     }
+    async loadSyncSendBase(projectId,batchId){
+      const receipt=await this.read(SYNC_RECEIPT);
+      if(receipt?.projectId!==projectId||receipt.pending?.id!==batchId)
+        throw new Error("Sync send batch changed");
+      return receipt;
+    }
+    acknowledgeSyncSend(projectId,batchId,confirmed,hasChanges){
+      return this.write((records,_revision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const revision=records.get(REVISION_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        binding.onsuccess=()=>{
+          try{
+            const receipt=binding.result;
+            if(receipt?.projectId!==projectId||receipt.pending?.id!==batchId||
+               confirmed.checkpoint.cursor!==receipt.checkpoint.cursor+1)
+              throw new Error("Sync receipt does not match the pending batch");
+            const dirty=hasChanges(confirmed.project,local.result);
+            records.put({
+              projectId,checkpoint:confirmed.checkpoint,revision:dirty?receipt.revision:revision.result,
+              ...(dirty?{baseProject:confirmed.project}:{})
+            },SYNC_RECEIPT);
+          }catch(error){abort(error);}
+        };
+      });
+    }
     async loadSyncReceiveBase(projectId,{allowReplacement=false}={}){
       const [project,receipt,revision,outbox,backup]=await this.readMany([
         PROJECT_KEY,SYNC_RECEIPT,REVISION_KEY,PILOT_OUTBOX,SYNC_BACKUP

@@ -2,7 +2,7 @@
 
 (function(root) {
   const commonJS = typeof module !== "undefined" && module.exports;
-  const { collections, changes } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
+  const { collections, changes, equal } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
   const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
   const { restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
   const ordered = new Set(["layers", "favorites"]);
@@ -102,6 +102,34 @@
     });
   }
 
+  async function sendPending({ store, projectId, submit, read }) {
+    const pending = await prepareSend({ store, projectId });
+    if (!pending) return undefined;
+    const base = await store.loadSyncSendBase(projectId, pending.id);
+    const after = base.checkpoint.cursor;
+    let [accepted] = await read(projectId, after);
+    if (accepted && accepted.batch_id !== pending.id) {
+      throw Error("Server has intervening changes; the local batch is retained");
+    }
+    if (!accepted) {
+      const cursor = Number(await submit(projectId, pending.id, pending.operations));
+      if (cursor !== after + 1) {
+        throw Error("Server has intervening changes; the local batch is retained");
+      }
+      [accepted] = await read(projectId, after);
+    }
+    if (accepted?.cursor !== after + 1 || accepted.batch_id !== pending.id ||
+        !equal(accepted.operations, pending.operations)) {
+      throw Error("Pending batch was not confirmed in the server history");
+    }
+    const confirmed = await replay({
+      project: base.baseProject, checkpoint: base.checkpoint, batches: [accepted]
+    });
+    await store.acknowledgeSyncSend(projectId, pending.id, confirmed,
+      (before, project) => changes(before, project).length > 0);
+    return confirmed.checkpoint;
+  }
+
   async function prepareReceive({ store, projectId, read, readGpx, parseAttachment, allowReplacement = false }) {
     const base = await store.loadSyncReceiveBase(projectId, { allowReplacement });
     const cursor = base.checkpoint?.cursor ?? 0;
@@ -129,7 +157,7 @@
     return options.store.loadSyncReceiveBase(options.projectId);
   }
 
-  const api = Object.freeze({ replay, receive, prepareReceive, prepareSend });
+  const api = Object.freeze({ replay, receive, prepareReceive, prepareSend, sendPending });
   root.Pin2MapProjectSyncReplay = api;
   if (commonJS) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

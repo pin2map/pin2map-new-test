@@ -20,7 +20,7 @@ const operations = [["layers", layer], ["pins", pin]].map(([collection, value]) 
 }));
 
 async function run() {
-  let send, prepared;
+  let send, readRemote, prepared;
   if (hosted) {
     if (!credentials.every(Boolean)) throw Error("Set pilot account A and publishable key");
     const { createSupabasePilot } = require("../adapters/sync/supabase-pilot");
@@ -29,6 +29,7 @@ async function run() {
     const { token } = await remote.signIn(email, password);
     await remote.createProject(token, projectId);
     send = batch => remote.submit(token, projectId, batch.id, batch.operations);
+    readRemote = cursor => remote.read(token, projectId, cursor);
     assert.equal(Number(await send({ id: randomUUID(), operations })), 1);
   }
   for (const [engine, device] of [[chromium, "iPhone 13"], [webkit, "iPad (gen 7)"]]) {
@@ -188,7 +189,59 @@ async function run() {
         try { return await store.loadSyncBackup(); }
         finally { store.close(); }
       }));
-      console.log(engine.name(), "login, confirmation, occupied profile protection, backup, restoration and persistent outbox");
+      const liveReceipt = hosted && engine === webkit;
+      if (liveReceipt) {
+        await page.exposeFunction("readPilotTestFeed", readRemote);
+        await page.exposeFunction("submitPilotTestBatch", send);
+      }
+      const acknowledged = await page.evaluate(async ({ projectId, pending, liveReceipt }) => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        const { sendPending, prepareSend } = Pin2MapProjectSyncReplay;
+        let feed = [];
+        let submits = 0;
+        let useRemote = false;
+        const read = async (_id, cursor) => useRemote
+          ? window.readPilotTestFeed(cursor)
+          : feed.filter(batch => batch.cursor > cursor);
+        const accepted = { cursor: 2, batch_id: pending.id, operations: pending.operations };
+        const send = () => sendPending({ store, projectId, read, submit: async () => {
+          submits++;
+          if (useRemote) await window.submitPilotTestBatch(pending);
+          else feed = [accepted];
+          throw Error("Lost receipt");
+        }});
+        try {
+          feed = [{ ...accepted, batch_id: "unrelated" }];
+          try { await send(); throw Error("Expected intervening change"); }
+          catch (error) { if (!error.message.includes("intervening changes")) throw error; }
+          if (submits) throw Error("Sent over an intervening change");
+          feed = [];
+          useRemote = liveReceipt;
+          try { await send(); throw Error("Expected a lost receipt"); }
+          catch (error) { if (error.message !== "Lost receipt") throw error; }
+          const stillPending = await prepareSend({ store, projectId });
+          const confirmed = await send();
+          const next = await prepareSend({ store, projectId });
+          useRemote = false;
+          feed = [{ cursor: 3, batch_id: next.id, operations: next.operations }];
+          await send();
+          return { confirmed, stillPending, submits, next,
+            clean: await store.loadSyncReceiveBase(projectId),
+            queued: await prepareSend({ store, projectId }) };
+        } finally { store.close(); }
+      }, { projectId, pending, liveReceipt });
+      assert.deepEqual(acknowledged.stillPending, pending);
+      assert.equal(acknowledged.submits, 1);
+      assert.equal(acknowledged.confirmed.cursor, 2);
+      assert.equal(acknowledged.clean.checkpoint.cursor, 3);
+      assert.equal(acknowledged.queued, undefined);
+      assert.notEqual(acknowledged.next.id, pending.id);
+      assert.deepEqual(acknowledged.next.operations, [{
+        ...pending.operations[0], expectedVersion: 2,
+        value: { ...pin, name: "Spätere lokale Änderung" }
+      }]);
+      assert.equal((await stored()).pins[0].name, "Spätere lokale Änderung");
+      console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }
   }
   if (send) {
