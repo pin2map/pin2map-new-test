@@ -64,6 +64,7 @@
 <script defer src="./application/project-transfer.js"></script>
 <script defer src="./application/sync-pilot-gpx.js"></script>
 <script defer src="./application/project-sync-replay.js"></script>
+<script defer src="./adapters/sync/supabase-pilot.js"></script>
 <script defer src="./application/project-transfer-session.js"></script>
 <script defer src="./application/pin-entry-coordinator.js"></script>
 <script defer src="./application/geometry-mutation-session.js"></script>
@@ -114,6 +115,7 @@
 <script defer src="./ui/pin-delete-dialog.js"></script>
 <script defer src="./ui/pin-layer-picker.js"></script>
 <script defer src="./adapters/storage/indexeddb-project-store.js"></script>
+<script defer src="./ui/project-sync-receive-dialog.js"></script>
 <script defer src="./adapters/storage/app-storage.js"></script>
 <script defer src="./ui/shell.js"></script>
 <script defer src="./ui/map-overlay-coordinator.js"></script>
@@ -611,6 +613,24 @@
       <button value="pin" class="danger">Pin + Route löschen</button>
       <button value="route" class="secondary">Nur Route löschen</button>
     </form>
+  </dialog>
+  <dialog id="syncReceiveDialog" aria-labelledby="syncReceiveTitle">
+    <h2 id="syncReceiveTitle">Sync-Testprojekt abrufen</h2>
+    <p>Nur Supabase-Testkonten und synthetische Projekte verwenden.</p>
+    <form method="dialog" id="syncReceiveForm" autocomplete="off">
+      <fieldset>
+        <label>Projektcode <input name="projectCode" required spellcheck="false" autocapitalize="off"></label>
+        <label>E-Mail des Testkontos <input name="email" type="email" required></label>
+        <label>Passwort <input name="password" type="password" required></label>
+        <label>Supabase Publishable Key <input name="key" required spellcheck="false" autocapitalize="off"></label>
+        <button type="submit">Serverstand prüfen</button>
+      </fieldset>
+    </form>
+    <p id="syncReceiveStatus" role="status"></p>
+    <div class="dialog-actions">
+      <button id="syncReceiveCancel" type="button" class="secondary">Schließen</button>
+      <button id="syncReceiveConfirm" type="button" hidden>Projekt übernehmen</button>
+    </div>
   </dialog>
   <dialog id="bulkDialog"><form method="dialog"><h2 id="bulkTitle"></h2><p id="bulkDescription"></p><div class="dialog-actions"><button value="cancel" class="secondary">Abbrechen</button><button value="confirm" class="danger">Löschen</button></div></form></dialog>
   <section id="storageWarning" class="hidden" aria-label="Lokale Speicherung">

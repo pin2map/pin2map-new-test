@@ -538,6 +538,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: Verify published project receive dialog in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/project-sync-receive-browser.cjs
+
       - name: Verify published isolated sync pilot starts offline
         env:
           PIN2MAP_DEVICE_PILOT_URL: https://pin2map.github.io/pin2map-new-test/sync-pilot/

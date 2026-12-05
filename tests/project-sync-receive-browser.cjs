@@ -1,0 +1,96 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
+const { chromium, webkit, devices } = require("playwright");
+
+const base = new URL(process.env.PIN2MAP_TEST_URL || "http://127.0.0.1:8765/preview/");
+const pilot = new URL("?sync-test", base).href;
+const host = "https://btdpjpxdgpfzrovdwyot.supabase.co";
+const hosted = process.argv.includes("--hosted");
+const projectId = randomUUID();
+const credentials = hosted
+  ? [process.env.PIN2MAP_PILOT_EMAIL_A, process.env.PIN2MAP_PILOT_PASSWORD_A,
+    process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY]
+  : ["pilot@example.invalid", "synthetic-test-password", "sb_publishable_synthetic"];
+const layer = { id: "private", name: "Privat", visible: true };
+const pin = { id: "test-pin", name: "Empfangener Testpin", layerId: "private", lat: 0, lng: 0 };
+const operations = [["layers", layer], ["pins", pin]].map(([collection, value]) => ({
+  collection, type: "upsert", id: value.id, value, expectedVersion: 0
+}));
+
+async function run() {
+  if (hosted) {
+    if (!credentials.every(Boolean)) throw Error("Set pilot account A and publishable key");
+    const { createSupabasePilot } = require("../adapters/sync/supabase-pilot");
+    const [email, password, publishableKey] = credentials;
+    const remote = createSupabasePilot({ url: host + "/", publishableKey, fetch });
+    const { token } = await remote.signIn(email, password);
+    await remote.createProject(token, projectId);
+    assert.equal(Number(await remote.submit(token, projectId, randomUUID(), operations)), 1);
+  }
+  for (const [engine, device] of [[chromium, "iPhone 13"], [webkit, "iPad (gen 7)"]]) {
+    const browser = await engine.launch();
+    try {
+      const page = await browser.newPage({ ...devices[device], defaultBrowserType: undefined,
+        serviceWorkers: "block", ignoreHTTPSErrors: true });
+      let requests = 0;
+      page.on("request", request => {
+        if (new URL(request.url()).origin === host) requests++;
+      });
+      if (!hosted) await page.route(host + "/**", async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === "/auth/v1/token") {
+          await route.fulfill({ json: { access_token: "mock-token", user: { id: "test-user" } } });
+        } else if (url.pathname === "/rest/v1/sync_batches") {
+          assert.equal(url.searchParams.get("project_id"), "eq." + projectId);
+          assert.equal(url.searchParams.get("cursor"), "gt.0");
+          assert.equal(route.request().headers().authorization, "Bearer mock-token");
+          await route.fulfill({ json: [{ cursor: 1, operations }] });
+        } else {
+          await route.abort();
+        }
+      });
+      const waitReady = () => page.locator("html[data-pin2map-ready=true]").waitFor();
+      const form = async (target = projectId) => {
+        await page.getByLabel("Projektcode").fill(target);
+        await page.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
+        await page.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
+        await page.getByLabel("Supabase Publishable Key").fill(credentials[2]);
+        await page.getByRole("button", { name: "Serverstand prüfen" }).click();
+      };
+      const stored = () => page.evaluate(async () => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try { return await store.loadProject(); }
+        finally { store.close(); }
+      });
+      await page.goto(base.href);
+      await waitReady();
+      assert.equal(await page.getByRole("dialog", { name: "Sync-Testprojekt abrufen" }).count(), 0);
+      assert.equal(requests, 0);
+      await page.goto(pilot);
+      await form();
+      await page.getByText("Serverstand 1 · 1 Ebene · 1 Pin · 0 Flächen · 0 Flüsse", { exact: true }).waitFor();
+      assert.equal(await page.getByLabel("Passwort", { exact: true }).inputValue(), "");
+      assert.equal(await page.getByLabel("Supabase Publishable Key").inputValue(), "");
+      assert.equal(await stored(), undefined);
+      await page.getByRole("button", { name: "Schließen", exact: true }).click();
+      assert.equal(await stored(), undefined);
+      await page.goto(pilot);
+      await form();
+      await page.getByRole("button", { name: "Projekt übernehmen" }).click();
+      await page.waitForURL(base.href);
+      await waitReady();
+      assert.deepEqual((await stored()).pins, [pin]);
+      const before = requests;
+      await page.goto(pilot);
+      await form(randomUUID());
+      await page.getByText("Dieses Browserprofil hat bereits einen lokalen oder anders gebundenen Projektstand.").waitFor();
+      assert.equal(requests, before);
+      assert.deepEqual((await stored()).pins, [pin]);
+      console.log(engine.name(), "opt-in login, review, cancel, receive and occupied profile protection");
+    } finally { await browser.close(); }
+  }
+}
+
+run().catch(error => { console.error(error.message.split("\n")[0]); process.exitCode = 1; });
