@@ -20,6 +20,7 @@ const operations = [["layers", layer], ["pins", pin]].map(([collection, value]) 
 }));
 
 async function run() {
+  let send, prepared;
   if (hosted) {
     if (!credentials.every(Boolean)) throw Error("Set pilot account A and publishable key");
     const { createSupabasePilot } = require("../adapters/sync/supabase-pilot");
@@ -27,7 +28,8 @@ async function run() {
     const remote = createSupabasePilot({ url: host + "/", publishableKey, fetch });
     const { token } = await remote.signIn(email, password);
     await remote.createProject(token, projectId);
-    assert.equal(Number(await remote.submit(token, projectId, randomUUID(), operations)), 1);
+    send = batch => remote.submit(token, projectId, batch.id, batch.operations);
+    assert.equal(Number(await send({ id: randomUUID(), operations })), 1);
   }
   for (const [engine, device] of [[chromium, "iPhone 13"], [webkit, "iPad (gen 7)"]]) {
     const browser = await engine.launch();
@@ -154,17 +156,45 @@ async function run() {
           await store.saveProject(project);
         } finally { store.close(); }
       });
+      const prepareSend = id => page.evaluate(async projectId => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try { return await Pin2MapProjectSyncReplay.prepareSend({ store, projectId }); }
+        finally { store.close(); }
+      }, id);
+      const pending = await prepareSend(projectId);
+      assert.match(pending.id, /^[0-9a-f-]{36}$/);
+      assert.deepEqual(pending.operations, [{
+        collection: "pins", id: pin.id, type: "upsert",
+        value: { ...pin, name: "Änderung nach Übernahme" }, expectedVersion: 1
+      }]);
+      await page.reload();
+      await waitReady();
+      await page.evaluate(async () => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try {
+          const project = await store.loadProject();
+          project.pins[0].name = "Spätere lokale Änderung";
+          await store.saveProject(project);
+        } finally { store.close(); }
+      });
+      assert.deepEqual(await prepareSend(projectId), pending);
+      prepared = pending;
       await navigate(pilot);
       await page.getByRole("button", { name: "Lokale Sicherung wiederherstellen" }).click();
       await page.getByText("Der aktuelle Projektstand wurde geändert. Die lokale Sicherung bleibt erhalten.").waitFor();
-      assert.equal((await stored()).pins[0].name, "Änderung nach Übernahme");
+      assert.equal((await stored()).pins[0].name, "Spätere lokale Änderung");
       assert.ok(await page.evaluate(async () => {
         const store = await Pin2MapIndexedDBProjectStore.open();
         try { return await store.loadSyncBackup(); }
         finally { store.close(); }
       }));
-      console.log(engine.name(), "login, confirmation, occupied profile protection, backup and restoration");
+      console.log(engine.name(), "login, confirmation, occupied profile protection, backup, restoration and persistent outbox");
     } finally { await browser.close(); }
+  }
+  if (send) {
+    assert.equal(Number(await send(prepared)), 2);
+    assert.equal(Number(await send(prepared)), 2);
+    console.log("Hosted retry returned the same receipt for the stored batch");
   }
 }
 

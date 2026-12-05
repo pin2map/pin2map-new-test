@@ -2,7 +2,7 @@
 
 (function(root) {
   const commonJS = typeof module !== "undefined" && module.exports;
-  const { collections } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
+  const { collections, changes } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
   const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
   const { restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
   const ordered = new Set(["layers", "favorites"]);
@@ -87,6 +87,21 @@
     return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
   }
 
+  async function prepareSend({ store, projectId, createId = () => root.crypto.randomUUID() }) {
+    return store.stageSyncSend(projectId, (before, project, checkpoint) => {
+      const operations = changes(before, project).map(operation => {
+        if (operation.type === "upsert" && operation.collection === "pins" &&
+            Object.hasOwn(operation.value, "gpxAttachment")) {
+          throw Error("GPX attachments require preparation before sync");
+        }
+        const id = operation.type === "order" ? null : operation.id;
+        const expectedVersion = checkpoint.versions[JSON.stringify([operation.collection, id])] ?? 0;
+        return { ...operation, expectedVersion };
+      });
+      return operations.length ? { id: createId(), operations } : undefined;
+    });
+  }
+
   async function prepareReceive({ store, projectId, read, readGpx, parseAttachment, allowReplacement = false }) {
     const base = await store.loadSyncReceiveBase(projectId, { allowReplacement });
     const cursor = base.checkpoint?.cursor ?? 0;
@@ -114,7 +129,7 @@
     return options.store.loadSyncReceiveBase(options.projectId);
   }
 
-  const api = Object.freeze({ replay, receive, prepareReceive });
+  const api = Object.freeze({ replay, receive, prepareReceive, prepareSend });
   root.Pin2MapProjectSyncReplay = api;
   if (commonJS) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

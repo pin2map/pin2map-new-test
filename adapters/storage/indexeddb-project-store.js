@@ -96,9 +96,20 @@
     saveProject(value){
       // Capture the state at submission. IndexedDB reads the revision asynchronously.
       const snapshot=structuredClone(value);
-      return this.write(records=>{
-        records.put(snapshot,PROJECT_KEY);
-        records.delete(VIEWPORT_KEY);
+      return this.write((records,nextRevision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        binding.onsuccess=()=>{
+          try{
+            const receipt=binding.result;
+            // Keep the last confirmed snapshot before the first local edit.
+            if(receipt?.revision===nextRevision-1&&local.result!==undefined&&!receipt.baseProject){
+              records.put({...receipt,baseProject:local.result},SYNC_RECEIPT);
+            }
+            records.put(snapshot,PROJECT_KEY);
+            records.delete(VIEWPORT_KEY);
+          }catch(error){abort(error);}
+        };
       },{project:true});
     }
     // Explicit preparation entry point for an isolated project. The checkpoint
@@ -129,6 +140,29 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
+    async stageSyncSend(projectId,prepare){
+      let batch;
+      await this.write((records,_revision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const revision=records.get(REVISION_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        binding.onsuccess=()=>{
+          try{
+            const receipt=binding.result;
+            if(!receipt||receipt.projectId!==projectId)throw new Error("Sync send requires a bound project");
+            if(receipt.pending){
+              batch=receipt.pending;
+              return;
+            }
+            if(receipt.revision===revision.result)return;
+            if(!receipt.baseProject)throw new Error("Confirmed sync base is unavailable");
+            batch=prepare(receipt.baseProject,local.result,receipt.checkpoint);
+            if(batch)records.put({...receipt,pending:batch},SYNC_RECEIPT);
+          }catch(error){abort(error);}
+        };
+      });
+      return batch;
+    }
     async loadSyncReceiveBase(projectId,{allowReplacement=false}={}){
       const [project,receipt,revision,outbox,backup]=await this.readMany([
         PROJECT_KEY,SYNC_RECEIPT,REVISION_KEY,PILOT_OUTBOX,SYNC_BACKUP
