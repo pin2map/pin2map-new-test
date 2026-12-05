@@ -1,0 +1,93 @@
+"use strict";
+
+(function(root) {
+  const commonJS = typeof module !== "undefined" && module.exports;
+  const { collections } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
+  const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
+  const { restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
+  const ordered = new Set(["layers", "favorites"]);
+  const validId = id => typeof id === "string" && id.length > 0 && id.length <= 256;
+
+  function applyOrder(records, ids) {
+    if (!Array.isArray(ids) || ids.length !== records.size ||
+        new Set(ids).size !== ids.length || ids.some(id => !records.has(id))) {
+      throw Error("Server order does not match the project records");
+    }
+    return ids.map(id => records.get(id));
+  }
+
+  function validateActiveRoute(project) {
+    if (project.activeRouting === null) return;
+    const plan = project.activeRouting?.plan;
+    if (!plan || !Array.isArray(plan.waypointIds)) throw Error("Invalid active routing plan");
+    const pins = new Set(project.pins.map(pin => pin.id));
+    const endpoints = [plan.startId, plan.targetId].filter(id => id !== "" && id != null);
+    if ([...endpoints, ...plan.waypointIds].some(id => !pins.has(id))) {
+      throw Error("Active routing plan refers to a missing pin");
+    }
+  }
+
+  async function replay({ project, checkpoint = { cursor: 0, versions: {} }, batches, readGpx, parseAttachment }) {
+    if (!Number.isSafeInteger(checkpoint.cursor) || checkpoint.cursor < 0 ||
+        Boolean(project) !== (checkpoint.cursor > 0) || !Array.isArray(batches)) {
+      throw Error("Invalid project sync checkpoint");
+    }
+    let cursor = checkpoint.cursor;
+    const versions = { ...checkpoint.versions };
+    let next = { ...project, activeRouting: project?.activeRouting ?? null };
+    for (const batch of batches) {
+      if (batch?.cursor !== cursor + 1 || !Array.isArray(batch.operations) || !batch.operations.length) {
+        throw Error("Server batch does not follow the saved cursor");
+      }
+      const records = new Map(collections.map(collection => [
+        collection, new Map((next[collection] ?? []).map(item => [item.id, item]))
+      ]));
+      const orders = new Map();
+
+      for (const op of batch.operations) {
+        const { collection, type, id, expectedVersion, value } = op ?? {};
+        const isOrder = type === "order";
+        const isRoute = collection === "activeRouting";
+        if (isOrder ? !ordered.has(collection) :
+          ((!records.has(collection) && !isRoute) || !["upsert", "delete"].includes(type) ||
+           !validId(id) || (isRoute && id !== "active"))) {
+          throw Error("Invalid server operation");
+        }
+        const key = JSON.stringify([collection, isOrder ? null : id]);
+        const version = versions[key] ?? 0;
+        if (expectedVersion !== version || !Number.isSafeInteger(version + 1) || version < 0) {
+          throw Error("Server operation does not follow the saved object version");
+        }
+        versions[key] = version + 1;
+
+        if (isOrder) {
+          orders.set(collection, op.ids);
+        } else if (type === "delete") {
+          if (isRoute) next.activeRouting = null;
+          else records.get(collection).delete(id);
+        } else {
+          if (!value || typeof value !== "object" || Array.isArray(value) || (!isRoute && value.id !== id)) {
+            throw Error("Invalid server record");
+          }
+          if (isRoute) next.activeRouting = value;
+          else {
+            const item = collection === "pins" ? await restorePin(op, { readGpx, parseAttachment }) : value;
+            records.get(collection).set(id, item);
+          }
+        }
+      }
+
+      for (const [collection, items] of records) {
+        next[collection] = orders.has(collection) ? applyOrder(items, orders.get(collection)) : [...items.values()];
+      }
+      validateActiveRoute(next);
+      next = safeProject(next);
+      cursor = batch.cursor;
+    }
+    return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
+  }
+
+  const api = Object.freeze({ replay });
+  root.Pin2MapProjectSyncReplay = api;
+  if (commonJS) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

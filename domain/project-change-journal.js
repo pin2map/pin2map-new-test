@@ -64,7 +64,7 @@
     return operations;
   }
 
-  const api=Object.freeze({migrateFavoriteIds,changes});
+  const api=Object.freeze({collections,migrateFavoriteIds,changes});
   root.Pin2MapProjectChangeJournal=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

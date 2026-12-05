@@ -2,6 +2,7 @@
 const assert=require("node:assert/strict");
 const {randomUUID}=require("node:crypto");
 const {changes}=require("../domain/project-change-journal.js");
+const {replay}=require("../application/project-sync-replay.js");
 
 function setting(name){
  const value=process.env[name];
@@ -105,12 +106,28 @@ async function run(){
  await submit(removedRoute,5,routeBatch);
  await submit(removedRoute,5,routeBatch);
 
- const feed=batches.replace("cursor=gt.0&select=cursor","cursor=gt.1&select=cursor,operations");
+ const feed=batches.replace("select=cursor","select=cursor,operations");
  const journal=await request(feed,{token:first.token});
  assert.equal(journal.status,200);
- assert.deepEqual((await journal.json()).map(row=>[Number(row.cursor),row.operations]),[
-  [2,initial],[3,order],[4,river],[5,removedRoute]
+ const received=await journal.json();
+ assert.deepEqual(received.map(row=>[row.cursor,row.operations]),[
+  [1,[layer]],[2,initial],[3,order],[4,river],[5,removedRoute]
  ]);
+ const onSecondDevice=await replay({batches:received.slice(0,4)});
+ assert.deepEqual(onSecondDevice.project,{
+  ...snapshot,
+  favorites:snapshot.favorites.toReversed(),
+  rivers:[river[0].value]
+ });
+ const saved=structuredClone(onSecondDevice);
+ await assert.rejects(replay({...onSecondDevice,batches:[{cursor:5,operations:[...removedRoute,...river]}]}),
+  /saved object version/);
+ await assert.rejects(replay({...onSecondDevice,batches:[{...received[4],cursor:6}]}),/saved cursor/);
+ assert.deepEqual(onSecondDevice,saved);
+ const resumed=await replay({...saved,batches:received.slice(4)});
+ assert.deepEqual(resumed,await replay({batches:received}));
+ assert.equal(resumed.project.activeRouting,null);
+ assert.equal(resumed.checkpoint.cursor,5);
  const foreign=await request(feed,{token:second.token});
  assert.equal(foreign.status,200);
  assert.deepEqual(await foreign.json(),[]);

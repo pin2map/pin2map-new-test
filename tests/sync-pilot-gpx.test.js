@@ -3,6 +3,7 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
 const { publishGpxBatch, restoreGpxProject, applyGpxChange } = require("../application/sync-pilot-gpx");
+const { replay } = require("../application/project-sync-replay");
 
 test("GPX pilot publishes a reference only after upload and verifies the downloaded content", async () => {
   const attachment = { filename: "Track.gpx", name: "Track", summary: "(1 km)",
@@ -40,6 +41,12 @@ test("GPX pilot publishes a reference only after upload and verifies the downloa
   const restored = await restoreGpxProject({ batch: published, parseAttachment,
     readGpx: async () => stored.bytes });
   assert.deepEqual(restored, { layers: [layer], pins: [pin] });
+  await assert.rejects(replay({ batches: [published], parseAttachment,
+    readGpx: async () => corrupt }), /integrity check failed/);
+  const received = await replay({ batches: [published], parseAttachment, readGpx: async () => stored.bytes });
+  assert.deepEqual(received.project.pins, [pin]);
+  assert.equal(received.checkpoint.cursor, 1);
+
 });
 
 test("GPX removal preserves pin identity and rejects cursor or version gaps", async () => {

@@ -106,7 +106,7 @@
     };
   }
 
-  const api = Object.freeze({ prepareGpxBatch, publishGpxBatch, restoreGpxProject, applyGpxChange });
+  const api = Object.freeze({ prepareGpxBatch, publishGpxBatch, restorePin, restoreGpxProject, applyGpxChange });
   root.Pin2MapSyncPilotGpx = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
