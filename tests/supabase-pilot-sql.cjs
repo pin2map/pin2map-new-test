@@ -24,7 +24,12 @@ const {PGlite}=require("@electric-sql/pglite");
    grant select, insert on storage.objects to authenticated;
   `);
   const root=path.join(__dirname,"..");
-  await db.exec(readFileSync(path.join(root,"supabase/migrations/20261204000000_sync_pilot.sql"),"utf8"));
+  const migrations=path.join(root,"supabase/migrations");
+  await db.exec(readFileSync(path.join(migrations,"20261204000000_sync_pilot.sql"),"utf8"));
+  await db.exec(readFileSync(path.join(migrations,"20261205121136_sync_pilot_harden_database.sql"),"utf8"));
+  const {rows:[ownerIndex]}=await db.query(
+   "select indexdef from pg_indexes where schemaname='public' and indexname='sync_projects_owner_id_idx'");
+  assert.match(ownerIndex.indexdef,/USING btree \(owner_id\)$/);
   const uuid=n=>`00000000-0000-4000-8000-${String(n).padStart(12,"0")}`;
   const alice=uuid(1),bob=uuid(2),project=uuid(3),other=uuid(4);
   const query=(sql,...params)=>db.query(sql,params);
