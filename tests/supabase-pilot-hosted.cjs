@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const {randomUUID}=require("node:crypto");
+const {changes}=require("../domain/project-change-journal.js");
 
 function setting(name){
  const value=process.env[name];
@@ -69,7 +70,51 @@ async function run(){
   "Second account must be denied attachment access");
  assert.ok([400,401,403,404].includes((await upload(second.token,"foreign.gpx")).status),
   "Second account must be denied attachment upload");
- console.log(`Hosted Supabase pilot passed with synthetic project ${project}`);
+ // Send the same journal operations that the regular app records locally.
+ const before={layers:[layer.value]};
+ const snapshot={
+  ...before,
+  pins:[{id:"start",layerId:"private",name:"Start",lat:0,lng:0},
+   {id:"end",layerId:"private",name:"Ziel",lat:0.01,lng:0.01}],
+  areas:[{id:"area",layerId:"private",name:"Testfläche",kind:"area",
+   geometry:{type:"Polygon",coordinates:[[[0,0],[0.001,0],[0.001,0.001],[0,0]]]}}],
+  rivers:[{id:"river",layerId:"private",name:"Testfluss",chains:[[[0,0],[0.001,0.001]]]}],
+  favorites:[{id:"first",name:"Erste Ansicht",lat:0,lng:0,zoom:12},
+   {id:"second",name:"Zweite Ansicht",lat:0.01,lng:0.01,zoom:12}],
+  routingSets:[{id:"route",layerId:"private",name:"Teststrecke",
+   routing:{mode:"car",plan:{startId:"start",targetId:"end",waypointIds:[]},activeProfiles:{},views:[]},guides:{}}],
+  activeRouting:{mode:"car",plan:{startId:"start",targetId:"end",waypointIds:[]},activeProfiles:{},views:[]}
+ };
+ const versioned=(from,to,expectedVersion)=>
+  changes(from,to).map(op=>({...op,expectedVersion}));
+ const initial=versioned(before,snapshot,0);
+ const submit=async (operations,cursor,id=randomUUID())=>{
+  const result=await write(first.token,id,operations);
+  assert.equal(result.status,200,"Project journal batch failed");
+  assert.equal(Number(await result.json()),cursor);
+ };
+ await submit(initial,2);
+ const order=versioned(snapshot,{...snapshot,favorites:snapshot.favorites.toReversed()},1);
+ const river=versioned(snapshot,{...snapshot,rivers:[{...snapshot.rivers[0],name:"Testfluss neu"}]},1);
+ await submit(order,3);
+ await submit(river,4);
+ const removedRoute=versioned(snapshot,{...snapshot,activeRouting:null},1);
+ const stale=await write(first.token,randomUUID(),[...removedRoute,...river]);
+ assert.equal(stale.status,409,"Stale river edit must reject the entire batch");
+ const routeBatch=randomUUID();
+ await submit(removedRoute,5,routeBatch);
+ await submit(removedRoute,5,routeBatch);
+
+ const feed=batches.replace("cursor=gt.0&select=cursor","cursor=gt.1&select=cursor,operations");
+ const journal=await request(feed,{token:first.token});
+ assert.equal(journal.status,200);
+ assert.deepEqual((await journal.json()).map(row=>[Number(row.cursor),row.operations]),[
+  [2,initial],[3,order],[4,river],[5,removedRoute]
+ ]);
+ const foreign=await request(feed,{token:second.token});
+ assert.equal(foreign.status,200);
+ assert.deepEqual(await foreign.json(),[]);
+ console.log("Hosted Supabase pilot passed: two accounts, storage, full project journal, conflicts and retries");
 }
 
 run().catch(error=>{console.error(error.message);process.exitCode=1;});
