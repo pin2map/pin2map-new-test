@@ -88,7 +88,73 @@ async function run() {
       await page.getByText("Dieses Browserprofil hat bereits einen lokalen oder anders gebundenen Projektstand.").waitFor();
       assert.equal(requests, before);
       assert.deepEqual((await stored()).pins, [pin]);
-      console.log(engine.name(), "opt-in login, review, cancel, receive and occupied profile protection");
+      const localPin = { ...pin, id: "local-pin", name: "Lokaler Testpin" };
+      const localProject = { layers: [layer], pins: [localPin] };
+      await page.evaluate(async project => {
+        let store = await Pin2MapIndexedDBProjectStore.open();
+        await store.reset();
+        store.close();
+        store = await Pin2MapIndexedDBProjectStore.open();
+        try {
+          await store.saveJournaledProject(project, {
+            ...Pin2MapProjectChangeJournal, createId: () => crypto.randomUUID()
+          });
+          await store.saveViewport({ lat: 1, lng: 1, zoom: 8 });
+        } finally { store.close(); }
+      }, localProject);
+      await page.goto(pilot);
+      await page.getByLabel("Vorhandenes lokales Testprojekt für die Übernahme sichern").check();
+      await form();
+      await page.getByRole("button", { name: "Sichern und Projekt übernehmen" }).waitFor();
+      assert.deepEqual((await stored()).pins, [localPin]);
+      await page.getByRole("button", { name: "Sichern und Projekt übernehmen" }).click();
+      await page.waitForURL(base.href);
+      await waitReady();
+      assert.deepEqual((await stored()).pins, [pin]);
+      const requestsBeforeRestore = requests;
+      await page.goto(pilot);
+      await page.getByRole("button", { name: "Lokale Sicherung wiederherstellen" }).click();
+      await page.waitForURL(base.href);
+      await waitReady();
+      assert.equal(requests, requestsBeforeRestore);
+      const restored = await stored();
+      assert.deepEqual(restored.pins, [localPin]);
+      assert.equal(restored.viewport.zoom, 8);
+      const journal = await page.evaluate(async () => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try {
+          await store.saveJournaledProject(await store.loadProject(), {
+            ...Pin2MapProjectChangeJournal, createId: () => crypto.randomUUID()
+          });
+          return { first: await store.loadJournalEntry(1), backup: await store.loadSyncBackup() };
+        } finally { store.close(); }
+      });
+      assert.equal(journal.backup, false);
+      assert.ok(journal.first.operations.some(op => op.id === localPin.id));
+      await page.goto(pilot);
+      await page.getByLabel("Vorhandenes lokales Testprojekt für die Übernahme sichern").check();
+      await form();
+      await page.getByRole("button", { name: "Sichern und Projekt übernehmen" }).click();
+      await page.waitForURL(base.href);
+      await waitReady();
+      await page.evaluate(async () => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try {
+          const project = await store.loadProject();
+          project.pins[0].name = "Änderung nach Übernahme";
+          await store.saveProject(project);
+        } finally { store.close(); }
+      });
+      await page.goto(pilot);
+      await page.getByRole("button", { name: "Lokale Sicherung wiederherstellen" }).click();
+      await page.getByText("Der aktuelle Projektstand wurde geändert. Die lokale Sicherung bleibt erhalten.").waitFor();
+      assert.equal((await stored()).pins[0].name, "Änderung nach Übernahme");
+      assert.ok(await page.evaluate(async () => {
+        const store = await Pin2MapIndexedDBProjectStore.open();
+        try { return await store.loadSyncBackup(); }
+        finally { store.close(); }
+      }));
+      console.log(engine.name(), "login, confirmation, occupied profile protection, backup and restoration");
     } finally { await browser.close(); }
   }
 }

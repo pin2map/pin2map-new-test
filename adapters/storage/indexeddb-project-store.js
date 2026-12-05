@@ -10,6 +10,7 @@
   const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
   const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
+  const SYNC_BACKUP="projectSyncBackup-v1";
   const SYNC_RECEIPT="projectSyncReceipt-v1";
   const PILOT_OUTBOX="syncPilotOutbox-v1";
   const journalKey=revision=>["localJournalEntry-v1",revision];
@@ -128,15 +129,16 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
-    async loadSyncReceiveBase(projectId){
-      const [project,receipt,revision,outbox]=await this.readMany([
-        PROJECT_KEY,SYNC_RECEIPT,REVISION_KEY,PILOT_OUTBOX
+    async loadSyncReceiveBase(projectId,{allowReplacement=false}={}){
+      const [project,receipt,revision,outbox,backup]=await this.readMany([
+        PROJECT_KEY,SYNC_RECEIPT,REVISION_KEY,PILOT_OUTBOX,SYNC_BACKUP
       ]);
-      if(!projectId||outbox||(receipt?receipt.projectId!==projectId:project!==undefined))
+      const replacing=!receipt&&project!==undefined&&allowReplacement&&!backup;
+      if(!projectId||outbox||(receipt?receipt.projectId!==projectId:project!==undefined&&!replacing))
         throw new Error("Sync receive requires a fresh or already bound project");
       if(receipt&&receipt.revision!==revision)
         throw Object.assign(new Error("Local project changed since the last sync"),{code:"PROJECT_REVISION_CONFLICT"});
-      return {project,checkpoint:receipt?.checkpoint,revision};
+      return {project:replacing?undefined:project,checkpoint:receipt?.checkpoint,revision,replacing};
     }
     saveSyncReceive(projectId,base,{project,checkpoint}){
       const snapshot=structuredClone(project);
@@ -145,17 +147,48 @@
         const local=records.get(PROJECT_KEY);
         const binding=records.get(SYNC_RECEIPT);
         const outbox=records.get(PILOT_OUTBOX);
-        outbox.onsuccess=()=>{
+        const viewport=records.get(VIEWPORT_KEY);
+        const journal=records.get(JOURNAL_CHECKPOINT);
+        const backup=records.get(SYNC_BACKUP);
+        backup.onsuccess=()=>{
           const receipt=binding.result;
           if(nextRevision!==(base.revision??0)+1||outbox.result||
              (receipt ? receipt.projectId!==projectId||receipt.revision!==base.revision||
-               receipt.checkpoint.cursor!==base.checkpoint?.cursor : local.result!==undefined)){
+               receipt.checkpoint.cursor!==base.checkpoint?.cursor||base.replacing
+               : (local.result!==undefined)!==Boolean(base.replacing) || (base.replacing&&backup.result))){
             abort(Object.assign(new Error("Sync receive base changed"),{code:"PROJECT_REVISION_CONFLICT"}));
             return;
+          }
+          if(base.replacing){
+            records.add({project:local.result,viewport:viewport.result,
+              journal:journal.result,revision:base.revision},SYNC_BACKUP);
           }
           records.put(snapshot,PROJECT_KEY);
           records.put(nextRevision,JOURNAL_CHECKPOINT);
           records.put({projectId,revision:nextRevision,checkpoint:received},SYNC_RECEIPT);
+        };
+      },{project:true});
+    }
+    loadSyncBackup(){
+      return this.read(SYNC_BACKUP).then(backup=>Boolean(backup));
+    }
+    restoreSyncBackup(){
+      return this.write((records,nextRevision,abort)=>{
+        const backupRequest=records.get(SYNC_BACKUP);
+        const binding=records.get(SYNC_RECEIPT);
+        binding.onsuccess=()=>{
+          const backup=backupRequest.result;
+          if(!backup||binding.result?.revision!==nextRevision-1){
+            abort(Object.assign(new Error("Local project or backup changed"),{code:"PROJECT_REVISION_CONFLICT"}));
+            return;
+          }
+          records.put(backup.project,PROJECT_KEY);
+          if(backup.viewport===undefined)records.delete(VIEWPORT_KEY);
+          else records.put(backup.viewport,VIEWPORT_KEY);
+          if(backup.journal===undefined)records.delete(JOURNAL_CHECKPOINT);
+          else records.put(backup.journal===backup.revision?nextRevision:backup.journal,JOURNAL_CHECKPOINT);
+          records.delete(SYNC_RECEIPT);
+          records.delete(SYNC_BACKUP);
         };
       },{project:true});
     }

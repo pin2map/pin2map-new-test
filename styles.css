@@ -3637,5 +3637,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #syncReceiveDialog { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100dvh - 2rem); overflow: auto; }
 #syncReceiveForm fieldset, #syncReceiveForm label { display: grid; gap: .5rem; }
 #syncReceiveForm fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-#syncReceiveForm input { width: 100%; min-width: 0; }
+#syncReceiveForm input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+#syncReceiveForm #syncReceiveReplacement { display: flex; align-items: flex-start; }
 #syncReceiveConfirm[hidden] { display: none; }

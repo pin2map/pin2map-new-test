@@ -87,8 +87,8 @@
     return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
   }
 
-  async function prepareReceive({ store, projectId, read, readGpx, parseAttachment }) {
-    const base = await store.loadSyncReceiveBase(projectId);
+  async function prepareReceive({ store, projectId, read, readGpx, parseAttachment, allowReplacement = false }) {
+    const base = await store.loadSyncReceiveBase(projectId, { allowReplacement });
     const cursor = base.checkpoint?.cursor ?? 0;
     const batches = await read(projectId, cursor);
     if (Array.isArray(batches) && batches.length === 0) return null;
@@ -100,6 +100,7 @@
       projectId,
       cursor: next.checkpoint.cursor,
       counts,
+      replacesLocalProject: base.replacing,
       async confirm() {
         await store.saveSyncReceive(projectId, base, next);
         return next;
