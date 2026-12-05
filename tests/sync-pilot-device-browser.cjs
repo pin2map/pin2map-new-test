@@ -253,10 +253,38 @@ async function run() {
     await send(b, 10);
     assert.match(await b.locator("#pin-position").innerText(), /Breite 0,001000°, Länge 0,001000°/);
 
+    await first.setOffline(true);
+    await saveName(a, "Offline-Entwurf vor Löschung");
+    await b.getByRole("button", { name: "Testpin löschen" }).click();
+    await b.getByRole("button", { name: "Abbrechen" }).click();
+    await b.getByLabel("Pinname").waitFor();
+    await b.getByRole("button", { name: "Testpin löschen" }).click();
+    await b.getByRole("button", { name: "Löschung lokal speichern" }).click();
+    await b.getByText("Löschung lokal vorgemerkt.").waitFor();
+    await send(b, 11);
+    await first.setOffline(false);
+    await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
+    assert.match(await a.locator("#local-version").innerText(), /Offline-Entwurf vor Löschung/);
+    assert.equal(await a.locator("#remote-version").innerText(), "Testpin gelöscht");
+    assert.equal(await a.getByRole("button", { name: "Lokal behalten" }).count(), 0);
+
+    await a.reload();
+    await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
+    await login(a);
+    await a.getByRole("button", { name: "Serverstand übernehmen" }).click();
+    await a.getByText("Server bestätigt · Stand 11", { exact: true }).waitFor();
+    await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
+    assert.match(await a.locator("#recovery-description").innerText(), /Offline-Entwurf vor Löschung/);
+    await send(b, 11);
+    await b.getByLabel("Pinname").waitFor({ state: "hidden" });
+    await a.reload();
+    await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
+    await a.getByLabel("Pinname").waitFor({ state: "hidden" });
+
     const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
-    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration and position conflict");
+    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration, position and deletion conflicts");
   } finally {
     await secondBrowser?.close();
     await firstBrowser.close();

@@ -72,7 +72,8 @@
   }
 
   function confirmed(state, { project, checkpoint }) {
-    return { code: state.code, project, checkpoint };
+    return { code: state.code, project, checkpoint,
+      ...(state.recoveryDraft ? { recoveryDraft: state.recoveryDraft } : {}) };
   }
 
   async function sync(state, remote, token) {
@@ -117,6 +118,11 @@
     if (server.accepted) return confirmed(state, server);
     if (server.checkpoint.cursor !== state.conflict.checkpoint.cursor) return { ...state, conflict: server };
     const next = confirmed(state, server);
+    if (server.project.pins.length === 0) {
+      if (choice === "local") throw Error("Der gelöschte Testpin kann nicht erneut gesendet werden.");
+      const [draft] = state.draft.pins;
+      return draft ? { ...next, recoveryDraft: draft } : next;
+    }
     return choice === "local" ? edit(next, state.draft) : next;
   }
 

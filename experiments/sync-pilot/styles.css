@@ -52,3 +52,5 @@ dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
   border-radius: .4rem;
 }
 figcaption { margin-top: .35rem; }
+#request-delete { margin-top: .75rem; }
+button.danger:not(:disabled) { background: #8e311c; border-color: #8e311c; }

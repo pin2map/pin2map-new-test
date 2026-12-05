@@ -65,3 +65,24 @@ test("GPX removal preserves pin identity and rejects cursor or version gaps", as
     checkpoint: { cursor: 3, pinVersion: 3 } });
   assert.deepEqual(project.pins[0].gpxAttachment, {});
 });
+
+test("pilot accepts a versioned pin deletion and rejects a later update to the deleted pin", async () => {
+  const pin = { id: "pin", layerId: "private", lat: 0, lng: 0 };
+  const project = { layers: [{ id: pin.layerId }], pins: [pin] };
+  const checkpoint = { cursor: 1, pinVersion: 1 };
+  const entry = { version: 1, id: "delete", operations: [
+    { type: "delete", collection: "pins", id: pin.id }
+  ] };
+  let batch;
+  await publishGpxBatch({ entry, expectedVersion: 1,
+    storeGpx: async () => assert.fail("Pin deletion must not upload"),
+    submit: async prepared => { batch = { cursor: 2, operations: prepared.operations }; }
+  });
+  const deleted = await applyGpxChange({ project, checkpoint, batch,
+    readGpx: async () => assert.fail("Pin deletion must not download") });
+  assert.deepEqual(deleted, { project: { ...project, pins: [] },
+    checkpoint: { cursor: 2, pinVersion: 2 } });
+  await assert.rejects(applyGpxChange({ ...deleted, batch: { cursor: 3, operations: [
+    { type: "upsert", collection: "pins", id: pin.id, value: pin, expectedVersion: 2 }
+  ] } }), /does not follow/);
+});

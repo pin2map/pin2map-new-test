@@ -20,10 +20,12 @@
 
   function pinUpdate(operations) {
     const [pin] = operations;
-    if (operations.length !== 1 || pin?.collection !== "pins" || pin.type !== "upsert" ||
-        !pin.id || pin.value?.id !== pin.id || pin.value.layerId !== "private") {
+    if (operations.length !== 1 || pin?.collection !== "pins" || !pin.id) {
       throw new Error("GPX pilot requires one update to a private pin");
     }
+    const remove = pin.type === "delete" && !Object.hasOwn(pin, "value");
+    const upsert = pin.type === "upsert" && pin.value?.id === pin.id && pin.value.layerId === "private";
+    if (!remove && !upsert) throw new Error("Invalid GPX pilot pin operation");
     return pin;
   }
 
@@ -34,6 +36,9 @@
     }
     const { operations } = entry;
     const pin = expectedVersion === 0 ? parts(operations).pin : pinUpdate(operations);
+    if (pin.type === "delete") {
+      return { batch: { id: entry.id, operations: [{ ...pin, expectedVersion }] } };
+    }
     const { gpxAttachment, ...value } = pin.value;
     if (Object.hasOwn(value, "gpxReference")) throw new Error("Unexpected local GPX reference");
     if (expectedVersion > 0 && gpxAttachment === undefined) {
@@ -91,12 +96,12 @@
     const pin = pinUpdate(batch.operations);
     if (batch.cursor !== checkpoint.cursor + 1 || pin.expectedVersion !== checkpoint.pinVersion ||
         project.pins.length !== 1 || project.pins[0].id !== pin.id ||
-        project.pins[0].layerId !== pin.value.layerId) {
+        (pin.type === "upsert" && project.pins[0].layerId !== pin.value.layerId)) {
       throw new Error("GPX pilot change does not follow the saved pin version");
     }
-    const restored = await restorePin(pin, { readGpx, parseAttachment });
+    const pins = pin.type === "delete" ? [] : [await restorePin(pin, { readGpx, parseAttachment })];
     return {
-      project: { ...project, pins: [restored] },
+      project: { ...project, pins },
       checkpoint: { cursor: batch.cursor, pinVersion: checkpoint.pinVersion + 1 }
     };
   }

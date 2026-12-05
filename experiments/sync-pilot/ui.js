@@ -17,6 +17,7 @@
   let busy = false;
   let switching = false;
   let candidate;
+  let deleteCode;
 
   function closeSwitch() {
     switching = false;
@@ -34,7 +35,7 @@
     const selected = selection.value;
     selection.replaceChildren(...archives.map(archive => {
       const pin = (archive.draft ?? archive.project).pins[0];
-      return new Option(pin.name + " · " + archive.code.slice(0, 8), archive.code);
+      return new Option((pin?.name ?? "Testpin gelöscht") + " · " + archive.code.slice(0, 8), archive.code);
     }));
     if (archives.some(archive => archive.code === selected)) selection.value = selected;
     restoreForm.hidden = archives.length === 0;
@@ -52,18 +53,23 @@
   });
   const positionText = pin => "Breite " + coordinate.format(pin.lat) + "°, Länge " + coordinate.format(pin.lng) + "°";
 
+  const describePin = pin => pin
+    ? pin.name + " · " + (pin.gpxAttachment?.filename ?? "kein GPX-Anhang") + " · " + positionText(pin)
+    : "Testpin gelöscht";
+
   function renderConflict(state) {
     get("conflict").hidden = !state?.conflict;
     if (!state?.conflict) return;
     const local = state.draft.pins[0];
     const server = state.conflict.project.pins[0];
-    const describe = pin => pin.name + " · " + (pin.gpxAttachment?.filename ?? "kein GPX-Anhang") +
-      " · " + positionText(pin);
-    get("local-version").textContent = describe(local);
-    get("remote-version").textContent = describe(server);
+    get("local-version").textContent = describePin(local);
+    get("remote-version").textContent = describePin(server);
+    get("deletion-conflict").hidden = !local || Boolean(server);
+    get("keep-local").hidden = !server;
+    get("keep-local").textContent = local ? "Lokal behalten" : "Löschung übernehmen";
 
-    const east = local.lng - server.lng;
-    const north = local.lat - server.lat;
+    const east = local && server ? local.lng - server.lng : 0;
+    const north = local && server ? local.lat - server.lat : 0;
     const different = east !== 0 || north !== 0;
     get("position-comparison").hidden = !different;
     if (!different) return;
@@ -99,7 +105,7 @@
     const state = saved?.state;
     const project = state?.draft ?? state?.project;
     const pin = project?.pins[0];
-    const canEdit = Boolean(state?.project && !state.pending);
+    const canEdit = Boolean(pin && state?.project && !state.pending);
     get("connection").textContent = token
       ? (navigator.onLine ? "Angemeldet" : "Angemeldet · offline")
       : (navigator.onLine ? "Abgemeldet" : "Offline");
@@ -116,6 +122,13 @@
       : state?.project ? "Server bestätigt · Stand " + state.checkpoint.cursor : "";
     get("sync").disabled = busy || !token || !navigator.onLine || Boolean(state?.conflict);
     get("editor").hidden = !pin;
+    get("no-pin").hidden = !project || Boolean(pin);
+    get("no-pin").textContent = state?.pending ? "Löschung lokal vorgemerkt." : "Testpin gelöscht.";
+    get("recovery-draft").hidden = !state?.recoveryDraft;
+    get("recovery-description").textContent = state?.recoveryDraft ? describePin(state.recoveryDraft) : "";
+    get("request-delete").disabled = busy || !canEdit;
+    get("delete-confirmation").hidden = !canEdit || !deleteCode || deleteCode !== state?.code;
+    get("confirm-delete").disabled = busy;
     if (edit.elements.pinName !== document.activeElement) edit.elements.pinName.value = pin?.name ?? "";
     edit.elements.pinName.disabled = busy || !canEdit;
     edit.querySelector("button").disabled = busy || !canEdit;
@@ -226,7 +239,7 @@
       }
       const target = await pilot.sync(pilot.joinState(code), remote, token);
       candidate = { target, revision: saved.revision,
-        summary: "Verbinden: " + target.project.pins[0].name + " · " + code.slice(0, 8) };
+        summary: "Verbinden: " + (target.project.pins[0]?.name ?? "Testpin gelöscht") + " · " + code.slice(0, 8) };
     });
   });
   restoreForm.addEventListener("submit", event => {
@@ -235,7 +248,7 @@
     const archive = saved.archived?.[code];
     if (!archive) return;
     candidate = { target: code, revision: saved.revision,
-      summary: "Wieder öffnen: " + (archive.draft ?? archive.project).pins[0].name };
+      summary: "Wieder öffnen: " + ((archive.draft ?? archive.project).pins[0]?.name ?? "Testpin gelöscht") };
     render();
   });
   get("confirm-switch").addEventListener("click", () => void run(async () => {
@@ -263,6 +276,23 @@
     ...pin, gpxAttachment: pilot.parseAttachment(replacement, "Ersatzstrecke.gpx")
   })));
   get("remove-gpx").addEventListener("click", () => void updatePin(({ gpxAttachment, ...pin }) => pin));
+  get("request-delete").addEventListener("click", () => {
+    deleteCode = saved.state.code;
+    render();
+    get("cancel-delete").focus();
+  });
+  get("cancel-delete").addEventListener("click", () => {
+    deleteCode = undefined;
+    render();
+    get("request-delete").focus();
+  });
+  get("confirm-delete").addEventListener("click", () => void run(async () => {
+    if (deleteCode !== saved.state.code) return;
+    deleteCode = undefined;
+    const project = structuredClone(saved.state.project);
+    root.Pin2MapPinOperations.deletePin(project, project.pins[0].id);
+    await save(pilot.edit(saved.state, project));
+  }));
   for (const choice of ["local", "remote"]) {
     get("keep-" + choice).addEventListener("click", () => void run(async () => {
       const before = saved.state.conflict.checkpoint.cursor;

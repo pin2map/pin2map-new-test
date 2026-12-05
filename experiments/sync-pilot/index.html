@@ -72,6 +72,11 @@
       </div>
       <p id="message" role="alert"></p>
       <p id="offline-ready" role="status"></p>
+      <p id="no-pin" hidden></p>
+      <div id="recovery-draft" hidden>
+        <h3>Lokal gesicherter Entwurf</h3>
+        <p id="recovery-description"></p>
+      </div>
     </section>
     <section id="editor" hidden>
       <h2>Testpin</h2>
@@ -89,6 +94,12 @@
         <button id="replace-gpx" type="button">GPX ersetzen</button>
         <button id="remove-gpx" type="button">GPX entfernen</button>
       </div>
+      <button id="request-delete" class="danger" type="button">Testpin löschen</button>
+      <div id="delete-confirmation" hidden>
+        <p>Der Testpin wird zur Löschung vorgemerkt.</p>
+        <button id="cancel-delete" type="button">Abbrechen</button>
+        <button id="confirm-delete" class="danger" type="button">Löschung lokal speichern</button>
+      </div>
     </section>
     <section id="conflict" hidden>
       <h2>Konflikt prüfen</h2>
@@ -96,6 +107,7 @@
         <dt>Lokaler Entwurf</dt><dd id="local-version"></dd>
         <dt>Serverstand</dt><dd id="remote-version"></dd>
       </dl>
+      <p id="deletion-conflict" hidden>Wenn du die Serverlöschung übernimmst, bleibt dein Entwurf auf diesem Gerät gesichert.</p>
       <figure id="position-comparison" hidden>
         <canvas id="position-plot" width="360" height="180" aria-hidden="true"></canvas>
         <figcaption>L = lokaler Entwurf, S = Serverstand. Norden ist oben.</figcaption>
