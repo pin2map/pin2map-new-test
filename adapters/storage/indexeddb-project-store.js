@@ -149,7 +149,8 @@
         binding.onsuccess=()=>{
           try{
             const receipt=binding.result;
-            if(!receipt||receipt.projectId!==projectId)throw new Error("Sync send requires a bound project");
+            if(!receipt||receipt.projectId!==projectId)
+              throw Object.assign(new Error("Sync send requires a bound project"),{code:"SYNC_PROJECT_NOT_BOUND"});
             if(receipt.pending){
               batch=receipt.pending;
               return;

@@ -32,9 +32,14 @@
     try {
       await action();
     } catch (error) {
-      status.textContent = error?.code === "PROJECT_REVISION_CONFLICT"
-        ? "Der lokale Projektstand hat sich geändert. Die Übernahme wurde abgebrochen."
-        : "Abruf oder Übernahme fehlgeschlagen. Prüfe Testkonto, Projektcode und Verbindung.";
+      const messages = {
+        PROJECT_REVISION_CONFLICT: "Der lokale Projektstand hat sich geändert. Die Übernahme wurde abgebrochen.",
+        SYNC_PROJECT_NOT_BOUND: "Übernimm dieses Testprojekt zuerst in die Karten-App.",
+        SYNC_GPX_PENDING: "Änderungen an Pins mit GPX-Anhang bleiben lokal gespeichert.",
+        SYNC_INTERVENING_CHANGES: "Der Serverstand hat sich inzwischen geändert. Deine Änderungen bleiben lokal gespeichert."
+      };
+      status.textContent = messages[error?.code] ||
+        "Aktion nicht abgeschlossen. Prüfe Testkonto, Projektcode und Verbindung.";
     } finally {
       setBusy(false);
     }
@@ -43,6 +48,7 @@
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (busy) return;
+    const sending = event.submitter?.id === "syncSendLocal";
     void run(async () => {
       prepared = undefined;
       confirm.hidden = true;
@@ -59,13 +65,21 @@
         return;
       }
 
-      status.textContent = "Serverstand wird geprüft …";
+      status.textContent = sending ? "Lokale Änderungen werden geprüft …" : "Serverstand wird geprüft …";
       store ??= await Store.open();
-      try {
-        await store.loadSyncReceiveBase(projectId, { allowReplacement: replaceLocal });
-      } catch {
-        status.textContent = "Dieses Browserprofil hat bereits einen lokalen oder anders gebundenen Projektstand.";
-        return;
+      const sync = root.Pin2MapProjectSyncReplay;
+      if (sending) {
+        if (!await sync.prepareSend({ store, projectId })) {
+          status.textContent = "Keine lokalen Änderungen zum Senden.";
+          return;
+        }
+      } else {
+        try {
+          await store.loadSyncReceiveBase(projectId, { allowReplacement: replaceLocal });
+        } catch {
+          status.textContent = "Dieses Browserprofil hat bereits einen lokalen oder anders gebundenen Projektstand.";
+          return;
+        }
       }
 
       const remote = root.Pin2MapSupabasePilot.createSupabasePilot({
@@ -74,11 +88,22 @@
         fetch: root.fetch.bind(root)
       });
       const { token } = await remote.signIn(emailAddress, secret);
-      prepared = await root.Pin2MapProjectSyncReplay.prepareReceive({
+      const read = (id, cursor) => remote.read(token, id, cursor);
+      if (sending) {
+        status.textContent = "Lokale Änderungen werden gesendet …";
+        const confirmed = await sync.sendPending({
+          store, projectId, read,
+          submit: (id, batchId, operations) => remote.submit(token, id, batchId, operations)
+        });
+        status.textContent = confirmed ? "Server bestätigt · Stand " + confirmed.cursor
+          : "Keine lokalen Änderungen zum Senden.";
+        return;
+      }
+      prepared = await sync.prepareReceive({
         store,
         projectId,
         allowReplacement: replaceLocal,
-        read: (id, cursor) => remote.read(token, id, cursor),
+        read,
         readGpx: digest => remote.readGpx(token, projectId, digest),
         parseAttachment: (source, filename) => root.Pin2MapProjectTransfer
           .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment

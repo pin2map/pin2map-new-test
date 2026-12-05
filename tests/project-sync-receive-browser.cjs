@@ -14,7 +14,7 @@ const credentials = hosted
     process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY]
   : ["pilot@example.invalid", "synthetic-test-password", "sb_publishable_synthetic"];
 const layer = { id: "private", name: "Privat", visible: true };
-const pin = { id: "test-pin", name: "Empfangener Testpin", layerId: "private", lat: 0, lng: 0 };
+const pin = { id: "test-pin", name: "Empfangener Testpin", layerId: "private", lat: 48.7758, lng: 9.1829 };
 const operations = [["layers", layer], ["pins", pin]].map(([collection, value]) => ({
   collection, type: "upsert", id: value.id, value, expectedVersion: 0
 }));
@@ -38,38 +38,47 @@ async function run() {
       const page = await browser.newPage({ ...devices[device], defaultBrowserType: undefined,
         serviceWorkers: "block", ignoreHTTPSErrors: true });
       let requests = 0;
+      let sentBatch;
+      let manualSend = false;
       page.on("request", request => {
         if (new URL(request.url()).origin === host) requests++;
       });
       if (!hosted) {
-        await page.exposeFunction("recordPilotRequest", () => { requests++; });
-        await page.addInitScript(({ host, projectId, operations }) => {
+        await page.exposeFunction("pilotFixture", (path, params, authorization, body) => {
+          requests++;
+          if (path === "/auth/v1/token") {
+            return { access_token: "mock-token", user: { id: "test-user" } };
+          }
+          if (authorization !== "Bearer mock-token") return undefined;
+          if (path === "/rest/v1/rpc/apply_sync_batch" && manualSend && body.p_project === projectId) {
+            sentBatch = { cursor: 4, batch_id: body.p_batch, operations: body.p_operations };
+            return 4;
+          }
+          if (path === "/rest/v1/sync_batches" && params.project_id === "eq." + projectId) {
+            if (params.cursor === "gt.0") return [{ cursor: 1, operations }];
+            if (manualSend && params.cursor === "gt.3") return sentBatch ? [sentBatch] : [];
+          }
+        });
+        await page.addInitScript(host => {
           const fetch = window.fetch.bind(window);
           window.fetch = async (input, options) => {
             const url = new URL(input, location.href);
             if (url.origin !== host) return fetch(input, options);
-            await window.recordPilotRequest();
-            if (url.pathname === "/auth/v1/token") {
-              return Response.json({ access_token: "mock-token", user: { id: "test-user" } });
-            }
-            if (url.pathname === "/rest/v1/sync_batches" &&
-                url.searchParams.get("project_id") === "eq." + projectId &&
-                url.searchParams.get("cursor") === "gt.0" &&
-                new Headers(options.headers).get("authorization") === "Bearer mock-token") {
-              return Response.json([{ cursor: 1, operations }]);
-            }
-            return Response.json({}, { status: 400 });
+            const data = await window.pilotFixture(url.pathname, Object.fromEntries(url.searchParams),
+              new Headers(options.headers).get("authorization"),
+              options.body ? JSON.parse(options.body) : null);
+            return data === undefined ? Response.json({}, { status: 400 }) : Response.json(data);
           };
-        }, { host, projectId, operations });
+        }, host);
       }
       const navigate = url => page.goto(url, { waitUntil: "domcontentloaded" });
       const waitReady = () => page.locator("html[data-pin2map-ready=true]").waitFor();
-      const form = async (target = projectId) => {
+      const form = async (target = projectId, action = "Serverstand prüfen") => {
         await page.getByLabel("Projektcode").fill(target);
         await page.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
         await page.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
         await page.getByLabel("Supabase Publishable Key").fill(credentials[2]);
-        await page.getByRole("button", { name: "Serverstand prüfen" }).click();
+        await page.getByRole("button", { name: action }).click();
       };
       const stored = () => page.evaluate(async () => {
         const store = await Pin2MapIndexedDBProjectStore.open();
@@ -111,7 +120,7 @@ async function run() {
           await store.saveJournaledProject(project, {
             ...Pin2MapProjectChangeJournal, createId: () => crypto.randomUUID()
           });
-          await store.saveViewport({ lat: 1, lng: 1, zoom: 8 });
+          await store.saveViewport({ lat: 48.7758, lng: 9.1829, zoom: 8 });
         } finally { store.close(); }
       }, localProject);
       await navigate(pilot);
@@ -222,6 +231,7 @@ async function run() {
           const stillPending = await prepareSend({ store, projectId });
           const confirmed = await send();
           const next = await prepareSend({ store, projectId });
+          if (liveReceipt) await window.submitPilotTestBatch(next);
           useRemote = false;
           feed = [{ cursor: 3, batch_id: next.id, operations: next.operations }];
           await send();
@@ -241,6 +251,35 @@ async function run() {
         value: { ...pin, name: "Spätere lokale Änderung" }
       }]);
       assert.equal((await stored()).pins[0].name, "Spätere lokale Änderung");
+      if (!hosted || liveReceipt) {
+        manualSend = true;
+        await page.getByRole("button", { name: "Schließen", exact: true }).click();
+        await navigate(base.href);
+        await waitReady();
+        const marker = page.locator("#map .leaflet-marker-icon.pin-icon");
+        await marker.first().click();
+        await page.locator("#pinName").fill("Manuell gesendet");
+        await page.locator("#pinName").blur();
+        let savedName;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          savedName = (await stored()).pins[0].name;
+          if (savedName === "Manuell gesendet") break;
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+        assert.equal(savedName, "Manuell gesendet");
+        await navigate(pilot);
+        const beforeWrongProject = requests;
+        await form(randomUUID(), "Lokale Änderungen senden");
+        await page.getByText("Übernimm dieses Testprojekt zuerst in die Karten-App.").waitFor();
+        assert.equal(requests, beforeWrongProject);
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Server bestätigt · Stand 4", { exact: true }).waitFor();
+        const transmitted = hosted ? (await readRemote(3))[0] : sentBatch;
+        assert.ok(transmitted.operations.some(op =>
+          op.id === pin.id && op.value?.name === "Manuell gesendet" && op.expectedVersion === 3));
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Keine lokalen Änderungen zum Senden.", { exact: true }).waitFor();
+      }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }
   }

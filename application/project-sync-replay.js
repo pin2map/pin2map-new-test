@@ -92,7 +92,7 @@
       const operations = changes(before, project).map(operation => {
         if (operation.type === "upsert" && operation.collection === "pins" &&
             Object.hasOwn(operation.value, "gpxAttachment")) {
-          throw Error("GPX attachments require preparation before sync");
+          throw Object.assign(Error("GPX attachments require preparation before sync"), { code: "SYNC_GPX_PENDING" });
         }
         const id = operation.type === "order" ? null : operation.id;
         const expectedVersion = checkpoint.versions[JSON.stringify([operation.collection, id])] ?? 0;
@@ -109,12 +109,14 @@
     const after = base.checkpoint.cursor;
     let [accepted] = await read(projectId, after);
     if (accepted && accepted.batch_id !== pending.id) {
-      throw Error("Server has intervening changes; the local batch is retained");
+      throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
+        { code: "SYNC_INTERVENING_CHANGES" });
     }
     if (!accepted) {
       const cursor = Number(await submit(projectId, pending.id, pending.operations));
       if (cursor !== after + 1) {
-        throw Error("Server has intervening changes; the local batch is retained");
+        throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
+        { code: "SYNC_INTERVENING_CHANGES" });
       }
       [accepted] = await read(projectId, after);
     }
