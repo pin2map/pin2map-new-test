@@ -54,3 +54,5 @@ dd { margin: 0 0 .75rem; overflow-wrap: anywhere; }
 figcaption { margin-top: .35rem; }
 #request-delete { margin-top: .75rem; }
 button.danger:not(:disabled) { background: #8e311c; border-color: #8e311c; }
+label.inline-option { display: flex; align-items: center; gap: .55rem; margin-bottom: .65rem; }
+.inline-option input { width: 1.15rem; min-height: 1.15rem; flex-shrink: 0; }

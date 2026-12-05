@@ -18,6 +18,36 @@
   let switching = false;
   let candidate;
   let deleteCode;
+  const autoControl = get("auto-sync");
+  const autoKey = "pin2map-device-sync-pilot:auto";
+  let autoTimer;
+  let autoSync = false;
+  let editingName = false;
+  try { autoSync = localStorage.getItem(autoKey) === "1"; } catch {}
+  autoControl.checked = autoSync;
+
+  function canAutoSync() {
+    return autoSync && token && saved && navigator.onLine && !document.hidden &&
+      !saved.state.conflict && !switching && !deleteCode && !editingName &&
+      document.activeElement !== edit.elements.pinName;
+  }
+
+  function scheduleAutoSync(delay = 8000) {
+    clearTimeout(autoTimer);
+    if (!canAutoSync()) return;
+    autoTimer = setTimeout(() => {
+      if (canAutoSync()) void run(sync);
+    }, delay);
+  }
+  autoControl.addEventListener("change", () => {
+    autoSync = autoControl.checked;
+    try { localStorage.setItem(autoKey, autoSync ? "1" : "0"); } catch {}
+    scheduleAutoSync(0);
+  });
+  document.addEventListener("visibilitychange", () => scheduleAutoSync(0));
+  edit.elements.pinName.addEventListener("input", () => { editingName = true; });
+  edit.elements.pinName.addEventListener("blur", () => scheduleAutoSync());
+
 
   function closeSwitch() {
     switching = false;
@@ -129,7 +159,7 @@
     get("request-delete").disabled = busy || !canEdit;
     get("delete-confirmation").hidden = !canEdit || !deleteCode || deleteCode !== state?.code;
     get("confirm-delete").disabled = busy;
-    if (edit.elements.pinName !== document.activeElement) edit.elements.pinName.value = pin?.name ?? "";
+    if (!editingName && edit.elements.pinName !== document.activeElement) edit.elements.pinName.value = pin?.name ?? "";
     edit.elements.pinName.disabled = busy || !canEdit;
     edit.querySelector("button").disabled = busy || !canEdit;
     get("attachment").textContent = pin?.gpxAttachment
@@ -158,6 +188,7 @@
     } finally {
       busy = false;
       render();
+      scheduleAutoSync();
     }
   }
 
@@ -192,7 +223,12 @@
       await sync();
     });
   });
-  get("logout").addEventListener("click", () => { token = undefined; remote = undefined; render(); });
+  get("logout").addEventListener("click", () => {
+    token = undefined;
+    remote = undefined;
+    scheduleAutoSync();
+    render();
+  });
   get("create").addEventListener("click", () => void run(async () => {
     await save(pilot.createState());
     await sync();
@@ -214,6 +250,7 @@
     closeSwitch();
     render();
     get("open-switch").focus();
+    scheduleAutoSync();
   });
   get("switch-new").addEventListener("click", () => void run(async () => {
     const target = pilot.createState();
@@ -259,6 +296,7 @@
     const target = candidate.target;
     if (target.creating && (!token || !navigator.onLine)) throw Error("Zum Erstellen bitte online anmelden.");
     saved = await store.switchProject(saved, target);
+    editingName = false;
     closeSwitch();
     get("message").textContent = "Projekt gewechselt. Der vorherige Teststand ist lokal gesichert.";
     if (target.creating) await sync();
@@ -266,7 +304,10 @@
   edit.addEventListener("submit", event => {
     event.preventDefault();
     const name = edit.elements.pinName.value.trim();
-    if (name) void updatePin(pin => ({ ...pin, name }));
+    if (name) {
+      editingName = false;
+      void updatePin(pin => ({ ...pin, name }));
+    }
   });
   for (const direction of ["north", "east"]) {
     get("move-" + direction).addEventListener("click", () =>
@@ -285,6 +326,7 @@
     deleteCode = undefined;
     render();
     get("request-delete").focus();
+    scheduleAutoSync();
   });
   get("confirm-delete").addEventListener("click", () => void run(async () => {
     if (deleteCode !== saved.state.code) return;
@@ -304,8 +346,12 @@
       await sync();
     }));
   }
-  root.addEventListener("online", () => { render(); void run(sync); });
-  root.addEventListener("offline", render);
+  root.addEventListener("online", () => {
+    render();
+    if (autoSync) scheduleAutoSync(0);
+    else void run(sync);
+  });
+  root.addEventListener("offline", () => { scheduleAutoSync(); render(); });
 
   await run(async () => { saved = await store.load(); });
   if ("serviceWorker" in navigator) {

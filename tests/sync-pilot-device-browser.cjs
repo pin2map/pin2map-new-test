@@ -253,6 +253,24 @@ async function run() {
     await send(b, 10);
     assert.match(await b.locator("#pin-position").innerText(), /Breite 0,001000°, Länge 0,001000°/);
 
+    const automatic = page => page.getByLabel("Automatisch synchronisieren, solange diese Seite geöffnet ist");
+    assert.equal(await automatic(a).isChecked(), false);
+    assert.equal(await automatic(b).isChecked(), false);
+    await automatic(a).check();
+    await automatic(b).check();
+    await first.setOffline(true);
+    await saveName(a, "Automatischer Abgleich");
+    await first.setOffline(false);
+    await a.getByText("Server bestätigt · Stand 11", { exact: true }).waitFor();
+    await b.getByText("Server bestätigt · Stand 11", { exact: true }).waitFor();
+    assert.equal(await b.getByLabel("Pinname").inputValue(), "Automatischer Abgleich");
+    await a.reload();
+    await a.getByText("Server bestätigt · Stand 11", { exact: true }).waitFor();
+    assert.equal(await automatic(a).isChecked(), true);
+    await automatic(a).uncheck();
+    await automatic(b).uncheck();
+    await login(a);
+
     await first.setOffline(true);
     await saveName(a, "Offline-Entwurf vor Löschung");
     await b.getByRole("button", { name: "Testpin löschen" }).click();
@@ -261,7 +279,7 @@ async function run() {
     await b.getByRole("button", { name: "Testpin löschen" }).click();
     await b.getByRole("button", { name: "Löschung lokal speichern" }).click();
     await b.getByText("Löschung lokal vorgemerkt.").waitFor();
-    await send(b, 11);
+    await send(b, 12);
     await first.setOffline(false);
     await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
     assert.match(await a.locator("#local-version").innerText(), /Offline-Entwurf vor Löschung/);
@@ -272,10 +290,10 @@ async function run() {
     await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
     await login(a);
     await a.getByRole("button", { name: "Serverstand übernehmen" }).click();
-    await a.getByText("Server bestätigt · Stand 11", { exact: true }).waitFor();
+    await a.getByText("Server bestätigt · Stand 12", { exact: true }).waitFor();
     await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
     assert.match(await a.locator("#recovery-description").innerText(), /Offline-Entwurf vor Löschung/);
-    await send(b, 11);
+    await send(b, 12);
     await b.getByLabel("Pinname").waitFor({ state: "hidden" });
     await a.reload();
     await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
@@ -284,7 +302,7 @@ async function run() {
     const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
-    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration, position and deletion conflicts");
+    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration, position and deletion conflicts, automatic reconnect");
   } finally {
     await secondBrowser?.close();
     await firstBrowser.close();

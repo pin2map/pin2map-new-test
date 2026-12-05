@@ -81,7 +81,7 @@
       if (state.conflict) return state;
       const server = await pull(state, remote, token);
       if (!server.project) throw Error("Das Pilotprojekt ist nicht verfügbar.");
-      return confirmed(state, server);
+      return server.checkpoint.cursor === state.checkpoint.cursor ? state : confirmed(state, server);
     }
     if (state.conflict) return state;
     if (state.creating) {
