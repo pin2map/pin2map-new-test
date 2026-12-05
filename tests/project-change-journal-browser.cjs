@@ -14,6 +14,9 @@ const {chromium,webkit}=require("playwright");
         <script src="./domain/active-car-route.js"></script>
         <script src="./domain/route-guide-corridor.js"></script>
         <script src="./application/car-route-session.js"></script>
+        <script src="./application/project-transfer.js"></script>
+        <script src="./application/sync-pilot-gpx.js"></script>
+        <script src="./application/project-sync-replay.js"></script>
         <script src="./adapters/storage/indexeddb-project-store.js"></script>`}));
       await page.goto(fixture);
       await page.evaluate(async()=>{
@@ -87,7 +90,60 @@ const {chromium,webkit}=require("playwright");
           if(await store.loadJournalEntry(2))throw Error("Journal retained after local reset");
         }finally{store.close();}
       });
-      console.log(engine.name(),"legacy migration, journal persistence, stale and invalid writes");
+      await page.evaluate(async()=>{
+        const store=await Pin2MapIndexedDBProjectStore.open();
+        const {receive}=Pin2MapProjectSyncReplay;
+        const projectId="synthetic-project";
+        const layer={id:"private",name:"Privat"};
+        const pin={id:"testpin",name:"Start",lat:0,lng:0,layerId:"private"};
+        const upsert=(collection,value,expectedVersion)=>
+          ({collection,id:value.id,type:"upsert",value,expectedVersion});
+        const batch={cursor:1,operations:[upsert("layers",layer,0),upsert("pins",pin,0)]};
+        try{
+          await receive({store,projectId,read:async(id,cursor)=>{
+            if(id!==projectId||cursor!==0)throw Error("Wrong initial sync scope");
+            return [batch];
+          }});
+          await store.saveViewport({zoom:9});
+        }finally{store.close();}
+      });
+      await page.reload();
+      await page.evaluate(async()=>{
+        const store=await Pin2MapIndexedDBProjectStore.open();
+        const {receive}=Pin2MapProjectSyncReplay;
+        const projectId="synthetic-project";
+        const previous=await store.loadSyncReceiveBase(projectId);
+        if(previous.checkpoint.cursor!==1||previous.project.pins[0].name!=="Start")
+          throw Error("Project or cursor missing after reload");
+        const changed={...previous.project.pins[0],name:"Empfangen"};
+        const batch={cursor:2,operations:[{collection:"pins",id:changed.id,type:"upsert",
+          value:changed,expectedVersion:1}]};
+        try{
+          await receive({store,projectId,read:async(_id,cursor)=>{
+            if(cursor!==1)throw Error("Did not resume from the confirmed cursor");
+            return [batch];
+          }});
+          const latest=await store.loadSyncReceiveBase(projectId);
+          if(latest.checkpoint.cursor!==2||latest.project.pins[0].name!=="Empfangen"||
+             (await store.loadProject()).viewport.zoom!==9)throw Error("Update or local viewport was lost");
+          const stale={...batch,cursor:3,operations:[{...batch.operations[0],expectedVersion:2}]};
+          const edit=await Pin2MapIndexedDBProjectStore.open();
+          try{
+            await receive({store,projectId,read:async()=>{
+              await edit.saveProject({...latest.project,pins:[{...changed,name:"Lokal"}]});
+              return [stale];
+            }});
+            throw Error("Receive overwrote a local edit");
+          }catch(error){if(error.code!=="PROJECT_REVISION_CONFLICT")throw error;}
+          finally{edit.close();}
+          if((await store.loadProject()).pins[0].name!=="Lokal")throw Error("Local edit was lost");
+          const receipt=await store.read("projectSyncReceipt-v1");
+          if(receipt.checkpoint.cursor!==2)throw Error("Cursor advanced despite the conflict");
+          await store.reset();
+          if((await store.loadSyncReceiveBase(projectId)).checkpoint)throw Error("Sync receipt survived reset");
+        }finally{store.close();}
+      });
+      console.log(engine.name(),"journal persistence, atomic sync receive, local edit protection and reset");
     }finally{await browser.close();}
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

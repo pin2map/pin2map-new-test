@@ -87,7 +87,17 @@
     return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
   }
 
-  const api = Object.freeze({ replay });
+  async function receive({ store, projectId, read, readGpx, parseAttachment }) {
+    const base = await store.loadSyncReceiveBase(projectId);
+    const cursor = base.checkpoint?.cursor ?? 0;
+    const batches = await read(projectId, cursor);
+    if (Array.isArray(batches) && batches.length === 0) return base;
+    const next = await replay({ project: base.project, checkpoint: base.checkpoint, batches, readGpx, parseAttachment });
+    await store.saveSyncReceive(projectId, base, next);
+    return next;
+  }
+
+  const api = Object.freeze({ replay, receive });
   root.Pin2MapProjectSyncReplay = api;
   if (commonJS) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

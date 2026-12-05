@@ -10,6 +10,7 @@
   const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
   const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
+  const SYNC_RECEIPT="projectSyncReceipt-v1";
   const PILOT_OUTBOX="syncPilotOutbox-v1";
   const journalKey=revision=>["localJournalEntry-v1",revision];
   class IndexedDBProjectStore {
@@ -127,6 +128,37 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
+    async loadSyncReceiveBase(projectId){
+      const [project,receipt,revision,outbox]=await this.readMany([
+        PROJECT_KEY,SYNC_RECEIPT,REVISION_KEY,PILOT_OUTBOX
+      ]);
+      if(!projectId||outbox||(receipt?receipt.projectId!==projectId:project!==undefined))
+        throw new Error("Sync receive requires a fresh or already bound project");
+      if(receipt&&receipt.revision!==revision)
+        throw Object.assign(new Error("Local project changed since the last sync"),{code:"PROJECT_REVISION_CONFLICT"});
+      return {project,checkpoint:receipt?.checkpoint,revision};
+    }
+    saveSyncReceive(projectId,base,{project,checkpoint}){
+      const snapshot=structuredClone(project);
+      const received=structuredClone(checkpoint);
+      return this.write((records,nextRevision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        const outbox=records.get(PILOT_OUTBOX);
+        outbox.onsuccess=()=>{
+          const receipt=binding.result;
+          if(nextRevision!==(base.revision??0)+1||outbox.result||
+             (receipt ? receipt.projectId!==projectId||receipt.revision!==base.revision||
+               receipt.checkpoint.cursor!==base.checkpoint?.cursor : local.result!==undefined)){
+            abort(Object.assign(new Error("Sync receive base changed"),{code:"PROJECT_REVISION_CONFLICT"}));
+            return;
+          }
+          records.put(snapshot,PROJECT_KEY);
+          records.put(nextRevision,JOURNAL_CHECKPOINT);
+          records.put({projectId,revision:nextRevision,checkpoint:received},SYNC_RECEIPT);
+        };
+      },{project:true});
+    }
     bindPilotOutbox(projectId){
       return this.write((records,_revision,abort)=>{
         const binding=records.get(PILOT_OUTBOX);
