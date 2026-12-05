@@ -38,19 +38,28 @@ async function run() {
       page.on("request", request => {
         if (new URL(request.url()).origin === host) requests++;
       });
-      if (!hosted) await page.route(host + "/**", async route => {
-        const url = new URL(route.request().url());
-        if (url.pathname === "/auth/v1/token") {
-          await route.fulfill({ json: { access_token: "mock-token", user: { id: "test-user" } } });
-        } else if (url.pathname === "/rest/v1/sync_batches") {
-          assert.equal(url.searchParams.get("project_id"), "eq." + projectId);
-          assert.equal(url.searchParams.get("cursor"), "gt.0");
-          assert.equal(route.request().headers().authorization, "Bearer mock-token");
-          await route.fulfill({ json: [{ cursor: 1, operations }] });
-        } else {
-          await route.abort();
-        }
-      });
+      if (!hosted) {
+        await page.exposeFunction("recordPilotRequest", () => { requests++; });
+        await page.addInitScript(({ host, projectId, operations }) => {
+          const fetch = window.fetch.bind(window);
+          window.fetch = async (input, options) => {
+            const url = new URL(input, location.href);
+            if (url.origin !== host) return fetch(input, options);
+            await window.recordPilotRequest();
+            if (url.pathname === "/auth/v1/token") {
+              return Response.json({ access_token: "mock-token", user: { id: "test-user" } });
+            }
+            if (url.pathname === "/rest/v1/sync_batches" &&
+                url.searchParams.get("project_id") === "eq." + projectId &&
+                url.searchParams.get("cursor") === "gt.0" &&
+                new Headers(options.headers).get("authorization") === "Bearer mock-token") {
+              return Response.json([{ cursor: 1, operations }]);
+            }
+            return Response.json({}, { status: 400 });
+          };
+        }, { host, projectId, operations });
+      }
+      const navigate = url => page.goto(url, { waitUntil: "domcontentloaded" });
       const waitReady = () => page.locator("html[data-pin2map-ready=true]").waitFor();
       const form = async (target = projectId) => {
         await page.getByLabel("Projektcode").fill(target);
@@ -64,11 +73,11 @@ async function run() {
         try { return await store.loadProject(); }
         finally { store.close(); }
       });
-      await page.goto(base.href);
+      await navigate(base.href);
       await waitReady();
       assert.equal(await page.getByRole("dialog", { name: "Sync-Testprojekt abrufen" }).count(), 0);
       assert.equal(requests, 0);
-      await page.goto(pilot);
+      await navigate(pilot);
       await form();
       await page.getByText("Serverstand 1 · 1 Ebene · 1 Pin · 0 Flächen · 0 Flüsse", { exact: true }).waitFor();
       assert.equal(await page.getByLabel("Passwort", { exact: true }).inputValue(), "");
@@ -76,14 +85,14 @@ async function run() {
       assert.equal(await stored(), undefined);
       await page.getByRole("button", { name: "Schließen", exact: true }).click();
       assert.equal(await stored(), undefined);
-      await page.goto(pilot);
+      await navigate(pilot);
       await form();
       await page.getByRole("button", { name: "Projekt übernehmen" }).click();
       await page.waitForURL(base.href);
       await waitReady();
       assert.deepEqual((await stored()).pins, [pin]);
       const before = requests;
-      await page.goto(pilot);
+      await navigate(pilot);
       await form(randomUUID());
       await page.getByText("Dieses Browserprofil hat bereits einen lokalen oder anders gebundenen Projektstand.").waitFor();
       assert.equal(requests, before);
@@ -102,7 +111,7 @@ async function run() {
           await store.saveViewport({ lat: 1, lng: 1, zoom: 8 });
         } finally { store.close(); }
       }, localProject);
-      await page.goto(pilot);
+      await navigate(pilot);
       await page.getByLabel("Vorhandenes lokales Testprojekt für die Übernahme sichern").check();
       await form();
       await page.getByRole("button", { name: "Sichern und Projekt übernehmen" }).waitFor();
@@ -112,7 +121,7 @@ async function run() {
       await waitReady();
       assert.deepEqual((await stored()).pins, [pin]);
       const requestsBeforeRestore = requests;
-      await page.goto(pilot);
+      await navigate(pilot);
       await page.getByRole("button", { name: "Lokale Sicherung wiederherstellen" }).click();
       await page.waitForURL(base.href);
       await waitReady();
@@ -131,7 +140,7 @@ async function run() {
       });
       assert.equal(journal.backup, false);
       assert.ok(journal.first.operations.some(op => op.id === localPin.id));
-      await page.goto(pilot);
+      await navigate(pilot);
       await page.getByLabel("Vorhandenes lokales Testprojekt für die Übernahme sichern").check();
       await form();
       await page.getByRole("button", { name: "Sichern und Projekt übernehmen" }).click();
@@ -145,7 +154,7 @@ async function run() {
           await store.saveProject(project);
         } finally { store.close(); }
       });
-      await page.goto(pilot);
+      await navigate(pilot);
       await page.getByRole("button", { name: "Lokale Sicherung wiederherstellen" }).click();
       await page.getByText("Der aktuelle Projektstand wurde geändert. Die lokale Sicherung bleibt erhalten.").waitFor();
       assert.equal((await stored()).pins[0].name, "Änderung nach Übernahme");
@@ -159,4 +168,4 @@ async function run() {
   }
 }
 
-run().catch(error => { console.error(error.message.split("\n")[0]); process.exitCode = 1; });
+run().catch(error => { console.error(hosted ? error.message.split("\n")[0] : error); process.exitCode = 1; });
