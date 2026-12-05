@@ -1,6 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
+const { readFile } = require("node:fs/promises");
 const { createServer } = require("node:http");
 const { chromium, webkit, devices } = require("playwright");
 
@@ -136,6 +137,14 @@ async function run() {
 
     await first.setOffline(true);
     await saveName(a, "Offline-Testpin");
+    const gpxBackup = await a.evaluate(async () => {
+      const { state } = await Pin2MapDevicePilotStore.load();
+      const { encodeBackup, decodeBackup } = Pin2MapDevicePilot;
+      const decoded = decodeBackup(encodeBackup(state));
+      return { original: state.draft.pins[0].gpxAttachment, restored: decoded.draft.pins[0].gpxAttachment };
+    });
+    assert.ok(gpxBackup.original.sourceGpx);
+    assert.deepEqual(gpxBackup.restored, gpxBackup.original);
     await a.reload();
     await a.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
     assert.equal(await a.getByLabel("Pinname").inputValue(), "Offline-Testpin");
@@ -272,6 +281,47 @@ async function run() {
     await login(a);
 
     await first.setOffline(true);
+    await saveName(a, "Entwurf aus Sicherung");
+    const [download] = await Promise.all([
+      a.waitForEvent("download"),
+      a.getByRole("button", { name: "Sicherung herunterladen" }).click()
+    ]);
+    const backup = await readFile(await download.path());
+    const backupText = backup.toString("utf8");
+    for (const key of ["PIN2MAP_PILOT_EMAIL_A", "PIN2MAP_PILOT_PASSWORD_A", "PIN2MAP_PILOT_PUBLISHABLE_KEY"]) {
+      assert.ok(!backupText.includes(process.env[key]));
+    }
+    const original = await a.evaluate(async () => (await Pin2MapDevicePilotStore.load()).state);
+    assert.equal(JSON.parse(backupText).pendingId, original.pending.id);
+    const fresh = await secondBrowser.newContext({ ignoreHTTPSErrors: true });
+    await setup(fresh);
+    const restored = await fresh.newPage();
+    await ready(restored);
+    const chooseFile = buffer => restored.getByLabel("Sicherungsdatei").setInputFiles({
+      name: "pin2map-sync-pilot.json", mimeType: "application/json", buffer
+    });
+    const restore = restored.getByRole("button", { name: "Sicherung laden" });
+    await chooseFile(Buffer.from("{}"));
+    await restore.click();
+    await restored.getByText("Diese Datei ist keine Sicherung des Sync-Piloten.").waitFor();
+    assert.equal(await restored.evaluate(async () => Boolean(await Pin2MapDevicePilotStore.load())), false);
+    await chooseFile(backup);
+    await restore.click();
+    await restored.getByText("Sicherung auf diesem Gerät geladen.").waitFor();
+    await restored.getByText("Lokal gespeichert · wartet auf Synchronisierung").waitFor();
+    const local = await restored.evaluate(async () => (await Pin2MapDevicePilotStore.load()).state);
+    assert.equal(local.code, original.code);
+    assert.deepEqual(local.checkpoint, original.checkpoint);
+    assert.deepEqual(local.pending, original.pending);
+    assert.equal(await restored.getByLabel("Pinname").inputValue(), "Entwurf aus Sicherung");
+    await login(restored);
+    await restored.getByText("Server bestätigt · Stand 12", { exact: true }).waitFor();
+    await first.setOffline(false);
+    await a.getByText("Server bestätigt · Stand 12", { exact: true }).waitFor();
+    await send(b, 12);
+    await fresh.close();
+
+    await first.setOffline(true);
     await saveName(a, "Offline-Entwurf vor Löschung");
     await b.getByRole("button", { name: "Testpin löschen" }).click();
     await b.getByRole("button", { name: "Abbrechen" }).click();
@@ -279,7 +329,7 @@ async function run() {
     await b.getByRole("button", { name: "Testpin löschen" }).click();
     await b.getByRole("button", { name: "Löschung lokal speichern" }).click();
     await b.getByText("Löschung lokal vorgemerkt.").waitFor();
-    await send(b, 12);
+    await send(b, 13);
     await first.setOffline(false);
     await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
     assert.match(await a.locator("#local-version").innerText(), /Offline-Entwurf vor Löschung/);
@@ -290,10 +340,10 @@ async function run() {
     await a.getByRole("heading", { name: "Konflikt prüfen" }).waitFor();
     await login(a);
     await a.getByRole("button", { name: "Serverstand übernehmen" }).click();
-    await a.getByText("Server bestätigt · Stand 12", { exact: true }).waitFor();
+    await a.getByText("Server bestätigt · Stand 13", { exact: true }).waitFor();
     await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
     assert.match(await a.locator("#recovery-description").innerText(), /Offline-Entwurf vor Löschung/);
-    await send(b, 12);
+    await send(b, 13);
     await b.getByLabel("Pinname").waitFor({ state: "hidden" });
     await a.reload();
     await a.getByRole("heading", { name: "Lokal gesicherter Entwurf" }).waitFor();
@@ -302,7 +352,7 @@ async function run() {
     const stored = await a.evaluate(async () => JSON.stringify(await Pin2MapDevicePilotStore.load()));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PASSWORD_A));
     assert.ok(!stored.includes(process.env.PIN2MAP_PILOT_PUBLISHABLE_KEY));
-    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration, position and deletion conflicts, automatic reconnect");
+    console.log("Hosted browser pilot: sync, conflict, GPX, project switch, offline draft restoration, position and deletion conflicts, automatic reconnect and portable backup");
   } finally {
     await secondBrowser?.close();
     await firstBrowser.close();

@@ -7,6 +7,7 @@
   const login = get("login");
   const join = get("join");
   const edit = get("edit");
+  const backupImport = get("backup-import");
   const switchForm = get("switch-form");
   const restoreForm = get("restore-form");
   const replacement = '<gpx version="1.1" creator="pin2map pilot"><trk><name>Ersatzstrecke</name>' +
@@ -145,6 +146,8 @@
     get("setup").hidden = Boolean(state);
     get("create").disabled = busy || !token || !navigator.onLine;
     join.querySelector("button").disabled = get("create").disabled;
+    for (const control of backupImport.elements) control.disabled = busy || Boolean(state);
+    get("backup-export").disabled = busy || !state;
     get("project").hidden = !state;
     get("project-code").value = state?.code ?? "";
     get("state").textContent = state?.conflict ? "Konflikt · Entscheidung erforderlich"
@@ -238,6 +241,29 @@
     const code = join.elements.code.value.trim().toLowerCase();
     void run(async () => save(await pilot.sync(pilot.joinState(code), remote, token)));
   });
+  backupImport.addEventListener("submit", event => {
+    event.preventDefault();
+    const file = backupImport.elements.backup.files[0];
+    if (!file || saved) return;
+    void run(async () => {
+      if (file.size > pilot.backupLimit) throw Error("Die Sicherungsdatei ist zu groß.");
+      const restored = pilot.decodeBackup(await file.text());
+      saved = await store.save(undefined, restored);
+      backupImport.reset();
+      get("message").textContent = "Sicherung auf diesem Gerät geladen.";
+    });
+  });
+  get("backup-export").addEventListener("click", () => void run(() => {
+    const data = pilot.encodeBackup(saved.state);
+    const url = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "pin2map-sync-pilot.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }));
   get("sync").addEventListener("click", () => void run(sync));
   get("open-switch").addEventListener("click", () => {
     switching = true;

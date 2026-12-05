@@ -31,8 +31,101 @@
   }
 
   function joinState(code) {
-    if (!codePattern.test(code)) throw Error("Der Projektcode ist ungültig.");
+    if (typeof code !== "string" || !codePattern.test(code)) throw Error("Der Projektcode ist ungültig.");
     return { code, checkpoint: { cursor: 0, pinVersion: 0 } };
+  }
+
+  const backupFormat = "pin2map-device-sync-pilot";
+  const backupLimit = 1024 * 1024;
+
+  function backupProject(project, code) {
+    if (project?.layers?.length !== 1 || project.layers[0]?.id !== "private" ||
+        !Array.isArray(project.pins) || project.pins.length > 1 ||
+        project.pins.some(pin => pin?.id !== pinId(code))) {
+      throw Error("Die Sicherung enthält kein unterstütztes Testprojekt.");
+    }
+    const clean = safeProject({ layers: project.layers, pins: project.pins });
+    for (const layer of clean.layers) {
+      if (layer.name !== "Privat" || Object.keys(layer).some(key => !["id", "name", "color", "visible"].includes(key))) {
+        throw Error("Die Projektebene in der Sicherung ist ungültig.");
+      }
+    }
+    for (const pin of clean.pins) {
+      if (typeof pin.name !== "string" || (pin.updatedAt !== undefined && typeof pin.updatedAt !== "string") ||
+          Object.keys(pin).some(key => !["id", "name", "lat", "lng", "layerId", "updatedAt", "gpxAttachment"].includes(key))) {
+        throw Error("Der Testpin in der Sicherung ist ungültig.");
+      }
+      if (pin.gpxAttachment) {
+        const { filename, name, summary, chains, sourceGpx } = pin.gpxAttachment;
+        if (typeof filename !== "string" || typeof name !== "string" || typeof summary !== "string" ||
+            typeof sourceGpx !== "string" ||
+            Object.keys(pin.gpxAttachment).some(key => !["filename", "name", "summary", "chains", "sourceGpx"].includes(key)) ||
+            JSON.stringify(parseAttachment(sourceGpx, filename).chains) !== JSON.stringify(chains)) {
+          throw Error("Der GPX-Anhang in der Sicherung ist ungültig.");
+        }
+      }
+    }
+    return clean;
+  }
+
+  function backupCheckpoint(checkpoint) {
+    const { cursor, pinVersion } = checkpoint ?? {};
+    if (!Number.isSafeInteger(cursor) || cursor < 0 || pinVersion !== cursor) {
+      throw Error("Der Synchronisierungsstand in der Sicherung ist ungültig.");
+    }
+    return { cursor, pinVersion };
+  }
+
+  function backupState(state, pendingId) {
+    const { code, project, checkpoint, draft, creating, conflict, recoveryDraft } = state ?? {};
+    joinState(code);
+    const normalized = { code, checkpoint: backupCheckpoint(checkpoint) };
+    if (normalized.checkpoint.cursor === 0) {
+      if (creating !== true || project || !draft) throw Error("Der Startstand in der Sicherung ist ungültig.");
+      normalized.creating = true;
+    } else {
+      normalized.project = backupProject(project, code);
+    }
+    if (draft || pendingId) {
+      if (!draft || typeof pendingId !== "string" || !codePattern.test(pendingId)) throw Error("Der wartende Batch in der Sicherung ist ungültig.");
+      normalized.draft = backupProject(draft, code);
+      normalized.pending = pending(normalized.project, normalized.draft, pendingId);
+      if (!normalized.pending.operations.length) throw Error("Der wartende Batch ist leer.");
+    }
+    if (conflict) {
+      const remote = backupCheckpoint(conflict.checkpoint);
+      if (!normalized.pending || remote.cursor <= normalized.checkpoint.cursor) {
+        throw Error("Der Konfliktstand in der Sicherung ist ungültig.");
+      }
+      normalized.conflict = { project: backupProject(conflict.project, code), checkpoint: remote, accepted: false };
+    }
+    if (recoveryDraft) {
+      if (normalized.project?.pins.length !== 0) throw Error("Der lokale Sicherungsentwurf ist ungültig.");
+      normalized.recoveryDraft = backupProject({ layers: normalized.project.layers, pins: [recoveryDraft] }, code).pins[0];
+    }
+    return normalized;
+  }
+
+  function encodeBackup(state) {
+    const normalized = backupState(state, state.pending?.id);
+    if (state.pending && JSON.stringify(state.pending.operations) !== JSON.stringify(normalized.pending.operations)) {
+      throw Error("Der wartende Batch kann nicht vollständig gesichert werden.");
+    }
+    const { pending: batch, ...snapshot } = normalized;
+    const text = JSON.stringify({ format: backupFormat, version: 1, snapshot, pendingId: batch?.id });
+    if (new TextEncoder().encode(text).length > backupLimit) throw Error("Die Sicherungsdatei ist zu groß.");
+    return text;
+  }
+
+  function decodeBackup(text) {
+    if (text.length > backupLimit) throw Error("Die Sicherungsdatei ist zu groß.");
+    let file;
+    try { file = JSON.parse(text); }
+    catch { throw Error("Diese Datei ist keine Sicherung des Sync-Piloten."); }
+    if (file?.format !== backupFormat || file.version !== 1 || !file.snapshot) {
+      throw Error("Diese Datei ist keine Sicherung des Sync-Piloten.");
+    }
+    return backupState(file.snapshot, file.pendingId);
   }
 
   function edit(state, project) {
@@ -126,5 +219,5 @@
     return choice === "local" ? edit(next, state.draft) : next;
   }
 
-  root.Pin2MapDevicePilot = Object.freeze({ createState, joinState, parseAttachment, edit, move, sync, resolve });
+  root.Pin2MapDevicePilot = Object.freeze({ createState, joinState, parseAttachment, backupLimit, encodeBackup, decodeBackup, edit, move, sync, resolve });
 })(window);

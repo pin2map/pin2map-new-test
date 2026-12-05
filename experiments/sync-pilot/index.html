@@ -43,6 +43,10 @@
           <label>Projektcode <input name="code" autocapitalize="off" spellcheck="false" required></label>
           <button type="submit" disabled>Testprojekt verbinden</button>
         </form>
+        <form id="backup-import">
+          <label>Sicherungsdatei <input name="backup" type="file" accept=".json,application/json" required></label>
+          <button type="submit">Sicherung laden</button>
+        </form>
       </div>
       <div id="project" hidden>
         <label>Code für das zweite Gerät <input id="project-code" readonly></label>
@@ -50,6 +54,7 @@
         <label class="inline-option"><input id="auto-sync" type="checkbox"> Automatisch synchronisieren, solange diese Seite geöffnet ist</label>
         <div class="actions">
           <button id="sync" type="button">Jetzt synchronisieren</button>
+          <button id="backup-export" type="button">Sicherung herunterladen</button>
           <button id="open-switch" type="button" aria-expanded="false" aria-controls="switch-project">Projekt wechseln</button>
         </div>
       </div>
