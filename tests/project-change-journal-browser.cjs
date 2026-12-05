@@ -92,7 +92,7 @@ const {chromium,webkit}=require("playwright");
       });
       await page.evaluate(async()=>{
         const store=await Pin2MapIndexedDBProjectStore.open();
-        const {receive}=Pin2MapProjectSyncReplay;
+        const {prepareReceive}=Pin2MapProjectSyncReplay;
         const projectId="synthetic-project";
         const layer={id:"private",name:"Privat"};
         const pin={id:"testpin",name:"Start",lat:0,lng:0,layerId:"private"};
@@ -100,17 +100,20 @@ const {chromium,webkit}=require("playwright");
           ({collection,id:value.id,type:"upsert",value,expectedVersion});
         const batch={cursor:1,operations:[upsert("layers",layer,0),upsert("pins",pin,0)]};
         try{
-          await receive({store,projectId,read:async(id,cursor)=>{
+          const prepared=await prepareReceive({store,projectId,read:async(id,cursor)=>{
             if(id!==projectId||cursor!==0)throw Error("Wrong initial sync scope");
             return [batch];
           }});
+          if(prepared.cursor!==1||prepared.counts.pins!==1||
+             (await store.loadProject())!==undefined)throw Error("Review changed the project before confirmation");
+          await prepared.confirm();
           await store.saveViewport({zoom:9});
         }finally{store.close();}
       });
       await page.reload();
       await page.evaluate(async()=>{
         const store=await Pin2MapIndexedDBProjectStore.open();
-        const {receive}=Pin2MapProjectSyncReplay;
+        const {receive,prepareReceive}=Pin2MapProjectSyncReplay;
         const projectId="synthetic-project";
         const previous=await store.loadSyncReceiveBase(projectId);
         if(previous.checkpoint.cursor!==1||previous.project.pins[0].name!=="Start")
@@ -129,10 +132,9 @@ const {chromium,webkit}=require("playwright");
           const stale={...batch,cursor:3,operations:[{...batch.operations[0],expectedVersion:2}]};
           const edit=await Pin2MapIndexedDBProjectStore.open();
           try{
-            await receive({store,projectId,read:async()=>{
-              await edit.saveProject({...latest.project,pins:[{...changed,name:"Lokal"}]});
-              return [stale];
-            }});
+            const prepared=await prepareReceive({store,projectId,read:async()=>[stale]});
+            await edit.saveProject({...latest.project,pins:[{...changed,name:"Lokal"}]});
+            await prepared.confirm();
             throw Error("Receive overwrote a local edit");
           }catch(error){if(error.code!=="PROJECT_REVISION_CONFLICT")throw error;}
           finally{edit.close();}

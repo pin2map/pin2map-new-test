@@ -87,17 +87,33 @@
     return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
   }
 
-  async function receive({ store, projectId, read, readGpx, parseAttachment }) {
+  async function prepareReceive({ store, projectId, read, readGpx, parseAttachment }) {
     const base = await store.loadSyncReceiveBase(projectId);
     const cursor = base.checkpoint?.cursor ?? 0;
     const batches = await read(projectId, cursor);
-    if (Array.isArray(batches) && batches.length === 0) return base;
+    if (Array.isArray(batches) && batches.length === 0) return null;
     const next = await replay({ project: base.project, checkpoint: base.checkpoint, batches, readGpx, parseAttachment });
-    await store.saveSyncReceive(projectId, base, next);
-    return next;
+    const counts = Object.freeze(Object.fromEntries(collections.map(collection => [
+      collection, next.project[collection].length
+    ])));
+    return Object.freeze({
+      projectId,
+      cursor: next.checkpoint.cursor,
+      counts,
+      async confirm() {
+        await store.saveSyncReceive(projectId, base, next);
+        return next;
+      }
+    });
   }
 
-  const api = Object.freeze({ replay, receive });
+  async function receive(options) {
+    const prepared = await prepareReceive(options);
+    if (prepared) return prepared.confirm();
+    return options.store.loadSyncReceiveBase(options.projectId);
+  }
+
+  const api = Object.freeze({ replay, receive, prepareReceive });
   root.Pin2MapProjectSyncReplay = api;
   if (commonJS) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
