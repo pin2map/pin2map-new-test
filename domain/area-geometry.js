@@ -154,43 +154,102 @@
     }
     return polygonBounds.get(polygon);
   }
-  function edges(ring){
-    const pairs=[];
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],b=ring[(i+1)%ring.length];
-      if(a[0]!==b[0]||a[1]!==b[1])pairs.push([a,b]);
-    }
-    return pairs;
-  }
-  function edgesMeet([a,b],[c,d]){
-    if([0,1].some(axis=>Math.max(a[axis],b[axis])<Math.min(c[axis],d[axis])||
-      Math.max(c[axis],d[axis])<Math.min(a[axis],b[axis])))return false;
-    const side=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
-    return side(a,b,c)*side(a,b,d)<=0&&side(c,d,a)*side(c,d,b)<=0;
-  }
+  const boundaryCache=new WeakMap();
   const overlapCache=new WeakMap();
+
+  function intersectsBounds(a,b){
+    return a[0]<=b[2]&&b[0]<=a[2]&&a[1]<=b[3]&&b[1]<=a[3];
+  }
+  function segmentBounds(a,b){
+    return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),
+      Math.max(a[0],b[0]),Math.max(a[1],b[1])];
+  }
+  function boundaryTree(segments){
+    const bounds=[Infinity,Infinity,-Infinity,-Infinity];
+    for(const segment of segments){
+      const b=segment.bounds;
+      bounds[0]=Math.min(bounds[0],b[0]);bounds[1]=Math.min(bounds[1],b[1]);
+      bounds[2]=Math.max(bounds[2],b[2]);bounds[3]=Math.max(bounds[3],b[3]);
+    }
+    if(segments.length<=12)return {bounds,segments};
+    // Balanced hierarchy of bounding boxes, split along the wider axis.
+    const axis=bounds[2]-bounds[0]>=bounds[3]-bounds[1]?0:1;
+    segments.sort((a,b)=>(a.bounds[axis]+a.bounds[axis+2])-(b.bounds[axis]+b.bounds[axis+2]));
+    const middle=segments.length>>>1;
+    return {bounds,left:boundaryTree(segments.slice(0,middle)),
+      right:boundaryTree(segments.slice(middle))};
+  }
+  function visitBoundary(node,query,visit){
+    if(!intersectsBounds(node.bounds,query))return false;
+    if(node.segments)return node.segments.some(segment=>
+      intersectsBounds(segment.bounds,query)&&visit(segment));
+    return visitBoundary(node.left,query,visit)||visitBoundary(node.right,query,visit);
+  }
+  function boundaryOf(polygon){
+    let boundary=boundaryCache.get(polygon);
+    if(boundary)return boundary;
+    const segments=[];
+    polygon.forEach((ring,ringIndex)=>{
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length];
+        if(a[0]!==b[0]||a[1]!==b[1])
+          segments.push({a,b,bounds:segmentBounds(a,b),ringIndex});
+      }
+    });
+    const exterior=segments.filter(segment=>segment.ringIndex===0);
+    boundary={segments,exterior,tree:boundaryTree(segments.slice())};
+    boundaryCache.set(polygon,boundary);
+    return boundary;
+  }
+  function side(p,q,r){
+    return Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
+  }
+  function strictlyInside({tree},point){
+    const [x,y]=point;
+    const crossed=new Set();
+    const onBoundary=visitBoundary(tree,[x,y,Infinity,y],({a,b,bounds,ringIndex})=>{
+      if(x>=bounds[0]&&x<=bounds[2]&&side(a,b,point)===0)return true;
+      // Match the operand order of containsPoint at nearly collinear points.
+      if((b[1]>y)!==(a[1]>y)&&x<(a[0]-b[0])*(y-b[1])/(a[1]-b[1])+b[0]){
+        if(crossed.has(ringIndex))crossed.delete(ringIndex);
+        else crossed.add(ringIndex);
+      }
+      return false;
+    });
+    return !onBoundary&&crossed.size===1&&crossed.has(0);
+  }
+  function edgeKey(a,b){
+    const first=a[0]<b[0]||a[0]===b[0]&&a[1]<=b[1];
+    return first?JSON.stringify([a[0],a[1],b[0],b[1]]):JSON.stringify([b[0],b[1],a[0],a[1]]);
+  }
   function polygonsOverlap(left,right){
     const a=boundsOf(left),b=boundsOf(right);
     if(a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1])return false;
-    const inside=(polygon,boundary,point)=>containsPoint({type:"Polygon",coordinates:polygon},point[0],point[1])&&
-      !boundary.some(edge=>edgesMeet(edge,[point,point]));
-    const insideFrom=(source,target,boundary)=>{
-      const first=source[0]?.[0];
-      return first&&inside(target,boundary,first);
-    };
-    const interiorEdge=(source,target,boundary)=>edges(source[0]).some(([p,q])=>
-      inside(target,boundary,p)||inside(target,boundary,[(p[0]+q[0])/2,(p[1]+q[1])/2]));
-    const sign=(p,q,r)=>Math.sign((q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]));
-    const aEdges=left.flatMap(edges),bEdges=right.flatMap(edges);
-    if(insideFrom(left,right,bEdges)||insideFrom(right,left,aEdges))return true;
-    if(aEdges.some(([p,q])=>bEdges.some(([r,s])=>
-      sign(p,q,r)*sign(p,q,s)<0&&sign(r,s,p)*sign(r,s,q)<0)))return true;
-    if(interiorEdge(left,right,bEdges)||interiorEdge(right,left,aEdges))return true;
-    // Coincident exterior rings, with their respective holes accounted for.
-    return aEdges.length===bEdges.length&&
-      aEdges.every(([p,q])=>bEdges.some(([r,s])=>
-        (p[0]===r[0]&&p[1]===r[1]&&q[0]===s[0]&&q[1]===s[1])||
-        (p[0]===s[0]&&p[1]===s[1]&&q[0]===r[0]&&q[1]===r[1])));
+    const first=boundaryOf(left),second=boundaryOf(right);
+    if(left[0]?.[0]&&strictlyInside(second,left[0][0])||
+       right[0]?.[0]&&strictlyInside(first,right[0][0]))return true;
+    const [smaller,larger]=first.segments.length<=second.segments.length
+      ?[first,second]:[second,first];
+    let touched=false;
+    const crosses=smaller.segments.some(({a:p,b:q,bounds})=>visitBoundary(larger.tree,bounds,({a:r,b:s})=>{
+      const pq=side(p,q,r)*side(p,q,s);
+      if(pq>0)return false;
+      const rs=side(r,s,p)*side(r,s,q);
+      if(rs>0)return false;
+      touched=true;
+      return pq<0&&rs<0;
+    }));
+    if(crosses)return true;
+    // Without boundary contact, the first exterior points already settle
+    // containment. Only touching rings need vertex and midpoint sampling.
+    if(!touched)return false;
+    const interiorEdge=(source,target)=>source.exterior.some(({a:p,b:q})=>
+      strictlyInside(target,p)||strictlyInside(target,[(p[0]+q[0])/2,(p[1]+q[1])/2]));
+    if(interiorEdge(first,second)||interiorEdge(second,first))return true;
+    // Preserve coincident-boundary detection, including matching hole edges.
+    if(first.segments.length!==second.segments.length)return false;
+    const keys=new Set(second.segments.map(({a,b})=>edgeKey(a,b)));
+    return first.segments.every(({a,b})=>keys.has(edgeKey(a,b)));
   }
   function overlappingAreaIds(areas){
     const ids=new Set();

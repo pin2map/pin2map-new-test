@@ -83,3 +83,25 @@ test("white outlines cover both overlapping areas across layers, including parti
   const areas=[area("a",0,0,"one"),area("b",4,1,"two"),area("touch",9,1,"two"),area("separate",30,30,"one")];
   assert.deepEqual([...geometry.overlappingAreaIds(areas)],["a","b"]);
 });
+
+test("dense disjoint boundaries with overlapping bounds complete within the cold budget",()=>{
+  const {densePair}=require("./area-overlap-fixtures.cjs");
+  const pair=densePair();
+  const start=performance.now();
+  assert.deepEqual([...geometry.overlappingAreaIds(pair)],[]);
+  const elapsed=performance.now()-start;
+  assert.ok(elapsed<1800,`Cold overlap check took ${elapsed.toFixed(1)} ms`);
+});
+
+test("indexed overlap distinguishes contact, coincident boundaries and multipolygon components",()=>{
+  const area=(id,ring)=>({id,geometry:{type:"Polygon",coordinates:[ring]}});
+  const diamond=[[0,1],[1,0],[2,1],[1,2],[0,1]];
+  const touching=diamond.map(([x,y])=>[x+1,y+1]);
+  assert.deepEqual([...geometry.overlappingAreaIds([area("a",diamond),area("b",touching)])],[]);
+  assert.deepEqual([...geometry.overlappingAreaIds([area("a",diamond),area("b",[...diamond].reverse())])],["a","b"]);
+  const shifted=touching.map(([x,y])=>[x-.01,y-.01]);
+  const multi={id:"multi",geometry:{type:"MultiPolygon",coordinates:[
+    [diamond.map(([x,y])=>[x+20,y+20])],[shifted]
+  ]}};
+  assert.deepEqual([...geometry.overlappingAreaIds([area("a",diamond),multi])],["a","multi"]);
+});

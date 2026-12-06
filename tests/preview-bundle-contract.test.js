@@ -22,7 +22,11 @@ test("HTML script and style assets are represented in the canonical offline shel
 });
 test("Defer script order matches the offline shell and has no duplicate module",()=>{
  const htmlModules=[...html.matchAll(/<script[^>]+src="\.\/([^"]+\.js)"/g)].map(m=>m[1]);
- const coreModules=manifest().filter(p=>p.endsWith(".js"));
+ const worker="workers/area-overlap.js";
+ assert.ok(manifest().includes(worker),"The overlap worker must be available offline");
+ assert.match(fs.readFileSync(path.join(ROOT,"map-adapter-leaflet.js"),"utf8"),
+   /new URL\("\.\/workers\/area-overlap\.js"/);
+ const coreModules=manifest().filter(p=>p.endsWith(".js")&&p!==worker);
  assert.deepEqual(coreModules,htmlModules,
    "The same modules must load and cache in the same order; no second manually maintained list");
 });

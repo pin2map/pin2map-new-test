@@ -466,6 +466,12 @@ jobs:
         env:
           PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/
         run: node tests/geometry-browser.cjs
+      - name: Verify published area overlap responsiveness in Chromium
+        working-directory: preview-source
+        env:
+          PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/
+        run: node tests/area-overlap-performance-browser.cjs
+
       - name: Verify published project transfer add replace and export in Chromium
         working-directory: preview-source
         env:

@@ -19,6 +19,22 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v450 – Reaktionsfähige Prüfung überlappender Flächen
+
+- **Ursache und Einführung.** [v388](https://github.com/pin2map/pin2map-new-test/commit/09a8df3a1bd78104e8796fa8487003db2531409c) kannte keine solche Prüfung. [v429](https://github.com/pin2map/pin2map-new-test/commit/5a08bc8) prüfte die eingeschränkte Sonderregel für enthaltene Flächen derselben Ebene. [v433](https://github.com/pin2map/pin2map-new-test/commit/14df7fe) führte die allgemeine, synchrone Überschneidungsprüfung auf Originalgeometrien ein. Bei überlappenden Begrenzungsrechtecken konnte sie auch für disjunkte Flächen alle Grenzabschnitte paarweise vergleichen und anschließend weitere lineare Scans pro Eckpunkt ausführen. Die Vorher-Messung mit v436 reproduziert diesen Pfad. Das Geometriemodul ist in v449 bytegleich.
+- **Korrektur.** Eine zwischengespeicherte Hierarchie von Begrenzungsrechtecken beschränkt Grenz- und Strahltests auf mögliche Treffer. Kanten und Koordinaten stammen weiterhin aus der Originalgeometrie. Ab 32.000 Punkten bei mindestens zwei Flächen übernimmt ein Worker die Überschneidungsprüfung. Die Kartenansicht zeichnet die Flächen sofort und ergänzt die weißen, zwei Pixel breiten Linien nach dem Ergebnis. Veraltete Worker-Ergebnisse werden bei Neuzeichnung oder Entfernen verworfen. Die bisherige Vereinfachung der Darstellung, Beschriftungen, Flächeninteraktion und Projektdaten bleiben erhalten.
+- **Reproduzierbare Regression.** `node --test tests/area-geometry.test.js` prüft unter anderem ein kaltes Paar aus 32.002 Punkten, Berührungen, übereinstimmende Grenzen, Löcher und Multipolygone. `PIN2MAP_TEST_URL=<URL> node tests/area-overlap-performance-browser.cjs` prüft in Chromium (optional mit `PIN2MAP_AREA_WEBKIT=1` auch WebKit) den nächsten Ereignisschleifendurchlauf und die weißen Ränder an zwölf Flächen mit insgesamt 192.012 Punkten. Der Browser-Negativtest gegen die veröffentlichte v436 scheitert mit **12.416 ms** bis zum nächsten Ereignisschleifendurchlauf. Lokal mit der neuen Version gemessen **55 ms** in Chromium und **46 ms** in WebKit. Zwölf Flächen **284 ms** bzw. **145 ms**. Dies sind Messungen in der iPhone-Emulation.
+- **Messung benannter Fälle.** Alternative öffentliche Referenzgrenzen, je Originalsegment in 16 Teilsegmente unterteilt. Kalte Node-Messung der reinen Überschneidungsprüfung, Millisekunden gerundet. Die getesteten Treffer-IDs waren vorher und nachher identisch. Der Cloud-Netzwerkfilter verweigerte die für den originalen Kartentipp verwendeten OSM-Dienste. Der vollständige Klickpfad wird zusätzlich durch die reguläre Geometrie-Browserregression mit kontrollierten Providerantworten abgedeckt. [Ländergrenzen](https://github.com/datasets/geo-countries/blob/master/data/countries.geojson) · [Bundesländer](https://github.com/isellsoap/deutschlandGeoJSON/blob/main/2_bundeslaender/1_sehr_hoch.geo.json) · [Bodensee](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_lakes.geojson)
+
+| Reihenfolge | Koordinaten | v436 | v450 |
+|---|---:|---:|---:|
+| Österreich | 17.489 | 13 ms | 3 ms |
+| Österreich → Schweiz | 29.458 | 7.126 ms | 85 ms |
+| Österreich → Bayern | 79.378 | 12.253 ms | 158 ms |
+| Bodensee → Bayern | 62.914 | 1.231 ms | 100 ms |
+| Österreich → Bodensee → Bayern | 80.403 | 12.860 ms | 143 ms |
+| Baden-Württemberg → Bayern | 143.347 | 14.090 ms | 289 ms |
+
 ### Supabase-Pilot nach Gate 3
 
 - Die [erste Migration](../supabase/migrations/20261204000000_sync_pilot.sql) legt private Projekte, versionierte Objekte und einen nach Projekt fortlaufenden Änderungsverlauf an. Der Schreibaufruf prüft Projektbesitz und Basisversionen und übernimmt einen Batch vollständig oder verwirft ihn vollständig. Eine Wiederholung desselben Batches liefert die ursprüngliche Quittung. Gelöschte Datensätze bleiben als versionierte Löschmarker erhalten. GPX-Uploads liegen in einem privaten Bucket unter dem jeweiligen Projektpfad.

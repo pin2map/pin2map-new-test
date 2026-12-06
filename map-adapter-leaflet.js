@@ -9,6 +9,8 @@
  * Routing geometry (future): GeoJSON coordinates [lng, lat].
  */
 (function (root) {
+  const scriptSource=root.document?.currentScript?.src;
+  const AREA_OVERLAP_WORKER_POINTS=32000;
   function latLng(position) {
     if (Array.isArray(position)) return {lat: Number(position[0]), lng: Number(position[1])};
     return {lat: Number(position.lat), lng: Number(position.lng)};
@@ -816,6 +818,50 @@
         this.attachedGpxLayers.delete(key);
       }
     }
+    cancelAreaOverlap(){
+      this.areaOverlapWorker?.terminate();
+      this.areaOverlapWorker=null;
+    }
+    resolveAreaOverlaps(areas,apply){
+      const geometry=root.Pin2MapAreaGeometry;
+      const previous=this.areaOverlapResult;
+      if(previous&&areas.length===previous.areas.length&&areas.every((area,i)=>
+        area.id===previous.areas[i].id&&area.geometry===previous.areas[i].geometry)){
+        apply(previous.ids);
+        return;
+      }
+      const input=areas.map(({id,geometry})=>({id,geometry}));
+      const complete=ids=>{
+        this.areaOverlapResult={areas:input,ids};
+        apply(ids);
+      };
+      const compute=()=>complete(geometry.overlappingAreaIds(areas));
+      if(!root.Worker||areas.length<2||areas.reduce((sum,area)=>sum+geometry.pointCount(area.geometry),0)<AREA_OVERLAP_WORKER_POINTS){
+        compute();
+        return;
+      }
+      try{
+        const workerUrl=new URL("./workers/area-overlap.js",document.baseURI);
+        if(scriptSource)workerUrl.search=new URL(scriptSource).search;
+        const worker=new root.Worker(workerUrl);
+        this.areaOverlapWorker=worker;
+        worker.onmessage=({data})=>{
+          if(this.areaOverlapWorker!==worker)return;
+          this.cancelAreaOverlap();
+          complete(new Set(data));
+        };
+        worker.onerror=event=>{
+          if(this.areaOverlapWorker!==worker)return;
+          event.preventDefault();
+          this.cancelAreaOverlap();
+          compute();
+        };
+        worker.postMessage(input);
+      }catch{
+        this.cancelAreaOverlap();
+        compute();
+      }
+    }
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
       onRiverLine=()=>{},highlightIds=null,flashIds=null}={}){
       // Keep exactly one viewport listener across redraws; do not recreate
@@ -824,6 +870,7 @@
         this.riverLabelMoveHandler=()=>this.updateFeatureLabels();
         this.map.on("moveend zoomend resize",this.riverLabelMoveHandler);
       }
+      this.cancelAreaOverlap();
       if(this.featureLayers){this.map.removeLayer(this.featureLayers);this.featureLayers=null;}
       this.riverNameMarkers=[];
       this.areaNameMarkers=[];
@@ -831,8 +878,7 @@
       this.featureLayers=group;
       const touch=/iPad|iPhone|iPod/.test(navigator.userAgent)||
         /MacIntel|MacARM/.test(navigator.platform)&&navigator.maxTouchPoints>1;
-      const enclosed=window.Pin2MapAreaGeometry.overlappingAreaIds(areas);
-      const outlines=[];
+      const areaPaths=[];
       let pointTotal=0;
       for(const area of areas){
         if(!["Polygon","MultiPolygon"].includes(area.geometry?.type))continue;
@@ -844,11 +890,9 @@
         const geo=window.L.geoJSON(prepared.geometry,{
           interactive:false,
           className:flashIds?.has((area.kind==="lake"?"lakes":"areas")+":"+area.id)?"p2m-new-object-blink-geometry":"",
-          style:{color,stroke:!enclosed.has(area.id),weight:2,fillColor:color,fillOpacity:.24,interactive:false}
+          style:{color,weight:2,fillColor:color,fillOpacity:.24,interactive:false}
         }).addTo(group);
-        if(enclosed.has(area.id))outlines.push(window.L.geoJSON(prepared.geometry,{
-          interactive:false,style:{color:"#fff",weight:2,fill:false,interactive:false}
-        }));
+        areaPaths.push({id:area.id,geo,geometry:prepared.geometry});
         const bounds=geo.getBounds();
         if(!bounds.isValid()||!area.name||(labelTypes&&!labelTypes[area.kind==="lake"?"lakes":"areas"]))continue;
         const content=window.Pin2MapFeatureLabel.create(
@@ -873,16 +917,19 @@
           geometry:prepared.geometry,name:area.name,
           extent:(bounds.getEast()-bounds.getWest())*(bounds.getNorth()-bounds.getSouth())});
       }
-      for(const outline of outlines)outline.addTo(group);
+      // Keep outlines above all area fills, but below river paths, even
+      // when the original geometries are checked in a background worker.
+      const outlines=window.L.layerGroup().addTo(group);
+      const riverPaths=window.L.layerGroup().addTo(group);
       for(const river of rivers){
         const color=/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
         for(const chain of river.chains||[]){
           if(chain.length<2)continue;
           const line=window.L.polyline(chain,{color,weight:5,opacity:.9,
             lineCap:"round",lineJoin:"round",interactive:false,
-            className:flashIds?.has("rivers:"+river.id)?"p2m-new-object-blink-geometry":""}).addTo(group);
+            className:flashIds?.has("rivers:"+river.id)?"p2m-new-object-blink-geometry":""}).addTo(riverPaths);
           const hit=window.L.polyline(chain,{color,weight:24,opacity:.015,
-            lineCap:"round",lineJoin:"round",interactive:true,bubblingMouseEvents:false}).addTo(group);
+            lineCap:"round",lineJoin:"round",interactive:true,bubblingMouseEvents:false}).addTo(riverPaths);
           hit.on("click",e=>{
             window.L.DomEvent.stop(e.originalEvent);
             onRiverLine(river,{lat:e.latlng.lat,lng:e.latlng.lng});
@@ -913,6 +960,17 @@
           this.riverNameMarkers.push({marker,id:river.id,name:river.name,chains:river.chains});
         }
       }
+      this.resolveAreaOverlaps(areas,ids=>{
+        for(const {id,geo,geometry} of areaPaths){
+          if(!ids.has(id))continue;
+          geo.setStyle({stroke:false});
+          window.L.geoJSON(geometry,{
+            interactive:false,style:{color:"#fff",weight:2,fill:false,interactive:false}
+          }).addTo(outlines);
+        }
+        // Leaflet adds new SVG paths last, even in an earlier layer group.
+        riverPaths.eachLayer(path=>path.bringToFront());
+      });
       this.updateFeatureLabels();
     }
     geometryBounds(item){
@@ -937,6 +995,8 @@
       });
     }
     destroy() {
+      this.cancelAreaOverlap();
+      this.areaOverlapResult=null;
       if(this.riverLabelMoveHandler)
         this.map.off("moveend zoomend resize",this.riverLabelMoveHandler);
       this.riverNameMarkers=[];
