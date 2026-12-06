@@ -15,6 +15,8 @@ const credentials = hosted
   : ["pilot@example.invalid", "synthetic-test-password", "sb_publishable_synthetic"];
 const layer = { id: "private", name: "Privat", visible: true };
 const pin = { id: "test-pin", name: "Empfangener Testpin", layerId: "private", lat: 48.7758, lng: 9.1829 };
+const track = '<gpx version="1.1" creator="pin2map pilot"><trk><name>Testtrack</name><trkseg>' +
+  '<trkpt lat="48.7758" lon="9.1829"/><trkpt lat="48.7768" lon="9.1839"/></trkseg></trk></gpx>';
 const operations = [["layers", layer], ["pins", pin]].map(([collection, value]) => ({
   collection, type: "upsert", id: value.id, value, expectedVersion: 0
 }));
@@ -39,6 +41,8 @@ async function run() {
         serviceWorkers: "block", ignoreHTTPSErrors: true });
       let requests = 0;
       let sentBatch;
+      let gpxText;
+      let failUpload = true;
       let manualSend = false;
       page.on("request", request => {
         if (new URL(request.url()).origin === host) requests++;
@@ -51,12 +55,23 @@ async function run() {
           }
           if (authorization !== "Bearer mock-token") return undefined;
           if (path === "/rest/v1/rpc/apply_sync_batch" && manualSend && body.p_project === projectId) {
-            sentBatch = { cursor: 4, batch_id: body.p_batch, operations: body.p_operations };
-            return 4;
+            const cursor = (sentBatch?.cursor ?? 3) + 1;
+            const attachment = body.p_operations.find(op => op.value?.gpxReference);
+            if (attachment && !gpxText) return undefined;
+            sentBatch = { cursor, batch_id: body.p_batch, operations: body.p_operations };
+            return cursor;
           }
           if (path === "/rest/v1/sync_batches" && params.project_id === "eq." + projectId) {
             if (params.cursor === "gt.0") return [{ cursor: 1, operations }];
-            if (manualSend && params.cursor === "gt.3") return sentBatch ? [sentBatch] : [];
+            if (manualSend) return sentBatch && sentBatch.cursor > Number(params.cursor.slice(3)) ? [sentBatch] : [];
+          }
+          if (path.startsWith("/storage/v1/object/")) {
+            if (typeof body === "string") {
+              if (failUpload) return undefined;
+              gpxText = body;
+              return {};
+            }
+            if (gpxText) return { gpxText };
           }
         });
         await page.addInitScript(host => {
@@ -66,7 +81,9 @@ async function run() {
             if (url.origin !== host) return fetch(input, options);
             const data = await window.pilotFixture(url.pathname, Object.fromEntries(url.searchParams),
               new Headers(options.headers).get("authorization"),
-              options.body ? JSON.parse(options.body) : null);
+              typeof options.body === "string" ? JSON.parse(options.body)
+                : options.body ? new TextDecoder().decode(options.body) : null);
+            if (data?.gpxText) return new Response(data.gpxText);
             return data === undefined ? Response.json({}, { status: 400 }) : Response.json(data);
           };
         }, host);
@@ -277,6 +294,33 @@ async function run() {
         const transmitted = hosted ? (await readRemote(3))[0] : sentBatch;
         assert.ok(transmitted.operations.some(op =>
           op.id === pin.id && op.value?.name === "Manuell gesendet" && op.expectedVersion === 3));
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Keine lokalen Änderungen zum Senden.", { exact: true }).waitFor();
+        await page.evaluate(async track => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            const { gpxAttachment } = Pin2MapProjectTransfer.gpxRead(track, DOMParser, {
+              filename: "Testtrack.gpx", startPinOnly: true
+            }).project.pins[0];
+            project.pins[0].gpxAttachment = gpxAttachment;
+            await store.saveProject(project);
+          } finally { store.close(); }
+        }, track);
+        if (!hosted) {
+          await form(projectId, "Lokale Änderungen senden");
+          await page.getByText("Aktion nicht abgeschlossen. Prüfe Testkonto, Projektcode und Verbindung.").waitFor();
+          assert.equal(sentBatch.cursor, 4);
+          failUpload = false;
+        }
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Server bestätigt · Stand 5", { exact: true }).waitFor();
+        const withAttachment = hosted ? (await readRemote(4))[0] : sentBatch;
+        const attached = withAttachment.operations.find(op => op.id === pin.id).value;
+        assert.match(attached.gpxReference.sha256, /^[0-9a-f]{64}$/);
+        assert.equal(attached.gpxAttachment, undefined);
+        assert.equal((await stored()).pins[0].gpxAttachment.sourceGpx, track);
+        if (!hosted) assert.equal(gpxText, track);
         await form(projectId, "Lokale Änderungen senden");
         await page.getByText("Keine lokalen Änderungen zum Senden.", { exact: true }).waitFor();
       }

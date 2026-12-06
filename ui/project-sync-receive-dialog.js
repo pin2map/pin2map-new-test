@@ -35,7 +35,7 @@
       const messages = {
         PROJECT_REVISION_CONFLICT: "Der lokale Projektstand hat sich geändert. Die Übernahme wurde abgebrochen.",
         SYNC_PROJECT_NOT_BOUND: "Übernimm dieses Testprojekt zuerst in die Karten-App.",
-        SYNC_GPX_PENDING: "Änderungen an Pins mit GPX-Anhang bleiben lokal gespeichert.",
+        SYNC_GPX_SOURCE_MISSING: "Der ursprüngliche GPX-Text fehlt. Die Änderungen bleiben lokal gespeichert.",
         SYNC_INTERVENING_CHANGES: "Der Serverstand hat sich inzwischen geändert. Deine Änderungen bleiben lokal gespeichert."
       };
       status.textContent = messages[error?.code] ||
@@ -89,10 +89,14 @@
       });
       const { token } = await remote.signIn(emailAddress, secret);
       const read = (id, cursor) => remote.read(token, id, cursor);
+      const readGpx = digest => remote.readGpx(token, projectId, digest);
+      const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
+        .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment;
       if (sending) {
         status.textContent = "Lokale Änderungen werden gesendet …";
         const confirmed = await sync.sendPending({
-          store, projectId, read,
+          store, projectId, read, readGpx, parseAttachment,
+          storeGpx: (digest, bytes) => remote.storeGpx(token, projectId, digest, bytes),
           submit: (id, batchId, operations) => remote.submit(token, id, batchId, operations)
         });
         status.textContent = confirmed ? "Server bestätigt · Stand " + confirmed.cursor
@@ -104,9 +108,8 @@
         projectId,
         allowReplacement: replaceLocal,
         read,
-        readGpx: digest => remote.readGpx(token, projectId, digest),
-        parseAttachment: (source, filename) => root.Pin2MapProjectTransfer
-          .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment
+        readGpx,
+        parseAttachment
       });
       if (!prepared) {
         status.textContent = "Kein abrufbarer neuer Serverstand gefunden.";

@@ -4,7 +4,7 @@
   const commonJS = typeof module !== "undefined" && module.exports;
   const { collections, changes, equal } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
   const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
-  const { restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
+  const { prepareAttachment, restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
   const ordered = new Set(["layers", "favorites"]);
   const validId = id => typeof id === "string" && id.length > 0 && id.length <= 256;
 
@@ -91,18 +91,39 @@
     return store.stageSyncSend(projectId, (before, project, checkpoint) => {
       const operations = changes(before, project).map(operation => {
         if (operation.type === "upsert" && operation.collection === "pins" &&
-            Object.hasOwn(operation.value, "gpxAttachment")) {
-          throw Object.assign(Error("GPX attachments require preparation before sync"), { code: "SYNC_GPX_PENDING" });
+            operation.value.gpxAttachment &&
+            (!operation.value.gpxAttachment.sourceGpx || typeof operation.value.gpxAttachment.filename !== "string")) {
+          throw Object.assign(Error("GPX attachment source is missing"), { code: "SYNC_GPX_SOURCE_MISSING" });
         }
         const id = operation.type === "order" ? null : operation.id;
         const expectedVersion = checkpoint.versions[JSON.stringify([operation.collection, id])] ?? 0;
         return { ...operation, expectedVersion };
       });
-      return operations.length ? { id: createId(), operations } : undefined;
+      return operations.length ? { id: createId(), operations: JSON.parse(JSON.stringify(operations)) } : undefined;
     });
   }
 
-  async function sendPending({ store, projectId, submit, read }) {
+  async function prepareWireOperations(operations, parseAttachment) {
+    const attachments = new Map();
+    const wire = [];
+    for (const operation of operations) {
+      if (operation.collection !== "pins" || operation.type !== "upsert") {
+        wire.push(operation);
+        continue;
+      }
+      const { gpxAttachment, ...value } = operation.value;
+      if (Object.hasOwn(value, "gpxReference")) throw Error("Unexpected local GPX reference");
+      if (gpxAttachment) {
+        const { reference, bytes } = await prepareAttachment(gpxAttachment, parseAttachment);
+        value.gpxReference = reference;
+        attachments.set(reference.sha256, bytes);
+      }
+      wire.push({ ...operation, value });
+    }
+    return { operations: wire, attachments };
+  }
+
+  async function sendPending({ store, projectId, submit, read, storeGpx, readGpx, parseAttachment }) {
     const pending = await prepareSend({ store, projectId });
     if (!pending) return undefined;
     const base = await store.loadSyncSendBase(projectId, pending.id);
@@ -112,8 +133,10 @@
       throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
         { code: "SYNC_INTERVENING_CHANGES" });
     }
+    const { operations, attachments } = await prepareWireOperations(pending.operations, parseAttachment);
     if (!accepted) {
-      const cursor = Number(await submit(projectId, pending.id, pending.operations));
+      for (const [digest, bytes] of attachments) await storeGpx(digest, bytes);
+      const cursor = Number(await submit(projectId, pending.id, operations));
       if (cursor !== after + 1) {
         throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
         { code: "SYNC_INTERVENING_CHANGES" });
@@ -121,11 +144,11 @@
       [accepted] = await read(projectId, after);
     }
     if (accepted?.cursor !== after + 1 || accepted.batch_id !== pending.id ||
-        !equal(accepted.operations, pending.operations)) {
+        !equal(accepted.operations, operations)) {
       throw Error("Pending batch was not confirmed in the server history");
     }
     const confirmed = await replay({
-      project: base.baseProject, checkpoint: base.checkpoint, batches: [accepted]
+      project: base.baseProject, checkpoint: base.checkpoint, batches: [accepted], readGpx, parseAttachment
     });
     await store.acknowledgeSyncSend(projectId, pending.id, confirmed,
       (before, project) => changes(before, project).length > 0);

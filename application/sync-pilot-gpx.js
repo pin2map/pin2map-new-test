@@ -29,6 +29,20 @@
     return pin;
   }
 
+  async function prepareAttachment(attachment, parseAttachment) {
+    const { filename, name, summary, chains, sourceGpx } = attachment ?? {};
+    if (!sourceGpx || typeof sourceGpx !== "string" || typeof filename !== "string") {
+      throw new Error("GPX pilot requires the original attachment text");
+    }
+    const parsed = await parseAttachment(sourceGpx, filename);
+    if (JSON.stringify(parsed.chains) !== JSON.stringify(chains)) {
+      throw new Error("Original GPX differs from the local track");
+    }
+    const bytes = new TextEncoder().encode(sourceGpx);
+    const sha256 = await digest(bytes);
+    return { reference: { sha256, filename, name, summary }, bytes };
+  }
+
   async function prepareGpxBatch(entry, parseAttachment, expectedVersion = 0) {
     if (entry?.version !== 1 || !entry.id) throw new Error("Missing GPX pilot journal entry");
     if (!Number.isSafeInteger(expectedVersion) || expectedVersion < 0) {
@@ -44,22 +58,12 @@
     if (expectedVersion > 0 && gpxAttachment === undefined) {
       return { batch: { id: entry.id, operations: [{ ...pin, expectedVersion }] } };
     }
-    const { filename, name, summary, chains, sourceGpx } = gpxAttachment ?? {};
-    if (!sourceGpx || typeof sourceGpx !== "string" || typeof filename !== "string") {
-      throw new Error("GPX pilot requires the original attachment text");
-    }
-    const parsed = await parseAttachment(sourceGpx, filename);
-    if (JSON.stringify(parsed.chains) !== JSON.stringify(chains)) {
-      throw new Error("Original GPX differs from the local track");
-    }
-    const bytes = new TextEncoder().encode(sourceGpx);
-    const sha256 = await digest(bytes);
-    const reference = { sha256, filename, name, summary };
+    const { reference, bytes } = await prepareAttachment(gpxAttachment, parseAttachment);
     const prepared = operations.map(op => ({
       ...(op === pin ? { ...op, value: { ...value, gpxReference: reference } } : op),
       expectedVersion
     }));
-    return { batch: { id: entry.id, operations: prepared }, sha256, bytes };
+    return { batch: { id: entry.id, operations: prepared }, sha256: reference.sha256, bytes };
   }
 
   async function publishGpxBatch({ entry, expectedVersion, parseAttachment, storeGpx, submit }) {
@@ -106,7 +110,7 @@
     };
   }
 
-  const api = Object.freeze({ prepareGpxBatch, publishGpxBatch, restorePin, restoreGpxProject, applyGpxChange });
+  const api = Object.freeze({ prepareAttachment, prepareGpxBatch, publishGpxBatch, restorePin, restoreGpxProject, applyGpxChange });
   root.Pin2MapSyncPilotGpx = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);
