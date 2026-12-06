@@ -41,6 +41,7 @@ async function run() {
         serviceWorkers: "block", ignoreHTTPSErrors: true });
       let requests = 0;
       let sentBatch;
+      const serverChanges = [];
       let gpxText;
       let failUpload = true;
       let manualSend = false;
@@ -63,7 +64,8 @@ async function run() {
           }
           if (path === "/rest/v1/sync_batches" && params.project_id === "eq." + projectId) {
             if (params.cursor === "gt.0") return [{ cursor: 1, operations }];
-            if (manualSend) return sentBatch && sentBatch.cursor > Number(params.cursor.slice(3)) ? [sentBatch] : [];
+            if (manualSend) return [sentBatch, ...serverChanges].filter(batch =>
+              batch && batch.cursor > Number(params.cursor.slice(3)));
           }
           if (path.startsWith("/storage/v1/object/")) {
             if (typeof body === "string") {
@@ -323,6 +325,37 @@ async function run() {
         if (!hosted) assert.equal(gpxText, track);
         await form(projectId, "Lokale Änderungen senden");
         await page.getByText("Keine lokalen Änderungen zum Senden.", { exact: true }).waitFor();
+        await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            project.pins[0].name = "Lokale Fassung";
+            project.pins[0].lat = 48.7768;
+            await store.saveProject(project);
+          } finally { store.close(); }
+        });
+        const addRemote = async (operations, cursor) => {
+          const id = randomUUID();
+          if (hosted) assert.equal(Number(await send({ id, operations })), cursor);
+          else serverChanges.push({ cursor, batch_id: id, operations });
+        };
+        const independent = { ...pin, id: "another-pin", name: "Anderer Serverpin" };
+        await addRemote([{ collection: "pins", id: independent.id, type: "upsert",
+          value: independent, expectedVersion: 0 }], 6);
+        await form(projectId, "Lokale Änderungen senden");
+        const comparison = page.getByRole("region", { name: "Änderungen vergleichen" });
+        await comparison.getByText("Serverstand 6. Die Änderungen betreffen unterschiedliche Einträge.").waitFor();
+        await comparison.getByText(/Anderer Serverpin/).waitFor();
+        const conflicted = { ...attached, name: "Serverfassung", lng: 9.1839 };
+        await addRemote([{ collection: "pins", id: pin.id, type: "upsert",
+          value: conflicted, expectedVersion: 5 }], 7);
+        await form(projectId, "Lokale Änderungen senden");
+        await comparison.getByText("Serverstand 7. Mindestens ein Eintrag wurde auf beiden Seiten geändert.").waitFor();
+        assert.match(await comparison.locator("#syncReceiveLocalChanges").innerText(), /Lokale Fassung.*48,7768.*auf beiden Seiten geändert/);
+        assert.match(await comparison.locator("#syncReceiveServerChanges").innerText(), /Serverfassung.*9,1839.*auf beiden Seiten geändert/);
+        assert.equal((await stored()).pins[0].name, "Lokale Fassung");
+        if (hosted) assert.deepEqual(await readRemote(7), []);
+        else assert.equal(sentBatch.cursor, 5);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

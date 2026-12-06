@@ -10,6 +10,7 @@
   const form = get("syncReceiveForm");
   const fields = form.querySelector("fieldset");
   const status = get("syncReceiveStatus");
+  const review = get("syncReceiveReview");
   const confirm = get("syncReceiveConfirm");
   const cancel = get("syncReceiveCancel");
   const restore = get("syncReceiveRestore");
@@ -26,9 +27,42 @@
     restore.disabled = value;
   }
 
+  function renderReview(details) {
+    const labels = {
+      layers: "Ebene", pins: "Pin", areas: "Fläche", rivers: "Fluss",
+      favorites: "Favorit", routingSets: "Gespeicherte Route", activeRouting: "Aktiver Routingplan"
+    };
+    const number = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 6 });
+    const describe = change => {
+      const label = labels[change.collection] ?? change.collection;
+      const name = change.name || change.id;
+      const position = change.collection === "pins" && Number.isFinite(change.lat) && Number.isFinite(change.lng)
+        ? " · Breite " + number.format(change.lat) + "°, Länge " + number.format(change.lng) + "°" : "";
+      const action = change.type === "order" ? " · Reihenfolge geändert"
+        : change.type === "delete" ? " · gelöscht" : " · gespeichert";
+      return label + (name && change.collection !== "activeRouting" ? " „" + name + "“" : "") +
+        action + position + (change.overlaps ? " · auf beiden Seiten geändert" : "");
+    };
+    const rows = changes => changes.map(change => {
+      const item = document.createElement("li");
+      item.textContent = describe(change);
+      return item;
+    });
+    get("syncReceiveLocalChanges").replaceChildren(...rows(details.local));
+    get("syncReceiveServerChanges").replaceChildren(...rows(details.server));
+    const sameObject = details.local.some(change => change.overlaps);
+    const summary = details.alreadySent ? "Dein Batch ist bereits in der Serverhistorie enthalten."
+      : sameObject ? "Mindestens ein Eintrag wurde auf beiden Seiten geändert."
+        : "Die Änderungen betreffen unterschiedliche Einträge.";
+    get("syncReceiveReviewSummary").textContent =
+      (details.cursor ? "Serverstand " + details.cursor + ". " : "") + summary;
+    review.hidden = false;
+  }
+
   async function run(action) {
     if (busy) return;
     setBusy(true);
+    review.hidden = true;
     try {
       await action();
     } catch (error) {
@@ -40,6 +74,7 @@
       };
       status.textContent = messages[error?.code] ||
         "Aktion nicht abgeschlossen. Prüfe Testkonto, Projektcode und Verbindung.";
+      if (error?.review) renderReview(error.review);
     } finally {
       setBusy(false);
     }

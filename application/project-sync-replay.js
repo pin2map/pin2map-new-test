@@ -6,6 +6,7 @@
   const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
   const { prepareAttachment, restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
   const ordered = new Set(["layers", "favorites"]);
+  const operationKey = ({ collection, type, id }) => JSON.stringify([collection, type === "order" ? null : id]);
   const validId = id => typeof id === "string" && id.length > 0 && id.length <= 256;
 
   function applyOrder(records, ids) {
@@ -53,7 +54,7 @@
            !validId(id) || (isRoute && id !== "active"))) {
           throw Error("Invalid server operation");
         }
-        const key = JSON.stringify([collection, isOrder ? null : id]);
+        const key = operationKey(op);
         const version = versions[key] ?? 0;
         if (expectedVersion !== version || !Number.isSafeInteger(version + 1) || version < 0) {
           throw Error("Server operation does not follow the saved object version");
@@ -95,8 +96,7 @@
             (!operation.value.gpxAttachment.sourceGpx || typeof operation.value.gpxAttachment.filename !== "string")) {
           throw Object.assign(Error("GPX attachment source is missing"), { code: "SYNC_GPX_SOURCE_MISSING" });
         }
-        const id = operation.type === "order" ? null : operation.id;
-        const expectedVersion = checkpoint.versions[JSON.stringify([operation.collection, id])] ?? 0;
+        const expectedVersion = checkpoint.versions[operationKey(operation)] ?? 0;
         return { ...operation, expectedVersion };
       });
       return operations.length ? { id: createId(), operations: JSON.parse(JSON.stringify(operations)) } : undefined;
@@ -123,25 +123,56 @@
     return { operations: wire, attachments };
   }
 
+  function interveningChanges(pending, batches) {
+    const remote = new Map();
+    for (const batch of batches) {
+      if (batch.batch_id === pending.id) continue;
+      for (const operation of batch.operations) remote.set(operationKey(operation), operation);
+    }
+    const localKeys = new Set(pending.operations.map(operationKey));
+    const describe = (operation, overlaps) => ({
+      collection: operation.collection,
+      type: operation.type,
+      id: operation.id,
+      name: operation.value?.name,
+      lat: operation.value?.lat,
+      lng: operation.value?.lng,
+      overlaps
+    });
+    return Object.assign(Error("Server has intervening changes; the local batch is retained"), {
+      code: "SYNC_INTERVENING_CHANGES",
+      review: {
+        cursor: batches.at(-1)?.cursor,
+        alreadySent: batches.some(batch => batch.batch_id === pending.id),
+        local: pending.operations.map(op => describe(op, remote.has(operationKey(op)))),
+        server: [...remote].map(([key, op]) => describe(op, localKeys.has(key)))
+      }
+    });
+  }
+
   async function sendPending({ store, projectId, submit, read, storeGpx, readGpx, parseAttachment }) {
     const pending = await prepareSend({ store, projectId });
     if (!pending) return undefined;
     const base = await store.loadSyncSendBase(projectId, pending.id);
     const after = base.checkpoint.cursor;
-    let [accepted] = await read(projectId, after);
-    if (accepted && accepted.batch_id !== pending.id) {
-      throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
-        { code: "SYNC_INTERVENING_CHANGES" });
-    }
+    let batches = await read(projectId, after);
+    let [accepted] = batches;
+    if (accepted && accepted.batch_id !== pending.id) throw interveningChanges(pending, batches);
     const { operations, attachments } = await prepareWireOperations(pending.operations, parseAttachment);
     if (!accepted) {
       for (const [digest, bytes] of attachments) await storeGpx(digest, bytes);
-      const cursor = Number(await submit(projectId, pending.id, operations));
-      if (cursor !== after + 1) {
-        throw Object.assign(Error("Server has intervening changes; the local batch is retained"),
-        { code: "SYNC_INTERVENING_CHANGES" });
+      let cursor;
+      try {
+        cursor = Number(await submit(projectId, pending.id, operations));
+      } catch (error) {
+        if (error.status !== 409) throw error;
+        batches = await read(projectId, after);
+        if (!batches.length) throw error;
+        throw interveningChanges(pending, batches);
       }
-      [accepted] = await read(projectId, after);
+      batches = await read(projectId, after);
+      [accepted] = batches;
+      if (cursor !== after + 1) throw interveningChanges(pending, batches);
     }
     if (accepted?.cursor !== after + 1 || accepted.batch_id !== pending.id ||
         !equal(accepted.operations, operations)) {

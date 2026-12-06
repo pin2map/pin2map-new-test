@@ -3640,3 +3640,5 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #syncReceiveForm input:not([type="checkbox"]) { width: 100%; min-width: 0; }
 #syncReceiveForm #syncReceiveReplacement { display: flex; align-items: flex-start; }
 #syncReceiveConfirm[hidden] { display: none; }
+
+#syncReceiveReview { overflow-wrap: anywhere; }

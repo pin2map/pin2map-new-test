@@ -629,6 +629,14 @@
       </fieldset>
     </form>
     <p id="syncReceiveStatus" role="status"></p>
+    <section id="syncReceiveReview" aria-labelledby="syncReceiveReviewTitle" hidden>
+      <h3 id="syncReceiveReviewTitle">Änderungen vergleichen</h3>
+      <p id="syncReceiveReviewSummary"></p>
+      <h4>Zum Senden vorbereitet</h4>
+      <ul id="syncReceiveLocalChanges"></ul>
+      <h4>Seitdem auf dem Server</h4>
+      <ul id="syncReceiveServerChanges"></ul>
+    </section>
     <div class="dialog-actions">
       <button id="syncReceiveRestore" type="button" class="secondary">Lokale Sicherung wiederherstellen</button>
       <button id="syncReceiveCancel" type="button" class="secondary">Schließen</button>
