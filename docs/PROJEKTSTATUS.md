@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-04 (Entwicklung **v438 veröffentlicht**. Geräteabnahme für Wiederherstellung in v428 bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-06 (Entwicklung **v450 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -34,6 +34,9 @@
 | Bodensee → Bayern | 62.914 | 1.231 ms | 100 ms |
 | Österreich → Bodensee → Bayern | 80.403 | 12.860 ms | 143 ms |
 | Baden-Württemberg → Bayern | 143.347 | 14.090 ms | 289 ms |
+
+**Veröffentlichung:** 860 Node-Tests und die Architekturprüfungen erfolgreich. Desktop- und iPhone-Geometrie-Browsertest lokal und auf Pages grün. 2.000 zusätzliche Vergleiche mit Polygonen, Löchern und Multipolygonen ergaben dieselben Überschneidungstreffer wie v436. Auf der tatsächlich ausgelieferten HTTPS-Preview wurden Worker-Kennung v450 und bytegleiche Geometrie-, Adapter- und Worker-Dateien bestätigt. Der neue Live-Test misst für zwei kalte Flächen **60 ms in Chromium** und **83 ms in WebKit**, für zwölf **298 ms** bzw. **153 ms** bis zum nächsten Ereignisschleifendurchlauf. Nach Trennung vom lokalen Server bestand die bereits geöffnete Karte den Darstellungs- und Interaktionstest in beiden Engines, gegebenenfalls mit dem indexierten Ersatzpfad. Die optische Abnahme auf physischen Geräten und der Live-Kartentipp mit den originalen OSM-Antworten stehen aus. [Vorschau](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/aca0ed7) · [Vollständiger Pages- und Browser-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/47656706189) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/47656706152).
+
 
 ### Supabase-Pilot nach Gate 3
 
