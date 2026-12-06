@@ -10,6 +10,7 @@
   const REVISION_KEY="localProjectRevision-v1";
   const RESET_KEY="localResetGeneration-v1";
   const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
+  const SYNC_PIN_DRAFTS="projectSyncPinDrafts-v1";
   const SYNC_BACKUP="projectSyncBackup-v1";
   const SYNC_RECEIPT="projectSyncReceipt-v1";
   const PILOT_OUTBOX="syncPilotOutbox-v1";
@@ -194,14 +195,18 @@
       return this.write((records,nextRevision,abort)=>{
         const local=records.get(PROJECT_KEY);
         const binding=records.get(SYNC_RECEIPT);
-        binding.onsuccess=()=>{
+        const drafts=records.get(SYNC_PIN_DRAFTS);
+        drafts.onsuccess=()=>{
           try{
             const receipt=binding.result;
             if(receipt?.projectId!==projectId||receipt.pending?.id!==batchId||
                checkpoint.cursor<=receipt.checkpoint.cursor){
               throw Object.assign(new Error("Sync conflict changed"),{code:"SYNC_REVIEW_CHANGED"});
             }
-            const {project,baseProject}=resolve(local.result);
+            const {project,baseProject,draft}=resolve(local.result);
+            if(draft){
+              records.put([...(drafts.result??[]),{projectId,cursor:checkpoint.cursor,pin:draft}],SYNC_PIN_DRAFTS);
+            }
             records.put(project,PROJECT_KEY);
             records.put(nextRevision,JOURNAL_CHECKPOINT);
             records.put({projectId,checkpoint,revision:baseProject?receipt.revision:nextRevision,
@@ -209,6 +214,9 @@
           }catch(error){abort(error);}
         };
       },{project:true,expectedRevision});
+    }
+    async loadSyncPinDrafts(){
+      return (await this.read(SYNC_PIN_DRAFTS))??[];
     }
     async loadSyncReceiveBase(projectId,{allowReplacement=false}={}){
       const [project,receipt,revision,outbox,backup]=await this.readMany([

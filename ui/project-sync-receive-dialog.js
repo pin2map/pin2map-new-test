@@ -12,6 +12,12 @@
   const status = get("syncReceiveStatus");
   const review = get("syncReceiveReview");
   const conflictActions = get("syncPinConflictActions");
+  const keepLocal = get("syncKeepLocalPin");
+  const takeServer = get("syncTakeServerPin");
+  const showDrafts = get("syncPinDrafts");
+  const draftSummary = get("syncPinDraftSummary");
+  const exportDrafts = get("syncPinDraftDownload");
+  let drafts = [];
   const confirm = get("syncReceiveConfirm");
   const cancel = get("syncReceiveCancel");
   const restore = get("syncReceiveRestore");
@@ -27,6 +33,8 @@
     confirm.disabled = value;
     cancel.disabled = value;
     restore.disabled = value;
+    showDrafts.disabled = value;
+    exportDrafts.disabled = value;
   }
 
   function renderReview(details) {
@@ -83,6 +91,9 @@
         renderReview(error.review);
         resolveConflict = error.resolve;
         conflictActions.hidden = !resolveConflict;
+        keepLocal.hidden = error.review.serverDeleted;
+        takeServer.textContent = error.review.serverDeleted
+          ? "Löschung übernehmen und Entwurf sichern" : "Serverfassung übernehmen";
       }
     } finally {
       setBusy(false);
@@ -207,6 +218,28 @@
     });
   }
 
+  showDrafts.addEventListener("click", () => void run(async () => {
+    store ??= await Store.open();
+    drafts = await store.loadSyncPinDrafts();
+    draftSummary.textContent = drafts.length
+      ? "Lokal gesicherte Entwürfe · " + drafts.map(({ pin }) => pin.name || pin.id).join(" · ")
+      : "Keine lokalen Konfliktentwürfe vorhanden.";
+    draftSummary.hidden = false;
+    exportDrafts.hidden = !drafts.length;
+  }));
+
+  exportDrafts.addEventListener("click", () => {
+    const data = JSON.stringify({ format: "pin2map-sync-conflict-drafts", version: 1, drafts }, null, 2);
+    const objectUrl = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = "pin2map-konfliktentwuerfe.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    root.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  });
+
   function reopenMap() {
     url.searchParams.delete("sync-test");
     root.location.replace(url.href);
@@ -219,6 +252,7 @@
   dialog.addEventListener("close", () => {
     prepared = undefined;
     resolveConflict = undefined;
+    drafts = [];
     form.reset();
     store?.close();
     store = undefined;

@@ -2,6 +2,7 @@
 
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
+const { readFile } = require("node:fs/promises");
 const { chromium, webkit, devices } = require("playwright");
 
 const base = new URL(process.env.PIN2MAP_TEST_URL || "http://127.0.0.1:8765/preview/");
@@ -394,6 +395,47 @@ async function run() {
         assert.equal((await stored()).pins.find(item => item.id === pin.id).name, "Übernommene Serverfassung");
         assert.equal((await stored()).pins.find(item => item.id === pin.id).gpxAttachment.sourceGpx, track);
         if (hosted) assert.deepEqual(await readRemote(10), []);
+        else assert.equal(sentBatch.cursor, 9);
+        await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            project.pins.find(pin => pin.id === "test-pin").name = "Entwurf vor Serverlöschung";
+            await store.saveProject(project);
+          } finally { store.close(); }
+        });
+        await addRemote([{ collection: "pins", id: pin.id, type: "delete", expectedVersion: 9 }], 11);
+        await navigate(pilot);
+        await form(projectId, "Lokale Änderungen senden");
+        await comparison.getByText(/Entwurf vor Serverlöschung/).waitFor();
+        await comparison.getByText(/gelöscht/).waitFor();
+        assert.equal(await comparison.getByRole("button", { name: "Lokale Fassung weiterbearbeiten" }).count(), 0);
+        await comparison.getByRole("button", { name: "Löschung übernehmen und Entwurf sichern" }).click();
+        await page.waitForURL(base.href);
+        await waitReady();
+        assert.deepEqual((await stored()).pins, [independent]);
+        const beforeDrafts = requests;
+        await navigate(pilot);
+        await page.getByRole("button", { name: "Lokale Konfliktentwürfe ansehen" }).click();
+        await page.getByText("Lokal gesicherte Entwürfe · Entwurf vor Serverlöschung").waitFor();
+        assert.equal(requests, beforeDrafts);
+        const drafts = await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try { return await store.loadSyncPinDrafts(); }
+          finally { store.close(); }
+        });
+        assert.equal(drafts.length, 1);
+        assert.equal(drafts[0].cursor, 11);
+        assert.equal(drafts[0].pin.gpxAttachment.sourceGpx, track);
+        if (engine === chromium) {
+          const [download] = await Promise.all([
+            page.waitForEvent("download"),
+            page.getByRole("button", { name: "Konfliktentwürfe herunterladen" }).click()
+          ]);
+          const backup = JSON.parse(await readFile(await download.path(), "utf8"));
+          assert.deepEqual(backup, { format: "pin2map-sync-conflict-drafts", version: 1, drafts });
+        }
+        if (hosted) assert.deepEqual(await readRemote(11), []);
         else assert.equal(sentBatch.cursor, 9);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");

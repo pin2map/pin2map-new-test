@@ -142,14 +142,16 @@
     const alreadySent = batches.some(batch => batch.batch_id === pending.id);
     const [pin] = pending.operations;
     const competing = remote.get(operationKey(pin));
+    const serverDeleted = competing?.type === "delete";
     const canResolve = !alreadySent && pending.operations.length === 1 &&
-      pin.collection === "pins" && pin.type === "upsert" && competing?.type === "upsert";
+      pin.collection === "pins" && pin.type === "upsert" && (competing?.type === "upsert" || serverDeleted);
     return Object.assign(Error("Server has intervening changes; the local batch is retained"), {
       code: "SYNC_INTERVENING_CHANGES",
-      resolve: canResolve ? choice => resolve(choice, pin, batches) : undefined,
+      resolve: canResolve ? choice => resolve(choice, pin, batches, serverDeleted) : undefined,
       review: {
         cursor: batches.at(-1)?.cursor,
         alreadySent,
+        serverDeleted: canResolve && serverDeleted,
         local: pending.operations.map(op => describe(op, remote.has(operationKey(op)))),
         server: [...remote].map(([key, op]) => describe(op, localKeys.has(key)))
       }
@@ -161,8 +163,8 @@
     if (!pending) return undefined;
     const base = await store.loadSyncSendBase(projectId, pending.id);
     const after = base.checkpoint.cursor;
-    const resolve = async (choice, pin, reviewed) => {
-      if (choice !== "local" && choice !== "server") throw Error("Invalid conflict choice");
+    const resolve = async (choice, pin, reviewed, serverDeleted) => {
+      if (choice !== "server" && (choice !== "local" || serverDeleted)) throw Error("Invalid conflict choice");
       const latest = await read(projectId, after);
       const changed = () => Object.assign(Error("Sync conflict changed"), { code: "SYNC_REVIEW_CHANGED" });
       if (!equal(latest, reviewed)) throw changed();
@@ -179,7 +181,11 @@
         if (choice === "local") project.pins = server.pins.map(item => item.id === pin.id ? pin.value : item);
         validateActiveRoute(project);
         const checked = safeProject(project);
-        return { project: checked, baseProject: changes(server, checked).length ? server : undefined };
+        return {
+          project: checked,
+          baseProject: changes(server, checked).length ? server : undefined,
+          draft: serverDeleted ? current.pins.find(item => item.id === pin.id) : undefined
+        };
       });
     };
     let batches = await read(projectId, after);
