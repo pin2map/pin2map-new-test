@@ -11,12 +11,14 @@
   const fields = form.querySelector("fieldset");
   const status = get("syncReceiveStatus");
   const review = get("syncReceiveReview");
+  const conflictActions = get("syncPinConflictActions");
   const confirm = get("syncReceiveConfirm");
   const cancel = get("syncReceiveCancel");
   const restore = get("syncReceiveRestore");
   const codePattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   let store;
   let prepared;
+  let resolveConflict;
   let busy = false;
 
   function setBusy(value) {
@@ -63,6 +65,8 @@
     if (busy) return;
     setBusy(true);
     review.hidden = true;
+    conflictActions.hidden = true;
+    resolveConflict = undefined;
     try {
       await action();
     } catch (error) {
@@ -70,11 +74,16 @@
         PROJECT_REVISION_CONFLICT: "Der lokale Projektstand hat sich geändert. Die Übernahme wurde abgebrochen.",
         SYNC_PROJECT_NOT_BOUND: "Übernimm dieses Testprojekt zuerst in die Karten-App.",
         SYNC_GPX_SOURCE_MISSING: "Der ursprüngliche GPX-Text fehlt. Die Änderungen bleiben lokal gespeichert.",
+        SYNC_REVIEW_CHANGED: "Der lokale oder der Serverstand hat sich geändert. Prüfe die Fassungen erneut.",
         SYNC_INTERVENING_CHANGES: "Der Serverstand hat sich inzwischen geändert. Deine Änderungen bleiben lokal gespeichert."
       };
       status.textContent = messages[error?.code] ||
         "Aktion nicht abgeschlossen. Prüfe Testkonto, Projektcode und Verbindung.";
-      if (error?.review) renderReview(error.review);
+      if (error?.review) {
+        renderReview(error.review);
+        resolveConflict = error.resolve;
+        conflictActions.hidden = !resolveConflict;
+      }
     } finally {
       setBusy(false);
     }
@@ -187,6 +196,17 @@
     reopenMap();
   }));
 
+  for (const [button, choice] of [["syncKeepLocalPin", "local"], ["syncTakeServerPin", "server"]]) {
+    get(button).addEventListener("click", () => {
+      const resolve = resolveConflict;
+      if (!resolve) return;
+      void run(async () => {
+        await resolve(choice);
+        reopenMap();
+      });
+    });
+  }
+
   function reopenMap() {
     url.searchParams.delete("sync-test");
     root.location.replace(url.href);
@@ -198,6 +218,7 @@
   });
   dialog.addEventListener("close", () => {
     prepared = undefined;
+    resolveConflict = undefined;
     form.reset();
     store?.close();
     store = undefined;

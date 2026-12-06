@@ -56,7 +56,7 @@ async function run() {
           }
           if (authorization !== "Bearer mock-token") return undefined;
           if (path === "/rest/v1/rpc/apply_sync_batch" && manualSend && body.p_project === projectId) {
-            const cursor = (sentBatch?.cursor ?? 3) + 1;
+            const cursor = Math.max(sentBatch?.cursor ?? 3, serverChanges.at(-1)?.cursor ?? 0) + 1;
             const attachment = body.p_operations.find(op => op.value?.gpxReference);
             if (attachment && !gpxText) return undefined;
             sentBatch = { cursor, batch_id: body.p_batch, operations: body.p_operations };
@@ -65,7 +65,7 @@ async function run() {
           if (path === "/rest/v1/sync_batches" && params.project_id === "eq." + projectId) {
             if (params.cursor === "gt.0") return [{ cursor: 1, operations }];
             if (manualSend) return [sentBatch, ...serverChanges].filter(batch =>
-              batch && batch.cursor > Number(params.cursor.slice(3)));
+              batch && batch.cursor > Number(params.cursor.slice(3))).sort((a, b) => a.cursor - b.cursor);
           }
           if (path.startsWith("/storage/v1/object/")) {
             if (typeof body === "string") {
@@ -356,6 +356,45 @@ async function run() {
         assert.equal((await stored()).pins[0].name, "Lokale Fassung");
         if (hosted) assert.deepEqual(await readRemote(7), []);
         else assert.equal(sentBatch.cursor, 5);
+        const laterServer = { ...conflicted, name: "Neuere Serverfassung" };
+        await addRemote([{ collection: "pins", id: pin.id, type: "upsert",
+          value: laterServer, expectedVersion: 6 }], 8);
+        await comparison.getByRole("button", { name: "Serverfassung übernehmen" }).click();
+        await page.getByText("Der lokale oder der Serverstand hat sich geändert. Prüfe die Fassungen erneut.").waitFor();
+        assert.equal((await stored()).pins[0].name, "Lokale Fassung");
+        await form(projectId, "Lokale Änderungen senden");
+        await comparison.getByText(/Neuere Serverfassung/).waitFor();
+        await comparison.getByRole("button", { name: "Lokale Fassung weiterbearbeiten" }).click();
+        await page.waitForURL(base.href);
+        await waitReady();
+        const rebased = await stored();
+        assert.equal(rebased.pins.find(item => item.id === pin.id).name, "Lokale Fassung");
+        assert.ok(rebased.pins.some(item => item.id === independent.id));
+        await navigate(pilot);
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Server bestätigt · Stand 9", { exact: true }).waitFor();
+        const resent = hosted ? (await readRemote(8))[0] : sentBatch;
+        assert.equal(resent.operations.find(op => op.id === pin.id).expectedVersion, 7);
+
+        await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            project.pins.find(pin => pin.id === "test-pin").name = "Weitere lokale Fassung";
+            await store.saveProject(project);
+          } finally { store.close(); }
+        });
+        await addRemote([{ collection: "pins", id: pin.id, type: "upsert",
+          value: { ...laterServer, name: "Übernommene Serverfassung" }, expectedVersion: 8 }], 10);
+        await form(projectId, "Lokale Änderungen senden");
+        await comparison.getByText(/Übernommene Serverfassung/).waitFor();
+        await comparison.getByRole("button", { name: "Serverfassung übernehmen" }).click();
+        await page.waitForURL(base.href);
+        await waitReady();
+        assert.equal((await stored()).pins.find(item => item.id === pin.id).name, "Übernommene Serverfassung");
+        assert.equal((await stored()).pins.find(item => item.id === pin.id).gpxAttachment.sourceGpx, track);
+        if (hosted) assert.deepEqual(await readRemote(10), []);
+        else assert.equal(sentBatch.cursor, 9);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

@@ -123,7 +123,7 @@
     return { operations: wire, attachments };
   }
 
-  function interveningChanges(pending, batches) {
+  function interveningChanges(pending, batches, resolve) {
     const remote = new Map();
     for (const batch of batches) {
       if (batch.batch_id === pending.id) continue;
@@ -139,11 +139,17 @@
       lng: operation.value?.lng,
       overlaps
     });
+    const alreadySent = batches.some(batch => batch.batch_id === pending.id);
+    const [pin] = pending.operations;
+    const competing = remote.get(operationKey(pin));
+    const canResolve = !alreadySent && pending.operations.length === 1 &&
+      pin.collection === "pins" && pin.type === "upsert" && competing?.type === "upsert";
     return Object.assign(Error("Server has intervening changes; the local batch is retained"), {
       code: "SYNC_INTERVENING_CHANGES",
+      resolve: canResolve ? choice => resolve(choice, pin, batches) : undefined,
       review: {
         cursor: batches.at(-1)?.cursor,
-        alreadySent: batches.some(batch => batch.batch_id === pending.id),
+        alreadySent,
         local: pending.operations.map(op => describe(op, remote.has(operationKey(op)))),
         server: [...remote].map(([key, op]) => describe(op, localKeys.has(key)))
       }
@@ -155,9 +161,30 @@
     if (!pending) return undefined;
     const base = await store.loadSyncSendBase(projectId, pending.id);
     const after = base.checkpoint.cursor;
+    const resolve = async (choice, pin, reviewed) => {
+      if (choice !== "local" && choice !== "server") throw Error("Invalid conflict choice");
+      const latest = await read(projectId, after);
+      const changed = () => Object.assign(Error("Sync conflict changed"), { code: "SYNC_REVIEW_CHANGED" });
+      if (!equal(latest, reviewed)) throw changed();
+      const confirmed = await replay({
+        project: base.baseProject, checkpoint: base.checkpoint, batches: latest, readGpx, parseAttachment
+      });
+      const { project: server, checkpoint } = confirmed;
+      const { expectedVersion, ...reviewedPin } = pin;
+      await store.resolveSyncPinConflict(projectId, pending.id, checkpoint, base.localRevision, current => {
+        const localChanges = JSON.parse(JSON.stringify(changes(base.baseProject, current)));
+        if (!equal(localChanges, [reviewedPin])) throw changed();
+        const project = { ...current, activeRouting: server.activeRouting };
+        for (const collection of collections) project[collection] = server[collection];
+        if (choice === "local") project.pins = server.pins.map(item => item.id === pin.id ? pin.value : item);
+        validateActiveRoute(project);
+        const checked = safeProject(project);
+        return { project: checked, baseProject: changes(server, checked).length ? server : undefined };
+      });
+    };
     let batches = await read(projectId, after);
     let [accepted] = batches;
-    if (accepted && accepted.batch_id !== pending.id) throw interveningChanges(pending, batches);
+    if (accepted && accepted.batch_id !== pending.id) throw interveningChanges(pending, batches, resolve);
     const { operations, attachments } = await prepareWireOperations(pending.operations, parseAttachment);
     if (!accepted) {
       for (const [digest, bytes] of attachments) await storeGpx(digest, bytes);
@@ -168,11 +195,11 @@
         if (error.status !== 409) throw error;
         batches = await read(projectId, after);
         if (!batches.length) throw error;
-        throw interveningChanges(pending, batches);
+        throw interveningChanges(pending, batches, resolve);
       }
       batches = await read(projectId, after);
       [accepted] = batches;
-      if (cursor !== after + 1) throw interveningChanges(pending, batches);
+      if (cursor !== after + 1) throw interveningChanges(pending, batches, resolve);
     }
     if (accepted?.cursor !== after + 1 || accepted.batch_id !== pending.id ||
         !equal(accepted.operations, operations)) {

@@ -52,7 +52,7 @@
         tx.onerror=tx.onabort=()=>reject(tx.error||new Error("Project read failed"));
       });
     }
-    write(update,{project=false}={}){
+    write(update,{project=false,expectedRevision}={}){
       return new Promise((resolve,reject)=>{
         const tx=this.db.transaction(STORE,"readwrite");
         const records=tx.objectStore(STORE);
@@ -69,7 +69,7 @@
           if(!project){apply();return;}
           const revision=records.get(REVISION_KEY);
           revision.onsuccess=()=>{
-            if(revision.result!==this.revision){conflict=true;tx.abort();return;}
+            if(revision.result!==(expectedRevision??this.revision)){conflict=true;tx.abort();return;}
             nextRevision=(revision.result||0)+1;
             records.put(nextRevision,REVISION_KEY);
             apply();
@@ -165,10 +165,10 @@
       return batch;
     }
     async loadSyncSendBase(projectId,batchId){
-      const receipt=await this.read(SYNC_RECEIPT);
+      const [receipt,localRevision]=await this.readMany([SYNC_RECEIPT,REVISION_KEY]);
       if(receipt?.projectId!==projectId||receipt.pending?.id!==batchId)
         throw new Error("Sync send batch changed");
-      return receipt;
+      return {...receipt,localRevision};
     }
     acknowledgeSyncSend(projectId,batchId,confirmed,hasChanges){
       return this.write((records,_revision,abort)=>{
@@ -189,6 +189,26 @@
           }catch(error){abort(error);}
         };
       });
+    }
+    resolveSyncPinConflict(projectId,batchId,checkpoint,expectedRevision,resolve){
+      return this.write((records,nextRevision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        binding.onsuccess=()=>{
+          try{
+            const receipt=binding.result;
+            if(receipt?.projectId!==projectId||receipt.pending?.id!==batchId||
+               checkpoint.cursor<=receipt.checkpoint.cursor){
+              throw Object.assign(new Error("Sync conflict changed"),{code:"SYNC_REVIEW_CHANGED"});
+            }
+            const {project,baseProject}=resolve(local.result);
+            records.put(project,PROJECT_KEY);
+            records.put(nextRevision,JOURNAL_CHECKPOINT);
+            records.put({projectId,checkpoint,revision:baseProject?receipt.revision:nextRevision,
+              ...(baseProject?{baseProject}:{})},SYNC_RECEIPT);
+          }catch(error){abort(error);}
+        };
+      },{project:true,expectedRevision});
     }
     async loadSyncReceiveBase(projectId,{allowReplacement=false}={}){
       const [project,receipt,revision,outbox,backup]=await this.readMany([
