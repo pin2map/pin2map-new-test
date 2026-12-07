@@ -529,6 +529,23 @@ async function run() {
         assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
         await page.locator("#syncStopAutoSend").click();
         assert.equal(await page.locator("#syncAutoSendNotice").isHidden(), true);
+        await navigate(pilot);
+        await form(projectId, "Serveränderungen automatisch prüfen");
+        await autoStatus.getByText("Automatische Serverprüfung aktiv").waitFor();
+        const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };
+        await addRemote([{ collection: "pins", id: watchedPin.id, type: "upsert",
+          value: watchedPin, expectedVersion: 0 }], 16);
+        await autoStatus.getByText("Neuer Testprojektstand · Stand 16").waitFor();
+        assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
+        await page.getByRole("button", { name: "Serverstand ansehen" }).click();
+        await page.getByText("Serverstand 16 · 1 Ebene · 3 Pins · 0 Flächen · 0 Flüsse").waitFor();
+        assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
+        await Promise.all([
+          page.waitForEvent("framenavigated", frame => frame === page.mainFrame()),
+          page.getByRole("button", { name: "Projekt übernehmen", exact: true }).click()
+        ]);
+        await waitReady();
+        assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

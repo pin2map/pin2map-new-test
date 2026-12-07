@@ -32,11 +32,15 @@
   let waiting;
   const autoNotice = get("syncAutoSendNotice");
   const autoStatus = get("syncAutoSendStatus");
+  const autoReview = get("syncReviewAutoReceive");
   let auto;
+  let autoCandidate = false;
 
   function stopAuto(message) {
     const session = auto;
     auto = undefined;
+    root.clearInterval(session?.timer);
+    autoReview.hidden = true;
     if (session && !session.running) session.store.close();
     autoNotice.hidden = !message;
     if (message) autoStatus.textContent = message;
@@ -89,9 +93,51 @@
     }
   }
 
+  async function checkAutomatically() {
+    const session = auto;
+    if (!session?.check || session.running || session.candidate ||
+        document.visibilityState !== "visible" || !root.navigator.onLine) return;
+    session.running = true;
+    try {
+      const candidate = await session.check();
+      if (auto !== session || !candidate) return;
+      session.candidate = candidate;
+      autoStatus.textContent = "Neuer Testprojektstand · Stand " + candidate.cursor;
+      autoReview.hidden = false;
+    } catch (error) {
+      if (auto !== session) return;
+      if (error.code === "PROJECT_REVISION_CONFLICT") {
+        autoStatus.textContent = "Lokale Änderungen vorhanden. Prüfe den Projektstand im Sync-Testdialog.";
+      } else if (error instanceof TypeError || error.name === "TimeoutError") {
+        autoStatus.textContent = "Serverstand derzeit nicht erreichbar.";
+      } else {
+        stopAuto(error.code === "SYNC_TEST_SIGN_IN_AGAIN" || error.status === 401
+          ? "Testsitzung beendet. Melde dich im Sync-Testdialog erneut an."
+          : "Automatische Prüfung beendet. Prüfe den Projektstand im Sync-Testdialog.");
+      }
+    } finally {
+      session.running = false;
+      if (auto !== session) session.store.close();
+    }
+  }
+
+  autoReview.addEventListener("click", () => {
+    const session = auto;
+    if (!session?.candidate || dialog.open || session.running) return;
+    auto = undefined;
+    root.clearInterval(session.timer);
+    autoNotice.hidden = autoReview.hidden = true;
+    store = session.store;
+    prepared = session.candidate;
+    autoCandidate = true;
+    form.hidden = true;
+    showPrepared();
+    dialog.showModal();
+  });
+
   root.Pin2MapSyncTestAutoSend = {
     projectSaved() {
-      if (!auto) return;
+      if (!auto?.send) return;
       auto.dirty = true;
       void sendAutomatically();
     }
@@ -202,8 +248,10 @@
     if (auto) {
       auto.waiting = false;
       void sendAutomatically();
+      void checkAutomatically();
     }
   });
+  document.addEventListener("visibilitychange", () => void checkAutomatically());
   function cancelRetry() {
     if (!waiting) return;
     waiting = undefined;
@@ -219,7 +267,8 @@
     event.preventDefault();
     if (busy) return;
     const sending = event.submitter?.id === "syncSendLocal";
-    const startingAuto = event.submitter?.id === "syncStartAutoSend";
+    const startingWatcher = event.submitter?.id === "syncStartAutoReceive";
+    const startingAuto = startingWatcher || event.submitter?.id === "syncStartAutoSend";
     waiting = undefined;
     void run(async () => {
       prepared = undefined;
@@ -271,40 +320,49 @@
       const readGpx = digest => remote.readGpx(token, projectId, digest);
       const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
         .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment;
+      const receive = { store, projectId, read, readGpx, parseAttachment };
       if (sending || startingAuto) {
         const delivery = {
-          store, projectId, read, readGpx, parseAttachment,
+          ...receive,
           storeGpx: (digest, bytes) => remote.storeGpx(token, projectId, digest, bytes),
           submit: (id, batchId, operations) => remote.submit(token, id, batchId, operations)
         };
         if (sending) await deliver(() => sync.sendPending({ ...delivery, batchId: pending.id }));
         else {
-          auto = {
-            store, dirty: true,
-            async send() {
-              try {
-                return await sync.sendPending(delivery);
-              } catch (error) {
-                if (error.status !== 401 || !refreshToken || auto?.store !== delivery.store) throw error;
-                const renewed = await remote.refreshSession(refreshToken).catch(refreshError => {
-                  if ([400, 401, 403].includes(refreshError.status)) {
-                    refreshError.code = "SYNC_TEST_SIGN_IN_AGAIN";
-                  }
-                  throw refreshError;
-                });
-                if (renewed.userId !== userId || !renewed.refreshToken) {
-                  throw Object.assign(new Error("Test session could not be renewed"), { code: "SYNC_TEST_SIGN_IN_AGAIN" });
+          const session = { store };
+          const withSession = async action => {
+            try {
+              return await action();
+            } catch (error) {
+              if (error.status !== 401 || !refreshToken || auto !== session) throw error;
+              const renewed = await remote.refreshSession(refreshToken).catch(refreshError => {
+                if ([400, 401, 403].includes(refreshError.status)) {
+                  refreshError.code = "SYNC_TEST_SIGN_IN_AGAIN";
                 }
-                if (auto?.store !== delivery.store) return;
-                ({ token, refreshToken } = renewed);
-                return sync.sendPending(delivery);
+                throw refreshError;
+              });
+              if (renewed.userId !== userId || !renewed.refreshToken) {
+                throw Object.assign(new Error("Test session could not be renewed"), { code: "SYNC_TEST_SIGN_IN_AGAIN" });
               }
+              if (auto !== session) return;
+              ({ token, refreshToken } = renewed);
+              return action();
             }
           };
-          autoStatus.textContent = "Automatischer Testversand aktiv";
+          auto = session;
+          if (startingWatcher) {
+            session.check = () => withSession(() => sync.prepareReceive(receive));
+            session.timer = root.setInterval(() => void checkAutomatically(), 8000);
+            autoStatus.textContent = "Automatische Serverprüfung aktiv";
+          } else {
+            session.send = () => withSession(() => sync.sendPending(delivery));
+            session.dirty = true;
+            autoStatus.textContent = "Automatischer Testversand aktiv";
+          }
           autoNotice.hidden = false;
           dialog.close();
-          void sendAutomatically();
+          if (startingWatcher) void checkAutomatically();
+          else void sendAutomatically();
         }
         return;
       }
@@ -320,24 +378,31 @@
         status.textContent = "Kein abrufbarer neuer Serverstand gefunden.";
         return;
       }
-      const { counts, cursor } = prepared;
-      const count = (value, singular, plural) => value + " " + (value === 1 ? singular : plural);
-      status.textContent = [
-        "Serverstand " + cursor,
-        count(counts.layers, "Ebene", "Ebenen"),
-        count(counts.pins, "Pin", "Pins"),
-        count(counts.areas, "Fläche", "Flächen"),
-        count(counts.rivers, "Fluss", "Flüsse")
-      ].join(" · ");
-      confirm.textContent = prepared.replacesLocalProject ? "Sichern und Projekt übernehmen" : "Projekt übernehmen";
-      confirm.hidden = false;
+      showPrepared();
     });
   });
+  function showPrepared() {
+    const { counts, cursor } = prepared;
+    const count = (value, singular, plural) => value + " " + (value === 1 ? singular : plural);
+    status.textContent = [
+      "Serverstand " + cursor,
+      count(counts.layers, "Ebene", "Ebenen"),
+      count(counts.pins, "Pin", "Pins"),
+      count(counts.areas, "Fläche", "Flächen"),
+      count(counts.rivers, "Fluss", "Flüsse")
+    ].join(" · ");
+    confirm.textContent = prepared.replacesLocalProject ? "Sichern und Projekt übernehmen" : "Projekt übernehmen";
+    confirm.hidden = false;
+  }
   confirm.addEventListener("click", () => void run(async () => {
     const candidate = prepared;
     prepared = undefined;
     confirm.hidden = true;
     if (!candidate) return;
+    if (autoCandidate && root.Pin2MapSyncTestAutoSend.hasPendingProject?.() !== false) {
+      status.textContent = "Lokale Änderungen vorhanden. Prüfe den Projektstand im Sync-Testdialog erneut.";
+      return;
+    }
     await candidate.confirm();
     reopenMap();
   }));
@@ -405,6 +470,8 @@
     resolveConflict = undefined;
     drafts = [];
     form.reset();
+    form.hidden = false;
+    autoCandidate = false;
     if (store !== auto?.store) store?.close();
     store = undefined;
     url.searchParams.delete("sync-test");

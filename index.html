@@ -627,6 +627,7 @@
         <button type="submit">Serverstand prüfen</button>
         <button type="submit" id="syncSendLocal" class="secondary">Lokale Änderungen senden</button>
         <button type="submit" id="syncStartAutoSend" class="secondary">Automatischen Testversand starten</button>
+        <button type="submit" id="syncStartAutoReceive" class="secondary">Serveränderungen automatisch prüfen</button>
         <label id="syncRetryOption"><input id="syncRetryOnReconnect" type="checkbox">
           Bei Wiederverbindung erneut senden, solange dieser Dialog offen ist
         </label>
@@ -663,8 +664,9 @@
     <button id="storageRetry" type="button">Erneut speichern</button>
     <button id="storageBackup" type="button">Sicherung exportieren</button>
   </section>
-  <aside id="syncAutoSendNotice" hidden aria-label="Automatischer Testversand">
+  <aside id="syncAutoSendNotice" hidden aria-label="Automatische Testsynchronisierung">
     <span id="syncAutoSendStatus" role="status"></span>
+    <button id="syncReviewAutoReceive" type="button" class="secondary" hidden>Serverstand ansehen</button>
     <button id="syncStopAutoSend" type="button" class="secondary">Beenden</button>
   </aside>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>

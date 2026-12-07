@@ -588,6 +588,9 @@
     onRecovered:()=>appLifecycle.hideStorageWarning(),
     onProjectSaved:()=>window.Pin2MapSyncTestAutoSend?.projectSaved()
   });
+  if(window.Pin2MapSyncTestAutoSend){
+    window.Pin2MapSyncTestAutoSend.hasPendingProject=()=>persistence.hasPendingProject;
+  }
   // Project mutations re-evaluate the live search without moving the map.
   // The microtask runs after the caller has completed its object update.
   const save = () => {
