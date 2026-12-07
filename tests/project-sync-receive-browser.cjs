@@ -437,6 +437,32 @@ async function run() {
         }
         if (hosted) assert.deepEqual(await readRemote(11), []);
         else assert.equal(sentBatch.cursor, 9);
+        await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            project.pins[0].name = "Unabhängig lokal geändert";
+            await store.saveProject(project);
+          } finally { store.close(); }
+        });
+        const remoteAddition = { ...pin, id: "remote-addition", name: "Unabhängig hinzugefügt" };
+        await addRemote([{ collection: "pins", id: remoteAddition.id, type: "upsert",
+          value: remoteAddition, expectedVersion: 0 }], 12);
+        await form(projectId, "Lokale Änderungen senden");
+        await comparison.getByText("Serverstand 12. Die Änderungen betreffen unterschiedliche Einträge.").waitFor();
+        await comparison.getByRole("button", { name: "Änderungen zusammenführen" }).click();
+        await page.waitForURL(base.href);
+        await waitReady();
+        const merged = await stored();
+        assert.deepEqual(merged.pins, [{ ...independent, name: "Unabhängig lokal geändert" }, remoteAddition]);
+        if (hosted) assert.deepEqual(await readRemote(12), []);
+        else assert.equal(sentBatch.cursor, 9);
+        await navigate(pilot);
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Server bestätigt · Stand 13", { exact: true }).waitFor();
+        const mergedSend = hosted ? (await readRemote(12))[0] : sentBatch;
+        assert.deepEqual(mergedSend.operations.map(({ id, expectedVersion }) => [id, expectedVersion]),
+          [[independent.id, 1]]);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

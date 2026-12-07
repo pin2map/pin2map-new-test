@@ -3642,4 +3642,4 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #syncReceiveConfirm[hidden] { display: none; }
 
 #syncReceiveReview { overflow-wrap: anywhere; }
-#syncPinConflictActions[hidden], #syncKeepLocalPin[hidden], #syncPinDraftDownload[hidden] { display: none; }
+#syncPinConflictActions[hidden], #syncKeepLocalPin[hidden], #syncMergePins[hidden], #syncTakeServerPin[hidden], #syncPinDraftDownload[hidden] { display: none; }

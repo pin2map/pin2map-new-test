@@ -145,12 +145,17 @@
     const serverDeleted = competing?.type === "delete";
     const canResolve = !alreadySent && pending.operations.length === 1 &&
       pin.collection === "pins" && pin.type === "upsert" && (competing?.type === "upsert" || serverDeleted);
+    const isPinUpsert = op => op.collection === "pins" && op.type === "upsert";
+    const canMerge = !alreadySent && pending.operations.every(op => isPinUpsert(op) && !remote.has(operationKey(op))) &&
+      batches.every(batch => batch.operations.every(isPinUpsert));
     return Object.assign(Error("Server has intervening changes; the local batch is retained"), {
       code: "SYNC_INTERVENING_CHANGES",
-      resolve: canResolve ? choice => resolve(choice, pin, batches, serverDeleted) : undefined,
+      resolve: canMerge ? () => resolve("merge", pin, batches, false)
+        : canResolve ? choice => resolve(choice, pin, batches, serverDeleted) : undefined,
       review: {
         cursor: batches.at(-1)?.cursor,
         alreadySent,
+        canMerge,
         serverDeleted: canResolve && serverDeleted,
         local: pending.operations.map(op => describe(op, remote.has(operationKey(op)))),
         server: [...remote].map(([key, op]) => describe(op, localKeys.has(key)))
@@ -164,7 +169,7 @@
     const base = await store.loadSyncSendBase(projectId, pending.id);
     const after = base.checkpoint.cursor;
     const resolve = async (choice, pin, reviewed, serverDeleted) => {
-      if (choice !== "server" && (choice !== "local" || serverDeleted)) throw Error("Invalid conflict choice");
+      if (choice !== "merge" && choice !== "server" && (choice !== "local" || serverDeleted)) throw Error("Invalid conflict choice");
       const latest = await read(projectId, after);
       const changed = () => Object.assign(Error("Sync conflict changed"), { code: "SYNC_REVIEW_CHANGED" });
       if (!equal(latest, reviewed)) throw changed();
@@ -172,13 +177,17 @@
         project: base.baseProject, checkpoint: base.checkpoint, batches: latest, readGpx, parseAttachment
       });
       const { project: server, checkpoint } = confirmed;
-      const { expectedVersion, ...reviewedPin } = pin;
+      const reviewedOperations = pending.operations.map(({ expectedVersion, ...operation }) => operation);
       await store.resolveSyncPinConflict(projectId, pending.id, checkpoint, base.localRevision, current => {
         const localChanges = JSON.parse(JSON.stringify(changes(base.baseProject, current)));
-        if (!equal(localChanges, [reviewedPin])) throw changed();
+        if (!equal(localChanges, reviewedOperations)) throw changed();
         const project = { ...current, activeRouting: server.activeRouting };
         for (const collection of collections) project[collection] = server[collection];
-        if (choice === "local") project.pins = server.pins.map(item => item.id === pin.id ? pin.value : item);
+        if (choice === "local" || choice === "merge") {
+          const pins = new Map(server.pins.map(item => [item.id, item]));
+          for (const { id, value } of reviewedOperations) pins.set(id, value);
+          project.pins = [...pins.values()];
+        }
         validateActiveRoute(project);
         const checked = safeProject(project);
         return {

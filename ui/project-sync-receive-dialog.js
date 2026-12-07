@@ -13,6 +13,7 @@
   const review = get("syncReceiveReview");
   const conflictActions = get("syncPinConflictActions");
   const keepLocal = get("syncKeepLocalPin");
+  const merge = get("syncMergePins");
   const takeServer = get("syncTakeServerPin");
   const showDrafts = get("syncPinDrafts");
   const draftSummary = get("syncPinDraftSummary");
@@ -91,7 +92,9 @@
         renderReview(error.review);
         resolveConflict = error.resolve;
         conflictActions.hidden = !resolveConflict;
-        keepLocal.hidden = error.review.serverDeleted;
+        merge.hidden = !error.review.canMerge;
+        keepLocal.hidden = error.review.serverDeleted || error.review.canMerge;
+        takeServer.hidden = error.review.canMerge;
         takeServer.textContent = error.review.serverDeleted
           ? "Löschung übernehmen und Entwurf sichern" : "Serverfassung übernehmen";
       }
@@ -207,7 +210,7 @@
     reopenMap();
   }));
 
-  for (const [button, choice] of [["syncKeepLocalPin", "local"], ["syncTakeServerPin", "server"]]) {
+  for (const [button, choice] of [["syncMergePins", "merge"], ["syncKeepLocalPin", "local"], ["syncTakeServerPin", "server"]]) {
     get(button).addEventListener("click", () => {
       const resolve = resolveConflict;
       if (!resolve) return;
