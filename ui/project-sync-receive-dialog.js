@@ -71,6 +71,10 @@
             session.waiting = connection === reconnect;
             autoStatus.textContent = "Lokal gespeichert · wartet auf Wiederverbindung.";
           } else {
+            if (error.code === "SYNC_TEST_SIGN_IN_AGAIN" || error.status === 401) {
+              stopAuto("Testsitzung beendet. Melde dich im Sync-Testdialog erneut an.");
+              return;
+            }
             stopAuto(error.code === "SYNC_INTERVENING_CHANGES"
               ? "Testversand pausiert. Prüfe die Änderungen im Sync-Testdialog."
               : "Testversand beendet. Änderungen bleiben lokal gespeichert.");
@@ -262,7 +266,7 @@
         publishableKey,
         fetch: root.fetch.bind(root)
       });
-      const { token } = await remote.signIn(emailAddress, secret);
+      let { token, refreshToken, userId } = await remote.signIn(emailAddress, secret);
       const read = (id, cursor) => remote.read(token, id, cursor);
       const readGpx = digest => remote.readGpx(token, projectId, digest);
       const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
@@ -275,7 +279,28 @@
         };
         if (sending) await deliver(() => sync.sendPending({ ...delivery, batchId: pending.id }));
         else {
-          auto = { store, send: () => sync.sendPending(delivery), dirty: true };
+          auto = {
+            store, dirty: true,
+            async send() {
+              try {
+                return await sync.sendPending(delivery);
+              } catch (error) {
+                if (error.status !== 401 || !refreshToken || auto?.store !== delivery.store) throw error;
+                const renewed = await remote.refreshSession(refreshToken).catch(refreshError => {
+                  if ([400, 401, 403].includes(refreshError.status)) {
+                    refreshError.code = "SYNC_TEST_SIGN_IN_AGAIN";
+                  }
+                  throw refreshError;
+                });
+                if (renewed.userId !== userId || !renewed.refreshToken) {
+                  throw Object.assign(new Error("Test session could not be renewed"), { code: "SYNC_TEST_SIGN_IN_AGAIN" });
+                }
+                if (auto?.store !== delivery.store) return;
+                ({ token, refreshToken } = renewed);
+                return sync.sendPending(delivery);
+              }
+            }
+          };
           autoStatus.textContent = "Automatischer Testversand aktiv";
           autoNotice.hidden = false;
           dialog.close();

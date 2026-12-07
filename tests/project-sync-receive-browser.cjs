@@ -53,7 +53,7 @@ async function run() {
         await page.exposeFunction("pilotFixture", (path, params, authorization, body) => {
           requests++;
           if (path === "/auth/v1/token") {
-            return { access_token: "mock-token", user: { id: "test-user" } };
+            return { access_token: "mock-token", refresh_token: "mock-refresh", user: { id: "test-user" } };
           }
           if (authorization !== "Bearer mock-token") return undefined;
           if (path === "/rest/v1/rpc/apply_sync_batch" && manualSend && body.p_project === projectId) {
@@ -489,6 +489,22 @@ async function run() {
         await page.getByText("Server bestätigt · Stand 14", { exact: true }).waitFor();
         assert.equal(await page.evaluate(() => window.retryTestSubmits), 1);
         await navigate(pilot);
+        await page.evaluate(() => {
+          const fetch = window.fetch.bind(window);
+          window.autoRefreshAttempts = 0;
+          window.rejectAutoHistory = false;
+          window.fetch = (input, options) => {
+            const url = new URL(input, location.href);
+            if (url.pathname === "/rest/v1/sync_batches" && window.rejectAutoHistory) {
+              window.rejectAutoHistory = false;
+              return Promise.resolve(new Response(null, { status: 401 }));
+            }
+            if (url.pathname === "/auth/v1/token" && url.searchParams.get("grant_type") === "refresh_token") {
+              window.autoRefreshAttempts++;
+            }
+            return fetch(input, options);
+          };
+        });
         await form(projectId, "Automatischen Testversand starten");
         const autoStatus = page.locator("#syncAutoSendStatus");
         await autoStatus.getByText("Automatischer Testversand aktiv").waitFor();
@@ -504,9 +520,11 @@ async function run() {
         assert.equal(requests, previousRequests);
         await page.evaluate(() => {
           delete navigator.onLine;
+          window.rejectAutoHistory = true;
           window.dispatchEvent(new Event("online"));
         });
         await autoStatus.getByText("Automatischer Testversand · Server bestätigt · Stand 15").waitFor();
+        assert.equal(await page.evaluate(() => window.autoRefreshAttempts), 1);
         const automatic = hosted ? (await readRemote(14))[0] : sentBatch;
         assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
         await page.locator("#syncStopAutoSend").click();

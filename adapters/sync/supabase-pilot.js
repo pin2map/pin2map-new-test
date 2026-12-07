@@ -36,6 +36,15 @@
       return new Uint8Array(await response.arrayBuffer());
     }
 
+    async function authenticate(grantType, payload) {
+      const response = await request("/auth/v1/token?grant_type=" + grantType, {
+        method: "POST", payload
+      });
+      const session = await response.json();
+      if (!session.access_token || !session.user?.id) throw new Error("Incomplete pilot session");
+      return { token: session.access_token, userId: session.user.id, refreshToken: session.refresh_token };
+    }
+
     return {
       readGpx,
 
@@ -56,13 +65,12 @@
         }
       },
 
-      async signIn(email, password) {
-        const response = await request("/auth/v1/token?grant_type=password", {
-          method: "POST", payload: { email, password }
-        });
-        const session = await response.json();
-        if (!session.access_token || !session.user?.id) throw new Error("Incomplete pilot session");
-        return { token: session.access_token, userId: session.user.id };
+      signIn(email, password) {
+        return authenticate("password", { email, password });
+      },
+
+      refreshSession(refreshToken) {
+        return authenticate("refresh_token", { refresh_token: refreshToken });
       },
 
       async createProject(token, id) {
