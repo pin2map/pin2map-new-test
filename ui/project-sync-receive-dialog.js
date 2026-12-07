@@ -27,6 +27,9 @@
   let prepared;
   let resolveConflict;
   let busy = false;
+  const retryOption = get("syncRetryOnReconnect");
+  let reconnect = 0;
+  let waiting;
 
   function setBusy(value) {
     busy = value;
@@ -100,13 +103,50 @@
       }
     } finally {
       setBusy(false);
+      retryAfterReconnect();
     }
   }
+
+  async function deliver(send) {
+    const attempt = reconnect;
+    status.textContent = "Lokale Änderungen werden gesendet …";
+    try {
+      const confirmed = await send();
+      status.textContent = "Server bestätigt · Stand " + confirmed.cursor;
+    } catch (error) {
+      if (!retryOption.checked || !(error instanceof TypeError || error.name === "TimeoutError")) throw error;
+      waiting = { send, attempt };
+      status.textContent = "Lokal gespeichert · wartet auf Wiederverbindung.";
+    }
+  }
+
+  function retryAfterReconnect() {
+    if (!waiting || busy || !dialog.open || !retryOption.checked || reconnect <= waiting.attempt) return;
+    const { send } = waiting;
+    waiting = undefined;
+    void run(() => deliver(send));
+  }
+
+  root.addEventListener("online", () => {
+    reconnect++;
+    retryAfterReconnect();
+  });
+  function cancelRetry() {
+    if (!waiting) return;
+    waiting = undefined;
+    status.textContent = "Automatische Wiederholung aus. Der Batch bleibt lokal gespeichert.";
+  }
+
+  retryOption.addEventListener("change", () => {
+    if (!retryOption.checked) cancelRetry();
+  });
+  form.elements.projectCode.addEventListener("input", cancelRetry);
 
   form.addEventListener("submit", event => {
     event.preventDefault();
     if (busy) return;
     const sending = event.submitter?.id === "syncSendLocal";
+    waiting = undefined;
     void run(async () => {
       prepared = undefined;
       confirm.hidden = true;
@@ -126,8 +166,10 @@
       status.textContent = sending ? "Lokale Änderungen werden geprüft …" : "Serverstand wird geprüft …";
       store ??= await Store.open();
       const sync = root.Pin2MapProjectSyncReplay;
+      let pending;
       if (sending) {
-        if (!await sync.prepareSend({ store, projectId })) {
+        pending = await sync.prepareSend({ store, projectId });
+        if (!pending) {
           status.textContent = "Keine lokalen Änderungen zum Senden.";
           return;
         }
@@ -151,14 +193,11 @@
       const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
         .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment;
       if (sending) {
-        status.textContent = "Lokale Änderungen werden gesendet …";
-        const confirmed = await sync.sendPending({
-          store, projectId, read, readGpx, parseAttachment,
+        await deliver(() => sync.sendPending({
+          store, projectId, read, readGpx, parseAttachment, batchId: pending.id,
           storeGpx: (digest, bytes) => remote.storeGpx(token, projectId, digest, bytes),
           submit: (id, batchId, operations) => remote.submit(token, id, batchId, operations)
-        });
-        status.textContent = confirmed ? "Server bestätigt · Stand " + confirmed.cursor
-          : "Keine lokalen Änderungen zum Senden.";
+        }));
         return;
       }
       prepared = await sync.prepareReceive({
@@ -253,6 +292,7 @@
     if (busy) event.preventDefault();
   });
   dialog.addEventListener("close", () => {
+    waiting = undefined;
     prepared = undefined;
     resolveConflict = undefined;
     drafts = [];

@@ -463,6 +463,31 @@ async function run() {
         const mergedSend = hosted ? (await readRemote(12))[0] : sentBatch;
         assert.deepEqual(mergedSend.operations.map(({ id, expectedVersion }) => [id, expectedVersion]),
           [[independent.id, 1]]);
+        await page.evaluate(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try {
+            const project = await store.loadProject();
+            project.pins[0].name = "Nach Wiederverbindung bestätigt";
+            await store.saveProject(project);
+          } finally { store.close(); }
+          const fetch = window.fetch.bind(window);
+          window.retryTestSubmits = 0;
+          window.fetch = async (input, options) => {
+            const response = await fetch(input, options);
+            if (new URL(input, location.href).pathname === "/rest/v1/rpc/apply_sync_batch" &&
+                ++window.retryTestSubmits === 1) {
+              await response.body?.cancel();
+              throw new TypeError("Simulated connection loss after server commit");
+            }
+            return response;
+          };
+        });
+        await page.getByLabel("Bei Wiederverbindung erneut senden, solange dieser Dialog offen ist").check();
+        await form(projectId, "Lokale Änderungen senden");
+        await page.getByText("Lokal gespeichert · wartet auf Wiederverbindung.").waitFor();
+        await page.evaluate(() => window.dispatchEvent(new Event("online")));
+        await page.getByText("Server bestätigt · Stand 14", { exact: true }).waitFor();
+        assert.equal(await page.evaluate(() => window.retryTestSubmits), 1);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

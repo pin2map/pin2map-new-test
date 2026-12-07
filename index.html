@@ -626,6 +626,9 @@
         <label id="syncReceiveReplacement"><input name="allowReplacement" type="checkbox"> Vorhandenes lokales Testprojekt für die Übernahme sichern</label>
         <button type="submit">Serverstand prüfen</button>
         <button type="submit" id="syncSendLocal" class="secondary">Lokale Änderungen senden</button>
+        <label id="syncRetryOption"><input id="syncRetryOnReconnect" type="checkbox">
+          Bei Wiederverbindung erneut senden, solange dieser Dialog offen ist
+        </label>
       </fieldset>
     </form>
     <p id="syncReceiveStatus" role="status"></p>

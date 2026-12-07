@@ -163,10 +163,11 @@
     });
   }
 
-  async function sendPending({ store, projectId, submit, read, storeGpx, readGpx, parseAttachment }) {
-    const pending = await prepareSend({ store, projectId });
-    if (!pending) return undefined;
-    const base = await store.loadSyncSendBase(projectId, pending.id);
+  async function sendPending({ store, projectId, submit, read, storeGpx, readGpx, parseAttachment, batchId }) {
+    const id = batchId ?? (await prepareSend({ store, projectId }))?.id;
+    if (!id) return undefined;
+    const base = await store.loadSyncSendBase(projectId, id);
+    const pending = base.pending;
     const after = base.checkpoint.cursor;
     const resolve = async (choice, pin, reviewed, serverDeleted) => {
       if (choice !== "merge" && choice !== "server" && (choice !== "local" || serverDeleted)) throw Error("Invalid conflict choice");
