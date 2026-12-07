@@ -445,7 +445,7 @@ async function run() {
             await store.saveProject(project);
           } finally { store.close(); }
         });
-        const remoteAddition = { ...pin, id: "remote-addition", name: "Unabhängig hinzugefügt" };
+        const remoteAddition = { ...pin, id: "remote-addition", name: "Unabhängig hinzugefügt", lat: 49.8, lng: 10.1 };
         await addRemote([{ collection: "pins", id: remoteAddition.id, type: "upsert",
           value: remoteAddition, expectedVersion: 0 }], 12);
         await form(projectId, "Lokale Änderungen senden");
@@ -488,6 +488,29 @@ async function run() {
         await page.evaluate(() => window.dispatchEvent(new Event("online")));
         await page.getByText("Server bestätigt · Stand 14", { exact: true }).waitFor();
         assert.equal(await page.evaluate(() => window.retryTestSubmits), 1);
+        await navigate(pilot);
+        await form(projectId, "Automatischen Testversand starten");
+        const autoStatus = page.locator("#syncAutoSendStatus");
+        await autoStatus.getByText("Automatischer Testversand aktiv").waitFor();
+        await waitReady();
+        const previousRequests = requests;
+        await page.evaluate(() => {
+          Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
+        });
+        await page.locator("#map .leaflet-marker-icon.pin-icon").first().click();
+        await page.locator("#pinName").fill("Automatisch aus der Karte");
+        await page.locator("#pinName").blur();
+        await autoStatus.getByText("Offline. Änderungen bleiben lokal gespeichert.").waitFor();
+        assert.equal(requests, previousRequests);
+        await page.evaluate(() => {
+          delete navigator.onLine;
+          window.dispatchEvent(new Event("online"));
+        });
+        await autoStatus.getByText("Automatischer Testversand · Server bestätigt · Stand 15").waitFor();
+        const automatic = hosted ? (await readRemote(14))[0] : sentBatch;
+        assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
+        await page.locator("#syncStopAutoSend").click();
+        assert.equal(await page.locator("#syncAutoSendNotice").isHidden(), true);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

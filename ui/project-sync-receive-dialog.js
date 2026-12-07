@@ -30,6 +30,71 @@
   const retryOption = get("syncRetryOnReconnect");
   let reconnect = 0;
   let waiting;
+  const autoNotice = get("syncAutoSendNotice");
+  const autoStatus = get("syncAutoSendStatus");
+  let auto;
+
+  function stopAuto(message) {
+    const session = auto;
+    auto = undefined;
+    if (session && !session.running) session.store.close();
+    autoNotice.hidden = !message;
+    if (message) autoStatus.textContent = message;
+  }
+
+  async function sendAutomatically() {
+    const session = auto;
+    if (!session || session.running || session.waiting || !session.dirty) return;
+    if (!root.navigator.onLine) {
+      autoStatus.textContent = "Offline. Änderungen bleiben lokal gespeichert.";
+      return;
+    }
+    session.running = true;
+    try {
+      while (auto === session && session.dirty) {
+        session.dirty = false;
+        const connection = reconnect;
+        try {
+          const confirmed = await session.send();
+          if (auto !== session) return;
+          if (confirmed) {
+            session.confirmed = confirmed.cursor;
+            session.dirty = true;
+          }
+          autoStatus.textContent = session.confirmed
+            ? "Automatischer Testversand · Server bestätigt · Stand " + session.confirmed
+            : "Automatischer Testversand aktiv";
+        } catch (error) {
+          if (auto !== session) return;
+          if (error instanceof TypeError || error.name === "TimeoutError") {
+            session.dirty = true;
+            session.waiting = connection === reconnect;
+            autoStatus.textContent = "Lokal gespeichert · wartet auf Wiederverbindung.";
+          } else {
+            stopAuto(error.code === "SYNC_INTERVENING_CHANGES"
+              ? "Testversand pausiert. Prüfe die Änderungen im Sync-Testdialog."
+              : "Testversand beendet. Änderungen bleiben lokal gespeichert.");
+            return;
+          }
+          if (session.waiting) return;
+        }
+      }
+    } finally {
+      session.running = false;
+      if (auto !== session) session.store.close();
+    }
+  }
+
+  root.Pin2MapSyncTestAutoSend = {
+    projectSaved() {
+      if (!auto) return;
+      auto.dirty = true;
+      void sendAutomatically();
+    }
+  };
+  get("syncStopAutoSend").addEventListener("click", () => stopAuto());
+  root.addEventListener("pagehide", () => stopAuto());
+
 
   function setBusy(value) {
     busy = value;
@@ -130,6 +195,10 @@
   root.addEventListener("online", () => {
     reconnect++;
     retryAfterReconnect();
+    if (auto) {
+      auto.waiting = false;
+      void sendAutomatically();
+    }
   });
   function cancelRetry() {
     if (!waiting) return;
@@ -146,6 +215,7 @@
     event.preventDefault();
     if (busy) return;
     const sending = event.submitter?.id === "syncSendLocal";
+    const startingAuto = event.submitter?.id === "syncStartAutoSend";
     waiting = undefined;
     void run(async () => {
       prepared = undefined;
@@ -173,6 +243,11 @@
           status.textContent = "Keine lokalen Änderungen zum Senden.";
           return;
         }
+      } else if (startingAuto) {
+        if (!await store.hasSyncBinding(projectId)) {
+          status.textContent = "Übernimm dieses Testprojekt zuerst in die Karten-App.";
+          return;
+        }
       } else {
         try {
           await store.loadSyncReceiveBase(projectId, { allowReplacement: replaceLocal });
@@ -192,12 +267,20 @@
       const readGpx = digest => remote.readGpx(token, projectId, digest);
       const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
         .gpxRead(source, root.DOMParser, { filename, startPinOnly: true }).project.pins[0].gpxAttachment;
-      if (sending) {
-        await deliver(() => sync.sendPending({
-          store, projectId, read, readGpx, parseAttachment, batchId: pending.id,
+      if (sending || startingAuto) {
+        const delivery = {
+          store, projectId, read, readGpx, parseAttachment,
           storeGpx: (digest, bytes) => remote.storeGpx(token, projectId, digest, bytes),
           submit: (id, batchId, operations) => remote.submit(token, id, batchId, operations)
-        }));
+        };
+        if (sending) await deliver(() => sync.sendPending({ ...delivery, batchId: pending.id }));
+        else {
+          auto = { store, send: () => sync.sendPending(delivery), dirty: true };
+          autoStatus.textContent = "Automatischer Testversand aktiv";
+          autoNotice.hidden = false;
+          dialog.close();
+          void sendAutomatically();
+        }
         return;
       }
       prepared = await sync.prepareReceive({
@@ -297,7 +380,7 @@
     resolveConflict = undefined;
     drafts = [];
     form.reset();
-    store?.close();
+    if (store !== auto?.store) store?.close();
     store = undefined;
     url.searchParams.delete("sync-test");
     root.history.replaceState(root.history.state, "", url.href);

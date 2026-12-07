@@ -626,6 +626,7 @@
         <label id="syncReceiveReplacement"><input name="allowReplacement" type="checkbox"> Vorhandenes lokales Testprojekt für die Übernahme sichern</label>
         <button type="submit">Serverstand prüfen</button>
         <button type="submit" id="syncSendLocal" class="secondary">Lokale Änderungen senden</button>
+        <button type="submit" id="syncStartAutoSend" class="secondary">Automatischen Testversand starten</button>
         <label id="syncRetryOption"><input id="syncRetryOnReconnect" type="checkbox">
           Bei Wiederverbindung erneut senden, solange dieser Dialog offen ist
         </label>
@@ -662,6 +663,10 @@
     <button id="storageRetry" type="button">Erneut speichern</button>
     <button id="storageBackup" type="button">Sicherung exportieren</button>
   </section>
+  <aside id="syncAutoSendNotice" hidden aria-label="Automatischer Testversand">
+    <span id="syncAutoSendStatus" role="status"></span>
+    <button id="syncStopAutoSend" type="button" class="secondary">Beenden</button>
+  </aside>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
   <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" class="danger">Löschen</button><button value="cancel" class="secondary">Abbrechen</button></div></form></dialog>
 </div>

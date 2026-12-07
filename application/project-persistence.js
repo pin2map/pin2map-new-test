@@ -3,12 +3,12 @@
  * The storage adapter alone owns IndexedDB. No schema or data migration. */
 (function(root){
   class ProjectPersistence{
-    constructor({getProject,getStore,onError,onRecovered=()=>{},
+    constructor({getProject,getStore,onError,onRecovered=()=>{},onProjectSaved=()=>{},
       setTimer=(callback,ms)=>root.setTimeout(callback,ms),
       clearTimer=id=>root.clearTimeout(id),delay=300}){
       if([getProject,getStore,onError,setTimer,clearTimer].some(fn=>typeof fn!=="function"))
         throw new TypeError("Persistence callbacks required");
-      this.getProject=getProject;this.getStore=getStore;this.onError=onError;this.onRecovered=onRecovered;
+      this.getProject=getProject;this.getStore=getStore;this.onError=onError;this.onRecovered=onRecovered;this.onProjectSaved=onProjectSaved;
       this.setTimer=setTimer;this.clearTimer=clearTimer;this.delay=delay;
       this.pending=null;this.projectChanges=0;this.viewportChanges=0;
       this.savedProject=0;this.savedViewport=0;this.writeQueue=Promise.resolve();this.errorCode=null;
@@ -29,7 +29,10 @@
           if(!store)throw new Error("Lokaler Projektspeicher nicht verfügbar");
           if(projectDirty||!store.saveViewport)await store.saveProject(this.getProject());
           else await store.saveViewport(this.getProject().viewport);
-          if(projectDirty)this.savedProject=projectChanges;
+          if(projectDirty){
+            this.savedProject=projectChanges;
+            this.onProjectSaved();
+          }
           this.savedViewport=viewportChanges;
           if(this.errorCode){this.errorCode=null;this.onRecovered();}
         }catch(error){

@@ -585,7 +585,8 @@
         ?"Ein anderer Tab hat dieses Projekt gespeichert. Sichere den Stand dieses Tabs vor dem Neuladen."
         :"Lokales Speichern fehlgeschlagen. Die Änderungen sind noch offen.",!conflict&&Boolean(projectStore));
     },
-    onRecovered:()=>appLifecycle.hideStorageWarning()
+    onRecovered:()=>appLifecycle.hideStorageWarning(),
+    onProjectSaved:()=>window.Pin2MapSyncTestAutoSend?.projectSaved()
   });
   // Project mutations re-evaluate the live search without moving the map.
   // The microtask runs after the caller has completed its object update.

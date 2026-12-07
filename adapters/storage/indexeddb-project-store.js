@@ -141,6 +141,9 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
+    async hasSyncBinding(projectId){
+      return (await this.read(SYNC_RECEIPT))?.projectId===projectId;
+    }
     async stageSyncSend(projectId,prepare){
       let batch;
       await this.write((records,_revision,abort)=>{
