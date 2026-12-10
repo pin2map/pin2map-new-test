@@ -611,6 +611,25 @@
   });
   if(window.Pin2MapSyncTestAutoSend){
     window.Pin2MapSyncTestAutoSend.hasPendingProject=()=>persistence.hasPendingProject;
+    window.Pin2MapSyncTestAutoSend.applyPinRenames=async candidate=>{
+      if(!projectStore||!mapAdapter||persistence.hasPendingProject||
+        !$("pinPanel").classList.contains("hidden")||document.querySelector("dialog[open]"))return false;
+      const renames=candidate.pinRenames;
+      if(!renames.length||renames.some(({id,previousName})=>pinOps.findPin(state,id)?.name!==previousName))return false;
+      const app=$("app");
+      if(app.inert)return false;
+      app.inert=true;
+      try{
+        await candidate.confirm(projectStore);
+        for(const {id,name,updatedAt} of renames){
+          const pin=pinOps.findPin(state,id);
+          if(pin){pin.name=name;pin.updatedAt=updatedAt;}
+        }
+        renderMarkers();
+        if(objectSearchController.view)refreshObjectSearch();
+        return true;
+      }finally{app.inert=false;}
+    };
   }
   // Project mutations re-evaluate the live search without moving the map.
   // The microtask runs after the caller has completed its object update.

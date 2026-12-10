@@ -548,13 +548,25 @@ async function run() {
         assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
         const automatic = hosted ? (await readRemote(14))[0] : sentBatch;
         assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
+        await page.locator("#closePin").click();
+        const renamedPin = (await stored()).pins.find(item => item.name !== "Automatisch aus der Karte");
+        assert.ok(renamedPin);
+        const versions = hosted ? await readRemote(0) : [...serverChanges, sentBatch];
+        const writes = versions.flatMap(batch => batch.operations).filter(op => op.id === renamedPin.id);
+        const remoteName = { ...renamedPin, name: "Direkt übernommen" };
+        await addRemote([{ collection: "pins", id: remoteName.id, type: "upsert",
+          value: remoteName, expectedVersion: writes.at(-1).expectedVersion + 1 }], 16);
+        await autoStatus.getByText("Serveränderungen übernommen · Stand 16").waitFor();
+        assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
+        assert.equal((await stored()).pins.find(item => item.id === remoteName.id).name, remoteName.name);
+        await page.getByText(remoteName.name, { exact: false }).first().waitFor();
         const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };
         await addRemote([{ collection: "pins", id: watchedPin.id, type: "upsert",
-          value: watchedPin, expectedVersion: 0 }], 16);
-        await autoStatus.getByText("Neuer Testprojektstand · Stand 16").waitFor();
+          value: watchedPin, expectedVersion: 0 }], 17);
+        await autoStatus.getByText("Neuer Testprojektstand · Stand 17").waitFor();
         assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
         await page.getByRole("button", { name: "Serverstand ansehen" }).click();
-        await page.getByText("Serverstand 16 · 1 Ebene · 3 Pins · 0 Flächen · 0 Flüsse").waitFor();
+        await page.getByText("Serverstand 17 · 1 Ebene · 3 Pins · 0 Flächen · 0 Flüsse").waitFor();
         assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
         await Promise.all([
           page.waitForEvent("framenavigated", frame => frame === page.mainFrame()),

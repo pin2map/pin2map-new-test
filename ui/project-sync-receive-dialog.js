@@ -107,6 +107,11 @@
     try {
       const candidate = await session.check();
       if (auto !== session || session.dirty || !candidate) return;
+      if (session.send && await root.Pin2MapSyncTestAutoSend.applyPinRenames?.(candidate)) {
+        if (auto === session) autoStatus.textContent = "Serveränderungen übernommen · Stand " + candidate.cursor;
+        return;
+      }
+      if (auto !== session || session.dirty) return;
       session.candidate = candidate;
       autoStatus.textContent = "Neuer Testprojektstand · Stand " + candidate.cursor;
       autoReview.hidden = false;
