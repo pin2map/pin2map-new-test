@@ -530,6 +530,14 @@ async function run() {
         await page.locator("#syncStopAutoSend").click();
         assert.equal(await page.locator("#syncAutoSendNotice").isHidden(), true);
         await navigate(pilot);
+        await page.waitForFunction(() => {
+          const { projectCode, key } = document.querySelector("#syncReceiveForm").elements;
+          return Boolean(projectCode.value && key.value);
+        });
+        assert.equal(await page.getByLabel("Projektcode").inputValue(), projectId);
+        assert.equal(await page.getByLabel("Supabase Publishable Key").evaluate(
+          (field, expected) => field.value === expected, credentials[2]), true);
+        assert.equal(await page.getByLabel("Passwort", { exact: true }).inputValue(), "");
         await form(projectId, "Serveränderungen automatisch prüfen");
         await autoStatus.getByText("Automatische Serverprüfung aktiv").waitFor();
         const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };

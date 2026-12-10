@@ -316,6 +316,7 @@
         fetch: root.fetch.bind(root)
       });
       let { token, refreshToken, userId } = await remote.signIn(emailAddress, secret);
+      await store.saveSyncTestForm({ projectId, publishableKey }).catch(() => {});
       const read = (id, cursor) => remote.read(token, id, cursor);
       const readGpx = digest => remote.readGpx(token, projectId, digest);
       const parseAttachment = (source, filename) => root.Pin2MapProjectTransfer
@@ -477,5 +478,19 @@
     url.searchParams.delete("sync-test");
     root.history.replaceState(root.history.state, "", url.href);
   });
+  async function fillTestForm() {
+    const settingsStore = await Store.open();
+    try {
+      const { projectId, publishableKey } = await settingsStore.loadSyncTestForm();
+      if (!dialog.open || busy) return;
+      const { projectCode, key } = form.elements;
+      if (!projectCode.value && codePattern.test(projectId)) projectCode.value = projectId;
+      if (!key.value && /^sb_publishable_[\w-]+$/.test(publishableKey)) key.value = publishableKey;
+    } finally {
+      settingsStore.close();
+    }
+  }
+
   dialog.showModal();
+  void fillTestForm().catch(() => {});
 })(window);

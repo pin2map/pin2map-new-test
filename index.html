@@ -622,8 +622,8 @@
     <form method="dialog" id="syncReceiveForm" autocomplete="off">
       <fieldset>
         <label>Projektcode <input name="projectCode" required spellcheck="false" autocapitalize="off"></label>
-        <label>E-Mail des Testkontos <input name="email" type="email" required></label>
-        <label>Passwort <input name="password" type="password" required></label>
+        <label>E-Mail des Testkontos <input name="email" type="email" autocomplete="username" required></label>
+        <label>Passwort <input name="password" type="password" autocomplete="current-password" required></label>
         <label>Supabase Publishable Key <input name="key" required spellcheck="false" autocapitalize="off"></label>
         <label id="syncReceiveReplacement"><input name="allowReplacement" type="checkbox"> Vorhandenes lokales Testprojekt für die Übernahme sichern</label>
         <button type="submit">Serverstand prüfen</button>

@@ -12,6 +12,7 @@
   const JOURNAL_CHECKPOINT="localJournalCheckpoint-v1";
   const SYNC_PIN_DRAFTS="projectSyncPinDrafts-v1";
   const SYNC_BACKUP="projectSyncBackup-v1";
+  const SYNC_TEST_FORM="syncTestForm-v1";
   const SYNC_RECEIPT="projectSyncReceipt-v1";
   const PILOT_OUTBOX="syncPilotOutbox-v1";
   const journalKey=revision=>["localJournalEntry-v1",revision];
@@ -141,6 +142,13 @@
       return snapshot;
     }
     loadJournalEntry(revision){return this.read(journalKey(revision));}
+    async loadSyncTestForm(){
+      const [receipt,settings]=await this.readMany([SYNC_RECEIPT,SYNC_TEST_FORM]);
+      return {projectId:receipt?.projectId??settings?.projectId,publishableKey:settings?.publishableKey};
+    }
+    saveSyncTestForm({projectId,publishableKey}){
+      return this.write(records=>records.put({projectId,publishableKey},SYNC_TEST_FORM));
+    }
     async hasSyncBinding(projectId){
       return (await this.read(SYNC_RECEIPT))?.projectId===projectId;
     }
