@@ -566,6 +566,12 @@ async function run() {
         await autoStatus.getByText("Serveränderungen übernommen · Stand 17").waitFor();
         assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
         assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
+        const movedPin = { ...watchedPin, lat: watchedPin.lat + 0.1, lng: watchedPin.lng + 0.1 };
+        await addRemote([{ collection: "pins", id: movedPin.id, type: "upsert",
+          value: movedPin, expectedVersion: 1 }], 18);
+        await autoStatus.getByText("Serveränderungen übernommen · Stand 18").waitFor();
+        assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
+        assert.deepEqual((await stored()).pins.find(item => item.id === movedPin.id), movedPin);
         const visibleMarker = await page.locator("#map .leaflet-marker-icon.pin-icon").evaluateAll(markers =>
           markers.flatMap(marker => {
             const rect = marker.getBoundingClientRect();
@@ -576,12 +582,12 @@ async function run() {
         await page.mouse.click(visibleMarker.x, visibleMarker.y);
         await page.locator("#pinName").waitFor();
         const editorName = await page.locator("#pinName").inputValue();
-        const deferredPin = { ...watchedPin, name: "Bei offenem Editor zur Prüfung" };
+        const deferredPin = { ...movedPin, lat: movedPin.lat + 0.1 };
         await addRemote([{ collection: "pins", id: deferredPin.id, type: "upsert",
-          value: deferredPin, expectedVersion: 1 }], 18);
-        await autoStatus.getByText("Neuer Testprojektstand · Stand 18").waitFor();
+          value: deferredPin, expectedVersion: 2 }], 19);
+        await autoStatus.getByText("Neuer Testprojektstand · Stand 19").waitFor();
         assert.equal(await page.locator("#pinName").inputValue(), editorName);
-        assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
+        assert.deepEqual((await stored()).pins.find(item => item.id === movedPin.id), movedPin);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }

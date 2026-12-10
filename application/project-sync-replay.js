@@ -233,15 +233,28 @@
     if (!before) return [];
     const operations = changes(before, after);
     const previous = new Map(before.pins.map(pin => [pin.id, pin]));
-    const otherFields = ({ name, updatedAt, ...fields }) => fields;
+    const moved = (old, pin) => old.lat !== pin.lat || old.lng !== pin.lng;
+    const otherFields = ({ name, updatedAt, lat, lng, ...fields }, positionChanged) => {
+      if (positionChanged) delete fields.address;
+      return fields;
+    };
     if (operations.some(({ collection, type, id, value }) => {
       if (collection !== "pins" || type !== "upsert") return true;
       const old = previous.get(id);
-      return old && (old.name === value.name || !equal(otherFields(old), otherFields(value)));
+      if (!old) return false;
+      const positionChanged = moved(old, value);
+      return (!positionChanged && old.name === value.name) ||
+        !equal(otherFields(old, positionChanged), otherFields(value, positionChanged));
     })) return [];
-    return operations.map(({ id, value }) => previous.has(id)
-      ? { id, previousName: previous.get(id).name, name: value.name, updatedAt: value.updatedAt }
-      : { id, newPin: structuredClone(value) });
+    return operations.map(({ id, value }) => {
+      const old = previous.get(id);
+      return {
+        id,
+        previous: old ? { name: old.name, lat: old.lat, lng: old.lng } : null,
+        pin: structuredClone(value),
+        positionChanged: Boolean(old && moved(old, value))
+      };
+    });
   }
 
   async function prepareReceive({ store, projectId, read, readGpx, parseAttachment, allowReplacement = false }) {

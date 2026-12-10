@@ -613,22 +613,25 @@
     window.Pin2MapSyncTestAutoSend.hasPendingProject=()=>persistence.hasPendingProject;
     window.Pin2MapSyncTestAutoSend.applyPinChanges=async candidate=>{
       if(!projectStore||!mapAdapter||persistence.hasPendingProject||
+        uiState.moveMode||temporaryMove.isActive()||notesMapView||
         !$("pinPanel").classList.contains("hidden")||document.querySelector("dialog[open]"))return false;
       const changes=candidate.pinChanges;
-      if(!changes.length||changes.some(({id,newPin,previousName})=>{
+      if(!changes.length||changes.some(({id,previous,pin,positionChanged})=>{
         const local=pinOps.findPin(state,id);
-        return newPin?Boolean(local)||!state.layers.some(layer=>layer.id===newPin.layerId):local?.name!==previousName;
+        if(!previous)return Boolean(local)||!state.layers.some(layer=>layer.id===pin.layerId);
+        return local?.name!==previous.name||local.lat!==previous.lat||local.lng!==previous.lng||
+          (positionChanged&&routeSession?.plan.ids().includes(id));
       }))return false;
       const app=$("app");
       if(app.inert)return false;
       app.inert=true;
       try{
         await candidate.confirm(projectStore);
-        for(const {id,newPin,name,updatedAt} of changes){
-          if(newPin)state.pins.push(newPin);
+        for(const {id,previous,pin} of changes){
+          if(!previous)state.pins.push(pin);
           else{
-            const pin=pinOps.findPin(state,id);
-            if(pin){pin.name=name;pin.updatedAt=updatedAt;}
+            const index=state.pins.findIndex(local=>local.id===id);
+            if(index!==-1)state.pins[index]=pin;
           }
         }
         renderLayers();
