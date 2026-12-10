@@ -9,24 +9,30 @@
    Object.assign(this,{chooseTarget,locate,listPins,createMapPin,createGpsPin,startFast,onError});
    this.running=false;
   }
+  static recentPins(pins){
+   return [...pins].reverse().sort((a,b)=>(Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0));
+  }
+  static nearbyPin(pins,point){
+   let target=null,nearest=20+1e-7; // Inclusive even at the floating-point boundary.
+   for(const pin of pins){
+    const meters=distance(point,pin);
+    if(meters<=nearest){target=pin;nearest=meters;}
+   }
+   return target;
+  }
   async run(point){
    if(this.running)return;
    this.running=true;
    try{
     const position=this.locate();
-    const recent=[...this.listPins()].reverse().sort((a,b)=>
-     (Date.parse(b.createdAt)||0)-(Date.parse(a.createdAt)||0));
+    const recent=QuickMapRoute.recentPins(this.listPins());
     const choice=await this.chooseTarget(recent,position);
     if(!choice)return;
     let gps=null,target=null;
     if(choice.useLocation){
      gps=await position;
      if(!gps)return;
-     let nearest=20+1e-7; // Preserve the inclusive boundary despite floating-point rounding.
-     for(const pin of this.listPins()){
-      const meters=distance(gps,pin);
-      if(meters<=nearest){target=pin;nearest=meters;}
-     }
+     target=QuickMapRoute.nearbyPin(this.listPins(),gps);
     }else{
      target=this.listPins().find(pin=>pin.id===choice.pinId);
      if(!target)return;

@@ -8,6 +8,11 @@
    this.list=getElement("quickMapRoutePins");
    this.search=getElement("quickMapRouteSearch");
    this.location=getElement("quickMapRouteLocation");
+   this.title=getElement("quickMapRouteTitleText");
+   this.searchLabel=getElement("quickMapRouteSearchLabel");
+   this.currentPin=getElement("quickMapRouteCurrentPin");
+   this.removeEndpoint=getElement("quickMapRouteRemoveEndpoint");
+   this.closeButton=this.dialog.querySelector(".close");
    this.searchPins=searchPins;
    this.endDialog=getElement("quickMapRouteEnd");
   }
@@ -35,7 +40,18 @@
    }
    this.list.scrollTop=0;
   }
-  choose(pins,position){
+  choose(pins,position,{kind,currentPinId,canRemove=false}={}){
+   if(this.dialog.open)return Promise.resolve(null);
+   const endpoint=kind==="start"?"Start":"Ziel";
+   const title=kind?endpoint:"Sofortnavigation";
+   this.title.textContent=title;
+   this.closeButton.setAttribute("aria-label",title+" schließen");
+   this.searchLabel.textContent=endpoint+"-Pin suchen";
+   this.list.setAttribute("aria-label",endpoint+"-Pins");
+   this.currentPin.hidden=!kind;
+   this.currentPin.textContent="Aktueller Pin als "+endpoint;
+   this.removeEndpoint.hidden=!canRemove;
+   this.removeEndpoint.textContent=endpoint+" entfernen";
    this.search.value="";
    this.location.hidden=true;
    this.render(pins);
@@ -43,13 +59,19 @@
     let selection=null,open=true;
     const onInput=()=>this.render(pins);
     const onLocation=()=>this.select({useLocation:true});
+    const onCurrentPin=()=>this.select({pinId:currentPinId});
+    const onRemove=()=>this.select({removeEndpoint:true});
     this.select=value=>{selection=value;this.dialog.close();};
     this.search.addEventListener("input",onInput);
     this.location.addEventListener("click",onLocation);
+    this.currentPin.addEventListener("click",onCurrentPin);
+    this.removeEndpoint.addEventListener("click",onRemove);
     this.dialog.addEventListener("close",()=>{
      open=false;
      this.search.removeEventListener("input",onInput);
      this.location.removeEventListener("click",onLocation);
+     this.currentPin.removeEventListener("click",onCurrentPin);
+     this.removeEndpoint.removeEventListener("click",onRemove);
      resolve(selection);
     },{once:true});
     this.dialog.showModal();

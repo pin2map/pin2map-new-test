@@ -44,7 +44,7 @@
   let projectStore, state = defaults(), mapAdapter, markerView, moveView, moveGuide, panelPositioner, moveController;
   const uiState = new window.Pin2MapUIState();
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
-  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker;
+  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
@@ -307,12 +307,29 @@
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";
       link.style.display="none";document.body.appendChild(link);link.click();link.remove();
     },
-    onRouteAction:kind=>{
-      const pin=selectedPin();if(!pin||!routeSession)return;
-      routeSession.endpoint(kind,pin.id);
-      uiState.clearSelection();
-      renderMarkers();
-      renderPinPanel();
+    onRouteAction:async kind=>{
+      const pin=selectedPin();if(!pin||!routeSession||!quickRouteDialog)return;
+      const navigation=window.Pin2MapQuickMapRoute;
+      const endpoint=kind+"Id";
+      const position=gpsLocation.currentPosition();
+      selectPin(null);
+      try{
+        const choice=await quickRouteDialog.choose(navigation.recentPins(state.pins),position,{
+          kind,currentPinId:pin.id,canRemove:routeSession.plan[endpoint]===pin.id
+        });
+        if(choice?.removeEndpoint&&routeSession.plan[endpoint]===pin.id){
+          routeSession.endpoint(kind,pin.id);
+        }else if(choice?.useLocation){
+          const point=await position;
+          if(!point)return;
+          const target=navigation.nearbyPin(state.pins,point)||gpsLocation.save(point);
+          if(target)routeSession.endpoint(kind,target.id,{toggle:false});
+        }else if(choice?.pinId&&pinOps.findPin(state,choice.pinId)){
+          routeSession.endpoint(kind,choice.pinId,{toggle:false});
+        }
+      }finally{
+        if(pinOps.findPin(state,pin.id))selectPin(pin.id);
+      }
     },
     onWaypointAction:()=>{
       const pin=selectedPin();if(!pin||!routeSession)return;
@@ -1322,7 +1339,7 @@
       onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps")
     });
     gpsLocation.bind();
-    const quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
+    quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
       searchPins:window.Pin2MapObjectSearch.matchNavigationPins
     });
     const quickMapRoute=new window.Pin2MapQuickMapRoute({

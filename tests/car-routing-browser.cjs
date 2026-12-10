@@ -14,6 +14,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const mobile=viewport.width<500;
    const ctx=await browser.newContext({viewport,isMobile:mobile,hasTouch:mobile,serviceWorkers:"block"});
    const page=await ctx.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.stack||e.message));
+   await page.addInitScript(()=>{
+    navigator.geolocation.getCurrentPosition=(success,error)=>window.testRouteGps
+     ?success({coords:{latitude:48.3984,longitude:9.9916}}):error({code:1});
+   });
    const base=URL_BASE.endsWith("/")?URL_BASE:URL_BASE+"/";
    const routeRequests=[],shapeRequests=[];
    let ferryFixture=false;
@@ -50,7 +54,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
      project.viewport={lat:48.5,lng:10.3,zoom:6};
      project.pins=[
       {id:"p-s",name:"Stuttgart",layerId:"private",lat:48.7758,lng:9.1829,note:"",url:""},
-      {id:"p-w",name:"Ulm",layerId:"private",lat:48.3984,lng:9.9916,note:"",url:""},
+      {id:"p-w",name:"Ulm",layerId:"private",lat:48.3984,lng:9.9916,note:"Donautest",url:""},
       {id:"p-t",name:"München",layerId:"private",lat:48.1372,lng:11.5755,note:"",url:""}
      ];
      await store.saveProject(project);store.close();
@@ -106,10 +110,54 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     assert.equal(style.bg,active?color:"rgb(245, 246, 248)",id+" background");
     if(active)assert.equal(style.ink,ink,id+" icon");
    }
+   const choiceDialog=page.locator("#quickMapRouteTarget");
    async function setRole(id){
-    await page.locator("#"+id).click();
-    assert.equal(await page.locator("#pinPanel").isHidden(),true,id+" closes Pin dialog");
+    const button=page.locator("#"+id);
+    const remove=await button.getAttribute("aria-pressed")==="true";
+    const original=await page.locator("#pinName").inputValue();
+    await button.click();
+    assert.equal(await page.locator("#pinPanel").isHidden(),true,id+" hides Pin dialog");
+    if(id==="pinRouteWaypoint")return;
+    const endpoint=id==="pinRouteStart"?"Start":"Ziel";
+    await choiceDialog.waitFor();
+    assert.equal(await choiceDialog.getByRole("heading").textContent(),endpoint);
+    await choiceDialog.getByRole("button",{name:remove?endpoint+" entfernen":"Aktueller Pin als "+endpoint}).click();
+    await choiceDialog.waitFor({state:"hidden"});
+    await page.locator("#pinPanel").waitFor();
+    assert.equal(await page.locator("#pinName").inputValue(),original);
+    // The following legacy assertions begin with a fresh marker click.
+    await page.locator("#closePin").click();
    }
+   await openPin(0,"Stuttgart");
+   await page.locator("#pinRouteStart").click();
+   await choiceDialog.getByRole("heading",{name:"Start",exact:true}).waitFor();
+   assert.equal(await page.locator("#quickMapRouteLocation").isHidden(),true);
+   await choiceDialog.getByRole("searchbox",{name:"Start-Pin suchen"}).fill("Donautest");
+   await choiceDialog.getByRole("button",{name:"Ulm",exact:true}).click();
+   await page.locator("#pinPanel").waitFor();
+   assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
+   assert.equal(await markerAt(1).locator('[data-route-role="start"]').count(),1);
+   await page.locator("#closePin").click();
+   await openPin(1,"Ulm");
+   await setRole("pinRouteStart");
+   await openPin(0,"Stuttgart");
+   await page.evaluate(()=>window.testRouteGps=true);
+   await page.locator("#pinRouteTarget").click();
+   await choiceDialog.getByRole("heading",{name:"Ziel",exact:true}).waitFor();
+   await choiceDialog.getByRole("button",{name:"Aktueller Standort"}).click();
+   await page.locator("#pinPanel").waitFor();
+   assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
+   assert.equal(await markerAt(1).locator('[data-route-role="target"]').count(),1);
+   assert.equal(await page.locator("#map .pin-icon").count(),3,"GPS reuses the nearby saved pin");
+   await page.locator("#pinRouteStart").click();
+   await page.keyboard.press("Escape");
+   await page.locator("#pinPanel").waitFor();
+   assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
+   assert.equal(await rolePins("start").count(),0);
+   await page.locator("#closePin").click();
+   await openPin(1,"Ulm");
+   await setRole("pinRouteTarget");
+   await page.evaluate(()=>window.testRouteGps=false);
    await openPin(0,"Stuttgart");
    await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
    await setRole("pinRouteStart");

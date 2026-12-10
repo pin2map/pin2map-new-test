@@ -413,7 +413,13 @@
     }
    }));
   }
-  endpoint(kind,id){this.plan.toggleEndpoint(kind,id);this.allVisibleActive=false;void this.recalculate();}
+  endpoint(kind,id,{toggle=true}={}){
+   if(toggle)this.plan.toggleEndpoint(kind,id);
+   else if(this.plan[kind+"Id"]===id)return;
+   else this.plan.setEndpoint(kind,id);
+   this.allVisibleActive=false;
+   void this.recalculate();
+  }
   waypoint(id){if(this.mode==="transit")return;if(this.plan.removeWaypoint(id)||this.plan.addWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}else this.publish();}
   removeWaypoint(id){if(this.plan.removeWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}}
   addVisible(ids){const n=this.plan.addVisible(ids);if(n)void this.recalculate();return n;}

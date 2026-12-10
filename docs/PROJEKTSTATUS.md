@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v456 – Start und Ziel aus dem Pin-Dialog wählen
+
+Die Start- und Zielbuttons öffnen die Pinsuche der Sofortnavigation mit angepasstem Titel und Aktionen für den aktuellen Pin sowie den verfügbaren GPS-Standort. Namen, Adressen und Notizen sind durchsuchbar. Auswahl und Abbruch führen zum ursprünglichen Pin-Dialog zurück. Ein bereits zugewiesener Endpunkt kann über eine eigene Aktion entfernt werden. [Fachvertrag R-073](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#r-073--start-und-ziel-aus-dem-pin-dialog-wählen-10122026).
+
 ### v450 – Reaktionsfähige Prüfung überlappender Flächen
 
 - **Ursache und Einführung.** [v388](https://github.com/pin2map/pin2map-new-test/commit/09a8df3a1bd78104e8796fa8487003db2531409c) kannte keine solche Prüfung. [v429](https://github.com/pin2map/pin2map-new-test/commit/5a08bc8) prüfte die eingeschränkte Sonderregel für enthaltene Flächen derselben Ebene. [v433](https://github.com/pin2map/pin2map-new-test/commit/14df7fe) führte die allgemeine, synchrone Überschneidungsprüfung auf Originalgeometrien ein. Bei überlappenden Begrenzungsrechtecken konnte sie auch für disjunkte Flächen alle Grenzabschnitte paarweise vergleichen und anschließend weitere lineare Scans pro Eckpunkt ausführen. Die Vorher-Messung mit v436 reproduziert diesen Pfad. Das Geometriemodul ist in v449 bytegleich.
