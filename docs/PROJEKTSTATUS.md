@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-06 (Entwicklung **v450 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-10 (Entwicklung **v457 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -22,6 +22,9 @@
 ### v457 – Start und Ziel aus dem Pin-Dialog wählen
 
 Die Start- und Zielbuttons öffnen die Pinsuche der Sofortnavigation mit angepasstem Titel und Aktionen für den aktuellen Pin sowie den verfügbaren GPS-Standort. Namen, Adressen und Notizen sind durchsuchbar. Auswahl und Abbruch führen zum ursprünglichen Pin-Dialog zurück. Ein bereits zugewiesener Endpunkt kann über eine eigene Aktion entfernt werden. [Fachvertrag R-073](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#r-073--start-und-ziel-aus-dem-pin-dialog-wählen-10122026).
+
+**Prüfnachweise:** 860 Node-Tests und Architekturprüfungen erfolgreich. Chromium und WebKit bestätigten die Auswahl über Notizsuche, den GPS-Nahpunkt, die Rückkehr zum ursprünglichen Pin und Abbruch ohne Änderung. Die Einpassung der Route wartet, solange der wieder geöffnete Pin-Dialog sichtbar ist. Die vollständigen Routing- und Sofortnavigationstests bestanden auch auf der HTTPS-Vorschau. Der v457-Worker und die geänderten Routing-Assets wurden bytegenau über HTTPS bestätigt. Die Geräteabnahme steht aus. [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/16f565b) · [Kartenposition und Prüfanpassung](https://github.com/pin2map/pin2map-new-test/commit/ee6cec8) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/48500939212) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/48500939267).
+
 
 ### v450 – Reaktionsfähige Prüfung überlappender Flächen
 
