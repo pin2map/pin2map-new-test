@@ -229,17 +229,19 @@
     return confirmed.checkpoint;
   }
 
-  function pinRenames(before, after) {
+  function automaticPinChanges(before, after) {
     if (!before) return [];
     const operations = changes(before, after);
     const previous = new Map(before.pins.map(pin => [pin.id, pin]));
     const otherFields = ({ name, updatedAt, ...fields }) => fields;
-    if (operations.some(({ collection, type, id, value }) =>
-      collection !== "pins" || type !== "upsert" || !previous.has(id) ||
-      previous.get(id).name === value.name || !equal(otherFields(previous.get(id)), otherFields(value)))) return [];
-    return operations.map(({ id, value }) => ({
-      id, previousName: previous.get(id).name, name: value.name, updatedAt: value.updatedAt
-    }));
+    if (operations.some(({ collection, type, id, value }) => {
+      if (collection !== "pins" || type !== "upsert") return true;
+      const old = previous.get(id);
+      return old && (old.name === value.name || !equal(otherFields(old), otherFields(value)));
+    })) return [];
+    return operations.map(({ id, value }) => previous.has(id)
+      ? { id, previousName: previous.get(id).name, name: value.name, updatedAt: value.updatedAt }
+      : { id, newPin: structuredClone(value) });
   }
 
   async function prepareReceive({ store, projectId, read, readGpx, parseAttachment, allowReplacement = false }) {
@@ -256,7 +258,7 @@
       cursor: next.checkpoint.cursor,
       counts,
       replacesLocalProject: base.replacing,
-      pinRenames: Object.freeze(pinRenames(base.project, next.project).map(Object.freeze)),
+      pinChanges: Object.freeze(automaticPinChanges(base.project, next.project).map(Object.freeze)),
       async confirm(target = store) {
         await target.saveSyncReceive(projectId, base, next);
         return next;

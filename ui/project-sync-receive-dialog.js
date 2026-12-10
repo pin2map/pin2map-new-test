@@ -107,7 +107,7 @@
     try {
       const candidate = await session.check();
       if (auto !== session || session.dirty || !candidate) return;
-      if (session.send && await root.Pin2MapSyncTestAutoSend.applyPinRenames?.(candidate)) {
+      if (session.send && await root.Pin2MapSyncTestAutoSend.applyPinChanges?.(candidate)) {
         if (auto === session) autoStatus.textContent = "Serveränderungen übernommen · Stand " + candidate.cursor;
         return;
       }

@@ -563,18 +563,24 @@ async function run() {
         const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };
         await addRemote([{ collection: "pins", id: watchedPin.id, type: "upsert",
           value: watchedPin, expectedVersion: 0 }], 17);
-        await autoStatus.getByText("Neuer Testprojektstand · Stand 17").waitFor();
-        assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
-        await page.getByRole("button", { name: "Serverstand ansehen" }).click();
-        await page.getByText("Serverstand 17 · 1 Ebene · 3 Pins · 0 Flächen · 0 Flüsse").waitFor();
-        assert.equal((await stored()).pins.some(item => item.id === watchedPin.id), false);
-        await Promise.all([
-          page.waitForEvent("framenavigated", frame => frame === page.mainFrame()),
-          page.getByRole("button", { name: "Projekt übernehmen", exact: true }).click()
-        ]).catch(async error => {
-          throw new Error(await page.locator("#syncReceiveStatus").textContent(), { cause: error });
-        });
-        await waitReady();
+        await autoStatus.getByText("Serveränderungen übernommen · Stand 17").waitFor();
+        assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
+        assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
+        const visibleMarker = await page.locator("#map .leaflet-marker-icon.pin-icon").evaluateAll(markers =>
+          markers.flatMap(marker => {
+            const rect = marker.getBoundingClientRect();
+            const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+            return marker.contains(document.elementFromPoint(x, y)) ? [{ x, y }] : [];
+          })[0]);
+        assert.ok(visibleMarker, "Expected a pin outside the map controls");
+        await page.mouse.click(visibleMarker.x, visibleMarker.y);
+        await page.locator("#pinName").waitFor();
+        const editorName = await page.locator("#pinName").inputValue();
+        const deferredPin = { ...watchedPin, name: "Bei offenem Editor zur Prüfung" };
+        await addRemote([{ collection: "pins", id: deferredPin.id, type: "upsert",
+          value: deferredPin, expectedVersion: 1 }], 18);
+        await autoStatus.getByText("Neuer Testprojektstand · Stand 18").waitFor();
+        assert.equal(await page.locator("#pinName").inputValue(), editorName);
         assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");

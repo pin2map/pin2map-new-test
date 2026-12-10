@@ -611,20 +611,27 @@
   });
   if(window.Pin2MapSyncTestAutoSend){
     window.Pin2MapSyncTestAutoSend.hasPendingProject=()=>persistence.hasPendingProject;
-    window.Pin2MapSyncTestAutoSend.applyPinRenames=async candidate=>{
+    window.Pin2MapSyncTestAutoSend.applyPinChanges=async candidate=>{
       if(!projectStore||!mapAdapter||persistence.hasPendingProject||
         !$("pinPanel").classList.contains("hidden")||document.querySelector("dialog[open]"))return false;
-      const renames=candidate.pinRenames;
-      if(!renames.length||renames.some(({id,previousName})=>pinOps.findPin(state,id)?.name!==previousName))return false;
+      const changes=candidate.pinChanges;
+      if(!changes.length||changes.some(({id,newPin,previousName})=>{
+        const local=pinOps.findPin(state,id);
+        return newPin?Boolean(local)||!state.layers.some(layer=>layer.id===newPin.layerId):local?.name!==previousName;
+      }))return false;
       const app=$("app");
       if(app.inert)return false;
       app.inert=true;
       try{
         await candidate.confirm(projectStore);
-        for(const {id,name,updatedAt} of renames){
-          const pin=pinOps.findPin(state,id);
-          if(pin){pin.name=name;pin.updatedAt=updatedAt;}
+        for(const {id,newPin,name,updatedAt} of changes){
+          if(newPin)state.pins.push(newPin);
+          else{
+            const pin=pinOps.findPin(state,id);
+            if(pin){pin.name=name;pin.updatedAt=updatedAt;}
+          }
         }
+        renderLayers();
         renderMarkers();
         if(objectSearchController.view)refreshObjectSearch();
         return true;
