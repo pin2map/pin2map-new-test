@@ -288,7 +288,7 @@ async function metrics(page){
     const baselineFooter=await page.locator("#pinPanel .pin-actions").boundingBox();
     await page.locator("#pinRouteStart").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
-    await saved.tap({force:true});
+    await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();
     await page.locator("#pinPanel").waitFor({state:"visible"});
     assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);

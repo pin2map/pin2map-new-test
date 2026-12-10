@@ -19,7 +19,7 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v456 – Start und Ziel aus dem Pin-Dialog wählen
+### v457 – Start und Ziel aus dem Pin-Dialog wählen
 
 Die Start- und Zielbuttons öffnen die Pinsuche der Sofortnavigation mit angepasstem Titel und Aktionen für den aktuellen Pin sowie den verfügbaren GPS-Standort. Namen, Adressen und Notizen sind durchsuchbar. Auswahl und Abbruch führen zum ursprünglichen Pin-Dialog zurück. Ein bereits zugewiesener Endpunkt kann über eine eigene Aktion entfernt werden. [Fachvertrag R-073](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#r-073--start-und-ziel-aus-dem-pin-dialog-wählen-10122026).
 

@@ -32,11 +32,11 @@
   return (centered.length&&!fill?centered:[...centered,...candidates]).reduce((best,rect)=>!best||compare(rect,best)>0?rect:best,null);
  }
  class CarRouteMapView {
-  constructor({mapPort,onLineClick,onGuideRemoveRequest=null,confirmRemove=null,getLayout=null,scheduleFrame=null,showTransitLabels=()=>true}){
+  constructor({mapPort,onLineClick,onGuideRemoveRequest=null,confirmRemove=null,getLayout=null,scheduleFrame=null,showTransitLabels=()=>true,canAutoFit=()=>true}){
    if(!mapPort||typeof onLineClick!=="function")
     throw new TypeError("Route map ports required");
    this.map=mapPort;this.onLineClick=onLineClick;this.onGuideRemoveRequest=onGuideRemoveRequest;this.confirmRemove=confirmRemove;this.handles=[];
-   this.showTransitLabels=showTransitLabels;
+   this.showTransitLabels=showTransitLabels;this.canAutoFit=canAutoFit;
    this.getLayout=getLayout;this.scheduleFrame=scheduleFrame;this.coordinates=[];this.geometries=[];
    this.map.onViewportResize?.(()=>this.scheduleFit());
   }
@@ -91,7 +91,16 @@
   scheduleFit(){
    if(!this.coordinates.length||this.fitScheduled||!this.scheduleFrame)return;
    this.fitScheduled=true;
-   this.scheduleFrame(()=>{this.fitScheduled=false;this.fit();});
+   this.scheduleFrame(()=>{
+    this.fitScheduled=false;
+    this.fitDeferred=!this.canAutoFit();
+    if(!this.fitDeferred)this.fit();
+   });
+  }
+  resumeFit(){
+   if(!this.fitDeferred)return;
+   this.fitDeferred=false;
+   this.scheduleFit();
   }
   flash(index){for(const line of this.lines?.[index]||[])this.map.flashRouteLine?.(line);}
   fit(index=null){

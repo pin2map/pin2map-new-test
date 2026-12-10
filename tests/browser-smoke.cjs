@@ -520,7 +520,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinRouteWaypoint").isEnabled(),true);
     await page.locator("#pinRouteStart").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
-    await page.locator("#map .pin-icon").first().click();
+    await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
@@ -532,6 +532,9 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinRouteWaypoint").getAttribute("aria-pressed"),"false",
       "A start pin is not duplicated as a hard waypoint");
     await page.locator("#pinRouteTarget").click();
+    await page.getByRole("button",{name:"Aktueller Pin als Ziel"}).click();
+    await page.locator("#pinPanel").waitFor({state:"visible",timeout});
+    await page.locator("#closePin").click();
     assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     assert.equal(await page.locator("#routePanelToggle").isVisible(),true);

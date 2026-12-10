@@ -46,6 +46,7 @@
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
+  let routeEndpointPinId=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
   let pendingNewGpsPinId=null,temporaryInfoPin=null;
@@ -328,7 +329,10 @@
           routeSession.endpoint(kind,choice.pinId,{toggle:false});
         }
       }finally{
-        if(pinOps.findPin(state,pin.id))selectPin(pin.id);
+        if(pinOps.findPin(state,pin.id)){
+          routeEndpointPinId=pin.id;
+          selectPin(pin.id);
+        }
       }
     },
     onWaypointAction:()=>{
@@ -853,7 +857,15 @@
     closeLayerPicker:()=>pinLayerPicker.setOpen(false),
     onLayout:()=>updatePanelLayout()
   });
-  function renderPinPanel(){pinSelection.render();routePanel?.syncPinButtons(selectedPin());}
+  function renderPinPanel(){
+    pinSelection.render();
+    const pin=selectedPin();
+    routePanel?.syncPinButtons(pin);
+    if(routeEndpointPinId&&pin?.id!==routeEndpointPinId){
+      routeEndpointPinId=null;
+      routeMapView?.resumeFit();
+    }
+  }
   function selectPin(id){pinSelection.select(id);}
   function handleMarkerTap(id){pinSelection.handleMarkerTap(id);}
   function updateModeUI() {
@@ -1212,6 +1224,7 @@
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
       mapPort:mapAdapter,
       scheduleFrame:callback=>requestAnimationFrame(callback),
+      canAutoFit:()=>!routeEndpointPinId,
       getLayout:()=>({
         map:$("map").getBoundingClientRect(),
         obstacles:[...document.querySelectorAll(".topbar,#app > button,#routePanelToggle,#carRoutePanel,#map .leaflet-control")]
