@@ -46,16 +46,22 @@
     if (message) autoStatus.textContent = message;
   }
 
+  const pinName = get("pinName");
+
+  function canSendSavedChanges() {
+    return document.activeElement !== pinName && !root.Pin2MapSyncTestAutoSend.hasPendingProject?.();
+  }
+
   async function sendAutomatically() {
     const session = auto;
-    if (!session || session.running || session.waiting || !session.dirty) return;
+    if (!session || session.running || session.waiting || !session.dirty || !canSendSavedChanges()) return;
     if (!root.navigator.onLine) {
       autoStatus.textContent = "Offline. Änderungen bleiben lokal gespeichert.";
       return;
     }
     session.running = true;
     try {
-      while (auto === session && session.dirty) {
+      while (auto === session && session.dirty && canSendSavedChanges()) {
         session.dirty = false;
         const connection = reconnect;
         try {
@@ -145,6 +151,7 @@
       void sendAutomatically();
     }
   };
+  pinName.addEventListener("blur", () => root.setTimeout(() => void sendAutomatically(), 0));
   get("syncStopAutoSend").addEventListener("click", () => stopAuto());
   root.addEventListener("pagehide", () => stopAuto());
 

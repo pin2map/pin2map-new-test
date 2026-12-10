@@ -492,9 +492,11 @@ async function run() {
         await page.evaluate(() => {
           const fetch = window.fetch.bind(window);
           window.autoRefreshAttempts = 0;
+          window.autoSubmitAttempts = 0;
           window.rejectAutoHistory = false;
           window.fetch = (input, options) => {
             const url = new URL(input, location.href);
+            if (url.pathname === "/rest/v1/rpc/apply_sync_batch") window.autoSubmitAttempts++;
             if (url.pathname === "/rest/v1/sync_batches" && window.rejectAutoHistory) {
               window.rejectAutoHistory = false;
               return Promise.resolve(new Response(null, { status: 401 }));
@@ -517,11 +519,21 @@ async function run() {
         const autoStatus = page.locator("#syncAutoSendStatus");
         await autoStatus.getByText("Automatische Testsynchronisierung aktiv").waitFor();
         await waitReady();
+        await page.locator("#map .leaflet-marker-icon.pin-icon").first().click();
+        await page.locator("#pinName").fill("Vorläufiger Testname");
+        await page.waitForFunction(async () => {
+          const store = await Pin2MapIndexedDBProjectStore.open();
+          try { return (await store.loadProject()).pins.some(pin => pin.name === "Vorläufiger Testname"); }
+          finally { store.close(); }
+        });
+        // A typing pause is longer than the local autosave delay.
+        await page.waitForTimeout(800);
+        assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 0);
+        assert.equal(await autoStatus.textContent(), "Automatische Testsynchronisierung aktiv");
         const previousRequests = requests;
         await page.evaluate(() => {
           Object.defineProperty(navigator, "onLine", { configurable: true, value: false });
         });
-        await page.locator("#map .leaflet-marker-icon.pin-icon").first().click();
         await page.locator("#pinName").fill("Automatisch aus der Karte");
         await page.locator("#pinName").blur();
         await autoStatus.getByText("Offline. Änderungen bleiben lokal gespeichert.").waitFor();
@@ -533,6 +545,7 @@ async function run() {
         });
         await autoStatus.getByText("Automatischer Testversand · Server bestätigt · Stand 15").waitFor();
         assert.equal(await page.evaluate(() => window.autoRefreshAttempts), 1);
+        assert.equal(await page.evaluate(() => window.autoSubmitAttempts), 1);
         const automatic = hosted ? (await readRemote(14))[0] : sentBatch;
         assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
         const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };
