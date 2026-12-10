@@ -267,7 +267,7 @@
           records.put(nextRevision,JOURNAL_CHECKPOINT);
           records.put({projectId,revision:nextRevision,checkpoint:received},SYNC_RECEIPT);
         };
-      },{project:true});
+      },{project:true,expectedRevision:base.revision});
     }
     loadSyncBackup(){
       return this.read(SYNC_BACKUP).then(backup=>Boolean(backup));

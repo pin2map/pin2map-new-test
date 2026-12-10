@@ -67,7 +67,7 @@
           }
           autoStatus.textContent = session.confirmed
             ? "Automatischer Testversand · Server bestätigt · Stand " + session.confirmed
-            : "Automatischer Testversand aktiv";
+            : session.activeMessage;
         } catch (error) {
           if (auto !== session) return;
           if (error instanceof TypeError || error.name === "TimeoutError") {
@@ -95,12 +95,12 @@
 
   async function checkAutomatically() {
     const session = auto;
-    if (!session?.check || session.running || session.candidate ||
+    if (!session?.check || session.running || session.candidate || session.dirty ||
         document.visibilityState !== "visible" || !root.navigator.onLine) return;
     session.running = true;
     try {
       const candidate = await session.check();
-      if (auto !== session || !candidate) return;
+      if (auto !== session || session.dirty || !candidate) return;
       session.candidate = candidate;
       autoStatus.textContent = "Neuer Testprojektstand · Stand " + candidate.cursor;
       autoReview.hidden = false;
@@ -118,6 +118,7 @@
     } finally {
       session.running = false;
       if (auto !== session) session.store.close();
+      else if (session.dirty) void sendAutomatically();
     }
   }
 
@@ -138,6 +139,8 @@
   root.Pin2MapSyncTestAutoSend = {
     projectSaved() {
       if (!auto?.send) return;
+      auto.candidate = undefined;
+      autoReview.hidden = true;
       auto.dirty = true;
       void sendAutomatically();
     }
@@ -268,7 +271,8 @@
     if (busy) return;
     const sending = event.submitter?.id === "syncSendLocal";
     const startingWatcher = event.submitter?.id === "syncStartAutoReceive";
-    const startingAuto = startingWatcher || event.submitter?.id === "syncStartAutoSend";
+    const startingBoth = event.submitter?.id === "syncStartAutoBoth";
+    const startingAuto = startingWatcher || startingBoth || event.submitter?.id === "syncStartAutoSend";
     waiting = undefined;
     void run(async () => {
       prepared = undefined;
@@ -351,15 +355,17 @@
             }
           };
           auto = session;
-          if (startingWatcher) {
+          if (startingWatcher || startingBoth) {
             session.check = () => withSession(() => sync.prepareReceive(receive));
             session.timer = root.setInterval(() => void checkAutomatically(), 8000);
-            autoStatus.textContent = "Automatische Serverprüfung aktiv";
-          } else {
+          }
+          if (!startingWatcher) {
             session.send = () => withSession(() => sync.sendPending(delivery));
             session.dirty = true;
-            autoStatus.textContent = "Automatischer Testversand aktiv";
           }
+          session.activeMessage = startingBoth ? "Automatische Testsynchronisierung aktiv"
+            : startingWatcher ? "Automatische Serverprüfung aktiv" : "Automatischer Testversand aktiv";
+          autoStatus.textContent = session.activeMessage;
           autoNotice.hidden = false;
           dialog.close();
           if (startingWatcher) void checkAutomatically();

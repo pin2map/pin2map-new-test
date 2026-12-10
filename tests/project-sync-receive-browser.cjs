@@ -505,9 +505,17 @@ async function run() {
             return fetch(input, options);
           };
         });
-        await form(projectId, "Automatischen Testversand starten");
+        await page.waitForFunction(() => {
+          const { projectCode, key } = document.querySelector("#syncReceiveForm").elements;
+          return Boolean(projectCode.value && key.value);
+        });
+        assert.equal(await page.getByLabel("Projektcode").inputValue(), projectId);
+        assert.equal(await page.getByLabel("Supabase Publishable Key").evaluate(
+          (field, expected) => field.value === expected, credentials[2]), true);
+        assert.equal(await page.getByLabel("Passwort", { exact: true }).inputValue(), "");
+        await form(projectId, "Automatische Testsynchronisierung starten");
         const autoStatus = page.locator("#syncAutoSendStatus");
-        await autoStatus.getByText("Automatischer Testversand aktiv").waitFor();
+        await autoStatus.getByText("Automatische Testsynchronisierung aktiv").waitFor();
         await waitReady();
         const previousRequests = requests;
         await page.evaluate(() => {
@@ -527,19 +535,6 @@ async function run() {
         assert.equal(await page.evaluate(() => window.autoRefreshAttempts), 1);
         const automatic = hosted ? (await readRemote(14))[0] : sentBatch;
         assert.ok(automatic.operations.some(op => op.value?.name === "Automatisch aus der Karte"));
-        await page.locator("#syncStopAutoSend").click();
-        assert.equal(await page.locator("#syncAutoSendNotice").isHidden(), true);
-        await navigate(pilot);
-        await page.waitForFunction(() => {
-          const { projectCode, key } = document.querySelector("#syncReceiveForm").elements;
-          return Boolean(projectCode.value && key.value);
-        });
-        assert.equal(await page.getByLabel("Projektcode").inputValue(), projectId);
-        assert.equal(await page.getByLabel("Supabase Publishable Key").evaluate(
-          (field, expected) => field.value === expected, credentials[2]), true);
-        assert.equal(await page.getByLabel("Passwort", { exact: true }).inputValue(), "");
-        await form(projectId, "Serveränderungen automatisch prüfen");
-        await autoStatus.getByText("Automatische Serverprüfung aktiv").waitFor();
         const watchedPin = { ...pin, id: "watched-server-pin", name: "Von der Serverprüfung erkannt", lat: 48.5 };
         await addRemote([{ collection: "pins", id: watchedPin.id, type: "upsert",
           value: watchedPin, expectedVersion: 0 }], 16);
@@ -551,7 +546,9 @@ async function run() {
         await Promise.all([
           page.waitForEvent("framenavigated", frame => frame === page.mainFrame()),
           page.getByRole("button", { name: "Projekt übernehmen", exact: true }).click()
-        ]);
+        ]).catch(async error => {
+          throw new Error(await page.locator("#syncReceiveStatus").textContent(), { cause: error });
+        });
         await waitReady();
         assert.deepEqual((await stored()).pins.find(item => item.id === watchedPin.id), watchedPin);
       }
