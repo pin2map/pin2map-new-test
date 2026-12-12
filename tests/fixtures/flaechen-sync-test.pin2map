@@ -1,0 +1,24 @@
+{
+  "format": "pin2map-new",
+  "version": 1,
+  "project": {
+    "layers": [
+      { "id": "private", "name": "Privat", "visible": true }
+    ],
+    "pins": [],
+    "areas": [
+      {
+        "id": "synthetic-area-device-test",
+        "name": "Synthetische Sync-Fläche",
+        "layerId": "private",
+        "kind": "area",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [[[0.1, 0.1], [0.2, 0.1], [0.2, 0.2], [0.1, 0.1]]]
+        }
+      }
+    ],
+    "rivers": [],
+    "favorites": []
+  }
+}
