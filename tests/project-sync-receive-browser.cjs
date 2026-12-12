@@ -588,6 +588,58 @@ async function run() {
         await autoStatus.getByText("Neuer Testprojektstand · Stand 19").waitFor();
         assert.equal(await page.locator("#pinName").inputValue(), editorName);
         assert.deepEqual((await stored()).pins.find(item => item.id === movedPin.id), movedPin);
+        if (hosted) {
+          await page.getByRole("button", { name: "Serverstand ansehen" }).click();
+          await Promise.all([
+            page.waitForEvent("framenavigated", frame => frame === page.mainFrame()),
+            page.getByRole("button", { name: "Projekt übernehmen", exact: true }).click()
+          ]);
+          await waitReady();
+          const area = {
+            id: "synthetic-polygon", name: "Synthetische Sync-Fläche", layerId: "private", kind: "area",
+            geometry: { type: "Polygon", coordinates: [[[9.15, 48.75], [9.25, 48.75], [9.25, 48.85], [9.15, 48.75]]] }
+          };
+          // Seed the same local persistence boundary used by the geometry editor.
+          await page.evaluate(async area => {
+            const store = await Pin2MapIndexedDBProjectStore.open();
+            try {
+              const project = await store.loadProject();
+              project.areas.push(area);
+              await store.saveProject(project);
+            } finally { store.close(); }
+          }, area);
+          await navigate(pilot);
+          await form(projectId, "Lokale Änderungen senden");
+          await page.getByText("Server bestätigt · Stand 20", { exact: true }).waitFor();
+          const [batch] = await readRemote(19);
+          assert.deepEqual(batch.operations, [{
+            collection: "areas", type: "upsert", id: area.id, value: area, expectedVersion: 0
+          }]);
+
+          const receiver = await browser.newPage({ ...devices[device], defaultBrowserType: undefined,
+            serviceWorkers: "block", ignoreHTTPSErrors: true });
+          try {
+            await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
+            await receiver.getByLabel("Projektcode").fill(projectId);
+            await receiver.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
+            await receiver.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
+            await receiver.getByLabel("Supabase Publishable Key").fill(credentials[2]);
+            await receiver.getByRole("button", { name: "Serverstand prüfen" }).click();
+            await receiver.getByText("Serverstand 20 · 1 Ebene · 3 Pins · 1 Fläche · 0 Flüsse").waitFor();
+            await receiver.getByRole("button", { name: "Projekt übernehmen", exact: true }).click();
+            await receiver.waitForURL(base.href);
+            await receiver.locator("#map .leaflet-overlay-pane path").first().waitFor();
+            await receiver.locator(".p2m-area-name-label").filter({ hasText: area.name }).waitFor();
+            const received = await receiver.evaluate(async () => {
+              const store = await Pin2MapIndexedDBProjectStore.open();
+              try { return (await store.loadProject()).areas[0]; }
+              finally { store.close(); }
+            });
+            assert.deepEqual(received.geometry, area.geometry);
+            assert.equal(received.layerId, area.layerId);
+            console.log("Hosted polygon send, takeover in a separate profile and map rendering");
+          } finally { await receiver.close(); }
+        }
       }
       console.log(engine.name(), "takeover, recovery, durable send and receipt reconciliation");
     } finally { await browser.close(); }
