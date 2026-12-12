@@ -137,6 +137,7 @@
       name: operation.value?.name,
       lat: operation.value?.lat,
       lng: operation.value?.lng,
+      geometry: overlaps && operation.collection === "areas" ? operation.value?.geometry : undefined,
       overlaps
     });
     const alreadySent = batches.some(batch => batch.batch_id === pending.id);

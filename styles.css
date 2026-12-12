@@ -3648,3 +3648,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 
 #syncAutoSendNotice { position: fixed; z-index: 1100; inset: auto 1rem 2rem; margin-inline: auto; width: fit-content; max-width: calc(100vw - 2rem); padding: .5rem; border-radius: .5rem; background: white; color: #17292d; box-shadow: 0 2px 8px #0004; }
 #syncAutoSendNotice[hidden] { display: none; }
+
+#syncAreaConflictShapes figure { margin: 1rem 0; }
+#syncAreaConflictShapes svg { display: block; width: 100%; max-height: 12rem; background: #f0f4f8; }
+#syncAreaConflictShapes path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sync-area-outline-server { stroke: #234e86; }
+.sync-area-outline-local { stroke: #8c2857; stroke-dasharray: 6 4; }

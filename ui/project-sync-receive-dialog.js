@@ -171,6 +171,56 @@
     exportDrafts.disabled = value;
   }
 
+  function areaConflictFigure(local, server) {
+    const rings = geometry => {
+      if (geometry?.type === "Polygon") return geometry.coordinates;
+      if (geometry?.type === "MultiPolygon") return geometry.coordinates?.flat();
+      return undefined;
+    };
+    const localRings = rings(local.geometry);
+    const serverRings = rings(server.geometry);
+    if (!Array.isArray(localRings) || !Array.isArray(serverRings) ||
+        !localRings.length || !serverRings.length) return null;
+    let west = Infinity, east = -Infinity, south = Infinity, north = -Infinity;
+    for (const ring of [...localRings, ...serverRings]) {
+      if (!Array.isArray(ring) || ring.length < 4) return null;
+      for (const point of ring) {
+        if (!Array.isArray(point) || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return null;
+        west = Math.min(west, point[0]);
+        east = Math.max(east, point[0]);
+        south = Math.min(south, point[1]);
+        north = Math.max(north, point[1]);
+      }
+    }
+    const longitudeScale = Math.cos((south + north) * Math.PI / 360);
+    const width = (east - west) * longitudeScale;
+    const height = north - south;
+    if (width <= 0 || height <= 0) return null;
+    const scale = Math.min(288 / width, 144 / height);
+    const x = lng => ((320 - width * scale) / 2 + (lng - west) * longitudeScale * scale).toFixed(2);
+    const y = lat => ((176 - height * scale) / 2 + (north - lat) * scale).toFixed(2);
+    const svgNS = "http://www.w3.org/2000/svg";
+    const figure = document.createElement("figure");
+    const caption = document.createElement("figcaption");
+    caption.textContent = "Flächenumrisse · " + (local.name || server.name || "Fläche");
+    const svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("viewBox", "0 0 320 176");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Lokaler Umriss gestrichelt, Serverumriss durchgezogen");
+    for (const [outline, kind] of [[serverRings, "server"], [localRings, "local"]]) {
+      const path = document.createElementNS(svgNS, "path");
+      path.setAttribute("class", "sync-area-outline-" + kind);
+      path.setAttribute("d", outline.map(ring =>
+        ring.map(([lng, lat], index) => (index ? "L" : "M") + x(lng) + " " + y(lat)).join(" ") + " Z"
+      ).join(" "));
+      svg.append(path);
+    }
+    const legend = document.createElement("p");
+    legend.textContent = "Lokal gestrichelt · Server durchgezogen";
+    figure.append(caption, svg, legend);
+    return figure;
+  }
+
   function renderReview(details) {
     const labels = {
       layers: "Ebene", pins: "Pin", areas: "Fläche", rivers: "Fluss",
@@ -194,6 +244,10 @@
     });
     get("syncReceiveLocalChanges").replaceChildren(...rows(details.local));
     get("syncReceiveServerChanges").replaceChildren(...rows(details.server));
+    const serverAreas = new Map(details.server.filter(change => change.geometry).map(change => [change.id, change]));
+    const figures = details.local.filter(change => change.geometry && serverAreas.has(change.id))
+      .map(change => areaConflictFigure(change, serverAreas.get(change.id))).filter(Boolean);
+    get("syncAreaConflictShapes").replaceChildren(...figures);
     const sameObject = details.local.some(change => change.overlaps);
     const summary = details.alreadySent ? "Dein Batch ist bereits in der Serverhistorie enthalten."
       : sameObject ? "Mindestens ein Eintrag wurde auf beiden Seiten geändert."

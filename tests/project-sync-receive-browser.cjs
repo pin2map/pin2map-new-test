@@ -659,6 +659,16 @@ async function run() {
             const areaConflict = receiver.getByRole("region", { name: "Änderungen vergleichen" });
             await areaConflict.getByText(/Flächenfassung lokal.*auf beiden Seiten geändert/).waitFor();
             await areaConflict.getByText(/Flächenfassung Server.*auf beiden Seiten geändert/).waitFor();
+            const outlines = areaConflict.getByRole("img", { name: "Lokaler Umriss gestrichelt, Serverumriss durchgezogen" });
+            await outlines.waitFor();
+            const paths = await outlines.locator("path").evaluateAll(nodes => nodes.map(node => ({
+              d: node.getAttribute("d"), dash: getComputedStyle(node).strokeDasharray
+            })));
+            assert.equal(paths.length, 2);
+            assert.notEqual(paths[0].d, paths[1].d);
+            assert.equal(paths[0].dash, "none");
+            assert.notEqual(paths[1].dash, "none");
+
             const savedDraft = await receiver.evaluate(async () => {
               const store = await Pin2MapIndexedDBProjectStore.open();
               try { return (await store.loadProject()).areas[0]; }
