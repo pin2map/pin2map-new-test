@@ -93,12 +93,12 @@ async function run() {
       }
       const navigate = url => page.goto(url, { waitUntil: "domcontentloaded" });
       const waitReady = () => page.locator("html[data-pin2map-ready=true]").waitFor();
-      const form = async (target = projectId, action = "Serverstand prüfen") => {
-        await page.getByLabel("Projektcode").fill(target);
-        await page.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
-        await page.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
-        await page.getByLabel("Supabase Publishable Key").fill(credentials[2]);
-        await page.getByRole("button", { name: action }).click();
+      const form = async (target = projectId, action = "Serverstand prüfen", tab = page) => {
+        await tab.getByLabel("Projektcode").fill(target);
+        await tab.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
+        await tab.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
+        await tab.getByLabel("Supabase Publishable Key").fill(credentials[2]);
+        await tab.getByRole("button", { name: action }).click();
       };
       const stored = () => page.evaluate(async () => {
         const store = await Pin2MapIndexedDBProjectStore.open();
@@ -620,11 +620,7 @@ async function run() {
             serviceWorkers: "block", ignoreHTTPSErrors: true });
           try {
             await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
-            await receiver.getByLabel("Projektcode").fill(projectId);
-            await receiver.getByLabel("E-Mail des Testkontos").fill(credentials[0]);
-            await receiver.getByLabel("Passwort", { exact: true }).fill(credentials[1]);
-            await receiver.getByLabel("Supabase Publishable Key").fill(credentials[2]);
-            await receiver.getByRole("button", { name: "Serverstand prüfen" }).click();
+            await form(projectId, "Serverstand prüfen", receiver);
             await receiver.getByText("Serverstand 20 · 1 Ebene · 3 Pins · 1 Fläche · 0 Flüsse").waitFor();
             await receiver.getByRole("button", { name: "Projekt übernehmen", exact: true }).click();
             await receiver.waitForURL(base.href);
@@ -638,6 +634,43 @@ async function run() {
             assert.deepEqual(received.geometry, area.geometry);
             assert.equal(received.layerId, area.layerId);
             console.log("Hosted polygon send, takeover in a separate profile and map rendering");
+
+            const localArea = { ...area, name: "Flächenfassung lokal",
+              geometry: { type: "Polygon", coordinates: [[[9.15, 48.75], [9.28, 48.75], [9.25, 48.85], [9.15, 48.75]]] } };
+            const serverArea = { ...area, name: "Flächenfassung Server",
+              geometry: { type: "Polygon", coordinates: [[[9.15, 48.75], [9.25, 48.75], [9.25, 48.89], [9.15, 48.75]]] } };
+            const saveArea = (tab, version) => tab.evaluate(async value => {
+              const store = await Pin2MapIndexedDBProjectStore.open();
+              try {
+                const project = await store.loadProject();
+                const index = project.areas.findIndex(item => item.id === value.id);
+                if (index < 0) throw new Error("Missing synthetic area");
+                project.areas[index] = value;
+                await store.saveProject(project);
+              } finally { store.close(); }
+            }, version);
+            await saveArea(receiver, localArea);
+            await saveArea(page, serverArea);
+            await navigate(pilot);
+            await form(projectId, "Lokale Änderungen senden");
+            await page.getByText("Server bestätigt · Stand 21", { exact: true }).waitFor();
+            await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
+            await form(projectId, "Lokale Änderungen senden", receiver);
+            const areaConflict = receiver.getByRole("region", { name: "Änderungen vergleichen" });
+            await areaConflict.getByText(/Flächenfassung lokal.*auf beiden Seiten geändert/).waitFor();
+            await areaConflict.getByText(/Flächenfassung Server.*auf beiden Seiten geändert/).waitFor();
+            const savedDraft = await receiver.evaluate(async () => {
+              const store = await Pin2MapIndexedDBProjectStore.open();
+              try { return (await store.loadProject()).areas[0]; }
+              finally { store.close(); }
+            });
+            assert.deepEqual(savedDraft, localArea);
+            const serverBatches = await readRemote(20);
+            assert.equal(serverBatches.length, 1);
+            assert.deepEqual(serverBatches[0].operations, [{
+              collection: "areas", type: "upsert", id: area.id, value: serverArea, expectedVersion: 1
+            }]);
+            console.log("Hosted polygon conflict preserves both distinct geometries");
           } finally { await receiver.close(); }
         }
       }
