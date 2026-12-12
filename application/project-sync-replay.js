@@ -145,8 +145,8 @@
     const competing = remote.get(operationKey(entry));
     const serverDeleted = competing?.type === "delete";
     const canResolve = !alreadySent && pending.operations.length === 1 && entry.type === "upsert" &&
-      ((entry.collection === "pins" && (competing?.type === "upsert" || serverDeleted)) ||
-       (entry.collection === "areas" && competing?.type === "upsert"));
+      (entry.collection === "pins" || entry.collection === "areas") &&
+      (competing?.type === "upsert" || serverDeleted);
     const isPinUpsert = op => op.collection === "pins" && op.type === "upsert";
     const canMerge = !alreadySent && pending.operations.every(op => isPinUpsert(op) && !remote.has(operationKey(op))) &&
       batches.every(batch => batch.operations.every(isPinUpsert));
@@ -197,7 +197,9 @@
         return {
           project: checked,
           baseProject: changes(server, checked).length ? server : undefined,
-          draft: serverDeleted ? current.pins.find(item => item.id === entry.id) : undefined
+          draft: serverDeleted ? {
+            [entry.collection === "areas" ? "area" : "pin"]: current[entry.collection].find(item => item.id === entry.id)
+          } : undefined
         };
       });
     };

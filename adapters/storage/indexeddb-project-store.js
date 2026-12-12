@@ -216,7 +216,7 @@
             }
             const {project,baseProject,draft}=resolve(local.result);
             if(draft){
-              records.put([...(drafts.result??[]),{projectId,cursor:checkpoint.cursor,pin:draft}],SYNC_PIN_DRAFTS);
+              records.put([...(drafts.result??[]),{projectId,cursor:checkpoint.cursor,...draft}],SYNC_PIN_DRAFTS);
             }
             records.put(project,PROJECT_KEY);
             records.put(nextRevision,JOURNAL_CHECKPOINT);

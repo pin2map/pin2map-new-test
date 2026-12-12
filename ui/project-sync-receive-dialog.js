@@ -510,7 +510,10 @@
     store ??= await Store.open();
     drafts = await store.loadSyncPinDrafts();
     draftSummary.textContent = drafts.length
-      ? "Lokal gesicherte Entwürfe · " + drafts.map(({ pin }) => pin.name || pin.id).join(" · ")
+      ? "Lokal gesicherte Entwürfe · " + drafts.map(({ pin, area }) => {
+        const object = pin ?? area;
+        return object.name || object.id;
+      }).join(" · ")
       : "Keine lokalen Konfliktentwürfe vorhanden.";
     draftSummary.hidden = false;
     exportDrafts.hidden = !drafts.length;

@@ -710,6 +710,31 @@ async function run() {
             assert.deepEqual((await stored()).areas[0], localArea);
             assert.deepEqual(await readRemote(22), []);
             console.log("Hosted polygon conflict resolves either choice without an implicit send");
+
+            const deletionDraft = { ...serverArea, name: "Gesicherter Flächenentwurf" };
+            await receiver.goto(base.href, { waitUntil: "domcontentloaded" });
+            await receiver.locator("#map .leaflet-overlay-pane path").first().waitFor();
+            await saveArea(receiver, deletionDraft);
+            await addRemote([{ collection: "areas", type: "delete", id: area.id, expectedVersion: 3 }], 23);
+            await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
+            await form(projectId, "Lokale Änderungen senden", receiver);
+            await Promise.all([
+              receiver.waitForURL(base.href),
+              receiver.getByRole("button", { name: "Löschung übernehmen und Entwurf sichern" }).click()
+            ]);
+            await receiver.locator("html[data-pin2map-ready=true]").waitFor();
+            const deletionResult = await receiver.evaluate(async () => {
+              const store = await Pin2MapIndexedDBProjectStore.open();
+              try { return { areas: (await store.loadProject()).areas, drafts: await store.loadSyncPinDrafts() }; }
+              finally { store.close(); }
+            });
+            assert.deepEqual(deletionResult.areas, []);
+            assert.deepEqual(deletionResult.drafts.find(entry => entry.area?.id === area.id)?.area, deletionDraft);
+            await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
+            await receiver.getByRole("button", { name: "Lokale Konfliktentwürfe ansehen" }).click();
+            await receiver.getByText("Lokal gesicherte Entwürfe · Gesicherter Flächenentwurf").waitFor();
+            assert.deepEqual(await readRemote(23), []);
+            console.log("Hosted polygon deletion preserves the full local draft without reviving the area");
           } finally { await receiver.close(); }
         }
       }
