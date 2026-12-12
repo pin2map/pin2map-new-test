@@ -681,6 +681,35 @@ async function run() {
               collection: "areas", type: "upsert", id: area.id, value: serverArea, expectedVersion: 1
             }]);
             console.log("Hosted polygon conflict preserves both distinct geometries");
+            await Promise.all([
+              receiver.waitForURL(base.href),
+              receiver.getByRole("button", { name: "Lokale Fassung weiterbearbeiten" }).click()
+            ]);
+            await receiver.locator(".p2m-area-name-label").filter({ hasText: localArea.name }).waitFor();
+            assert.deepEqual(await readRemote(21), []);
+            await receiver.goto(pilot, { waitUntil: "domcontentloaded" });
+            await form(projectId, "Lokale Änderungen senden", receiver);
+            await receiver.getByText("Server bestätigt · Stand 22", { exact: true }).waitFor();
+            const [resolvedBatch] = await readRemote(21);
+            assert.deepEqual(resolvedBatch.operations, [{
+              collection: "areas", type: "upsert", id: area.id, value: localArea, expectedVersion: 2
+            }]);
+
+            await navigate(base.href);
+            await waitReady();
+            await saveArea(page, { ...serverArea, name: "Zweiter lokaler Entwurf" });
+            await navigate(pilot);
+            await form(projectId, "Lokale Änderungen senden");
+            await page.getByRole("region", { name: "Änderungen vergleichen" })
+              .getByText(/Zweiter lokaler Entwurf.*auf beiden Seiten geändert/).waitFor();
+            await Promise.all([
+              page.waitForURL(base.href),
+              page.getByRole("button", { name: "Serverfassung übernehmen" }).click()
+            ]);
+            await waitReady();
+            assert.deepEqual((await stored()).areas[0], localArea);
+            assert.deepEqual(await readRemote(22), []);
+            console.log("Hosted polygon conflict resolves either choice without an implicit send");
           } finally { await receiver.close(); }
         }
       }

@@ -141,18 +141,19 @@
       overlaps
     });
     const alreadySent = batches.some(batch => batch.batch_id === pending.id);
-    const [pin] = pending.operations;
-    const competing = remote.get(operationKey(pin));
+    const [entry] = pending.operations;
+    const competing = remote.get(operationKey(entry));
     const serverDeleted = competing?.type === "delete";
-    const canResolve = !alreadySent && pending.operations.length === 1 &&
-      pin.collection === "pins" && pin.type === "upsert" && (competing?.type === "upsert" || serverDeleted);
+    const canResolve = !alreadySent && pending.operations.length === 1 && entry.type === "upsert" &&
+      ((entry.collection === "pins" && (competing?.type === "upsert" || serverDeleted)) ||
+       (entry.collection === "areas" && competing?.type === "upsert"));
     const isPinUpsert = op => op.collection === "pins" && op.type === "upsert";
     const canMerge = !alreadySent && pending.operations.every(op => isPinUpsert(op) && !remote.has(operationKey(op))) &&
       batches.every(batch => batch.operations.every(isPinUpsert));
     return Object.assign(Error("Server has intervening changes; the local batch is retained"), {
       code: "SYNC_INTERVENING_CHANGES",
-      resolve: canMerge ? () => resolve("merge", pin, batches, false)
-        : canResolve ? choice => resolve(choice, pin, batches, serverDeleted) : undefined,
+      resolve: canMerge ? () => resolve("merge", entry, batches, false)
+        : canResolve ? choice => resolve(choice, entry, batches, serverDeleted) : undefined,
       review: {
         cursor: batches.at(-1)?.cursor,
         alreadySent,
@@ -170,7 +171,7 @@
     const base = await store.loadSyncSendBase(projectId, id);
     const pending = base.pending;
     const after = base.checkpoint.cursor;
-    const resolve = async (choice, pin, reviewed, serverDeleted) => {
+    const resolve = async (choice, entry, reviewed, serverDeleted) => {
       if (choice !== "merge" && choice !== "server" && (choice !== "local" || serverDeleted)) throw Error("Invalid conflict choice");
       const latest = await read(projectId, after);
       const changed = () => Object.assign(Error("Sync conflict changed"), { code: "SYNC_REVIEW_CHANGED" });
@@ -186,16 +187,17 @@
         const project = { ...current, activeRouting: server.activeRouting };
         for (const collection of collections) project[collection] = server[collection];
         if (choice === "local" || choice === "merge") {
-          const pins = new Map(server.pins.map(item => [item.id, item]));
-          for (const { id, value } of reviewedOperations) pins.set(id, value);
-          project.pins = [...pins.values()];
+          const collection = entry.collection;
+          const items = new Map(server[collection].map(item => [item.id, item]));
+          for (const { id, value } of reviewedOperations) items.set(id, value);
+          project[collection] = [...items.values()];
         }
         validateActiveRoute(project);
         const checked = safeProject(project);
         return {
           project: checked,
           baseProject: changes(server, checked).length ? server : undefined,
-          draft: serverDeleted ? current.pins.find(item => item.id === pin.id) : undefined
+          draft: serverDeleted ? current.pins.find(item => item.id === entry.id) : undefined
         };
       });
     };
