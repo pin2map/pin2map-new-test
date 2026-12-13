@@ -21,14 +21,14 @@ const {densePair,denseGroup}=require("./area-overlap-fixtures.cjs");
         window.overlapMap=Pin2MapLeafletAdapter.mount(element,{center:{lat:48.6,lng:16},zoom:3});
       });
 
-      async function render(areas){
-        return page.evaluate(async areas=>{
+      async function render(areas,symbols=false){
+        return page.evaluate(async ({areas,symbols})=>{
           const start=performance.now();
           const queued=new Promise(resolve=>setTimeout(()=>resolve(performance.now()-start),0));
-          window.overlapMap.renderProjectGeometry({areas});
+          window.overlapMap.renderProjectGeometry({areas,...(symbols?{labelTypes:{}}:{})});
           const render=performance.now()-start;
           return {render,firstInputTurn:await queued};
-        },areas);
+        },{areas,symbols});
       }
       const cold=await render(densePair());
       console.log(engine.name(),"two areas",cold);
@@ -41,7 +41,8 @@ const {densePair,denseGroup}=require("./area-overlap-fixtures.cjs");
         for(const sequence of sequences){
           const selected=sequence.map(name=>areas[name]);
           const measure=await render(selected);
-          console.log(engine.name(),sequence.join(" → "),measure);
+          const withSymbols=await render(selected,true);
+          console.log(engine.name(),sequence.join(" → "),{labels:measure,symbols:withSymbols});
         }
       }
       const worker=page.waitForEvent("worker",{predicate:w=>w.url().includes("/workers/area-overlap.js")});
@@ -51,6 +52,12 @@ const {densePair,denseGroup}=require("./area-overlap-fixtures.cjs");
       assert.ok(stress.firstInputTurn<1600,"Rendering many complex areas must leave the event loop responsive");
       await page.waitForFunction(()=>document.querySelectorAll('#overlap-fixture path[stroke="#fff"][stroke-width="2"]').length===12);
       assert.equal(await outlines.count(),12);
+
+      const withSymbols=await render(denseGroup(),true);
+      console.log(engine.name(),"twelve area symbols",withSymbols);
+      assert.ok(withSymbols.firstInputTurn<1600,"Area symbol placement must keep the event loop responsive");
+      assert.equal(await map.locator(".p2m-area-pin").count(),12);
+      await page.waitForFunction(()=>document.querySelectorAll('#overlap-fixture path[stroke="#fff"][stroke-width="2"]').length===12);
 
       const reset=denseGroup();
       await page.evaluate(areas=>{

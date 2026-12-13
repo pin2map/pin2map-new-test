@@ -3152,6 +3152,12 @@ body.object-search-mode #app #searchClear.search-clear span{
  background:color-mix(in srgb,var(--p2m-feature-layer-color,#a4b0bd) 35%,white);
  pointer-events:none;
 }
+#map .p2m-area-pin{
+ display:inline-flex;position:relative;transform:translate(-50%,-50%);
+ align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:24px;
+ border:1px solid #6f87a6;border-radius:6px;box-shadow:0 1px 3px #1233;cursor:pointer;
+ background:color-mix(in srgb,var(--p2m-feature-layer-color,#a4b0bd) 35%,white);
+}
 #map .p2m-feature-label-type{position:relative;z-index:1;display:block;flex:none;width:16px;height:16px;object-fit:contain}
 #map .p2m-object-status{display:inline-flex;flex:none;width:14px;height:14px}
 #map .p2m-object-status svg{width:100%;height:100%;display:block}

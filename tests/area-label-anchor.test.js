@@ -53,3 +53,20 @@ test("clipped polygon preserves an in-view portion when all vertices lie outside
    {x:500,y:500},{x:-500,y:500}],40,40,260,180);
  assert.ok(out.length>=4&&out.every(p=>p.x>=40&&p.x<=260&&p.y>=40&&p.y<=180));
 });
+
+test("geographic interior anchor respects a concavity, holes and multipolygon components",()=>{
+  const geometry=require("../domain/area-geometry.js");
+  const {interiorAnchor}=require("../domain/area-label-anchor.js");
+  const concave=[[0,0],[6,0],[6,1],[1,1],[1,6],[0,6],[0,0]];
+  const square=(x,y,n)=>[[x,y],[x+n,y],[x+n,y+n],[x,y+n],[x,y]];
+  const cases=[
+    {type:"Polygon",coordinates:[concave]},
+    {type:"Polygon",coordinates:[square(0,0,9),square(1,1,7)]},
+    {type:"MultiPolygon",coordinates:[[square(-15,0,.2)],[square(10,0,6)]]}
+  ];
+  for(const area of cases){
+    const point=interiorAnchor(area);
+    assert.ok(point&&geometry.containsPoint(area,point.lng,point.lat));
+  }
+  assert.deepEqual(interiorAnchor(cases[2]),{lat:3,lng:13});
+});

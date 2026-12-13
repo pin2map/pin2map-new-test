@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v467 – Flächen- und Seepins bei ausgeschalteten Namenslabels
+
+Der Leaflet-Marker einer sichtbaren gespeicherten Fläche oder eines Sees zeigt bei ausgeschaltetem Namenslabel das vorhandene Gebiet- oder Seesymbol. Der 28 × 24 CSS-Pixel große Marker verwendet die wirksame Objektfarbe mit derselben Aufhellung wie der Farbstreifen im Namenslabel. Das vollständige Label behält seine Ebenenfarbe, Statusanzeigen und viewportabhängige Platzierung. Wenn ein vollständiges Label keinen Platz findet und der geografische Symbolanker auf dem Bildschirm liegt, kann derselbe Marker als Symbol erscheinen.
+
+Die zentrale geografische Symbolposition wird mit einer an Polylabel angelehnten Distanzsuche bestimmt. Die Darstellung verwendet den Cache pro Originalgeometrie und prüft Kandidaten aus vereinfachten Geometrien gegen das Original. Beide Darstellungen führen über dieselben Trefferrechtecke und die bestehende Überlappungsbehandlung in den Flächendialog. Ebenenfilter und Polygoninteraktion behalten ihren bestehenden Vertrag. Es entstehen keine neuen Projektdatensätze.
+
 ### v457 – Start und Ziel aus dem Pin-Dialog wählen
 
 Die Start- und Zielbuttons öffnen die Pinsuche der Sofortnavigation mit angepasstem Titel und Aktionen für den aktuellen Pin sowie den verfügbaren GPS-Standort. Namen, Adressen und Notizen sind durchsuchbar. Auswahl und Abbruch führen zum ursprünglichen Pin-Dialog zurück. Ein bereits zugewiesener Endpunkt kann über eine eigene Aktion entfernt werden. [Fachvertrag R-073](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#r-073--start-und-ziel-aus-dem-pin-dialog-wählen-10122026).

@@ -114,7 +114,70 @@
     }
     return best?.point||null;
   }
-  const api=Object.freeze({clipRing,contains,centroid,visibleAnchor});
+  function interiorAnchor(geometry){
+    const polygons=geometry?.type==="Polygon"?[geometry.coordinates]:
+      geometry?.type==="MultiPolygon"?geometry.coordinates:[];
+    let best=null,clearance=0;
+    for(const coordinates of polygons){
+      const rings=coordinates.map(ring=>ring.map(([x,y])=>({x,y})));
+      if(!rings[0]?.length)continue;
+      let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+      for(const {x,y} of rings[0]){
+        left=Math.min(left,x);right=Math.max(right,x);
+        top=Math.min(top,y);bottom=Math.max(bottom,y);
+      }
+      const w=(right-left)/2,h=(bottom-top)/2;
+      if(!(w>0&&h>0)||Math.min(w,h)<=clearance)continue;
+      const x=left+w,y=top+h;
+      const [outer,...holes]=rings;
+      const inside=point=>contains(outer,point)&&!holes.some(ring=>contains(ring,point));
+      const distance=point=>{
+        let squared=Infinity;
+        for(const ring of rings)squared=Math.min(squared,nearestSquared(point,ring));
+        return Math.sqrt(squared)*(inside(point)?1:-1);
+      };
+      const consider=(point,d)=>{
+        if(d>clearance){best=point;clearance=d;}
+      };
+      // Half-open scan-line crossings give an interior seed even when the
+      // bounds center and centroid both fall in a hole or beyond a concavity.
+      const crossings=[];
+      for(const ring of rings){
+        for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+          const a=ring[i],b=ring[j];
+          if((a.y>y)!==(b.y>y))crossings.push((b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x);
+        }
+      }
+      crossings.sort((a,b)=>a-b);
+      let widest=0,seed=null;
+      for(let i=0;i+1<crossings.length;i+=2){
+        const width=crossings[i+1]-crossings[i];
+        if(width>widest){widest=width;seed={x:crossings[i]+width/2,y};}
+      }
+      if(seed)consider(seed,distance(seed));
+      // Polylabel-style branch and bound. Distance to the polygon can improve
+      // by at most the distance from the cell center to its furthest corner.
+      const precision=Math.max(w,h)/128;
+      const cell=(x,y,w,h)=>{
+        const point={x,y},d=distance(point);
+        consider(point,d);
+        return {x,y,w,h,max:d+Math.hypot(w,h)};
+      };
+      const pending=[cell(x,y,w,h)];
+      while(pending.length){
+        const c=pending.pop();
+        if(Math.min(c.max,w,h)<=clearance+precision)continue;
+        const horizontal=c.w>=c.h;
+        const dw=horizontal?c.w/2:0,dh=horizontal?0:c.h/2;
+        const cells=[cell(c.x-dw,c.y-dh,c.w-dw,c.h-dh),
+          cell(c.x+dw,c.y+dh,c.w-dw,c.h-dh)];
+        cells.sort((a,b)=>a.max-b.max);
+        pending.push(...cells);
+      }
+    }
+    return best?{lat:best.y,lng:best.x}:null;
+  }
+  const api=Object.freeze({clipRing,contains,centroid,visibleAnchor,interiorAnchor});
   root.Pin2MapAreaLabelAnchor=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

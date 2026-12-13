@@ -29,6 +29,7 @@
       if (!map || typeof map.getCenter !== "function") throw new TypeError("Leaflet map required");
       this.map = map;
       this.pinLabels=new Set();
+      this.areaPinAnchors=new WeakMap();
       this.map.on?.("moveend zoomend resize",()=>this.schedulePinLabels());
     }
     containsPoint(point){
@@ -748,7 +749,7 @@
         return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};
       };
       return (this.areaNameMarkers||[]).flatMap(item=>{
-        const element=item.marker.getElement()?.querySelector(".p2m-area-name-label");
+        const element=item.marker.getElement()?.querySelector(".p2m-area-name-label,.p2m-area-pin");
         if(!element||item.marker.getElement().style.visibility==="hidden")return [];
         const r=rect(element);
         if(r.right<=r.left||r.bottom<=r.top)return [];
@@ -757,6 +758,17 @@
           position:{lat:ll.lat,lng:ll.lng},rects:[r]}];
       });
     }
+    areaPinPosition(raw,prepared){
+      const cache=this.areaPinAnchors;
+      if(!cache.has(raw)){
+        const getAnchor=window.Pin2MapAreaLabelAnchor.interiorAnchor;
+        let point=getAnchor(prepared);
+        if(prepared!==raw&&(!point||!window.Pin2MapAreaGeometry.containsPoint(raw,point.lng,point.lat)))
+          point=getAnchor(raw);
+        cache.set(raw,point);
+      }
+      return cache.get(raw);
+    }
     updateAreaLabels(){
       if(!this.areaNameMarkers?.length)return;
       const {x:width,y:height}=this.getSize();
@@ -764,13 +776,14 @@
       const occupied=[];
       const gap=8;
       // Give highlighted and smaller areas first choice of space.
-      const items=[...this.areaNameMarkers].sort((a,b)=>
+      const items=this.areaNameMarkers.filter(item=>item.label).sort((a,b)=>
         b.marker.options.zIndexOffset-a.marker.options.zIndexOffset||a.extent-b.extent);
       // Measure every label before moving any markers.
       const measurements=items.flatMap(item=>{
         const icon=item.marker.getElement();
-        const label=icon?.querySelector(".p2m-area-name-label");
-        if(!label)return [];
+        if(!icon)return [];
+        const label=item.label;
+        if(label.parentNode!==icon)icon.replaceChildren(label);
         const iconRect=icon.getBoundingClientRect();
         const rect=label.getBoundingClientRect();
         return [{item,icon,padding:Math.max(45,Math.min(185,rect.width/2+10)),
@@ -789,8 +802,19 @@
         };
         const point=anchor.visibleAnchor(item.geometry,
           latLng=>this.project(latLng),width,height,{padding,accept});
-        icon.style.visibility=point?"":"hidden";
-        if(!point)continue;
+        if(!point){
+          const position=item.bounds.intersects(this.map.getBounds())?
+            this.areaPinPosition(item.raw,item.geometry):null;
+          const visible=position&&this.containsPoint(position);
+          icon.style.visibility=visible?"":"hidden";
+          if(visible){
+            item.symbol??=item.createSymbol();
+            icon.replaceChildren(item.symbol);
+            item.marker.setLatLng(position);
+          }
+          continue;
+        }
+        icon.style.visibility="";
         const x=Math.round(point.x),y=Math.round(point.y);
         occupied.push(boxAt(x,y));
         item.marker.setLatLng(this.map.containerPointToLatLng([x,y]));
@@ -894,27 +918,34 @@
         }).addTo(group);
         areaPaths.push({id:area.id,geo,geometry:prepared.geometry});
         const bounds=geo.getBounds();
-        if(!bounds.isValid()||!area.name||(labelTypes&&!labelTypes[area.kind==="lake"?"lakes":"areas"]))continue;
-        const content=window.Pin2MapFeatureLabel.create(
+        if(!bounds.isValid())continue;
+        const kind=area.kind==="lake"?"lake":"area";
+        const symbolOnly=!area.name||(labelTypes&&!labelTypes[kind==="lake"?"lakes":"areas"]);
+        const position=symbolOnly?this.areaPinPosition(area.geometry,prepared.geometry):bounds.getCenter();
+        if(!position)continue;
+        const createSymbol=()=>window.Pin2MapFeatureLabel.create(kind,area,color,document,{symbolOnly:true});
+        const content=symbolOnly?createSymbol():window.Pin2MapFeatureLabel.create(
           area.kind==="lake"?"lake":"area",area,layerColors[area.layerId]||"#326cc2",document);
-        if(area.kind==="lake"){
+        if(kind==="lake"&&!symbolOnly){
           const size=document.createElement("small");
           size.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0})
             .format(Math.ceil(window.Pin2MapAreaGeometry.areaSquareMeters(area.geometry)/1e6))+" km²";
           content.querySelector(".p2m-feature-label-name").append(size);
         }
-        const marker=window.L.marker(bounds.getCenter(),{
+        const marker=window.L.marker(position,{
           keyboard:true,interactive:true,zIndexOffset:highlightIds?.has("areas:"+area.id)||highlightIds?.has("lakes:"+area.id)?1800:350,
-          icon:window.L.divIcon({html:content.outerHTML,className:"p2m-area-name-wrap",
+          icon:window.L.divIcon({html:content,className:"p2m-area-name-wrap",
             iconSize:[0,0],iconAnchor:[0,0]})
         }).addTo(group);
+        marker.getElement()?.setAttribute("aria-label",area.name||(kind==="lake"?"See":"Fläche"));
         marker.on("click",e=>{
           window.L.DomEvent.stop(e.originalEvent);
           const ll=marker.getLatLng();
           onAreaLabel(area,{lat:ll.lat,lng:ll.lng});
         });
         this.areaNameMarkers.push({marker,id:area.id,kind:area.kind,
-          geometry:prepared.geometry,name:area.name,
+          geometry:prepared.geometry,raw:area.geometry,bounds,name:area.name,
+          label:symbolOnly?null:content,createSymbol,
           extent:(bounds.getEast()-bounds.getWest())*(bounds.getNorth()-bounds.getSouth())});
       }
       // Keep outlines above all area fills, but below river paths, even

@@ -35,7 +35,7 @@
       });
       doc.addEventListener("pointerdown",event=>{
         if(this.menu&&!this.menu.contains(event.target)&&
-          !event.target.closest?.(".pin-icon,.p2m-area-name-label"))
+          !event.target.closest?.(".pin-icon,.p2m-area-name-label,.p2m-area-pin"))
           this.close();
       });
     }
