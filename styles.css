@@ -115,7 +115,8 @@ body.pin-hitboxes-hidden #map .leaflet-marker-icon.pin-icon{
     animation:none;
   }
 }
-.pin-marker{position:relative;left:10px;top:-1px;width:30px;height:40px;filter:drop-shadow(0 2px 2px #142b4560)}
+:root{--p2m-map-object-shadow:drop-shadow(0 2px 2px #142b4560)}
+.pin-marker{position:relative;left:10px;top:-1px;width:30px;height:40px;filter:var(--p2m-map-object-shadow)}
 .pin-marker .pin-marker-shape{display:block;width:30px;height:40px;overflow:visible}
 .pin-marker.selected .pin-marker-shape{filter:drop-shadow(0 0 1px #102d52)}
 .pin-status-segments{pointer-events:none}
@@ -2068,31 +2069,28 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .gps-pin-prompt button:focus-visible{outline:2px solid #287cff}
 
-/* Administrative area chooser only: region icon, name at left, German type at right. */
+/* Map-tap area results use two single-line labels and two separate actions. */
 #app .search-results .result-area-actions{
-  container-type:inline-size;
-  display:grid;grid-template-columns:minmax(0,1fr) var(--area-action-size,44px);
+  --area-action-size:46px;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--area-action-size);
   gap:6px;margin-bottom:7px
 }
-#app .search-results .result-area-actions .result{margin:0;min-height:44px}
+#app .search-results .result-area-actions .result{height:var(--area-action-size);margin:0}
+#app .search-results .result-area-geographic .result{background:#E2EFE8}
+#app .search-results .result-area-geographic .result:hover{background:#d7e9df}
 #app .search-results .result-area-pin-action{display:grid;place-items:center;padding:0}
 #app .search-results .result-area-pin-action :is(svg,img){width:20px;height:20px}
-#app .search-results .result-area-hierarchy{padding:6px}
+#app .search-results .result-area-hierarchy{padding:6px;min-width:0;overflow:hidden}
 #app .search-results .result-area-hierarchy .result-heading{
-  /* Reserve the largest action width during text layout so a larger square
-     cannot change line breaks and grow the row again. */
-  width:calc(100cqi - 92px);
-  display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:4px
+  display:flex;align-items:center;flex-wrap:nowrap;gap:6px
 }
 #app .search-results .result-area-hierarchy .result-area-symbol{width:16px;height:16px;flex:none;object-fit:contain}
-#app .search-results .result-area-hierarchy .result-heading strong{
-  min-width:0;flex:1 1 auto;overflow-wrap:anywhere;text-align:left;line-height:18px;
-  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden
+#app .search-results .result-area-caption{flex:1;min-width:0;text-align:left}
+#app .search-results .result-area-caption :is(strong,.result-area-type){
+  display:block;overflow:hidden;text-overflow:clip;white-space:nowrap
 }
-#app .search-results .result-area-hierarchy .result-area-type{
-  flex:0 0 auto;max-width:90px;font-size:clamp(9px,4.1cqi,12px);line-height:14px;color:#61748a;text-align:right;
-  transform:translateX(calc(72px - var(--area-action-size,44px)))
-}
+#app .search-results .result-area-caption strong{line-height:18px}
+#app .search-results .result-area-type{font-size:12px;line-height:14px;color:#61748a}
 
 /* Visibility status belongs between color and name in every selection menu. */
 #pinLayerMenu .pin-layer-option .pin-layer-visibility,
@@ -2166,7 +2164,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 .object-delete-art{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px}
 .object-delete-art img,.object-delete-art svg{width:24px;height:24px;object-fit:contain}
 .object-delete-art img{filter:brightness(0) invert(1)}
-.object-delete-art::after{content:"";position:absolute;left:-2px;top:11px;width:28px;height:2px;transform:rotate(-45deg);background:currentColor;border-radius:2px;pointer-events:none}
+.object-delete-art:not(.object-category-art)::after{content:"";position:absolute;left:-2px;top:11px;width:28px;height:2px;transform:rotate(-45deg);background:currentColor;border-radius:2px;pointer-events:none}
 #app .geometry-editor .object-delete-trigger .object-delete-art{color:#fff}
 #app .geometry-editor .geometry-remove[aria-expanded="true"]{background:#1764bf;border-color:#1764bf;color:#fff}
 #app .geometry-editor .object-editor-notes{position:relative}
@@ -3175,9 +3173,10 @@ body.object-search-mode #app #searchClear.search-clear span{
 #map .p2m-area-pin{
  display:inline-flex;position:relative;transform:translate(-50%,-50%);
  align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:24px;
- border:1px solid #6f87a6;border-radius:6px;box-shadow:0 1px 3px #1233;cursor:pointer;
+ border:2.4px solid #fff;border-radius:6px;filter:var(--p2m-map-object-shadow);cursor:pointer;
  background:color-mix(in srgb,var(--p2m-feature-layer-color,#a4b0bd) 35%,white);
 }
+#map .p2m-area-pin .p2m-feature-label-type{filter:brightness(0) invert(1)}
 #map .p2m-feature-label-type{position:relative;z-index:1;display:block;flex:none;width:16px;height:16px;object-fit:contain}
 #map .p2m-object-status{display:inline-flex;flex:none;width:14px;height:14px}
 #map .p2m-object-status svg{width:100%;height:100%;display:block}

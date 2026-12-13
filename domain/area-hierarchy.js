@@ -84,6 +84,7 @@
     "Industriegebiet","Gewerbegebiet","Wohngebiet","Park","Garten","Friedhof","Sportanlage",
     "Campingplatz","Sonstige Fläche","Sonstiges Objekt"
   ];
+  const isGeographic=id=>ids.indexOf(id)>=23;
   const categoryLabel=id=>labels[ids.indexOf(id)]||"Gebiet";
   function iconPath(id,fallback="other-object"){
     if(!id)return null;
@@ -91,7 +92,7 @@
     const resolved=index<0?ids.indexOf(fallback):index;
     return "./assets/area-categories/"+String(resolved+1).padStart(2,"0")+"-"+ids[resolved]+".svg";
   }
-  const api=Object.freeze({sort,categoryId,categoryLabel,iconPath});
+  const api=Object.freeze({sort,categoryId,categoryLabel,iconPath,isGeographic});
   root.Pin2MapAreaHierarchy=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

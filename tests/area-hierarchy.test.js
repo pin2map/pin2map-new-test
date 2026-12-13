@@ -3,7 +3,7 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const {existsSync,readFileSync}=require("node:fs");
 const {resolve}=require("node:path");
-const {sort,categoryId,categoryLabel,iconPath}=require("../domain/area-hierarchy.js");
+const {sort,categoryId,categoryLabel,iconPath,isGeographic}=require("../domain/area-hierarchy.js");
 
 test("all 52 map-tap stages sort regardless of their arrival order",()=>{
  const ordered=[
@@ -24,6 +24,7 @@ test("all 52 map-tap stages sort regardless of their arrival order",()=>{
   assert.ok(existsSync(resolve(__dirname,"..",path)),path);
   assert.ok(shell.includes('"'+path+'"'),"Missing offline asset: "+path);
   assert.notEqual(categoryLabel(id),"Gebiet");
+  assert.equal(isGeographic(id),index>=23);
  }
  assert.equal(iconPath("future-category"),"./assets/area-categories/52-other-object.svg");
  assert.equal(iconPath("future-category","other-area"),"./assets/area-categories/51-other-area.svg");

@@ -122,7 +122,7 @@ test("predecessor keyboard contract cycles, selects with Enter and cancels with 
   assert.equal(listeners.has("keydown"),false);
 });
 
-test("administrative hierarchy rows show category asset and a separate pin action, left name and right German type",()=>{
+test("administrative hierarchy rows show category asset and a separate pin action, with the German category below the name",()=>{
   const {container,view}=fixture();
   const picked=[];
   view.onChoose=(row,action)=>picked.push([row.name,action]);
@@ -135,9 +135,9 @@ test("administrative hierarchy rows show category asset and a separate pin actio
   assert.equal(country.classList.contains("result-area-hierarchy"),true);
   assert.equal(country.children.length,1);
   assert.equal(country.children[0].children[0].src,"./assets/area-categories/02-country.svg");
-  assert.equal(country.children[0].children[1].textContent,"Deutschland");
-  assert.equal(country.children[0].children[2].children.join(""),"Land");
-  assert.equal(village.children[0].children[2].children.join(""),"Dorf");
+  assert.equal(country.children[0].children[1].children[0].textContent,"Deutschland");
+  assert.equal(country.children[0].children[1].children[1].textContent,"Land");
+  assert.equal(village.children[0].children[1].children[1].textContent,"Dorf");
 });
 
 test("geographic results show the selection without a cancel footer",()=>{

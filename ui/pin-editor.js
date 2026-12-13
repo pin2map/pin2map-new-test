@@ -60,6 +60,13 @@
    this.element("pinDialogTip").classList.toggle("hidden",!shown);
    if(!pin)return;
    const name=this.element("pinName");
+   const core=root.Pin2MapObjectDialogCore;
+   if(core&&this.categoryId!==pin.categoryId){
+    this.categoryId=pin.categoryId;
+    core.configureName({legend:panel.querySelector?.(".pin-name-field legend"),input:name,
+     type:"pin",categoryId:pin.categoryId});
+    core.mountDeleteSymbol(this.element("deletePin"),"pin",this.document,root.Pin2MapIcons,pin.categoryId);
+   }
    if(this.document.activeElement!==name)name.value=pin.name||"";
    this.element("pinLayer").value=pin.layerId;
    this.element("pinCoords").textContent="Koordinaten: "+pin.lat.toFixed(6)+", "+pin.lng.toFixed(6);

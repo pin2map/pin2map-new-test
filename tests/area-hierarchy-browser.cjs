@@ -78,6 +78,13 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    }));
    assert.ok(layout.every(({main,width,height,gap})=>Math.abs(main-height)<=1&&
      Math.abs(width-height)<=1&&gap>0&&height>=44),JSON.stringify(layout));
+   assert.ok(layout.every(({title,category})=>title.left===category.left&&title.bottom<=category.top&&
+     title.height===18&&category.height===14),JSON.stringify(layout));
+   for(const [name,geographic] of [["Deutschland",false],["Nationalpark",true]]){
+    const backgrounds=await panel.locator(".result-area-actions").filter({hasText:name}).evaluate(
+     row=>[...row.children].map(node=>getComputedStyle(node).backgroundColor));
+    assert.deepEqual(backgrounds.map(color=>color==="rgb(226, 239, 232)"),[geographic,geographic]);
+   }
    const action=panel.getByRole("button",{name:"Nationalpark als Pin erstellen"});
    const icon=panel.locator('.result-area-symbol[src$="32-national-park.svg"]');
    await page.waitForFunction(()=>{
@@ -107,6 +114,11 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    }),true);
    await page.reload({waitUntil:"domcontentloaded"});
    await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
+   await page.locator(".pin-marker").tap();
+   await page.locator("#pinPanel").waitFor();
+   assert.equal(await page.locator("#pinPanel .pin-name-field legend").textContent(),"Nationalpark");
+   assert.equal(await page.locator('#deletePin img[src$="32-national-park.svg"]').count(),1);
+   await page.locator("#closePin").tap();
    await page.evaluate(()=>{
     document.querySelector("#searchResults").__pin2mapResultsKeyboardOwner.show(
       Array.from({length:35},(_,i)=>({name:"Mehrzeiliger Name eines Verwaltungsgebiets "+i,
@@ -120,9 +132,13 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
     const box=button.getBoundingClientRect();
     return {visible:box.bottom<=list.bottom+1&&box.top>=list.top-1,
       gap:visualViewport.offsetTop+visualViewport.height-sheet.bottom,
-      lines:button.previousElementSibling.querySelector("strong").offsetHeight/18};
+      clipped:[...button.previousElementSibling.querySelectorAll("strong,.result-area-type")].map(node=>({
+       width:node.clientWidth,content:node.scrollWidth,overflow:getComputedStyle(node).overflow,
+       line:getComputedStyle(node).whiteSpace,inside:node.getBoundingClientRect().right<=button.previousElementSibling.getBoundingClientRect().right
+      }))};
    });
-   assert.ok(extent.visible&&extent.gap>=7&&extent.gap<36&&extent.lines>=2,JSON.stringify(extent));
+   assert.ok(extent.visible&&extent.gap>=7&&extent.gap<36&&extent.clipped.some(label=>label.content>label.width)&&
+     extent.clipped.every(label=>label.overflow==="hidden"&&label.line==="nowrap"&&label.inside),JSON.stringify(extent));
    return;
   }
   if(cancel){
@@ -168,6 +184,21 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    assert.equal(saved,true,"The held row must be the area actually saved");
    assert.deepEqual(lookups,["R112"]);
    await page.locator('.p2m-feature-label-type[src$="32-national-park.svg"]').waitFor();
+   const labels=page.locator("#labelsToggle");
+   await labels.click(); // Open the type menu.
+   await labels.click(); // Turn name labels off.
+   const handle=page.locator('.p2m-area-pin:has(img[src$="32-national-park.svg"])');
+   await handle.waitFor();
+   const paint=await handle.evaluate(node=>({
+    color:getComputedStyle(node).borderTopColor,width:parseFloat(getComputedStyle(node).borderTopWidth),
+    shadow:getComputedStyle(node).filter,icon:getComputedStyle(node.querySelector("img")).filter
+   }));
+   assert.ok(paint.width>=2&&paint.color==="rgb(255, 255, 255)"&&paint.shadow.includes("drop-shadow")&&
+     paint.icon==="brightness(0) invert(1)",JSON.stringify(paint));
+   await handle.click();
+   await page.locator("#geometryEditor").waitFor();
+   assert.equal(await page.locator("#geometryNameLegend").textContent(),"Nationalpark");
+   assert.equal(await page.locator('#geometryEditor .geometry-remove img[src$="32-national-park.svg"]').count(),1);
   }else{
    pending[1-first].resolve();
    await expectNames(final);

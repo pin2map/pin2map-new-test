@@ -324,10 +324,10 @@
       this.header.prepend(this.removeButton);
       this.panel.setAttribute("aria-label",type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
       const kind=item.kind==="lake"?"lake":type==="river"?"river":"area";
-      this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name});
+      this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name,categoryId:item.categoryId});
       this.core.configureNotes({legend:this.notesLegend,input:this.notesInput,type:kind,value:item.note});
       this.core.configureUrlLegend(this.urlLegend,kind);
-      this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons);
+      this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons,item.categoryId);
       this.notesRow.classList.remove("hidden");
       this.linkButton.classList.remove("hidden");
       this.expandButton.classList.remove("hidden");

@@ -26,12 +26,6 @@
       this.syncHierarchyViewport=()=>{if(this.hierarchyItems)this.syncWidth();};
       root.visualViewport?.addEventListener("resize",this.syncHierarchyViewport);
       root.visualViewport?.addEventListener("scroll",this.syncHierarchyViewport);
-      if(root.ResizeObserver){
-        this.rowObserver=new root.ResizeObserver(entries=>{
-          for(const {target} of entries)
-            target.parentElement?.style.setProperty("--area-action-size",target.offsetHeight+"px");
-        });
-      }
       // Presentation geometry only: the results sheet is attached to the
       // OUTER search block, appears below the outer block and can extend
       // to the BOTTOM baseline of the lowest map controls. No domain/state ownership.
@@ -140,7 +134,6 @@
       this.hierarchyPointer=null;
       this.pendingHierarchy=null;
       this.hierarchyItems=null;
-      this.rowObserver?.disconnect();
     }
     captureHierarchy(){
       const items=this.hierarchyItems;
@@ -219,7 +212,6 @@
       }
       const previous=hierarchyResults?this.captureHierarchy():null;
       if(!hierarchyResults)this.resetHierarchy();
-      this.rowObserver?.disconnect();
       this.container.replaceChildren();
       const items=this.document.createElement("div");
       items.className="results-items";
@@ -254,18 +246,17 @@
            this.icons.svg(featureIcon,this.document));
           heading.append(holder);
         }
-        heading.append(title);
         if(hierarchy){
+          const caption=this.document.createElement("span");
+          caption.className="result-area-caption";
           const type=this.document.createElement("span");
           type.className="result-area-type";
           const category=root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
-          category.split("/").forEach((part,index)=>{
-            if(index)type.append("/",this.document.createElement("wbr"));
-            type.append(part);
-          });
-          heading.append(type);
+          type.textContent=category;
+          caption.append(title,type);
+          heading.append(caption);
           item.setAttribute("aria-label",title.textContent+", "+category);
-        }
+        }else heading.append(title);
         const kind=this.kindOf(result);
         if(kind?.label){
           const badge=this.document.createElement("span");
@@ -290,6 +281,8 @@
         if(hierarchy){
           const row=this.document.createElement("div");
           row.className="result-area-actions";
+          if(root.Pin2MapAreaHierarchy?.isGeographic(result.categoryId))
+            row.classList.add("result-area-geographic");
           const pin=this.document.createElement("button");
           pin.type="button";
           pin.className="result result-area-pin-action";
@@ -302,7 +295,6 @@
           });
           row.append(item,pin);
           items.append(row);
-          this.rowObserver?.observe(item);
         }else items.append(item);
       });
       if(loading){

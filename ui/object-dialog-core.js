@@ -33,20 +33,27 @@
    notes?.classList.add("object-editor-notes");
    footer?.classList.add("object-editor-actions");
   }
-  static mountDeleteSymbol(button,type,doc,icons){
+  static mountDeleteSymbol(button,type,doc,icons,categoryId){
    const choice=this.descriptor(type);
+   const expanded=button.getAttribute?.("aria-expanded")||"false";
    button.replaceChildren();
    button.classList.add("object-delete-trigger");
    const holder=doc.createElement("span");
    holder.className="object-delete-art";
    const objectIcons=root.Pin2MapObjectTypeIcons||
     (typeof require==="function"?require("./object-type-icons.js"):null);
-   holder.append(objectIcons.element(choice.id,doc,icons));
+   const path=root.Pin2MapAreaHierarchy?.iconPath(categoryId,type==="pin"?"other-object":"other-area");
+   if(path){
+    const symbol=doc.createElement("img");
+    holder.classList.add("object-category-art");
+    symbol.src=path;symbol.alt="";
+    holder.append(symbol);
+   }else holder.append(objectIcons.element(choice.id,doc,icons));
    button.append(holder);
    button.setAttribute("aria-label",this.objectType(type)+" löschen");
    button.setAttribute("title",this.objectType(type)+" löschen");
    button.setAttribute("aria-haspopup","dialog");
-   button.setAttribute("aria-expanded","false");
+   button.setAttribute("aria-expanded",expanded);
   }
   static makeNotes(doc,{type,value="",onChange,onExpand,icons=root.Pin2MapIcons}){
    const note=doc.createElement("fieldset");note.className="object-editor-notes";
@@ -106,9 +113,12 @@
    for(const node of [layer,move,url,wiki,meteo,ok])
     if(node)footer.append(node);
   }
-  static configureName({legend,input,type,name}){
+  static configureName({legend,input,type,name,categoryId}){
    const labels={pin:"Pin Name",area:"Flächenname",lake:"Seename",river:"Flussname"};
-   legend.textContent=labels[type]||"Name";
+   const category=categoryId&&root.Pin2MapAreaHierarchy?.categoryLabel(categoryId);
+   const label=category||labels[type]||"Name";
+   if(legend)legend.textContent=label;
+   input.setAttribute?.("aria-label",category||(type==="pin"?label:"Objektname"));
    if(name!==undefined)input.value=String(name??"");
   }
   static configureUrlLegend(legend,type){
