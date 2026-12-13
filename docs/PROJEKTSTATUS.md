@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-13 (Entwicklung **v469 ausgeliefert, WebKit-Gesamtfreigabe offen**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-13 (Entwicklung **v470 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v470 – Flächenauswahl und Kategorie-Symbole in Objekt-Dialogen
+
+Beim Kartentipp steht rechts neben dem Symbol der fett gesetzte Name über der Kategorie. Beide Textzeilen bleiben einzeilig und werden bei Platzmangel innerhalb der Schaltfläche abgeschnitten. Die vollständigen Namen bleiben für assistive Technik verfügbar. Die Flächen-/Seeaktion und die quadratische Pin-Aktion der Kategorien 24–52 erhalten den Hintergrund `#E2EFE8`. Die bestehende Klick-, Touch- und Tastaturinteraktion bleibt erhalten.
+
+Kategorisierte Pins, Seen und Flächen zeigen ihr Kategorie-Symbol im linken Dialogbutton und die Kategorie über dem Namensfeld. Der linke Button öffnet weiterhin die Löschbestätigung. Bei bestehenden Objekten ohne Kategorie gelten die bisherigen Symbole und Beschriftungen. Flächen- und See-Anfasser bei ausgeblendeten Namenslabels erhalten eine weiße Kontur, weiße Symbole und denselben Schatten wie Orts-Pins. Die Namenslabels behalten ihre Gestaltung.
+
+**Prüfnachweise:** 866 Node-Tests und die Architekturprüfungen sind grün. Der Browser-Negativtest belegt die alte Rahmenfarbe in v469. Chromium und WebKit bestätigen die neuen Dialogköpfe, einzeilige abgeschnittene Texte, die Anzahl und Größe der Aktionen, die Hintergründe und die Flächen-Anfasser. In Desktop-, iPhone- und iPad-Browserprofilen bleibt der letzte Eintrag im Hoch- und Querformat erreichbar. Die gemeinsamen Dialog- und Flächen-Anfasser-Regressionen bestehen. Die Geräteabnahme bleibt offen.
+
+**Veröffentlichung:** Pages, Modul- und Architekturprüfungen, Routing- und WebKit-Gates sind grün. In den ersten beiden Pages-Läufen erreichte die bestehende Objektsuche nach dem Neuladen das Startzeitlimit. Der isolierte Test und der dritte vollständige Lauf auf demselben Commit bestanden. Der vollständige Lauf umfasst den historischen Vergleich mit v388 in Chromium und WebKit. Ein unabhängiger zusätzlicher Lauf desselben Vergleichs bestand in Chromium und erreichte in WebKit beim Aufruf der Preview das Navigationszeitlimit. Die gezielten Live-Tests von v470 bestanden in beiden Engines. Der ausgelieferte Service Worker, die 52 SVGs und die sechs geänderten Anwendungsdateien wurden über HTTPS geprüft. Chromium startete die Preview offline und las alle 52 SVGs aus dem aktiven Cache. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/1d1edd94) · [Pages-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/49147794294/attempts/3) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49147794309)
 
 ### v469 – Kategorie-Symbole und Pin-Aktion in der Flächenauswahl
 
