@@ -40,6 +40,21 @@
       this.container.__pin2mapResultsKeyboardOwner=this;
       this.keyHandler=event=>this.handleKey(event);
       doc.addEventListener?.("keydown",this.keyHandler);
+      this.beginHierarchyPress=event=>{
+        if(this.hierarchyPointer==null&&this.hierarchyItems?.contains(event.target))
+          this.hierarchyPointer=event.pointerId;
+      };
+      this.endHierarchyPress=event=>{
+        if(this.hierarchyPointer!==event.pointerId)return;
+        // Allow the native click to reach the original row before reordering.
+        // Touch compatibility clicks can follow pointerup on a later task.
+        clearTimeout(this.hierarchyRelease);
+        this.hierarchyRelease=setTimeout(()=>this.releaseHierarchyPress(),
+          event.type==="pointercancel"||event.pointerType!=="touch"?0:350);
+      };
+      container.addEventListener?.("pointerdown",this.beginHierarchyPress);
+      doc.addEventListener?.("pointerup",this.endHierarchyPress,true);
+      doc.addEventListener?.("pointercancel",this.endHierarchyPress,true);
     }
     syncWidth(){
       const box=this.outerSearch?.getBoundingClientRect?.();
@@ -100,12 +115,56 @@
         options[index].click();
       }
     }
+    releaseHierarchyPress(){
+      this.hierarchyPointer=null;
+      const pending=this.pendingHierarchy;
+      this.pendingHierarchy=null;
+      if(pending&&this.hierarchyItems)this.show(pending.results,{loading:pending.loading});
+    }
+    resetHierarchy(){
+      clearTimeout(this.hierarchyRelease);
+      this.hierarchyPointer=null;
+      this.pendingHierarchy=null;
+      this.hierarchyItems=null;
+    }
+    captureHierarchy(){
+      const items=this.hierarchyItems;
+      if(!items)return null;
+      const choices=this.choices(),active=this.document.activeElement;
+      const rect=items.getBoundingClientRect();
+      const focused=choices.includes(active)?active:null;
+      const visible=element=>{
+        const row=element.getBoundingClientRect();
+        return row.bottom>rect.top&&row.top<rect.bottom;
+      };
+      const row=items.scrollTop>0?
+        (focused&&visible(focused)?focused:choices.find(visible)):null;
+      return {focused:focused?.getAttribute("data-hierarchy-key"),
+        selected:choices.find(el=>el.classList.contains("is-keyboard-selected"))?.getAttribute("data-hierarchy-key"),
+        anchor:row?.getAttribute("data-hierarchy-key"),offset:row?row.getBoundingClientRect().top-rect.top:0,
+        scrollTop:items.scrollTop};
+    }
+    restoreHierarchy(previous,items){
+      const choices=this.choices();
+      const find=key=>key?choices.find(choice=>choice.getAttribute("data-hierarchy-key")===key):null;
+      const anchor=find(previous.anchor);
+      if(anchor)items.scrollTop+=anchor.getBoundingClientRect().top-
+        items.getBoundingClientRect().top-previous.offset;
+      else items.scrollTop=previous.scrollTop;
+      (find(previous.selected)||choices[0])?.classList.add("is-keyboard-selected");
+      find(previous.focused)?.focus({preventScroll:true});
+    }
     hide(){
+      this.resetHierarchy();
       this.container.classList.add("hidden");
       this.container.replaceChildren();
     }
     dispose(){
+      this.resetHierarchy();
       this.document.removeEventListener?.("keydown",this.keyHandler);
+      this.container.removeEventListener?.("pointerdown",this.beginHierarchyPress);
+      this.document.removeEventListener?.("pointerup",this.endHierarchyPress,true);
+      this.document.removeEventListener?.("pointercancel",this.endHierarchyPress,true);
       this.widthObserver?.disconnect?.();
       if(this.container.__pin2mapResultsKeyboardOwner===this)
         delete this.container.__pin2mapResultsKeyboardOwner;
@@ -122,6 +181,7 @@
       return footer;
     }
     message(message){
+      this.resetHierarchy();
       this.container.replaceChildren();
       const p=this.document.createElement("div");
       p.className="message";
@@ -135,6 +195,13 @@
     }
     show(results,{loading=false}={}){
       if(!Array.isArray(results))throw new TypeError("Search results must be an array");
+      const hierarchyResults=results.length>0&&results.every(row=>row.__featureType==="areaHierarchy");
+      if(hierarchyResults&&this.hierarchyPointer!=null){
+        this.pendingHierarchy={results,loading};
+        return;
+      }
+      const previous=hierarchyResults?this.captureHierarchy():null;
+      if(!hierarchyResults)this.resetHierarchy();
       this.container.replaceChildren();
       const items=this.document.createElement("div");
       items.className="results-items";
@@ -150,6 +217,8 @@
         const hierarchy=result.__featureType==="areaHierarchy";
         if(hierarchy){
           item.classList.add("result-area-hierarchy");
+          item.setAttribute("data-hierarchy-key",result.hierarchyKey||
+            (result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent));
           const symbol=this.objectIcons.element(result.kind==="lake"?"lake":"area",this.document,this.icons);
           symbol.classList.add("result-area-symbol");
           heading.append(symbol);
@@ -195,7 +264,10 @@
           coords.textContent=duplicateNotes[index];
           item.append(coords);
         }
-        item.addEventListener("click",()=>this.onChoose(result));
+        item.addEventListener("click",()=>{
+          this.onChoose(result);
+          if(hierarchy)this.releaseHierarchyPress();
+        });
         items.append(item);
       });
       if(loading){
@@ -206,9 +278,11 @@
         items.append(notice);
       }
       this.container.append(items);
+      this.hierarchyItems=hierarchyResults?items:null;
       if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();
+      if(previous){this.restoreHierarchy(previous,items);return;}
       // Predecessor: first result is the keyboard selection on opening.
       // Avoid forcing virtual keyboards or changing touch focus.
       const first=this.choices()[0];

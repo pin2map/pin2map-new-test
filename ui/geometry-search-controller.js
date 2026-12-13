@@ -4,6 +4,7 @@
  * Request ownership, cancellation and hierarchy selection live here. */
 (function(root){
   const placeNames=root.Pin2MapPlaceSearch||(typeof module!=="undefined"?require("../domain/place-search.js"):{});
+  const hierarchy=root.Pin2MapAreaHierarchy||(typeof module!=="undefined"?require("../domain/area-hierarchy.js"):{});
   function createGeometrySearchController(ports){
     const $=ports.getElement;
     const state={get allowGeocode(){return ports.getState().allowGeocode;}};
@@ -146,7 +147,7 @@
     const run=featureRun,controller=new AbortController();featureController=controller;
     searchView.message("Gebiete für diesen Kartenpunkt werden gesucht …");
     try{
-      const showHierarchy=(rows,loading=false)=>searchView.show(rows.map(row=>({
+      const showHierarchy=(rows,loading=false)=>searchView.show(hierarchy.sort(rows,areaHierarchyCountry).map(row=>({
         ...row,__featureType:"areaHierarchy"
       })),{loading});
       const result=await areaFinder.hierarchyAt(point,{

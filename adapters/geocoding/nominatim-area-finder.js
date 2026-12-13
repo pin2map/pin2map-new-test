@@ -90,7 +90,7 @@
       else return null;
     }
     if(!["relation","way"].includes(osmType)||osmId<=0)return null;
-    return {kind,name,detail:kind,osmId,osmType,fromContainingArea:true};
+    return {kind,name,detail:kind,osmId,osmType,fromContainingArea:true,sortTags:tags};
   }
   // Public global Overpass nodes can reject browser requests. Regional
   // endpoints with documented coverage are preferred where available;
@@ -158,7 +158,7 @@
         if(!row?.name)return;
         const key=row.osmId?row.osmType+":"+row.osmId:row.kind+"|"+normalize(row.name);
         if(seen.has(key))return;
-        seen.add(key);rows.push(row);
+        seen.add(key);rows.push({...row,hierarchyKey:key});
       }
       // A reverse address is only a partial administrative description,
       // not a spatial inventory of the polygons covering the point.
@@ -174,9 +174,11 @@
         leisure:category==="leisure"?result.type:"",
         landuse:category==="landuse"?result.type:""};
       const reverseKind=featureType(result)==="lake"?"lake":thematicKind({...reverseTags,water:result.extratags?.water});
+      const sortTags={...result.extratags,...Object.fromEntries(Object.entries(reverseTags).filter(([,value])=>value)),
+        addressType:result.addresstype,addressRank:result.address_rank??result.place_rank};
       if(reverseKind&&result.name&&["way","relation"].includes(result.osm_type))
         add({kind:reverseKind,name:title(result),detail:reverseKind,
-          osmType:result.osm_type,osmId:Number(result.osm_id)});
+          osmType:result.osm_type,osmId:Number(result.osm_id),sortTags});
       // Render the established address hierarchy immediately. External
       // spatial enrichment may be delayed by Overpass rate limits.
       onPartial({rows:rows.slice(),countryCode:address.country_code||""});

@@ -110,3 +110,20 @@ test("lake results keep their type in area search and map hierarchy",async()=>{
  assert.equal(previews[1].preserveViewport,true);
  assert.equal(previews[1].anchorPoint,point);
 });
+
+test("cartographic hierarchy sorts every partial and final snapshot by category and name",async()=>{
+ const rows=[
+  {kind:"protected_area",name:"Nationalpark",sortTags:{boundary:"national_park"}},
+  {kind:"city",name:"Zürich"},
+  {kind:"country",name:"Schweiz"},
+  {kind:"city",name:"Bern"},
+  {kind:"state",name:"Bern"}
+ ];
+ const f=fixture({areaFinder:{hierarchyAt:async(_point,{onPartial})=>{
+  onPartial({rows:[rows[1],rows[2],rows[4]],countryCode:"ch"});
+  return {rows,countryCode:"ch"};
+ }}});
+ await f.controller.findAreaAt({lat:47,lng:8});
+ const names=f.calls.filter(c=>c[0]==="show").map(c=>c[1].map(r=>r.name));
+ assert.deepEqual(names,[["Schweiz","Bern","Zürich"],["Schweiz","Bern","Bern","Zürich","Nationalpark"]]);
+});

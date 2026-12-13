@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v468 – Hierarchisch sortierte Flächenauswahl beim Kartentipp
+
+Die 52 fachlichen Stufen sind zentral in `domain/area-hierarchy.js` definiert. Nur die Flächenauswahl beim Kartentipp sortiert jeden eingetroffenen Stand nach Kategorie, angezeigtem Namen und Objektidentität. Nominatim stellt Adresstyp und Rang des Reverse-Treffers bereit. Overpass stellt seine vorhandenen OSM-Tags für die Klassifikation bereit. Eindeutige Adress- und Platztypen haben Vorrang. Bei generischen Verwaltungsflächen werden bekannte nationale Admin-Level interpretiert. Ein allgemeines Schutzgebiet erhält nur bei eindeutiger Kennzeichnung einen spezifischen Schutzrang. Die bestehenden Kategorienamen in der Oberfläche, Anfragen, Treffer, Duplikaterkennung und Geometrieauflösung behalten ihren Vertrag.
+
+Die erste Teilliste erscheint sofort. Nachfolgende Antworten werden einsortiert, sobald die Liste frei von einer laufenden Zeigerinteraktion ist. Fokus, Tastaturauswahl und der sichtbare Scrollanker werden anhand der bestehenden Trefferidentität soweit möglich wiederhergestellt. Auswahl und Abbruch beenden weiterhin den Suchlauf. Die Regel erfordert weder eine neue API-Abfrage noch einen Zugriff auf die Flächengeometrie.
+
 ### v467 – Flächen- und Seepins bei ausgeschalteten Namenslabels
 
 Der Leaflet-Marker einer sichtbaren gespeicherten Fläche oder eines Sees zeigt bei ausgeschaltetem Namenslabel das vorhandene Gebiet- oder Seesymbol. Der 28 × 24 CSS-Pixel große Marker verwendet die wirksame Objektfarbe mit derselben Aufhellung wie der Farbstreifen im Namenslabel. Das vollständige Label behält seine Ebenenfarbe, Statusanzeigen und viewportabhängige Platzierung. Wenn ein vollständiges Label keinen Platz findet und der geografische Symbolanker auf dem Bildschirm liegt, kann derselbe Marker als Symbol erscheinen.

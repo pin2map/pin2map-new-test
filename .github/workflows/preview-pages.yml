@@ -559,6 +559,11 @@ jobs:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/area-pin-browser.cjs
 
+      - name: Verify published map-tap area hierarchy in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/area-hierarchy-browser.cjs
+
       - name: Verify published historical v388 and development Preview side by side
         env:
           PIN2MAP_PAGES_URL: https://pin2map.github.io/pin2map-new-test/
