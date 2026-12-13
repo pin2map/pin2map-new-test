@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-13 (Entwicklung **v468 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-13 (Entwicklung **v469 ausgeliefert, WebKit-Gesamtfreigabe offen**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,20 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v469 – Kategorie-Symbole und Pin-Aktion in der Flächenauswahl
+
+Beim Kartentipp enthält jeder Treffer eine Hauptschaltfläche für den bestehenden Flächen-/Seeablauf und daneben eine eigenständige quadratische Schaltfläche für einen regulären Orts-Pin. Diese übernimmt den Treffernamen und bevorzugt den vorhandenen Referenzpunkt des konkreten Anbieterobjekts. Bei Treffern aus der Adresse oder aus Overpass `is_in` ist der ursprüngliche Kartentipp die Referenz, sofern keine geeignete Anbieterkoordinate vorliegt. Die Pin-Aktion verwendet den normalen Erstellungsablauf in Privat und benötigt keine Polygonauflösung. Die Anbieterabfragen und die hierarchische Reihenfolge sind unverändert. Späte Antworten dürfen weiterhin keine gedrückte Schaltfläche verschieben.
+
+Die zentrale Zuordnung verwendet die 52 lokalen SVG-Dateien in Liste, Orts-Pin sowie Flächen-Anfasser und Namenslabel. Der freigegebene Datenvertrag ergänzt ein optionales `categoryId` bei neuen kategorisierten Pins, Flächen und Seen. Bestehende Objekte ohne Kennung nutzen ihre bisherigen Symbole. Unbekannte Kennungen verwenden ein generisches Symbol. `.pin2map` und der bestehende Projektspeicher übernehmen das Feld unverändert. GPX-Wegpunkte verwenden die Erweiterung `categoryId` im Namespace `https://pin2map.github.io/ns/gpx/1`. Das bestehende JSON-Sync-Format kann das Feld mitführen. Es gibt keine IndexedDB- oder SQL-Migration.
+
+Die Liste verwendet den Platz bis zur unteren sichtbaren Bildschirmkante unter Berücksichtigung der Safe-Area. Kurze Listen behalten ihre Inhaltshöhe. In sehr schmalen Zeilen werden lange Namen nach drei Zeilen gekürzt. Der vollständige Name steht im zugänglichen Schaltflächennamen und im Desktop-Tooltip.
+
+**Prüfnachweise:** 866 Node-Tests und Architekturprüfungen grün. Der erweiterte Auswahltest scheitert mit v468 an der fehlenden dauerhaft gespeicherten Kategorie. Chromium und WebKit bestehen lokal und gegen die HTTPS-Preview einschließlich der Zuordnung, alternativer Pin-Aktion ohne Lookup, Speicherung nach Neustart, `.pin2map`- und GPX-Rundlauf sowie Auswahlstabilität bei asynchronen Anbieterantworten. Ein zusätzlicher Browserlauf bestätigte den Anbieter-Referenzpunkt für einen Stausee. Auf Desktop sowie emuliertem iPhone und iPad im Hoch-/Querformat waren Höhe und Breite der Pin-Schaltfläche gleich, die Listenunterkante lag in den Testprofilen 8 CSS-Pixel über dem sichtbaren Rand und der letzte Treffer war erreichbar. Physische Geräteabnahme steht aus.
+
+Die Lastprüfung bestand in Chromium und WebKit für reale Flächenkombinationen und zwölf gleichzeitig sichtbare komplexe Flächen. In lokalen Einzelmessungen lag der langsamste nächste Event-Loop-Durchlauf bei rund 237 ms in v468 und 258 ms in v469. Das Testlimit beträgt 1.600 ms. Die Vergleichsläufe messen auch den Einfluss der jeweiligen Browser- und Rechnerlast.
+
+**Veröffentlichung:** Pages hat v469 ausgeliefert. HTTPS bestätigte Version, Worker, alle 52 SVGs und acht Implementierungsdateien bytegenau. Chromium lud die HTTPS-Preview offline neu und las alle 52 SVGs aus dem aktiven Cache. Ein unabhängiger HTTPS-Vergleich der stabilen Seite, des historischen Archivs und der Preview bestand in Chromium und WebKit, einschließlich getrennter Datenbanken und Cache-Scopes. Der erste Pages-Lauf scheiterte beim Start eines Viewports im gespeicherten Objektsuchtest. Dieser Test bestand separat und im Wiederholungslauf. Die Pages-Hauptaufgabe und alle anwendungsbezogenen Nachtests einschließlich der Flächenauswahl sind grün. **Die technische Gesamtfreigabe bleibt offen.** Der CI-WebKit-Schritt für den Vergleich mit v388 erreichte wiederholt das Zeitlimit, in Versuch 2 und 4 beim Kartenstart des Archivs und in Versuch 3 beim Warten auf den Preview-Worker. Die Tests, die historische Referenz und die Veröffentlichungskonfiguration wurden für die Wiederholungen nicht verändert. [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/dea4eaa7) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49142245541) · [Pages und offener WebKit-Prüfschritt](https://github.com/pin2map/pin2map-new-test/actions/runs/49142245538/attempts/4)
 
 ### v468 – Hierarchisch sortierte Flächenauswahl beim Kartentipp
 
