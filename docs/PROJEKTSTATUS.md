@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-10 (Entwicklung **v457 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-13 (Entwicklung **v467 veröffentlicht**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -24,6 +24,11 @@
 Der Leaflet-Marker einer sichtbaren gespeicherten Fläche oder eines Sees zeigt bei ausgeschaltetem Namenslabel das vorhandene Gebiet- oder Seesymbol. Der 28 × 24 CSS-Pixel große Marker verwendet die wirksame Objektfarbe mit derselben Aufhellung wie der Farbstreifen im Namenslabel. Das vollständige Label behält seine Ebenenfarbe, Statusanzeigen und viewportabhängige Platzierung. Wenn ein vollständiges Label keinen Platz findet und der geografische Symbolanker auf dem Bildschirm liegt, kann derselbe Marker als Symbol erscheinen.
 
 Die zentrale geografische Symbolposition wird mit einer an Polylabel angelehnten Distanzsuche bestimmt. Die Darstellung verwendet den Cache pro Originalgeometrie und prüft Kandidaten aus vereinfachten Geometrien gegen das Original. Beide Darstellungen führen über dieselben Trefferrechtecke und die bestehende Überlappungsbehandlung in den Flächendialog. Ebenenfilter und Polygoninteraktion behalten ihren bestehenden Vertrag. Es entstehen keine neuen Projektdatensätze.
+
+**Prüfnachweise:** Auf v466 reproduzierte der Browsertest null Symbole bei deaktivierten Namenslabels. Derselbe Test ist auf v467 lokal und per HTTPS in Chromium und WebKit grün. Er prüft Fläche und See, Öffnen und Entfernen, Farbe, Ebene, Umschalten, Größe und geografische Lage bei Zoom und Verschiebung, Treffer bei Überlappung sowie gleichbleibende gespeicherte Objekte. Der Node-Test deckt konkave Polygone, Löcher und Multipolygone ab. Insgesamt bestanden 861 Node-Tests, die Architekturprüfungen, die lokalen Geometrie-Browsertests und alle Pages-Gates. Der erste Pages-Lauf scheiterte beim Start eines unveränderten Routing-Moduls. Der vollständige Wiederholungslauf für denselben Commit ist grün. Die ausgelieferte Worker-Kennung v467 und die geänderten Assets wurden per HTTPS abgeglichen.
+
+**Performance:** Bei zwölf kalten Flächen mit rund 192.000 Koordinaten lag der nächste Ereignisschleifendurchlauf lokal in Chromium und WebKit bei 312 und 259 ms in v466. In v467 waren es 224 und 263 ms mit Namenslabels sowie 239 und 128 ms mit reinen Symbolen. Auch die Lastfälle Österreich/Schweiz, Österreich/Bayern, Bodensee/Bayern, Österreich/Bodensee/Bayern und Baden-Württemberg/Bayern wurden mit den verdichteten öffentlichen Referenzgrenzen aus der v450-Messung geprüft. Die isolierte Überlappungsprüfung und die weißen Umrandungen bleiben geprüft. Physische Geräteabnahme sowie Live-Kartentipps mit den ursprünglichen OSM-Antworten stehen aus. [Vorschau](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/654980c9) · [Pages und Live-Browser](https://github.com/pin2map/pin2map-new-test/actions/runs/49088530079) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49088530090).
+
 
 ### v457 – Start und Ziel aus dem Pin-Dialog wählen
 
