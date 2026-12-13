@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {chromium,webkit}=require("playwright");
+const {chromium,webkit,devices}=require("playwright");
 
 const base=process.env.PIN2MAP_TEST_URL;
 const start=["Deutschland","Baden-Württemberg","Stuttgart"];
@@ -16,8 +16,8 @@ function deferred(){
  return {promise,resolve};
 }
 
-async function scenario(browser,{first,select=false,cancel=false}){
- const page=await browser.newPage({viewport:{width:980,height:850},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+async function scenario(browser,{first,select=false,cancel=false,pin=false}){
+ const page=await browser.newPage({...(pin?devices["iPhone 13"]:{viewport:{width:980,height:850}}),ignoreHTTPSErrors:true,serviceWorkers:"block"});
  const pending=[deferred(),deferred()],requested=[deferred(),deferred()],settled=[deferred(),deferred()];
  const lookups=[],camera=[];
  try{
@@ -43,7 +43,7 @@ async function scenario(browser,{first,select=false,cancel=false}){
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   // Exercise an overflowing real list independently of runner viewport decor.
-  await page.addStyleTag({content:"#searchResults .results-items{max-height:152px}"});
+  if(!pin)await page.addStyleTag({content:"#searchResults .results-items{max-height:152px}"});
   await page.evaluate(()=>{
    window.testHierarchyCamera=[];
    for(const method of ["fitBounds","setView"]){
@@ -54,7 +54,7 @@ async function scenario(browser,{first,select=false,cancel=false}){
     };
    }
   });
-  await page.locator("#map").click({position:{x:350,y:410}});
+  await page.locator("#map").click({position:{x:pin?195:350,y:410}});
   await page.getByRole("button",{name:"Gebiet suchen",exact:true}).click();
   const panel=page.locator("#searchResults");
   const names=()=>panel.locator(".result-heading strong").allTextContents();
@@ -67,6 +67,64 @@ async function scenario(browser,{first,select=false,cancel=false}){
   await expectNames(start);
   assert.equal(await panel.locator(".results-loading").isVisible(),true);
   await Promise.all(requested.map(request=>request.promise));
+  if(pin){
+   pending.forEach(p=>p.resolve());
+   await expectNames(final);
+   const layout=await panel.locator(".result-area-actions").evaluateAll(rows=>rows.map(row=>{
+    const [main,action]=[...row.children].map(node=>node.getBoundingClientRect());
+    return {main:main.height,width:action.width,height:action.height,gap:action.left-main.right,
+      row:row.clientWidth,title:row.querySelector("strong").getBoundingClientRect().toJSON(),
+      category:row.querySelector(".result-area-type").getBoundingClientRect().toJSON()};
+   }));
+   assert.ok(layout.every(({main,width,height,gap})=>Math.abs(main-height)<=1&&
+     Math.abs(width-height)<=1&&gap>0&&height>=44),JSON.stringify(layout));
+   const action=panel.getByRole("button",{name:"Nationalpark als Pin erstellen"});
+   const icon=panel.locator('.result-area-symbol[src$="32-national-park.svg"]');
+   await page.waitForFunction(()=>{
+    const img=document.querySelector('.result-area-symbol[src$="32-national-park.svg"]');
+    return img?.complete&&img.naturalWidth>0;
+   });
+   assert.equal(await icon.count(),1);
+   await action.tap();
+   await panel.waitFor({state:"hidden"});
+   await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
+   await page.waitForFunction(async()=>{
+    const store=await Pin2MapIndexedDBProjectStore.open();
+    try{
+     const project=await store.loadProject();
+     return project?.pins.some(p=>p.name==="Nationalpark"&&p.categoryId==="national-park")&&
+       project.areas.length===0;
+    }finally{store.close();}
+   });
+   assert.deepEqual(lookups,[]);
+   assert.equal(await page.evaluate(()=>{
+    const p={id:"p",name:"Nationalpark",lat:49,lng:8,layerId:"private",categoryId:"national-park"};
+    const project=Pin2MapProjectModel.defaultProject();
+    project.pins.push(p);
+    const transfer=Pin2MapProjectTransfer;
+    return transfer.parseProject(transfer.encodeProject(project)).project.pins[0].categoryId==="national-park"&&
+      transfer.gpxRead(transfer.encodeGpx(project)).project.pins[0].categoryId==="national-park";
+   }),true);
+   await page.reload({waitUntil:"domcontentloaded"});
+   await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
+   await page.evaluate(()=>{
+    document.querySelector("#searchResults").__pin2mapResultsKeyboardOwner.show(
+      Array.from({length:35},(_,i)=>({name:"Mehrzeiliger Name eines Verwaltungsgebiets "+i,
+        __featureType:"areaHierarchy",kind:"state",categoryId:"state",hierarchyKey:String(i)})));
+   });
+   const last=panel.getByRole("button",{name:"Mehrzeiliger Name eines Verwaltungsgebiets 34 als Pin erstellen"});
+   await last.scrollIntoViewIfNeeded();
+   const extent=await last.evaluate(button=>{
+    const list=button.closest(".results-items").getBoundingClientRect();
+    const sheet=button.closest("#searchResults").getBoundingClientRect();
+    const box=button.getBoundingClientRect();
+    return {visible:box.bottom<=list.bottom+1&&box.top>=list.top-1,
+      gap:visualViewport.offsetTop+visualViewport.height-sheet.bottom,
+      lines:button.previousElementSibling.querySelector("strong").offsetHeight/18};
+   });
+   assert.ok(extent.visible&&extent.gap>=7&&extent.gap<36&&extent.lines>=2,JSON.stringify(extent));
+   return;
+  }
   if(cancel){
    await page.keyboard.press("Escape");
    pending.forEach(p=>p.resolve());
@@ -102,13 +160,14 @@ async function scenario(browser,{first,select=false,cancel=false}){
    while(!saved&&Date.now()<deadline){
     saved=await page.evaluate(async()=>{
      const store=await Pin2MapIndexedDBProjectStore.open();
-     try{return !!(await store.loadProject())?.areas.some(area=>area.name==="Nationalpark");}
+     try{return !!(await store.loadProject())?.areas.some(area=>area.name==="Nationalpark"&&area.categoryId==="national-park");}
      finally{store.close();}
     });
     if(!saved)await new Promise(resolve=>setTimeout(resolve,80));
    }
    assert.equal(saved,true,"The held row must be the area actually saved");
    assert.deepEqual(lookups,["R112"]);
+   await page.locator('.p2m-feature-label-type[src$="32-national-park.svg"]').waitFor();
   }else{
    pending[1-first].resolve();
    await expectNames(final);
@@ -135,7 +194,7 @@ async function scenario(browser,{first,select=false,cancel=false}){
  for(const engine of (process.env.CHROMIUM_ONLY?[chromium]:[chromium,webkit])){
   const browser=await engine.launch({executablePath:engine===chromium?process.env.PIN2MAP_CHROMIUM_EXECUTABLE:undefined});
   try{
-   for(const options of [{first:0},{first:1},{first:0,select:true},{first:0,cancel:true}]){
+   for(const options of [{first:0},{first:1},{first:0,select:true},{first:0,cancel:true},{first:0,pin:true}]){
     await scenario(browser,options);
    }
    console.log(engine.name(),"area hierarchy, response order, deduplication, focus, selection, cancel");

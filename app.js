@@ -61,10 +61,10 @@
   });
   const searchView = new window.Pin2MapSearchResultsView({
     container:$("searchResults"),document,
-    onChoose:result=>{
+    onChoose:(result,action)=>{
       if(result.__plateChoice)showPlateSelection(result.__plateChoice);
       else if(result.__plateEntry)void choosePlateResult(result.__plateEntry);
-      else if(result.__featureType)void chooseGeometryResult(result);
+      else if(result.__featureType)void chooseGeometryResult(result,action);
       else choosePlace(result);
     },
     onCancel:()=>{searchForm.cancel();cancelGeometrySearch();},
@@ -968,12 +968,13 @@
     showResults:(rows,options)=>searchView.show(rows,options),
     message:text=>searchView.message(text),
     showObjectPreview:entry=>showObjectPreview(entry),
+    createCategoryPin:(point,name,categoryId)=>pinEntry.create(point.lat,point.lng,name,"map","",categoryId),
     clearObjectPreview:()=>clearObjectPreview(),
     showNotice:message=>showNotice(message)
   });
   const cancelGeometrySearch=()=>geometrySearch.cancelGeometrySearch();
   const findGeometry=(kind,query)=>geometrySearch.findGeometry(kind,query);
-  const chooseGeometryResult=result=>geometrySearch.chooseGeometryResult(result);
+  const chooseGeometryResult=(result,action)=>geometrySearch.chooseGeometryResult(result,action);
   const findAreaAt=point=>geometrySearch.findAreaAt(point);
   const findPlateCode=code=>geometrySearch.findPlateCode(code);
   const showPlateSelection=result=>geometrySearch.showPlateSelection(result);

@@ -1,7 +1,9 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {sort}=require("../domain/area-hierarchy.js");
+const {existsSync,readFileSync}=require("node:fs");
+const {resolve}=require("node:path");
+const {sort,categoryId,categoryLabel,iconPath}=require("../domain/area-hierarchy.js");
 
 test("all 52 map-tap stages sort regardless of their arrival order",()=>{
  const ordered=[
@@ -15,6 +17,17 @@ test("all 52 map-tap stages sort regardless of their arrival order",()=>{
  ].map((kind,id)=>({kind,name:"Gleich",id}));
  assert.equal(ordered.length,52);
  assert.deepEqual(sort([...ordered].reverse(),"de"),ordered);
+ const shell=readFileSync(resolve(__dirname,"../sw.js"),"utf8");
+ for(const [index,row] of ordered.entries()){
+  const id=categoryId(row,"de"),path=iconPath(id);
+  assert.match(path,new RegExp("/"+String(index+1).padStart(2,"0")+"-"));
+  assert.ok(existsSync(resolve(__dirname,"..",path)),path);
+  assert.ok(shell.includes('"'+path+'"'),"Missing offline asset: "+path);
+  assert.notEqual(categoryLabel(id),"Gebiet");
+ }
+ assert.equal(iconPath("future-category"),"./assets/area-categories/52-other-object.svg");
+ assert.equal(iconPath("future-category","other-area"),"./assets/area-categories/51-other-area.svg");
+ assert.equal(iconPath(undefined),null);
 });
 
 test("context distinguishes regions, protected polygons and inland waters",()=>{

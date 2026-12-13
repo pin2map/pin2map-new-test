@@ -1,6 +1,7 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
+require("../domain/area-hierarchy.js");
 const SearchResultsView=require("../ui/search-results.js");
 class Element {
   constructor(tag){
@@ -17,7 +18,7 @@ class Element {
 function fixture(){
   const container=new Element("div"),document={createElement:tag=>new Element(tag)},chosen=[];
   const view=new SearchResultsView({container,document,onChoose:x=>chosen.push(x),
-    titleOf:x=>x.name,detailOf:x=>x.place});
+    titleOf:x=>x.name,detailOf:x=>x.place,icons:{svg:()=>new Element("svg")}});
   return {container,view,chosen};
 }
 test("multiple search results end in cancel button, with no old header",()=>{
@@ -121,17 +122,22 @@ test("predecessor keyboard contract cycles, selects with Enter and cancels with 
   assert.equal(listeners.has("keydown"),false);
 });
 
-test("administrative hierarchy rows show territory asset, left name and right German type",()=>{
+test("administrative hierarchy rows show category asset and a separate pin action, left name and right German type",()=>{
   const {container,view}=fixture();
-  view.show([{__featureType:"areaHierarchy",kind:"country",name:"Deutschland"},
-    {__featureType:"areaHierarchy",kind:"village",name:"Gerthausen"}]);
-  const [country,village]=container.children[0].children;
+  const picked=[];
+  view.onChoose=(row,action)=>picked.push([row.name,action]);
+  view.show([{__featureType:"areaHierarchy",kind:"country",categoryId:"country",name:"Deutschland"},
+    {__featureType:"areaHierarchy",kind:"village",categoryId:"village",name:"Gerthausen"}]);
+  const [[country,pin],[village]]=container.children[0].children.map(row=>row.children);
+  pin.click();
+  country.click();
+  assert.deepEqual(picked,[["Deutschland","pin"],["Deutschland",undefined]]);
   assert.equal(country.classList.contains("result-area-hierarchy"),true);
   assert.equal(country.children.length,1);
-  assert.equal(country.children[0].children[0].src,"./assets/region.svg");
+  assert.equal(country.children[0].children[0].src,"./assets/area-categories/02-country.svg");
   assert.equal(country.children[0].children[1].textContent,"Deutschland");
-  assert.equal(country.children[0].children[2].textContent,"Land");
-  assert.equal(village.children[0].children[2].textContent,"Ort");
+  assert.equal(country.children[0].children[2].children.join(""),"Land");
+  assert.equal(village.children[0].children[2].children.join(""),"Dorf");
 });
 
 test("geographic results show the selection without a cancel footer",()=>{

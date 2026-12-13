@@ -11,7 +11,7 @@
           entry.label+" – "+entry.referencePlace+" (Ersatzort)":
           entry.name||entry.label||"Neuer Pin";
         return pinOperations.createPin(project,{
-          id:newId(),lat:entry.point.lat,lng:entry.point.lng,name,layerId,...(entry.address?{address:entry.address}:{})
+          id:newId(),lat:entry.point.lat,lng:entry.point.lng,name,layerId,categoryId:entry.categoryId,...(entry.address?{address:entry.address}:{})
         },{validatePosition,cleanText});
       }
       if(entry.kind==="river"){
@@ -22,7 +22,7 @@
       if(entry.geojson){
         return projectFeatures.createArea(project,{
           id:newId(),name:entry.label,kind:entry.featureKind||"area",
-          geometry:entry.geojson,createdAt:now()
+          geometry:entry.geojson,categoryId:entry.categoryId,createdAt:now()
         },layerId);
       }
       return null;

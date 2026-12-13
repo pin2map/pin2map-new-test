@@ -69,7 +69,29 @@
         exact(a.identity,b.identity)||exact(a.name,b.name))
       .map(entry=>entry.row);
   }
-  const api=Object.freeze({sort});
+  function categoryId(row,countryCode){
+    const rank=ranks.get(category(row,countryCode));
+    return rank===24?"sea":stages[rank-1].split(" ")[0].replaceAll("_","-");
+  }
+  const ids=stages.map((stage,index)=>index===23?"sea":stage.split(" ")[0].replaceAll("_","-"));
+  const labels=[
+    "Kontinent","Land","Bundesland/Region","Region","Regierungsbezirk","Landkreis/Kreis",
+    "Gemeindeverband","Gemeinde","Stadt","Kleinstadt","Stadtbezirk","Dorf","Stadtteil",
+    "Stadtviertel","Nachbarschaft","Weiler","Siedlung","Gehöft","Ortslage","Häuserblock",
+    "Platz","Straße","Gebäude","Meer","Inselgruppe","Insel","Halbinsel","Kleine Insel",
+    "Gebirge","Tal","Landschaftsregion","Nationalpark","Naturpark","Naturschutzgebiet",
+    "Wald","Feuchtgebiet","Gletscher","See","Stausee","Teich","Militärgebiet","Flughafen",
+    "Industriegebiet","Gewerbegebiet","Wohngebiet","Park","Garten","Friedhof","Sportanlage",
+    "Campingplatz","Sonstige Fläche","Sonstiges Objekt"
+  ];
+  const categoryLabel=id=>labels[ids.indexOf(id)]||"Gebiet";
+  function iconPath(id,fallback="other-object"){
+    if(!id)return null;
+    const index=ids.indexOf(id);
+    const resolved=index<0?ids.indexOf(fallback):index;
+    return "./assets/area-categories/"+String(resolved+1).padStart(2,"0")+"-"+ids[resolved]+".svg";
+  }
+  const api=Object.freeze({sort,categoryId,categoryLabel,iconPath});
   root.Pin2MapAreaHierarchy=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

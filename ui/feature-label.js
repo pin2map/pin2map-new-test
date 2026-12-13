@@ -11,7 +11,9 @@
   label.className=symbolOnly?"p2m-area-pin":type==="river"?"p2m-river-name-label":"p2m-area-name-label";
   const color=/^#[0-9a-f]{6}$/i.test(layerColor||"")?layerColor:"#a4b0bd";
   label.style.setProperty("--p2m-feature-layer-color",color);
-  const symbol=icons.element(type,doc);
+  const path=type==="river"?null:root.Pin2MapAreaHierarchy?.iconPath(object?.categoryId,"other-area");
+  const symbol=path?doc.createElement("img"):icons.element(type,doc);
+  if(path){symbol.src=path;symbol.alt="";}
   symbol.classList.add("p2m-feature-label-type");
   if(symbolOnly){
    label.append(symbol);

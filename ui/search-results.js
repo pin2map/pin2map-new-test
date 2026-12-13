@@ -23,6 +23,15 @@
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.onCancel=onCancel;
+      this.syncHierarchyViewport=()=>{if(this.hierarchyItems)this.syncWidth();};
+      root.visualViewport?.addEventListener("resize",this.syncHierarchyViewport);
+      root.visualViewport?.addEventListener("scroll",this.syncHierarchyViewport);
+      if(root.ResizeObserver){
+        this.rowObserver=new root.ResizeObserver(entries=>{
+          for(const {target} of entries)
+            target.parentElement?.style.setProperty("--area-action-size",target.offsetHeight+"px");
+        });
+      }
       // Presentation geometry only: the results sheet is attached to the
       // OUTER search block, appears below the outer block and can extend
       // to the BOTTOM baseline of the lowest map controls. No domain/state ownership.
@@ -65,11 +74,16 @@
       const sheetTop=box.bottom-origin+8;
       const bottomEdge=this.bottomControl?.getBoundingClientRect?.().bottom;
       const appBottom=this.appRoot?.getBoundingClientRect?.().bottom;
-      const limit=Number.isFinite(bottomEdge)?bottomEdge:appBottom;
+      const viewport=root.visualViewport;
+      const limit=this.hierarchyItems?
+        Math.min(appBottom??Infinity,viewport?viewport.offsetTop+viewport.height:root.innerHeight):
+        Number.isFinite(bottomEdge)?bottomEdge:appBottom;
       this.container.style.width=box.width+"px";
       this.container.style.top=sheetTop+"px";
       if(Number.isFinite(limit))
-        this.container.style.maxHeight=Math.max(0,limit-origin-sheetTop)+"px";
+        this.container.style.maxHeight=this.hierarchyItems?
+          "max(0px, calc("+ (limit-origin-sheetTop-8)+"px - env(safe-area-inset-bottom, 0px)))":
+          Math.max(0,limit-origin-sheetTop)+"px";
       // Interior spacing belongs to the single .results-items CSS rule.
     }
     isVisible(){return !this.container.classList.contains("hidden");}
@@ -126,6 +140,7 @@
       this.hierarchyPointer=null;
       this.pendingHierarchy=null;
       this.hierarchyItems=null;
+      this.rowObserver?.disconnect();
     }
     captureHierarchy(){
       const items=this.hierarchyItems;
@@ -166,6 +181,8 @@
       this.document.removeEventListener?.("pointerup",this.endHierarchyPress,true);
       this.document.removeEventListener?.("pointercancel",this.endHierarchyPress,true);
       this.widthObserver?.disconnect?.();
+      root.visualViewport?.removeEventListener("resize",this.syncHierarchyViewport);
+      root.visualViewport?.removeEventListener("scroll",this.syncHierarchyViewport);
       if(this.container.__pin2mapResultsKeyboardOwner===this)
         delete this.container.__pin2mapResultsKeyboardOwner;
     }
@@ -202,6 +219,7 @@
       }
       const previous=hierarchyResults?this.captureHierarchy():null;
       if(!hierarchyResults)this.resetHierarchy();
+      this.rowObserver?.disconnect();
       this.container.replaceChildren();
       const items=this.document.createElement("div");
       items.className="results-items";
@@ -215,11 +233,15 @@
         const title=this.document.createElement("strong");
         title.textContent=this.titleOf(result);
         const hierarchy=result.__featureType==="areaHierarchy";
+        const hierarchyKey=result.hierarchyKey||(result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
         if(hierarchy){
           item.classList.add("result-area-hierarchy");
-          item.setAttribute("data-hierarchy-key",result.hierarchyKey||
-            (result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent));
-          const symbol=this.objectIcons.element(result.kind==="lake"?"lake":"area",this.document,this.icons);
+          item.title=title.textContent;
+          item.setAttribute("data-hierarchy-key",hierarchyKey);
+          const path=root.Pin2MapAreaHierarchy?.iconPath(result.categoryId);
+          const symbol=path?this.document.createElement("img"):
+            this.objectIcons.element(result.kind==="lake"?"lake":"area",this.document,this.icons);
+          if(path){symbol.src=path;symbol.alt="";}
           symbol.classList.add("result-area-symbol");
           heading.append(symbol);
         }
@@ -234,18 +256,15 @@
         }
         heading.append(title);
         if(hierarchy){
-          const types={country:"Land",state:"Bundesland/Region",
-            region:"Region",state_district:"Regierungsbezirk",
-            county:"Landkreis/Kreis",municipality:"Gemeinde",
-            city:"Stadt",town:"Stadt",village:"Ort",hamlet:"Weiler",
-            locality:"Ort",island:"Insel",protected_area:"Schutzgebiet",
-            restricted_area:"Sperrgebiet",administrative:"Verwaltungsgebiet",
-            natural_area:"Naturgebiet",lake:"See/Gewässer"};
           const type=this.document.createElement("span");
           type.className="result-area-type";
-          type.textContent=types[result.kind]||"Gebiet";
+          const category=root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
+          category.split("/").forEach((part,index)=>{
+            if(index)type.append("/",this.document.createElement("wbr"));
+            type.append(part);
+          });
           heading.append(type);
-          item.setAttribute("aria-label",title.textContent+", "+type.textContent);
+          item.setAttribute("aria-label",title.textContent+", "+category);
         }
         const kind=this.kindOf(result);
         if(kind?.label){
@@ -268,7 +287,23 @@
           this.onChoose(result);
           if(hierarchy)this.releaseHierarchyPress();
         });
-        items.append(item);
+        if(hierarchy){
+          const row=this.document.createElement("div");
+          row.className="result-area-actions";
+          const pin=this.document.createElement("button");
+          pin.type="button";
+          pin.className="result result-area-pin-action";
+          pin.setAttribute("data-hierarchy-key",hierarchyKey+"|pin");
+          pin.setAttribute("aria-label",title.textContent+" als Pin erstellen");
+          pin.append(this.objectIcons.element("pin",this.document,this.icons));
+          pin.addEventListener("click",()=>{
+            this.onChoose(result,"pin");
+            this.releaseHierarchyPress();
+          });
+          row.append(item,pin);
+          items.append(row);
+          this.rowObserver?.observe(item);
+        }else items.append(item);
       });
       if(loading){
         const notice=this.document.createElement("p");

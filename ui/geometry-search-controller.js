@@ -86,11 +86,20 @@
       if(run===featureRun){featureController=null;setGeometryBusy("");}
     }
   }
-  async function chooseGeometryResult(result){
+  async function chooseGeometryResult(result,action){
     searchView.hide();
     const kind=result.__featureType;
     if(kind==="areaHierarchy"){
       if(!areaHierarchyPoint)return;
+      if(action==="pin"){
+        cancelGeometrySearch();
+        const reference=result.referencePoint;
+        // Address and is_in rows describe the clicked location. The click
+        // itself is the reference when the provider supplies no object point.
+        const point=reference&&Number.isFinite(reference.lat)&&Math.abs(reference.lat)<=90&&
+          Number.isFinite(reference.lng)&&Math.abs(reference.lng)<=180?reference:areaHierarchyPoint;
+        return ports.createCategoryPin(point,result.name,result.categoryId);
+      }
       featureController?.abort(); // Stop delayed enrichment of the previous list.
       const run=++featureRun,controller=new AbortController();featureController=controller;
       try{
@@ -100,7 +109,7 @@
         if(run!==featureRun)return;
         if(!choice){searchView.message("Keine eindeutige Gebietsgrenze am Klickpunkt gefunden.");return;}
         const featureKind=result.kind==="lake"||placeNames.featureType(choice)==="lake"?"lake":"area";
-        previewAreaObject(choice,featureKind,result.name,true);
+        previewAreaObject(choice,featureKind,result.name,true,result.categoryId);
       }catch(error){
         if(run===featureRun)searchView.message("Gebietssuche fehlgeschlagen: "+error.message);
       }finally{if(run===featureRun)featureController=null;}
@@ -130,10 +139,10 @@
       }finally{if(run===featureRun){featureController=null;setGeometryBusy("");}}
     }
   }
-  function previewAreaObject(source,kind,nameOverride=null,preserveViewport=false){
+  function previewAreaObject(source,kind,nameOverride=null,preserveViewport=false,categoryId){
     const name=placeNames.localizedName(source.namedetails)||nameOverride||placeNames.title(source)||"Fläche";
     return showObjectPreview({kind:"area",featureKind:kind,
-      label:name,geojson:source.geojson,preserveViewport,
+      label:name,geojson:source.geojson,preserveViewport,categoryId,
       anchorPoint:preserveViewport?areaHierarchyPoint:null});
   }
   async function findAreaAt(point){
@@ -148,7 +157,7 @@
     searchView.message("Gebiete für diesen Kartenpunkt werden gesucht …");
     try{
       const showHierarchy=(rows,loading=false)=>searchView.show(hierarchy.sort(rows,areaHierarchyCountry).map(row=>({
-        ...row,__featureType:"areaHierarchy"
+        ...row,__featureType:"areaHierarchy",categoryId:hierarchy.categoryId(row,areaHierarchyCountry)
       })),{loading});
       const result=await areaFinder.hierarchyAt(point,{
         signal:controller.signal,

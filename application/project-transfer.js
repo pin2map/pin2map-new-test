@@ -320,9 +320,12 @@
     const elements=(element,name)=>Array.from(element.getElementsByTagNameNS("*",name));
     const names=el=>elements(el,"name")[0]?.textContent?.trim()||"GPX-Punkt";
     const waypoints=elements(doc,"wpt");
+    const categoryId=w=>Array.from(w.children||[]).find(e=>e.localName==="extensions"&&
+      e.namespaceURI===w.namespaceURI)?.getElementsByTagNameNS?.(GPX_CATEGORY_NS,"categoryId")[0]?.textContent;
     const pins=(startPinOnly?[]:waypoints).map((w,i)=>{
       const p=point(w.getAttribute("lat"),w.getAttribute("lon"));
-      return {id:id(),name:(names(w)||"GPX-Punkt "+(i+1)).slice(0,120),
+      const category=categoryId(w);
+      return {id:id(),...(validCategory(category)?{categoryId:category}:{}),name:(names(w)||"GPX-Punkt "+(i+1)).slice(0,120),
         ...p,layerId:"private"};
     });
     const attachments=[];
@@ -390,12 +393,16 @@
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
     .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
+  const GPX_CATEGORY_NS="https://pin2map.github.io/ns/gpx/1";
+  const validCategory=value=>typeof value==="string"&&/^[a-z][a-z0-9-]{0,63}$/.test(value);
   function encodeGpx(state){
     const project=safeProject(state);
     const out=['<?xml version="1.0" encoding="UTF-8"?>',
       '<gpx version="1.1" creator="pin2map NEW" xmlns="http://www.topografix.com/GPX/1/1">'];
     for(const p of project.pins)out.push('<wpt lat="'+p.lat+'" lon="'+p.lng+'"><name>'+
-      xmlEscape(p.name||"Pin")+'</name></wpt>');
+      xmlEscape(p.name||"Pin")+'</name>'+(validCategory(p.categoryId)?
+        '<extensions><p2m:categoryId xmlns:p2m="'+GPX_CATEGORY_NS+'">'+
+        p.categoryId+'</p2m:categoryId></extensions>':'')+'</wpt>');
     for(const pin of project.pins){
       const attachment=pin.gpxAttachment;
       if(!attachment?.chains?.length)continue;

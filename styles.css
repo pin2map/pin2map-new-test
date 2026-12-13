@@ -2069,10 +2069,30 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .gps-pin-prompt button:focus-visible{outline:2px solid #287cff}
 
 /* Administrative area chooser only: region icon, name at left, German type at right. */
-#app .search-results .result-area-hierarchy .result-heading{display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:9px}
-#app .search-results .result-area-hierarchy .result-area-symbol{width:20px;height:20px;flex:none;object-fit:contain}
-#app .search-results .result-area-hierarchy .result-heading strong{min-width:0;flex:1 1 auto;overflow-wrap:anywhere;text-align:left}
-#app .search-results .result-area-hierarchy .result-area-type{margin-left:auto;flex:0 1 42%;font-size:12px;color:#61748a;text-align:right;overflow-wrap:anywhere}
+#app .search-results .result-area-actions{
+  container-type:inline-size;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--area-action-size,44px);
+  gap:6px;margin-bottom:7px
+}
+#app .search-results .result-area-actions .result{margin:0;min-height:44px}
+#app .search-results .result-area-pin-action{display:grid;place-items:center;padding:0}
+#app .search-results .result-area-pin-action :is(svg,img){width:20px;height:20px}
+#app .search-results .result-area-hierarchy{padding:6px}
+#app .search-results .result-area-hierarchy .result-heading{
+  /* Reserve the largest action width during text layout so a larger square
+     cannot change line breaks and grow the row again. */
+  width:calc(100cqi - 92px);
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:4px
+}
+#app .search-results .result-area-hierarchy .result-area-symbol{width:16px;height:16px;flex:none;object-fit:contain}
+#app .search-results .result-area-hierarchy .result-heading strong{
+  min-width:0;flex:1 1 auto;overflow-wrap:anywhere;text-align:left;line-height:18px;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden
+}
+#app .search-results .result-area-hierarchy .result-area-type{
+  flex:0 0 auto;max-width:90px;font-size:clamp(9px,4.1cqi,12px);line-height:14px;color:#61748a;text-align:right;
+  transform:translateX(calc(72px - var(--area-action-size,44px)))
+}
 
 /* Visibility status belongs between color and name in every selection menu. */
 #pinLayerMenu .pin-layer-option .pin-layer-visibility,

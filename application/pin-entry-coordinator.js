@@ -9,7 +9,7 @@
         if(typeof fn!=="function")throw new TypeError("Pin entry ports required");
       Object.assign(this,{closeMapMenus,getMapZoom,accept,resolveAutoName});
     }
-    create(lat,lng,name,source="search",address=""){
+    create(lat,lng,name,source="search",address="",categoryId){
       if(!Number.isFinite(lat)||Math.abs(lat)>90||
          !Number.isFinite(lng)||Math.abs(lng)>180)return null;
       this.closeMapMenus();
@@ -19,6 +19,7 @@
         autoNamed:source==="map"&&!name,
         label:name||"Neuer Pin",name:name||"",source,
         ...(address?{address}:{}),
+        ...(categoryId?{categoryId}:{}),
         preserveViewport:source==="map"};
       const saved=this.accept(entry);
       if(saved&&entry.autoNamed)void this.resolveAutoName(entry);

@@ -178,7 +178,9 @@
         addressType:result.addresstype,addressRank:result.address_rank??result.place_rank};
       if(reverseKind&&result.name&&["way","relation"].includes(result.osm_type))
         add({kind:reverseKind,name:title(result),detail:reverseKind,
-          osmType:result.osm_type,osmId:Number(result.osm_id),sortTags});
+          osmType:result.osm_type,osmId:Number(result.osm_id),sortTags,
+          referencePoint:result.lat!=null&&result.lon!=null&&String(result.lat).trim()&&String(result.lon).trim()?
+            {lat:Number(result.lat),lng:Number(result.lon)}:null});
       // Render the established address hierarchy immediately. External
       // spatial enrichment may be delayed by Overpass rate limits.
       onPartial({rows:rows.slice(),countryCode:address.country_code||""});

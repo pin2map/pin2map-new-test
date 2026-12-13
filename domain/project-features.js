@@ -19,7 +19,7 @@
     if(!Array.isArray(state.rivers))state.rivers=[];
     return state;
   }
-  function createArea(state,{id,name,geometry,kind="area",note="",url="",color=null,createdAt=""},privateLayerId="private"){
+  function createArea(state,{id,name,geometry,kind="area",categoryId,note="",url="",color=null,createdAt=""},privateLayerId="private"){
     if(!["area","lake"].includes(kind)||!isPolygon(geometry))throw new TypeError("Valid area polygon required");
     if(!id||!String(name||"").trim())throw new TypeError("Area id and name required");
     ensure(state);
@@ -28,6 +28,7 @@
       geometry,note:String(note),url:String(url)};
     if(color!==null){if(!/^#[0-9A-F]{6}$/i.test(color))throw new RangeError("Invalid object color");area.color=color.toUpperCase();}
     if(createdAt){area.createdAt=String(createdAt);area.updatedAt=String(createdAt);}
+    if(categoryId)area.categoryId=categoryId;
     state.areas.push(area);return area;
   }
   function createRiver(state,{id,name,chains,note="",url="",color=null,createdAt=""},privateLayerId="private"){
