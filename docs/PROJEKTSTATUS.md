@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-14 (Entwicklung **v474 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-14 (Entwicklung **v475 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v475 – Volle Listenhöhe und geografische Sortierung der Pin-Suche
+
+Die Pin-Textsuche verwendet dieselbe sichtbare Viewport-Höhe und denselben Safe-Area-Abstand wie die Flächenauswahl beim Kartentipp. Beide Listen öffnen unter dem Suchfeld. Kurze Listen behalten ihre Inhaltshöhe, lange Listen scrollen bis zum letzten Treffer.
+
+Treffer werden anhand des Nominatim-Ländercodes beziehungsweise des Ländernamens gruppiert. Sichtbare Treffer haben Vorrang. Die Entfernung zur Kartenmitte ordnet die Ländergruppen anhand ihres jeweils nächsten passenden Treffers und die Ergebnisse innerhalb der Gruppen. Ein sichtbarer Treffer im vorrangigen Land liefert den regionalen Bezug. Treffer aus derselben Region stehen innerhalb dieses Landes zuerst. Treffer ohne Länderangabe stehen am Schluss. Die Sortierung nutzt die vorhandenen Suchdaten und erfordert keinen weiteren Netzwerkaufruf.
+
+**Prüfnachweise:** 868 Node-Tests und die Architekturprüfungen sind grün. Der Vergleich mit v474 zeigt die zuvor vermischte Länderreihenfolge. Der Browsertest in Chromium und WebKit bestätigt lokal und über HTTPS die Gruppierung anhand eines Kartenausschnitts in Baden-Württemberg und die Ausnutzung der sichtbaren Höhe bis auf acht CSS-Pixel Abstand im Testprofil. Auch Tastatur- und Auswahlstabilität der Flächensuche bleiben geprüft. Worker, HTML, Implementierungsdateien und 52 Symbole wurden über HTTPS abgeglichen. Chromium startete die Preview offline und las die 52 SVGs aus dem Cache. Die Abnahme auf physischen Geräten steht aus.
+
+Der Pages-Lauf bestand im zweiten Versuch. Der erste erreichte beim Seitenstart im historischen Vergleich das Zeitlimit. Der Vergleich bestand separat und im wiederholten CI-Job. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/05376d21) · [Pages-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/49222825068/attempts/2) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49222825191)
 
 ### v474 – Pin-Suche mit Ortsangabe und getrennten Aktionen
 
