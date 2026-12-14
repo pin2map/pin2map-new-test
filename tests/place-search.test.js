@@ -19,7 +19,7 @@ test("expired and malformed cache entries disappear; recent entries survive",()=
     future:{time:now+100,results:[]},invalid:{time:now,results:null}};
   assert.deepEqual(Object.keys(domain.cleanCache(cache,now)),["fresh"]);
 });
-test("geocoder constructs identical provider query and validates results",async()=>{
+test("geocoder requests water classification tags and validates results",async()=>{
   let request;
   const geocoder=new Nominatim({language:"de",fetchImpl:async(url,options)=>{
     request={url:new URL(url),options};
@@ -30,6 +30,7 @@ test("geocoder constructs identical provider query and validates results",async(
   assert.equal(request.url.searchParams.get("q"),"Stuttgart & Umgebung");
   assert.equal(request.url.searchParams.get("addressdetails"),"1");
   assert.equal(request.url.searchParams.get("limit"),"25");
+  assert.equal(request.url.searchParams.get("extratags"),"1");
   assert.equal(request.options.signal,signal);
   assert.equal(result.length,2);
 });
