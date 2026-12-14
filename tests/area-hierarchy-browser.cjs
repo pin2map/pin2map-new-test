@@ -265,9 +265,25 @@ async function pinTextSearch(browser){
    const [name,location,type]=main.querySelector(".result-area-caption").children;
    const top=node=>node.getBoundingClientRect().top;
    return {stacked:top(name)<top(location)&&top(location)<top(type),
-    equal:main.offsetHeight===pin.offsetHeight&&pin.offsetHeight===pin.offsetWidth};
+    square:main.offsetHeight>=pin.offsetHeight&&pin.offsetHeight===pin.offsetWidth};
   });
-  assert.deepEqual(layout,{stacked:true,equal:true});
+  assert.deepEqual(layout,{stacked:true,square:true});
+  await page.setViewportSize({width:320,height:680});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const wrapped=await row.evaluate(row=>{
+   const [main,pin]=row.children;
+   const location=main.querySelector(".result-pin-location");
+   const type=main.querySelector(".result-area-type");
+   const lineHeight=parseFloat(getComputedStyle(location).lineHeight);
+   return {
+    multiline:location.clientHeight>lineHeight,
+    allTextVisible:location.scrollHeight<=location.clientHeight+1&&location.scrollWidth<=location.clientWidth+1,
+    typeVisible:type.getBoundingClientRect().bottom<=main.getBoundingClientRect().bottom,
+    square:pin.offsetHeight===pin.offsetWidth
+   };
+  });
+  assert.deepEqual(wrapped,{multiline:true,allTextVisible:true,typeVisible:true,square:true});
+  await page.setViewportSize({width:980,height:850});
   assert.equal(await row.locator('.result-area-symbol[src$="38-lake.svg"]').count(),1);
   assert.deepEqual(await row.locator("button").evaluateAll(buttons=>
    buttons.map(button=>getComputedStyle(button).backgroundColor)),["rgb(226, 239, 232)","rgb(226, 239, 232)"]);

@@ -2075,8 +2075,13 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   display:grid;grid-template-columns:minmax(0,1fr) var(--area-action-size);
   gap:6px;margin-bottom:7px
 }
-#app .search-results .result-pin-search{--area-action-size:60px}
+#app .search-results .result-pin-search{--area-action-size:60px;display:flex}
 #app .search-results .result-area-actions .result{height:var(--area-action-size);margin:0}
+#app .search-results .result-pin-search .result-area-hierarchy{
+  display:flex;align-items:center;flex:1 1 0;height:auto;min-height:var(--area-action-size)
+}
+#app .search-results .result-pin-search .result-heading{width:100%;min-width:0}
+#app .search-results .result-pin-search .result-area-pin-action{flex:0 0 var(--area-action-size);align-self:center}
 #app .search-results .result-area-geographic .result{background:#E2EFE8}
 #app .search-results .result-area-geographic .result:hover{background:#d7e9df}
 #app .search-results .result-area-pin-action{display:grid;place-items:center;padding:0}
@@ -2090,11 +2095,14 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .search-results .result-area-hierarchy .result-area-symbol{width:16px;height:16px;flex:none;object-fit:contain}
 #app .search-results .result-area-caption{flex:1;min-width:0;text-align:left}
-#app .search-results .result-area-caption :is(strong,.result-pin-location,.result-area-type){
+#app .search-results .result-area-caption :is(strong,.result-area-type){
   display:block;overflow:hidden;text-overflow:clip;white-space:nowrap
 }
 #app .search-results .result-area-caption strong{line-height:18px}
-#app .search-results .result-pin-location{font-size:12px;line-height:14px;min-height:14px;color:#425b74}
+#app .search-results .result-pin-location{
+  display:block;white-space:normal;overflow-wrap:anywhere;
+  font-size:12px;line-height:14px;min-height:14px;color:#425b74
+}
 #app .search-results .result-area-type{font-size:12px;line-height:14px;color:#61748a}
 
 /* Visibility status belongs between color and name in every selection menu. */
