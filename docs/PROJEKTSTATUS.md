@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-14 (Entwicklung **v475 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-14 (Entwicklung **v476 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v476 – Breite Pin-Trefferliste und Luftlinie
+
+Die Pin-Trefferliste verwendet auf schmalen Bildschirmen und im Telefon-Querformat die gemeinsamen seitlichen Abstände der Kartenbuttons. Auf größeren Ansichten sowie in der Flächenauswahl bleibt der seitliche Bezug zum Suchfeld erhalten.
+
+Die Kategorie und der eindeutig identifizierte Ländername werden fett dargestellt. Die Kategoriezeile zeigt die Luftlinie vom Kartenmittelpunkt bei Anzeige der Ergebnisse, in Klammern und normaler Schriftstärke. Die Sortierung verwendet weiter die ungerundete Distanz. Für die Anzeige rundet die App auf volle Kilometer auf. Dafür sind keine weiteren Netzwerkanfragen nötig.
+
+**Prüfnachweise:** 869 Node-Tests und die Architekturprüfungen sind grün. Der Vergleich mit v475 weist die zuvor fehlende Kilometerangabe nach. Der Browser prüft in Chromium und WebKit beide Schriftgewichte, Aufrundung und Ausrichtung an den Kartenbuttons. Die iPhone-13-Profile im Hoch- und Querformat bestehen auch auf der HTTPS-Vorschau. Der Service Worker und die ausgelieferten Dateien wurden über HTTPS abgeglichen. Der Offline-Neustart in Chromium lädt alle 52 Kategorien-SVGs aus dem Cache. Die Abnahme auf physischen Geräten steht aus.
+
+Der vollständige Pages-Lauf bestand einschließlich des historischen Vergleichs. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/55ecc05b) · [Pages-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/49238163084) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49238163017)
 
 ### v475 – Volle Listenhöhe und geografische Sortierung der Pin-Suche
 
