@@ -23,9 +23,9 @@
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.onCancel=onCancel;
-      this.syncHierarchyViewport=()=>{if(this.hierarchyItems)this.syncWidth();};
-      root.visualViewport?.addEventListener("resize",this.syncHierarchyViewport);
-      root.visualViewport?.addEventListener("scroll",this.syncHierarchyViewport);
+      this.syncFullHeightViewport=()=>{if(this.fullHeight)this.syncWidth();};
+      root.visualViewport?.addEventListener("resize",this.syncFullHeightViewport);
+      root.visualViewport?.addEventListener("scroll",this.syncFullHeightViewport);
       // Presentation geometry only: the results sheet is attached to the
       // OUTER search block, appears below the outer block and can extend
       // to the BOTTOM baseline of the lowest map controls. No domain/state ownership.
@@ -69,13 +69,13 @@
       const bottomEdge=this.bottomControl?.getBoundingClientRect?.().bottom;
       const appBottom=this.appRoot?.getBoundingClientRect?.().bottom;
       const viewport=root.visualViewport;
-      const limit=this.hierarchyItems?
+      const limit=this.fullHeight?
         Math.min(appBottom??Infinity,viewport?viewport.offsetTop+viewport.height:root.innerHeight):
         Number.isFinite(bottomEdge)?bottomEdge:appBottom;
       this.container.style.width=box.width+"px";
       this.container.style.top=sheetTop+"px";
       if(Number.isFinite(limit))
-        this.container.style.maxHeight=this.hierarchyItems?
+        this.container.style.maxHeight=this.fullHeight?
           "max(0px, calc("+ (limit-origin-sheetTop-8)+"px - env(safe-area-inset-bottom, 0px)))":
           Math.max(0,limit-origin-sheetTop)+"px";
       // Interior spacing belongs to the single .results-items CSS rule.
@@ -134,6 +134,7 @@
       this.hierarchyPointer=null;
       this.pendingHierarchy=null;
       this.hierarchyItems=null;
+      this.fullHeight=false;
     }
     captureHierarchy(){
       const items=this.hierarchyItems;
@@ -174,8 +175,8 @@
       this.document.removeEventListener?.("pointerup",this.endHierarchyPress,true);
       this.document.removeEventListener?.("pointercancel",this.endHierarchyPress,true);
       this.widthObserver?.disconnect?.();
-      root.visualViewport?.removeEventListener("resize",this.syncHierarchyViewport);
-      root.visualViewport?.removeEventListener("scroll",this.syncHierarchyViewport);
+      root.visualViewport?.removeEventListener("resize",this.syncFullHeightViewport);
+      root.visualViewport?.removeEventListener("scroll",this.syncFullHeightViewport);
       if(this.container.__pin2mapResultsKeyboardOwner===this)
         delete this.container.__pin2mapResultsKeyboardOwner;
     }
@@ -323,6 +324,7 @@
       }
       this.container.append(items);
       this.hierarchyItems=hierarchyResults?items:null;
+      this.fullHeight=hierarchyResults||results[0]?.__featureType==="pinSearch";
       if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();

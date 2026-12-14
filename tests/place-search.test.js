@@ -44,6 +44,26 @@ test("pin search locations show the geographic hierarchy from country to localit
     "Deutschland, Niedersachsen, Landkreis Osnabrück, Samtgemeinde Bersenbrück, Rieste");
   assert.equal(domain.locationSummary({name:"49.2, 8.3"}),"");
 });
+test("pin results group countries and prioritize the visible region before farther matches",()=>{
+  const hit=(name,lat,country,country_code,state)=>({name,lat,lon:9.18,
+    address:{country,country_code,state}});
+  const rows=[
+    hit("Polen nah",51,"Polen","pl","Westpommern"),
+    hit("Bayern",48.9,"Deutschland","de","Bayern"),
+    hit("Baden-Württemberg fern",47.7,"Deutschland","","Baden-Württemberg"),
+    hit("Polen fern",53,"Polen","pl","Westpommern"),
+    hit("Baden-Württemberg sichtbar",48.77,"Deutschland","de","Baden-Württemberg"),
+    {name:"Land unbekannt",lat:48.77,lon:9.18}
+  ];
+  const center={lat:48.77,lng:9.18};
+  assert.deepEqual(domain.sortPinResults(rows,center,point=>point.lat===48.77).map(row=>row.name),[
+    "Baden-Württemberg sichtbar","Baden-Württemberg fern","Bayern","Polen nah","Polen fern","Land unbekannt"
+  ]);
+  assert.deepEqual(domain.sortPinResults(rows,center).map(row=>row.name),[
+    "Baden-Württemberg sichtbar","Bayern","Baden-Württemberg fern","Polen nah","Polen fern","Land unbekannt"
+  ]);
+  assert.equal(rows[0].name,"Polen nah");
+});
 test("cached search works while provider is disabled; first network call writes cache",async()=>{
   let time=200_000_000,calls=0,saves=0,starts=0,ends=0;
   const geocoder={search:async()=>{calls++;return [{lat:"48",lon:"9"}];}};

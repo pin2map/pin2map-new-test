@@ -446,6 +446,7 @@
     searchView,titleOf:placeDomain.pinName,addressOf:placeDomain.fullAddress,
     addPin:(lat,lng,name,address,categoryId)=>pinEntry.create(lat,lng,name,"search",address,categoryId),mapPort:{
       getViewport:()=>mapAdapter.getViewport(),
+      containsPoint:point=>mapAdapter.containsPoint(point),
       setView:(view,options)=>mapAdapter.setView(view,options)
     },
     onLayout:()=>requestAnimationFrame(keepSelectedAbovePanel),

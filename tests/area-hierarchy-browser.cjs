@@ -239,7 +239,18 @@ async function pinTextSearch(browser){
    const store=await Pin2MapIndexedDBProjectStore.open();
    try{
     const project=Pin2MapProjectModel.defaultProject();
-    for(const [key,results] of Object.entries({testsee:[lake,river],testfluss:[river]}))
+    project.viewport={lat:48.7758,lng:9.1829,zoom:13};
+    const place=(name,lat,lon,country,country_code,state)=>({name,lat,lon,
+     addresstype:"village",osm_type:"node",address:{country,country_code,state}});
+    const mixed=[
+     place("Polen A",53.4,14.5,"Polen","pl","Westpommern"),
+     place("Bayern",48.8,10.5,"Deutschland","de","Bayern"),
+     place("Südliches Baden-Württemberg",47.7,9.15,"Deutschland","de","Baden-Württemberg"),
+     place("Polen B",54.3,18.5,"Polen","pl","Pommern"),
+     place("Möhringen am Kartenausschnitt",48.7758,9.1829,"Deutschland","de","Baden-Württemberg"),
+     ...Array.from({length:10},(_,i)=>place("Weiterer Treffer "+i,40-i/10,1,"Spanien","es","Region"))
+    ];
+    for(const [key,results] of Object.entries({testsee:[lake,river],testfluss:[river],gemischt:mixed}))
      project.geoCache[key]={results,time:Date.now(),requestLimit:25};
     await store.saveProject(project);
    }finally{store.close();}
@@ -251,6 +262,18 @@ async function pinTextSearch(browser){
    await input.fill(query);
    await input.press("Enter");
   }
+  await search("Gemischt");
+  await panel.locator(".result-pin-search").first().waitFor();
+  const ranked=await panel.locator(".result-heading strong").allTextContents();
+  assert.deepEqual(ranked.slice(0,5),["Möhringen am Kartenausschnitt",
+   "Südliches Baden-Württemberg","Bayern","Polen A","Polen B"]);
+  assert.equal(ranked.length,15);
+  const extent=await panel.evaluate(sheet=>{
+   const items=sheet.querySelector(".results-items");
+   return {gap:visualViewport.offsetTop+visualViewport.height-sheet.getBoundingClientRect().bottom,
+    scrollable:items.scrollHeight>items.clientHeight};
+  });
+  assert.ok(extent.gap>=7&&extent.gap<=12&&extent.scrollable,JSON.stringify(extent));
   await search("Testfluss");
   await panel.getByText("Kein Ort gefunden").waitFor();
   await search("Testsee");

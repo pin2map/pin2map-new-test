@@ -64,6 +64,38 @@
       Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin(dLon/2)**2;
     return 12742000*Math.asin(Math.min(1,Math.sqrt(h)));
   }
+  function sortPinResults(results,center,containsPoint=()=>false){
+    const normalize=value=>String(value??"").trim().toLocaleLowerCase("de");
+    const codesByName=new Map();
+    for(const {address} of results){
+      const name=normalize(address?.country),code=normalize(address?.country_code);
+      if(name&&code)codesByName.set(name,code);
+    }
+    const groups=new Map();
+    const nearby=(a,b)=>Number(b.visible)-Number(a.visible)||
+      (a.distance-b.distance)||a.index-b.index;
+    results.forEach((result,index)=>{
+      const address=result.address;
+      const country=normalize(address?.country);
+      const key=normalize(address?.country_code)||codesByName.get(country)||country;
+      const point={lat:Number(result.lat),lng:Number(result.lon)};
+      const located=result.lat!=null&&result.lon!=null&&
+        Math.abs(point.lat)<=90&&Math.abs(point.lng)<=180;
+      const entry={result,index,region:normalize(address?.state||address?.province||address?.region),
+        visible:located&&containsPoint(point),
+        distance:located?(groundDistanceMeters(center,result)??Infinity):Infinity};
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(entry);
+    });
+    const countries=[...groups].map(([key,entries])=>({key,entries:entries.sort(nearby)}));
+    countries.sort((a,b)=>Number(!a.key)-Number(!b.key)||nearby(a.entries[0],b.entries[0]));
+    // A visible, nearby hit supplies regional context without a reverse lookup.
+    const local=countries[0];
+    const localRegion=local?.key&&local.entries[0].visible&&local.entries[0].region;
+    if(localRegion)
+      local.entries.sort((a,b)=>Number(b.region===localRegion)-Number(a.region===localRegion)||nearby(a,b));
+    return countries.flatMap(({entries})=>entries.map(({result})=>result));
+  }
   // A named, directly resolved OSM settlement is stronger evidence than an
   // address component which may belong to a neighbouring administrative area.
   // Do NOT prefer arbitrary suburb/district tags over main-city names.
@@ -207,7 +239,7 @@
       now-v.time>=0&&now-v.time<ttlMs&&Array.isArray(v.results)
     ).slice(-limit));
   }
-  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,locationSummary,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
+  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,locationSummary,sortPinResults,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
   root.Pin2MapPlaceSearch=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

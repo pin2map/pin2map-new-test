@@ -51,7 +51,8 @@
         this.searchView.message("Kein Ort gefunden");
         return;
       }
-      this.searchView.show(choices);
+      const {center}=this.mapPort.getViewport();
+      this.searchView.show(domain.sortPinResults(choices,center,point=>this.mapPort.containsPoint?.(point)));
     }
   }
   root.Pin2MapSearchPinTransfer=SearchPinTransfer;
