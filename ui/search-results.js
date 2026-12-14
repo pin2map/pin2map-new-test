@@ -23,6 +23,9 @@
       this.objectIcons=root.Pin2MapObjectTypeIcons||
        (typeof require==="function"?require("./object-type-icons.js"):null);
       this.onCancel=onCancel;
+      this.phoneLayout=root.matchMedia?.("(max-width:630px), (pointer:coarse) and (max-height:500px)");
+      this.onPhoneLayout=()=>{if(this.pinResults)this.syncWidth();};
+      this.phoneLayout?.addEventListener?.("change",this.onPhoneLayout);
       this.syncFullHeightViewport=()=>{if(this.fullHeight)this.syncWidth();};
       root.visualViewport?.addEventListener("resize",this.syncFullHeightViewport);
       root.visualViewport?.addEventListener("scroll",this.syncFullHeightViewport);
@@ -72,7 +75,8 @@
       const limit=this.fullHeight?
         Math.min(appBottom??Infinity,viewport?viewport.offsetTop+viewport.height:root.innerHeight):
         Number.isFinite(bottomEdge)?bottomEdge:appBottom;
-      this.container.style.width=box.width+"px";
+      this.container.style.width=this.pinResults&&this.phoneLayout?.matches?
+        "calc(100% - 2 * var(--p2m-top-corner-inset))":box.width+"px";
       this.container.style.top=sheetTop+"px";
       if(Number.isFinite(limit))
         this.container.style.maxHeight=this.fullHeight?
@@ -135,6 +139,7 @@
       this.pendingHierarchy=null;
       this.hierarchyItems=null;
       this.fullHeight=false;
+      this.pinResults=false;
     }
     captureHierarchy(){
       const items=this.hierarchyItems;
@@ -170,6 +175,7 @@
     }
     dispose(){
       this.resetHierarchy();
+      this.phoneLayout?.removeEventListener?.("change",this.onPhoneLayout);
       this.document.removeEventListener?.("keydown",this.keyHandler);
       this.container.removeEventListener?.("pointerdown",this.beginHierarchyPress);
       this.document.removeEventListener?.("pointerup",this.endHierarchyPress,true);
@@ -260,18 +266,34 @@
           const type=this.document.createElement("span");
           type.className="result-area-type";
           const category=root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
-          type.textContent=category;
+          const distance=pinSearch&&Number.isFinite(result.distanceKm)?
+            " ("+result.distanceKm.toLocaleString("de-DE")+" km)":"";
           caption.append(title);
           if(pinSearch){
             const location=this.document.createElement("span");
             location.className="result-pin-location";
-            location.textContent=result.location||"";
+            const context=result.location||"";
+            const country=context.split(",",1)[0];
+            if(country&&result.address?.country&&country.localeCompare(result.address.country,"de",{sensitivity:"base"})===0){
+              const countryName=this.document.createElement("b");
+              countryName.textContent=country;
+              location.append(countryName,context.slice(country.length));
+            }else location.textContent=context;
+            const categoryName=this.document.createElement("b");
+            categoryName.textContent=category;
+            type.append(categoryName);
+            if(distance){
+              const distanceLabel=this.document.createElement("span");
+              distanceLabel.className="result-pin-distance";
+              distanceLabel.textContent=distance;
+              type.append(distanceLabel);
+            }
             caption.append(location);
-          }
+          }else type.textContent=category;
           caption.append(type);
           heading.append(caption);
           const areaAction=pinSearch?(result.canCreateArea?"Als Fläche erstellen":"Keine Fläche verfügbar"):"";
-          item.setAttribute("aria-label",[title.textContent,distinction,category,areaAction].filter(Boolean).join(", "));
+          item.setAttribute("aria-label",[title.textContent,distinction,category+distance,areaAction].filter(Boolean).join(", "));
         }else heading.append(title);
         const kind=this.kindOf(result);
         if(kind?.label){
@@ -324,7 +346,8 @@
       }
       this.container.append(items);
       this.hierarchyItems=hierarchyResults?items:null;
-      this.fullHeight=hierarchyResults||results[0]?.__featureType==="pinSearch";
+      this.pinResults=results[0]?.__featureType==="pinSearch";
+      this.fullHeight=hierarchyResults||this.pinResults;
       if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();

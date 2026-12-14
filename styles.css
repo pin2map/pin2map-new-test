@@ -2104,6 +2104,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   font-size:12px;line-height:14px;min-height:14px;color:#425b74
 }
 #app .search-results .result-area-type{font-size:12px;line-height:14px;color:#61748a}
+#app .search-results .result-pin-distance{font-weight:normal}
 
 /* Visibility status belongs between color and name in every selection menu. */
 #pinLayerMenu .pin-layer-option .pin-layer-visibility,

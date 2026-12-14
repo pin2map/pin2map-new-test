@@ -94,7 +94,9 @@
     const localRegion=local?.key&&local.entries[0].visible&&local.entries[0].region;
     if(localRegion)
       local.entries.sort((a,b)=>Number(b.region===localRegion)-Number(a.region===localRegion)||nearby(a,b));
-    return countries.flatMap(({entries})=>entries.map(({result})=>result));
+    return countries.flatMap(({entries})=>entries.map(({result,distance})=>({
+      ...result,distanceKm:Number.isFinite(distance)?Math.ceil(distance/1000):null
+    })));
   }
   // A named, directly resolved OSM settlement is stronger evidence than an
   // address component which may belong to a neighbouring administrative area.

@@ -224,7 +224,8 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
 async function pinTextSearch(browser){
  const page=await browser.newPage({viewport:{width:980,height:850},ignoreHTTPSErrors:true,serviceWorkers:"block"});
  const lake={lat:48.6,lon:9.1,osm_type:"relation",osm_id:56,name:"Testsee",category:"natural",type:"water",
-  display_name:"Testsee, Rieste, Samtgemeinde Bersenbrück, Niedersachsen, Deutschland"};
+  display_name:"Testsee, Rieste, Samtgemeinde Bersenbrück, Niedersachsen, Deutschland",
+  address:{country:"Deutschland",country_code:"de",state:"Niedersachsen"}};
  const river={...lake,osm_id:57,name:"Testfluss",category:"waterway",type:"river"};
  const lookups=[];
  try{
@@ -280,7 +281,14 @@ async function pinTextSearch(browser){
   const row=panel.locator(".result-area-actions");
   await row.waitFor();
   assert.equal(await row.count(),1);
-  assert.equal(await row.locator(".result-area-type").textContent(),"See");
+  assert.equal(await row.locator(".result-area-type").textContent(),"See (21 km)");
+  assert.equal(await row.locator(".result-pin-location b").textContent(),"Deutschland");
+  const weights=await row.evaluate(node=>[
+   node.querySelector(".result-area-type b"),
+   node.querySelector(".result-pin-location b"),
+   node.querySelector(".result-pin-distance")
+  ].map(part=>Number(getComputedStyle(part).fontWeight)));
+  assert.deepEqual(weights,[700,700,400]);
   assert.equal(await row.locator(".result-pin-location").textContent(),
    "Deutschland, Niedersachsen, Samtgemeinde Bersenbrück, Rieste");
   const layout=await row.evaluate(row=>{
@@ -293,6 +301,12 @@ async function pinTextSearch(browser){
   assert.deepEqual(layout,{stacked:true,square:true});
   await page.setViewportSize({width:320,height:680});
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const edges=await panel.evaluate(sheet=>{
+   const box=sheet.getBoundingClientRect();
+   return [box.left-document.querySelector("#settingsButton").getBoundingClientRect().left,
+    box.right-document.querySelector("#layersButton").getBoundingClientRect().right];
+  });
+  assert.ok(edges.every(difference=>Math.abs(difference)<=1),JSON.stringify(edges));
   const wrapped=await row.evaluate(row=>{
    const [main,pin]=row.children;
    const location=main.querySelector(".result-pin-location");

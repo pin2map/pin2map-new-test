@@ -64,6 +64,11 @@ test("pin results group countries and prioritize the visible region before farth
   ]);
   assert.equal(rows[0].name,"Polen nah");
 });
+test("pin distances are rounded up from the map center and use null for missing coordinates",()=>{
+  const results=domain.sortPinResults([{lat:0,lon:0},{lat:0,lon:0.01},{lat:0,lon:0.04},{lat:0}],
+    {lat:0,lng:0});
+  assert.deepEqual(results.map(row=>row.distanceKm),[0,2,5,null]);
+});
 test("cached search works while provider is disabled; first network call writes cache",async()=>{
   let time=200_000_000,calls=0,saves=0,starts=0,ends=0;
   const geocoder={search:async()=>{calls++;return [{lat:"48",lon:"9"}];}};
