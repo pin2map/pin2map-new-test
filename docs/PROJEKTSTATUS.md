@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-13 (Entwicklung **v470 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-14 (Entwicklung **v474 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v474 – Pin-Suche mit Ortsangabe und getrennten Aktionen
+
+Die Pin-Textsuche verwendet die Schaltflächen und Kategorie-Symbole der Flächenauswahl. Sie zeigt den Namen, darunter die Ortsangabe vom Land bis zum Ort und danach den Objekttyp. Die Flächenauswahl beim Kartentipp bleibt zweizeilig. Lange Ortsangaben umbrechen vollständig. Die Flächen-Schaltfläche wächst mit dem Text, die quadratische Pin-Schaltfläche behält ihre Größe und wird daneben vertikal zentriert. Für die geografischen Kategorien 24–52 gilt derselbe hellgrüne Hintergrund. Bei null Treffern erscheint „Kein Ort gefunden“. Auch ein einzelner Treffer erfordert eine Auswahl. Reine Koordinaten und sonstige Treffer ohne erkennbare Flächenoption behalten die Pin-Aktion. Fließgewässer werden vor der Darstellung gefiltert, auch bei älteren zwischengespeicherten Suchergebnissen. Die Suchanfrage fordert zusätzliche Gewässer-Tags in derselben Nominatim-Antwort an, um auch als Wasserflächen gemeldete Flüsse zu erkennen. Der eigenständige Suchmodus für Flüsse bleibt verfügbar.
+
+Die Pin-Aktion verwendet die Trefferkoordinate und übernimmt Suchname, Adresse und Kategorie in den bestehenden Anlegeablauf. Erst bei gewählter Flächenaktion wird fehlende Geometrie aufgelöst. Die Auflösung nutzt die OSM-Identität oder bei benannten Gebieten die vorhandene räumliche Gebietsprüfung. Die Kontur der Karten-Anfasser bleibt weiß. Nur die Symbole darin sind schwarz.
+
+**Prüfnachweise:** 867 Node-Tests und die Architekturprüfungen sind grün. Der Vergleich mit v473 reproduziert die abgeschnittene Ortsangabe. Chromium und WebKit bestätigen in v474 lokal und über HTTPS bei 320 CSS-Pixel sichtbarer Breite den vollständigen Umbruch, den sichtbaren Objekttyp und den quadratischen Pin-Button. Das Browser-Gate deckt außerdem die explizite Auswahl bei einem Treffer, den Hinweis bei leeren Ergebnissen, die getrennten Pin- und Flächenaktionen sowie die Gewässerfilterung ab. Der Service Worker und die ausgelieferten Assets wurden über HTTPS geprüft. Chromium lud die Preview offline und las die 52 Kategorie-SVGs aus dem Cache. Die Abnahme auf physischen Geräten steht aus.
+
+**Veröffentlichung:** Der vollständige Pages-Lauf bestand im vierten Versuch auf demselben Auslieferungscommit. Die ersten beiden Versuche erreichten das Startzeitlimit im vorhandenen Objektsuchtest. Im dritten Versuch scheiterte die letzte Seitenstartprüfung beim historischen Vergleich. Beide Tests bestanden separat und im vollständigen Lauf. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Umbruch](https://github.com/pin2map/pin2map-new-test/commit/310536db) · [Pages-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/49217854326/attempts/4) · [Modulprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/49217854368)
 
 ### v470 – Flächenauswahl und Kategorie-Symbole in Objekt-Dialogen
 
