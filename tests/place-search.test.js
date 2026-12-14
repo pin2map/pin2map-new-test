@@ -34,6 +34,16 @@ test("geocoder requests water classification tags and validates results",async()
   assert.equal(request.options.signal,signal);
   assert.equal(result.length,2);
 });
+test("pin search locations show the geographic hierarchy from country to locality",()=>{
+  assert.equal(domain.locationSummary({name:"Victoriasee",display_name:"Victoriasee, Tansania"}),"Tansania");
+  assert.equal(domain.locationSummary({name:"Victoriasee",address:{postcode:"49597"},
+    display_name:"Victoriasee, Rieste, Samtgemeinde Bersenbrück, Landkreis Osnabrück, Niedersachsen, 49597, Deutschland"}),
+    "Deutschland, Niedersachsen, Landkreis Osnabrück, Samtgemeinde Bersenbrück, Rieste");
+  assert.equal(domain.locationSummary({name:"Testsee",address:{village:"Rieste",country:"Deutschland",
+    state:"Niedersachsen",county:"Landkreis Osnabrück",municipality:"Samtgemeinde Bersenbrück"}}),
+    "Deutschland, Niedersachsen, Landkreis Osnabrück, Samtgemeinde Bersenbrück, Rieste");
+  assert.equal(domain.locationSummary({name:"49.2, 8.3"}),"");
+});
 test("cached search works while provider is disabled; first network call writes cache",async()=>{
   let time=200_000_000,calls=0,saves=0,starts=0,ends=0;
   const geocoder={search:async()=>{calls++;return [{lat:"48",lon:"9"}];}};

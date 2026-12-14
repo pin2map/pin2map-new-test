@@ -227,7 +227,7 @@
         const hierarchy=result.__featureType==="areaHierarchy";
         const pinSearch=result.__featureType==="pinSearch";
         const dualAction=hierarchy||pinSearch;
-        const distinction=pinSearch?[this.detailOf(result),duplicateNotes[index]].filter(Boolean).join(" · "):"";
+        const distinction=pinSearch?[result.location,duplicateNotes[index]].filter(Boolean).join(" · "):"";
         const hierarchyKey=result.hierarchyKey||(result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
         if(dualAction){
           item.classList.add("result-area-hierarchy");
@@ -260,10 +260,17 @@
           type.className="result-area-type";
           const category=root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
           type.textContent=category;
-          caption.append(title,type);
+          caption.append(title);
+          if(pinSearch){
+            const location=this.document.createElement("span");
+            location.className="result-pin-location";
+            location.textContent=result.location||"";
+            caption.append(location);
+          }
+          caption.append(type);
           heading.append(caption);
           const areaAction=pinSearch?(result.canCreateArea?"Als Fläche erstellen":"Keine Fläche verfügbar"):"";
-          item.setAttribute("aria-label",[title.textContent,category,distinction,areaAction].filter(Boolean).join(", "));
+          item.setAttribute("aria-label",[title.textContent,distinction,category,areaAction].filter(Boolean).join(", "));
         }else heading.append(title);
         const kind=this.kindOf(result);
         if(kind?.label){
@@ -289,6 +296,7 @@
         if(dualAction){
           const row=this.document.createElement("div");
           row.className="result-area-actions";
+          if(pinSearch)row.classList.add("result-pin-search");
           if(root.Pin2MapAreaHierarchy?.isGeographic(result.categoryId))
             row.classList.add("result-area-geographic");
           const pin=this.document.createElement("button");

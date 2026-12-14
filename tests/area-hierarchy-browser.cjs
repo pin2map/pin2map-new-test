@@ -223,7 +223,8 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
 
 async function pinTextSearch(browser){
  const page=await browser.newPage({viewport:{width:980,height:850},ignoreHTTPSErrors:true,serviceWorkers:"block"});
- const lake={lat:48.6,lon:9.1,osm_type:"relation",osm_id:56,name:"Testsee",category:"natural",type:"water"};
+ const lake={lat:48.6,lon:9.1,osm_type:"relation",osm_id:56,name:"Testsee",category:"natural",type:"water",
+  display_name:"Testsee, Rieste, Samtgemeinde Bersenbrück, Niedersachsen, Deutschland"};
  const river={...lake,osm_id:57,name:"Testfluss",category:"waterway",type:"river"};
  const lookups=[];
  try{
@@ -257,6 +258,16 @@ async function pinTextSearch(browser){
   await row.waitFor();
   assert.equal(await row.count(),1);
   assert.equal(await row.locator(".result-area-type").textContent(),"See");
+  assert.equal(await row.locator(".result-pin-location").textContent(),
+   "Deutschland, Niedersachsen, Samtgemeinde Bersenbrück, Rieste");
+  const layout=await row.evaluate(row=>{
+   const [main,pin]=row.children;
+   const [name,location,type]=main.querySelector(".result-area-caption").children;
+   const top=node=>node.getBoundingClientRect().top;
+   return {stacked:top(name)<top(location)&&top(location)<top(type),
+    equal:main.offsetHeight===pin.offsetHeight&&pin.offsetHeight===pin.offsetWidth};
+  });
+  assert.deepEqual(layout,{stacked:true,equal:true});
   assert.equal(await row.locator('.result-area-symbol[src$="38-lake.svg"]').count(),1);
   assert.deepEqual(await row.locator("button").evaluateAll(buttons=>
    buttons.map(button=>getComputedStyle(button).backgroundColor)),["rgb(226, 239, 232)","rgb(226, 239, 232)"]);

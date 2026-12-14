@@ -43,7 +43,7 @@
         const categoryId=hierarchy.fromPlaceResult(result);
         const exactGeometry=["way","relation"].includes(result.osm_type)&&Number(result.osm_id)>0;
         const namedArea=Boolean(domain.title(result))&&areaPlaceTypes.has(categoryId);
-        return {...result,categoryId,searchQuery:query,__featureType:"pinSearch",
+        return {...result,categoryId,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",
           canCreateArea:exactGeometry||namedArea||["Polygon","MultiPolygon"].includes(result.geojson?.type),
           resolveByName:namedArea};
       });

@@ -10,6 +10,25 @@
     return String(localizedName(result?.namedetails)||result?.name||String(result?.display_name||"").split(",")[0]||"").trim();
   }
   function detail(result){return String(result?.display_name||"").trim();}
+  function locationSummary(result){
+    const address=result?.address||{};
+    const normalize=value=>String(value??"").trim().toLocaleLowerCase("de");
+    const names=new Set([title(result),result?.name,address.postcode].map(normalize));
+    const fallback=["country","state","province","region","state_district","county",
+      "municipal_district","municipality","city","town","village","hamlet","locality",
+      "borough","city_district","suburb","quarter","neighbourhood","road","street"];
+    const uniqueHierarchy=values=>{
+      const seen=new Set(names);
+      return values.map(value=>String(value??"").trim()).filter(value=>{
+        const key=normalize(value);
+        if(!key||seen.has(key))return false;
+        seen.add(key);
+        return true;
+      }).join(", ");
+    };
+    return uniqueHierarchy(detail(result).split(",").reverse())||
+      uniqueHierarchy(fallback.map(key=>address[key]));
+  }
   function pinName(result,query){
     if(typeof query==="string"&&query.trim())return query.trim();
     const address=result?.address||{};
@@ -188,7 +207,7 @@
       now-v.time>=0&&now-v.time<ttlMs&&Array.isArray(v.results)
     ).slice(-limit));
   }
-  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
+  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,locationSummary,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
   root.Pin2MapPlaceSearch=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
