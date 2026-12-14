@@ -64,7 +64,7 @@
     onChoose:(result,action)=>{
       if(result.__plateChoice)showPlateSelection(result.__plateChoice);
       else if(result.__plateEntry)void choosePlateResult(result.__plateEntry);
-      else if(result.__featureType)void chooseGeometryResult(result,action);
+      else if(result.__featureType&&!(result.__featureType==="pinSearch"&&action==="pin"))void chooseGeometryResult(result,action);
       else choosePlace(result);
     },
     onCancel:()=>{searchForm.cancel();cancelGeometrySearch();},
@@ -95,7 +95,7 @@
       result.__featureType==="lake"?"lake":
       result.__featureType?"area":null,
     icons:window.Pin2MapIcons,
-    duplicateCoordinates:results=>results.some(r=>r.__featureType||r.__plateEntry||r.__plateChoice)?[]:
+    duplicateCoordinates:results=>results.some(r=>(r.__featureType&&r.__featureType!=="pinSearch")||r.__plateEntry||r.__plateChoice)?[]:
       placeDomain.duplicateCoordinates(results)
   });
   const palette=window.Pin2MapLayerPalette;
@@ -444,7 +444,7 @@
   });
   const searchPinTransfer = new window.Pin2MapSearchPinTransfer({
     searchView,titleOf:placeDomain.pinName,addressOf:placeDomain.fullAddress,
-    addPin:(lat,lng,name,address)=>addPin(lat,lng,name,"search",address),mapPort:{
+    addPin:(lat,lng,name,address,categoryId)=>pinEntry.create(lat,lng,name,"search",address,categoryId),mapPort:{
       getViewport:()=>mapAdapter.getViewport(),
       setView:(view,options)=>mapAdapter.setView(view,options)
     },

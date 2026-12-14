@@ -800,7 +800,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator(".pin-marker").count(),0,"Confirmed removal persists offline");
     assert.deepEqual(errors,[],"Single-pin delete must not raise browser errors");
     console.log("[browser] PASS – pin delete cancel, confirm and offline persistence");
-    step("offline cached search: empty, multiple selection and single result create pins");
+    step("offline cached search: empty, multiple selection and explicit single-result choice creates pin");
     await page.evaluate(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{
@@ -830,10 +830,10 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#searchResults .message").waitFor({state:"visible",timeout});
     assert.match(await page.locator("#searchResults .message").textContent(),/Kein Ort gefunden/);
     await runCachedSearch("Hauptbahnhof");
-    assert.equal(await page.locator("#searchResults button.result").count(),2);
+    assert.equal(await page.locator("#searchResults .result-area-actions").count(),2);
     assert.match(await page.locator("#searchResults button.result").first().textContent(),/Stuttgart/);
     assert.equal(await page.locator(".pin-marker").count(),0,"Multiple results must not auto-create pins");
-    await page.locator("#searchResults button.result").first().click();
+    await page.locator("#searchResults .result-area-pin-action").first().click();
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===1;}finally{store.close();}
@@ -861,6 +861,9 @@ async function longPress(page,x,y,ms=725){
     assert.ok(Math.abs(projectAfterSelection.viewport.lat-48.7758)<0.25,
       "Choosing place keeps the selected location near the visible map center");
     await runCachedSearch("steiner haus hamburg");
+    await page.locator("#searchResults .result-area-pin-action").waitFor();
+    assert.equal(await page.locator(".pin-marker").count(),1,"One result must wait for the user");
+    await page.locator("#searchResults .result-area-pin-action").click();
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===2;}finally{store.close();}
@@ -879,7 +882,7 @@ async function longPress(page,x,y,ms=725){
     });
     assert.deepEqual(finalPins.map(pin=>pin.name).sort(),["Hauptbahnhof","steiner haus hamburg"]);
     assert.deepEqual(errors,[],"Offline cached search transfer raises no page errors");
-    console.log("[browser] PASS – offline cached search: nohit, multi choose, single auto-pin and persisted viewport/pins");
+    console.log("[browser] PASS – offline cached search: nohit, multi choose, explicit single-pin choice and persisted viewport/pins");
     step("startup hydration: repair missing private layer without losing stored pins");
     await page.evaluate(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();

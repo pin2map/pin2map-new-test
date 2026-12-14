@@ -81,7 +81,7 @@
       // Interior spacing belongs to the single .results-items CSS rule.
     }
     isVisible(){return !this.container.classList.contains("hidden");}
-    choices(){return [...(this.container.querySelectorAll?.(".results-items .result")||[])];}
+    choices(){return [...(this.container.querySelectorAll?.(".results-items .result")||[])].filter(button=>!button.disabled);}
     mark(target){
       for(const button of this.choices())button.classList.toggle("is-keyboard-selected",button===target);
       if(target){
@@ -225,10 +225,17 @@
         const title=this.document.createElement("strong");
         title.textContent=this.titleOf(result);
         const hierarchy=result.__featureType==="areaHierarchy";
+        const pinSearch=result.__featureType==="pinSearch";
+        const dualAction=hierarchy||pinSearch;
+        const distinction=pinSearch?[this.detailOf(result),duplicateNotes[index]].filter(Boolean).join(" · "):"";
         const hierarchyKey=result.hierarchyKey||(result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
-        if(hierarchy){
+        if(dualAction){
           item.classList.add("result-area-hierarchy");
-          item.title=title.textContent;
+          item.title=[title.textContent,distinction].filter(Boolean).join(" · ");
+          if(pinSearch&&!result.canCreateArea){
+            item.disabled=true;
+            item.title+=" · Keine Fläche verfügbar";
+          }
           item.setAttribute("data-hierarchy-key",hierarchyKey);
           const path=root.Pin2MapAreaHierarchy?.iconPath(result.categoryId);
           const symbol=path?this.document.createElement("img"):
@@ -237,7 +244,7 @@
           symbol.classList.add("result-area-symbol");
           heading.append(symbol);
         }
-        const featureIcon=hierarchy?null:this.featureIconOf(result);
+        const featureIcon=dualAction?null:this.featureIconOf(result);
         if(featureIcon&&this.icons){
           const holder=this.document.createElement("span");
           holder.className="result-feature-icon";
@@ -246,7 +253,7 @@
            this.icons.svg(featureIcon,this.document));
           heading.append(holder);
         }
-        if(hierarchy){
+        if(dualAction){
           const caption=this.document.createElement("span");
           caption.className="result-area-caption";
           const type=this.document.createElement("span");
@@ -255,7 +262,8 @@
           type.textContent=category;
           caption.append(title,type);
           heading.append(caption);
-          item.setAttribute("aria-label",title.textContent+", "+category);
+          const areaAction=pinSearch?(result.canCreateArea?"Als Fläche erstellen":"Keine Fläche verfügbar"):"";
+          item.setAttribute("aria-label",[title.textContent,category,distinction,areaAction].filter(Boolean).join(", "));
         }else heading.append(title);
         const kind=this.kindOf(result);
         if(kind?.label){
@@ -267,8 +275,8 @@
         const detail=this.document.createElement("small");
         detail.textContent=this.detailOf(result);
         item.append(heading);
-        if(!hierarchy)item.append(detail);
-        if(duplicateNotes[index]){
+        if(!dualAction)item.append(detail);
+        if(!dualAction&&duplicateNotes[index]){
           const coords=this.document.createElement("span");
           coords.className="result-coordinates";
           coords.textContent=duplicateNotes[index];
@@ -278,7 +286,7 @@
           this.onChoose(result);
           if(hierarchy)this.releaseHierarchyPress();
         });
-        if(hierarchy){
+        if(dualAction){
           const row=this.document.createElement("div");
           row.className="result-area-actions";
           if(root.Pin2MapAreaHierarchy?.isGeographic(result.categoryId))
@@ -287,7 +295,8 @@
           pin.type="button";
           pin.className="result result-area-pin-action";
           pin.setAttribute("data-hierarchy-key",hierarchyKey+"|pin");
-          pin.setAttribute("aria-label",title.textContent+" als Pin erstellen");
+          pin.setAttribute("aria-label",title.textContent+" als Pin erstellen"+(distinction?", "+distinction:""));
+          if(distinction)pin.title=distinction;
           pin.append(this.objectIcons.element("pin",this.document,this.icons));
           pin.addEventListener("click",()=>{
             this.onChoose(result,"pin");

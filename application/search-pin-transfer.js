@@ -3,6 +3,13 @@
  * port. Project creation and persistence remain outside this service.
  * Provider/network, UI rendering and project persistence remain elsewhere. */
 (function(root){
+  const domain=root.Pin2MapPlaceSearch||
+    (typeof require==="function"?require("../domain/place-search.js"):null);
+  const hierarchy=root.Pin2MapAreaHierarchy||
+    (typeof require==="function"?require("../domain/area-hierarchy.js"):null);
+  const areaPlaceTypes=new Set(["country","state","region","state-district","county","municipal-district",
+    "municipality","city","town","borough","village","suburb","quarter","neighbourhood","hamlet",
+    "locality","island","lake","reservoir","pond"]);
   class SearchPinTransfer{
     constructor({searchView,titleOf,addPin,addressOf=null,mapPort,onLayout,isPrivateLayerVisible,onRenderMarkers}){
       if(!searchView||[titleOf,addPin,onLayout,isPrivateLayerVisible,onRenderMarkers].some(fn=>typeof fn!=="function")||
@@ -20,7 +27,7 @@
       }
       this.searchView.hide();
       const name=this.titleOf(result,query);
-      const pin=this.addressOf?this.addPin(lat,lng,name,this.addressOf(result)):this.addPin(lat,lng,name);
+      const pin=this.addPin(lat,lng,name,this.addressOf?.(result),result.categoryId);
       if(pin){
         this.mapPort.setView({
           center:{lat,lng},
@@ -32,12 +39,19 @@
       return pin||null;
     }
     present(results,query){
-      if(!results.length){
+      const choices=results.filter(result=>!domain.isWatercourse(result)).map(result=>{
+        const categoryId=hierarchy.fromPlaceResult(result);
+        const exactGeometry=["way","relation"].includes(result.osm_type)&&Number(result.osm_id)>0;
+        const namedArea=Boolean(domain.title(result))&&areaPlaceTypes.has(categoryId);
+        return {...result,categoryId,searchQuery:query,__featureType:"pinSearch",
+          canCreateArea:exactGeometry||namedArea||["Polygon","MultiPolygon"].includes(result.geojson?.type),
+          resolveByName:namedArea};
+      });
+      if(!choices.length){
         this.searchView.message("Kein Ort gefunden");
         return;
       }
-      if(results.length===1){this.choose(results[0],query);return;}
-      this.searchView.show(query?results.map(result=>({...result,searchQuery:query})):results);
+      this.searchView.show(choices);
     }
   }
   root.Pin2MapSearchPinTransfer=SearchPinTransfer;

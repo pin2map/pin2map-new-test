@@ -194,7 +194,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
     shadow:getComputedStyle(node).filter,icon:getComputedStyle(node.querySelector("img")).filter
    }));
    assert.ok(paint.width>=2&&paint.color==="rgb(255, 255, 255)"&&paint.shadow.includes("drop-shadow")&&
-     paint.icon==="brightness(0) invert(1)",JSON.stringify(paint));
+     paint.icon==="brightness(0)",JSON.stringify(paint));
    await handle.click();
    await page.locator("#geometryEditor").waitFor();
    assert.equal(await page.locator("#geometryNameLegend").textContent(),"Nationalpark");
@@ -221,6 +221,67 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
  }
 }
 
+async function pinTextSearch(browser){
+ const page=await browser.newPage({viewport:{width:980,height:850},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+ const lake={lat:48.6,lon:9.1,osm_type:"relation",osm_id:56,name:"Testsee",category:"natural",type:"water"};
+ const river={...lake,osm_id:57,name:"Testfluss",category:"waterway",type:"river"};
+ const lookups=[];
+ try{
+  await page.route(/nominatim\.openstreetmap\.org\/lookup/,route=>{
+   lookups.push(new URL(route.request().url()).searchParams.get("osm_ids"));
+   return route.fulfill({json:[{...lake,geojson:{type:"Polygon",
+    coordinates:[[[9,48.5],[9.2,48.5],[9.2,48.7],[9,48.7],[9,48.5]]]}}]});
+  });
+  await page.goto(base,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  await page.evaluate(async({lake,river})=>{
+   const store=await Pin2MapIndexedDBProjectStore.open();
+   try{
+    const project=Pin2MapProjectModel.defaultProject();
+    for(const [key,results] of Object.entries({testsee:[lake,river],testfluss:[river]}))
+     project.geoCache[key]={results,time:Date.now(),requestLimit:25};
+    await store.saveProject(project);
+   }finally{store.close();}
+  },{lake,river});
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
+  async function search(query){
+   await input.fill(query);
+   await input.press("Enter");
+  }
+  await search("Testfluss");
+  await panel.getByText("Kein Ort gefunden").waitFor();
+  await search("Testsee");
+  const row=panel.locator(".result-area-actions");
+  await row.waitFor();
+  assert.equal(await row.count(),1);
+  assert.equal(await row.locator(".result-area-type").textContent(),"See");
+  assert.equal(await row.locator('.result-area-symbol[src$="38-lake.svg"]').count(),1);
+  assert.deepEqual(await row.locator("button").evaluateAll(buttons=>
+   buttons.map(button=>getComputedStyle(button).backgroundColor)),["rgb(226, 239, 232)","rgb(226, 239, 232)"]);
+  assert.equal(await page.locator("#map .pin-marker").count(),0);
+  assert.deepEqual(lookups,[]);
+  await row.locator(".result-area-hierarchy").click();
+  await page.waitForFunction(async()=>{
+   const store=await Pin2MapIndexedDBProjectStore.open();
+   try{
+    const project=await store.loadProject();
+    return project?.areas.some(area=>area.kind==="lake"&&area.categoryId==="lake")&&project.pins.length===0;
+   }finally{store.close();}
+  });
+  await search("Testsee");
+  await row.locator(".result-area-pin-action").click();
+  await page.locator('#map .pin-marker image[href$="38-lake.svg"]').waitFor({state:"attached"});
+  assert.deepEqual(lookups,["R56"],"Only the area action fetches the exact geometry");
+
+  await search("49.2, 8.3");
+  await row.waitFor();
+  assert.equal(await row.locator(".result-area-hierarchy").isDisabled(),true);
+  assert.equal(await row.locator(".result-area-pin-action").isEnabled(),true);
+ }finally{await page.close();}
+}
+
 (async()=>{
  for(const engine of (process.env.CHROMIUM_ONLY?[chromium]:[chromium,webkit])){
   const browser=await engine.launch({executablePath:engine===chromium?process.env.PIN2MAP_CHROMIUM_EXECUTABLE:undefined});
@@ -228,6 +289,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    for(const options of [{first:0},{first:1},{first:0,select:true},{first:0,cancel:true},{first:0,pin:true}]){
     await scenario(browser,options);
    }
+   await pinTextSearch(browser);
    console.log(engine.name(),"area hierarchy, response order, deduplication, focus, selection, cancel");
   }finally{await browser.close();}
  }

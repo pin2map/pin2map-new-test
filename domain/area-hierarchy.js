@@ -84,6 +84,15 @@
     "Industriegebiet","Gewerbegebiet","Wohngebiet","Park","Garten","Friedhof","Sportanlage",
     "Campingplatz","Sonstige Fläche","Sonstiges Objekt"
   ];
+  function fromPlaceResult(result){
+    const category=token(result.class||result.category),type=token(result.type);
+    const addressType=token(result.addresstype);
+    const classified={sortTags:{...result.extratags,[category]:type,addressType,
+      addressRank:result.address_rank??result.place_rank},
+      kind:category==="highway"?"road":category==="building"?"building":addressType||type};
+    if(category==="natural"&&type==="water")classified.kind="lake";
+    return categoryId(classified,result.address?.country_code);
+  }
   const isGeographic=id=>ids.indexOf(id)>=23;
   const categoryLabel=id=>labels[ids.indexOf(id)]||"Gebiet";
   function iconPath(id,fallback="other-object"){
@@ -92,7 +101,7 @@
     const resolved=index<0?ids.indexOf(fallback):index;
     return "./assets/area-categories/"+String(resolved+1).padStart(2,"0")+"-"+ids[resolved]+".svg";
   }
-  const api=Object.freeze({sort,categoryId,categoryLabel,iconPath,isGeographic});
+  const api=Object.freeze({sort,categoryId,categoryLabel,iconPath,isGeographic,fromPlaceResult});
   root.Pin2MapAreaHierarchy=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

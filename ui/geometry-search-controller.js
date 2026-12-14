@@ -115,6 +115,40 @@
       }finally{if(run===featureRun)featureController=null;}
       return;
     }
+    if(kind==="pinSearch"){
+      if(!result.canCreateArea)return;
+      cancelGeometrySearch();
+      const water=["lake","reservoir","pond"].includes(result.categoryId);
+      const featureKind=water?"lake":"area";
+      const name=placeNames.title(result);
+      if(["Polygon","MultiPolygon"].includes(result.geojson?.type))
+        return previewAreaObject(result,featureKind,name,false,result.categoryId);
+      if(!state.allowGeocode){
+        searchView.message("Zum Laden der Fläche bitte die Nominatim-Suche aktivieren.");
+        return;
+      }
+      const run=featureRun,controller=new AbortController();featureController=controller;
+      setGeometryBusy("Fläche wird gesucht …");
+      try{
+        const entry={osmType:result.osm_type,osmId:result.osm_id,name,
+          kind:water?"lake":result.addresstype||result.type};
+        const point={lat:Number(result.lat),lng:Number(result.lon)};
+        const options={signal:controller.signal,countryCode:result.address?.country_code||""};
+        const choice=result.resolveByName?
+          await areaFinder.findContaining(entry,point,options):
+          await areaFinder.lookupPolygon(entry.osmType,entry.osmId,options);
+        if(run!==featureRun)return;
+        if(!choice||placeNames.isWatercourse(choice)){
+          searchView.message("Für diesen Treffer wurde keine Fläche gefunden.");
+          return;
+        }
+        previewAreaObject(choice,water||placeNames.featureType(choice)==="lake"?"lake":"area",
+          name,false,result.categoryId);
+      }catch(error){
+        if(run===featureRun)searchView.message("Gebietssuche fehlgeschlagen: "+error.message);
+      }finally{if(run===featureRun){featureController=null;setGeometryBusy("");}}
+      return;
+    }
     if(kind==="area"||kind==="lake"){previewAreaObject(result,kind);return;}
     if(kind==="river"){
       if(!state.allowGeocode){

@@ -30,11 +30,15 @@ test("zero results show existing no-place message without creating a pin",()=>{
 });
 test("multiple results show list without prematurely creating a pin",()=>{
   const x=fixture(),list=[{name:"A"},{name:"B"}];x.transfer.present(list);
-  assert.deepEqual(x.events,[["show",list]]);
+  assert.equal(x.events.length,1);
+  assert.deepEqual(x.events[0][1].map(row=>row.name),["A","B"]);
 });
-test("one result creates a pin, centers map at minimum zoom 13, without animation",()=>{
+test("one result requires an explicit choice before creating and centering the pin",()=>{
   const x=fixture();const result={lat:"48.77",lon:"9.18",name:"Stuttgart"};
   x.transfer.present([result]);
+  assert.equal(x.events.length,1);
+  assert.equal(x.events[0][0],"show");
+  x.transfer.choose(x.events.shift()[1][0]);
   assert.deepEqual(x.events,[
     "hide",["add",48.77,9.18,"Stuttgart"],
     ["view",{center:{lat:48.77,lng:9.18},zoom:13},{animate:false}],
@@ -84,27 +88,30 @@ test("script, app composition, offline shell and Leaflet boundary",()=>{
   assert.match(sw,/const CACHE='pin2map-new-v\d+'/);
 });
 
-test("the submitted place name survives both automatic and manual search transfer",()=>{
+test("the submitted place name survives single and multiple result selection",()=>{
   const query="Zentralgarage Stuttgart";
   const hit={lat:48.77,lon:9.18,name:"Zentralgarage",category:"amenity",
     address:{road:"Hauptstraße",house_number:"23",city:"Stuttgart"}};
   for(const multiple of [false,true]){
     const x=fixture({nameOf:require("../domain/place-search.js").pinName});
     x.transfer.present(multiple?[hit,{...hit,lon:9.19}]:[hit],query);
-    if(multiple)x.transfer.choose(x.events[0][1][0]);
+    x.transfer.choose(x.events[0][1][0]);
     assert.deepEqual(x.events.find(event=>event[0]==="add"),["add",48.77,9.18,query]);
     assert.equal(hit.searchQuery,undefined);
   }
 });
 
-test("geographic results from pin search always create pins",()=>{
-  for(const [category,type] of [["natural","water"],["waterway","river"],["boundary","administrative"]]){
-    const result={lat:48,lon:9,osm_type:"relation",name:"Treffer",category,type};
-    const single=fixture(),multiple=fixture();
-    single.transfer.present([result]);
-    multiple.transfer.present([result,{name:"Ort"}]);
-    multiple.transfer.choose(multiple.events[0][1][0]);
-    for(const events of [single.events,multiple.events])
-      assert.deepEqual(events.find(event=>event[0]==="add"),["add",48,9,"Treffer"]);
-  }
+test("pin search filters watercourses and offers both actions for mapped lakes",()=>{
+  const x=fixture();
+  const lake={lat:48,lon:9,osm_type:"relation",osm_id:17,name:"See",category:"natural",type:"water"};
+  const river={...lake,name:"Fluss",category:"waterway",type:"river"};
+  const riverbank={...lake,name:"Flussbett",extratags:{water:"river"}};
+  x.transfer.present([river,riverbank]);
+  assert.deepEqual(x.events.shift(),["message","Kein Ort gefunden"]);
+  x.transfer.present([river,lake,riverbank]);
+  const [action,rows]=x.events.shift();
+  assert.equal(action,"show");
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].categoryId,"lake");
+  assert.equal(rows[0].canCreateArea,true);
 });

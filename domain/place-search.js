@@ -100,6 +100,14 @@
     if(!place||place!==city||!district||place.toLocaleLowerCase()===district.toLocaleLowerCase())return place;
     return (district.toLocaleLowerCase().startsWith(place.toLocaleLowerCase()+" ")?district:place+" "+district).slice(0,120);
   }
+  function isWatercourse(result){
+    const category=String(result?.class||result?.category||"").toLowerCase();
+    const types=[result?.type,result?.addresstype,result?.extratags?.water,result?.extratags?.waterway]
+      .map(value=>String(value||"").toLowerCase());
+    const flowing=["river","stream","canal","drain","ditch","waterway","riverbank","tidal_channel"];
+    return types.some(type=>flowing.includes(type))||
+      category==="waterway"&&!["dam","weir","lock_gate","waterfall","boatyard","dock"].includes(types[0]);
+  }
   function featureType(result){
     if(!["way","relation"].includes(result?.osm_type))return null;
     const category=String(result.class||result.category||"").toLowerCase();
@@ -180,7 +188,7 @@
       now-v.time>=0&&now-v.time<ttlMs&&Array.isArray(v.results)
     ).slice(-limit));
   }
-  const api=Object.freeze({featureType,parseCoordinates,localizedName,title,detail,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
+  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
   root.Pin2MapPlaceSearch=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);
