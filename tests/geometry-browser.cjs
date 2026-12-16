@@ -1053,6 +1053,9 @@ const viewports=[
            [13.3,54.2],[13.8,54.2],[13.8,54.9],[13.3,54.9],[13.3,54.2]
          ]]}}])});
    });
+   // The preceding saved-area notice may still cover the intended tap.
+   await page.waitForFunction(([x,y])=>!document.elementFromPoint(x,y)?.closest("#notice"),
+     [px,py],{timeout:10000});
    if(view.mobile)await page.touchscreen.tap(px,py);
    else await page.mouse.click(px,py);
    await page.locator("#mapActionChooser").waitFor({state:"visible",timeout:5000});
