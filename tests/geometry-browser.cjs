@@ -185,6 +185,7 @@ const viewports=[
    await page.locator("#searchInput").fill("bodensee");
    await page.keyboard.press("Tab");
    await page.keyboard.press("l");
+   await adoptTemporaryObject(".p2m-temporary-pin","pins","GPS - ");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).pins.length===1;}finally{db.close();}
@@ -193,9 +194,6 @@ const viewports=[
    assert.equal(await page.locator("#gpsPinPrompt").isHidden(),true);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
-   const gpsIcon=page.locator(".pin-icon").last();
-   assert.equal(await gpsIcon.evaluate(el=>el.classList.contains("p2m-new-object-blink")),true);
-   await gpsIcon.click();
    await page.locator("#pinPanel").waitFor({state:"visible"});
    assert.match(await page.locator("#pinName").inputValue(),/^GPS - \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
    // v306: copy WGS84 coordinates, show the success glyph for precisely one
@@ -301,7 +299,7 @@ const viewports=[
    });
    // Unlike waitForFunction with async DB predicates, explicitly await each
    // transaction read before accepting an individual saved-area result.
-   async function adoptTemporaryPlate(selector, collection, name){
+   async function adoptTemporaryObject(selector, collection, name){
      const preview=page.locator(selector);
      await preview.waitFor({state:"visible",timeout:12000});
      assert.equal(await page.evaluate(async({collection,name})=>{
@@ -316,7 +314,7 @@ const viewports=[
      await preview.waitFor({state:"detached"});
    }
    async function waitForSavedPlateArea(name){
-     await adoptTemporaryPlate(".p2m-plate-area-handle","areas",name);
+     await adoptTemporaryObject(".p2m-plate-area-handle","areas",name);
      await page.locator("#geometryEditor").waitFor({state:"visible"});
      await page.keyboard.press("Escape");
      const deadline=Date.now()+12000;
@@ -504,12 +502,13 @@ const viewports=[
      .waitFor({state:"visible",timeout:12000});
    assert.equal(await page.locator('.result-area-symbol[src$="03-state.svg"]').count(),1);
    await page.locator("#searchResults .result").first().click();
+   await adoptTemporaryObject(".p2m-plate-area-handle","areas","Testfläche");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(a=>a.name==="Testfläche"&&a.layerId==="private");}
      finally{db.close();}
    },null,{timeout:10000});
-   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
+   assert.equal(await page.locator("#geometryEditor").isHidden(),false);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    const newArea=page.locator("#map .leaflet-overlay-pane path.p2m-new-object-blink-geometry");
@@ -520,7 +519,6 @@ const viewports=[
    assert.equal(await newArea.first().evaluate(el=>getComputedStyle(el).animationName),
      "none","Reduced motion disables the freshly saved area pulse");
    await page.emulateMedia({reducedMotion:"no-preference"});
-   await page.locator(".p2m-area-name-label").first().click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),5);
@@ -705,6 +703,7 @@ const viewports=[
      const s=getComputedStyle(el);return [Math.round(parseFloat(s.width)),Math.round(parseFloat(s.height))];
    }),[16,16],"Canonical area asset retains the normal result-icon geometry");
    await page.locator("#searchResults .result").first().click();
+   await adoptTemporaryObject(".p2m-plate-area-handle","areas","Testsee");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(a=>a.kind==="lake"&&a.layerId==="private");}
@@ -889,12 +888,13 @@ const viewports=[
    await page.waitForFunction(()=>document.querySelector("#geometrySearchBusy")&&
      !document.querySelector("#geometrySearchBusy").classList.contains("hidden"),
      null,{timeout:5000});
+   await adoptTemporaryObject(".p2m-plate-area-handle","rivers","Testfluss");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).rivers.some(r=>r.name==="Testfluss"&&r.layerId==="private");}
      finally{db.close();}
    },null,{timeout:30000});
-   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
+   assert.equal(await page.locator("#geometryEditor").isHidden(),false);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    const savedRiverStroke=page.locator("#map .leaflet-overlay-pane path.p2m-new-object-blink-geometry");
@@ -904,7 +904,6 @@ const viewports=[
    assert.equal(await page.locator("#map .leaflet-overlay-pane path.leaflet-interactive").evaluateAll(
      els=>els.filter(el=>getComputedStyle(el).animationName!=="none").length),0,
      "Interactive river touch corridors must not pulse");
-   await page.locator(".p2m-river-name-label").first().click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometrySearchBusy").isHidden(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
@@ -1024,7 +1023,8 @@ const viewports=[
      }
    });
    await page.locator("#searchResults .result").first().click();
-   // Map-tap polygon selection is persisted immediately without moving the camera.
+   // The map stays in place both during preview and during adoption.
+   await adoptTemporaryObject(".p2m-plate-area-handle","areas","Neusüdwales");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(x=>x.name==="Neusüdwales"&&x.layerId==="private");}
@@ -1066,6 +1066,7 @@ const viewports=[
            [13.3,54.2],[13.8,54.2],[13.8,54.9],[13.3,54.9],[13.3,54.2]
          ]]}}])});
    });
+   await page.locator("#geometryEditor .geometry-ok").click();
    // The preceding saved-area notice may still cover the intended tap.
    await page.waitForFunction(([x,y])=>!document.elementFromPoint(x,y)?.closest("#notice"),
      [px,py],{timeout:10000});
@@ -1082,6 +1083,7 @@ const viewports=[
      "Military restriction must be offered at the map tap");
    await page.evaluate(()=>{window.__mapTapCameraTrace=[];});
    await page.locator("#searchResults .result").filter({hasText:"Nationalpark Jasmund"}).click();
+   await adoptTemporaryObject(".p2m-plate-area-handle","areas","Nationalpark Jasmund");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(a=>a.name==="Nationalpark Jasmund"&&a.layerId==="private");}
@@ -1150,7 +1152,7 @@ const viewports=[
    await page.locator('.search-type-choice[data-search-type="plate"]').click();
    await page.locator('#searchResults .result').filter({hasText:"HVL"}).first().click();
    try{
-   await adoptTemporaryPlate(".p2m-plate-preview-pin","pins","HVL");
+   await adoptTemporaryObject(".p2m-temporary-pin","pins","HVL");
    await waitForStored(project=>project?.pins?.some(pin=>
      pin.layerId==="private"&&pin.name.includes("HVL")&&pin.name.includes("Rathenow")&&
      pin.name.includes("Ersatzort")),"HVL geographic fallback");
@@ -1188,7 +1190,7 @@ const viewports=[
    await page.locator("#searchInput").fill("GU");
    await page.locator('.search-type-choice[data-search-type="plate"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Graz"}).first().click();
-   await adoptTemporaryPlate(".p2m-plate-preview-pin","pins","GU");
+   await adoptTemporaryObject(".p2m-temporary-pin","pins","GU");
    await page.locator("#closePin").click();
    await waitForStored(project=>project?.pins?.some(pin=>
      pin.layerId==="private"&&pin.name.includes("GU")&&pin.name.includes("Gratkorn")),

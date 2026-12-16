@@ -62,10 +62,11 @@ test("full pink pin is clickable without persistence and labels reference places
  assert.equal(group.children.length,2);
  const pin=group.children[0],label=group.children[1];
  assert.match(pin.options.icon.html,/pin-marker-shape/);
- assert.match(pin.options.icon.html,/pin-status-segments/);
+ assert.doesNotMatch(pin.options.icon.html,/pin-status-segments/);
+ assert.match(pin.options.icon.html,/M15 9v5l3 2/);
  assert.equal(pin.options.icon.className,"pin-icon p2m-temporary-pin");
  assert.deepEqual(pin.options.icon.iconSize,[52,56]);
- assert.match(pin.options.icon.html,/#e64294/);
+ assert.match(pin.options.icon.html,/#FF40FF/);
  assert.match(label.options.icon.html,/Ersatzort/);
  pin.handlers.click({originalEvent:{}});
  label.handlers.click({originalEvent:{}});
@@ -127,7 +128,7 @@ test("pink polygon replaces old pin overlay and offers a tappable label",()=>{
  assert.ok(map.removed.includes(old),"Old preview must be removed on new object");
  const group=adapter.temporaryPlateArea.group;
  assert.equal(group.children.length,2);
- assert.equal(group.children[0].options.style.color,"#e64294");
+ assert.equal(group.children[0].options.style.color,"#FF40FF");
  group.children[1].handlers.click({originalEvent:{}});
  assert.equal(tapped,1);
 });
@@ -139,7 +140,7 @@ test("river draws pink line and a separate 24px invisible tap corridor",()=>{
  assert.ok(map.removed.includes(old));
  const group=adapter.temporaryPlateArea.group;
  assert.equal(group.children.length,3);
- assert.equal(group.children[0].options.color,"#e64294");
+ assert.equal(group.children[0].options.color,"#FF40FF");
  assert.equal(group.children[1].options.weight,24);
  assert.equal(group.children[1].options.interactive,true);
  group.children[1].handlers.click({originalEvent:{},latlng:{lat:49,lng:10}});

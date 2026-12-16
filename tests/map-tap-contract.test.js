@@ -41,7 +41,7 @@ test("Kartentip pin immediately enters the regular stored pin-info dataflow",()=
  const app=source("app.js"),service=source("application/object-creation-service.js"),
    acceptance=source("ui/object-acceptance-controller.js");
  assert.match(app,/onPin:point=>addPin\(point\.lat,point\.lng,"","map"\)/);
- assert.match(app,/showObjectPreview=entry=>objectAcceptance.accept\(entry\)/);
+ assert.match(app,/acceptProjectObject=entry=>objectAcceptance.accept\(entry\)/);
  assert.match(service,/pinOperations.createPin\(project,/);
  assert.match(service,/lat:entry.point.lat,lng:entry.point.lng,name,layerId/);
  assert.match(app,/privateId:PRIVATE_ID/);

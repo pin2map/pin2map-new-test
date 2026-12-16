@@ -164,29 +164,31 @@
       this.map.removeLayer(old.group);
       this.temporaryPlateArea=null;
     }
+    temporaryClockHandle(){
+      return '<span class="p2m-plate-area-handle" aria-hidden="true">'+
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+
+        '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg></span>';
+    }
     showTemporaryPlateArea(entry,onLabel){
       this.clearTemporaryPlateArea();
       if(!["Polygon","MultiPolygon"].includes(entry?.geojson?.type))
-        throw new TypeError("Temporary plate area requires a polygon");
+        throw new TypeError("Temporary area requires a polygon");
       const prepared=window.Pin2MapAreaGeometry.prepare(entry.geojson,{
         touchDevice:/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.maxTouchPoints>1
       });
       const group=window.L.layerGroup().addTo(this.map);
       const shape=window.L.geoJSON(prepared.geometry,{
-        interactive:false,className:entry.platePreview?"p2m-temporary-plate-geometry":"p2m-temporary-geometry-visible",
-        style:{color:"#e64294",weight:3,dashArray:entry.platePreview?"7 5":null,
-          fillColor:"#f35ba9",fillOpacity:0.32,interactive:false}
+        interactive:false,className:"p2m-temporary-geometry-visible",
+        style:{color:"#FF40FF",weight:3,dashArray:"7 5",
+          fillColor:"#FF40FF",fillOpacity:0.32,interactive:false}
       }).addTo(group);
       const bounds=shape.getBounds();
       if(!bounds.isValid()){this.map.removeLayer(group);throw new Error("Ungültige Gebietsgrenze");}
       const label=document.createElement("span");
       label.className="p2m-plate-label";label.textContent=entry.label;
-      const handle=entry.platePreview
-        ?'<img class="p2m-plate-area-handle" alt="" src="'+window.Pin2MapAreaHierarchy.iconPath(entry.categoryId||"other-area","other-area")+'">'
-        :"";
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html:handle+label.outerHTML,className:"p2m-plate-label-wrap"+(handle?" p2m-plate-area-wrap":""),
+        icon:window.L.divIcon({html:this.temporaryClockHandle()+label.outerHTML,className:"p2m-plate-label-wrap p2m-plate-area-wrap",
           iconSize:[0,0],iconAnchor:[0,0]})
       }).addTo(group);
       marker.on("click",event=>{
@@ -209,13 +211,13 @@
           marker.setOpacity(1);
         }else marker.setOpacity(0);
       };
-      this.temporaryPlateArea={group,reposition,areaMarker:entry.platePreview?marker:null};
+      this.temporaryPlateArea={group,reposition,labelMarker:marker};
       this.map.on("moveend zoomend resize",reposition);
       if(!entry.preserveViewport)this.map.fitBounds(bounds,{padding:[40,40],maxZoom:11,animate:false});
       reposition();
     }
     setTemporaryPlateLabelsVisible(visible){
-      this.temporaryPlateArea?.areaMarker?.getElement()?.classList.toggle("p2m-plate-hide-label",!visible);
+      this.temporaryPlateArea?.labelMarker?.getElement?.()?.classList.toggle("p2m-plate-hide-label",!visible);
     }
     // Shared transient object renderer: no project records or persistence.
     // Pin and reference-place previews have the same 52x56 pin geometry.
@@ -226,25 +228,16 @@
          !Number.isFinite(p.lng)||Math.abs(p.lng)>180)
         throw new TypeError("Invalid temporary pin position");
       const group=window.L.layerGroup().addTo(this.map);
-      const html='<div class="pin-marker" style="color:#e64294">'+
+      const html='<div class="pin-marker" style="color:#FF40FF">'+
         '<svg class="pin-marker-shape" viewBox="0 0 30 40" aria-hidden="true">'+
         '<path d="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z" '+
-        (entry.platePreview
-          ?'fill="#f9d6e8" stroke="#e64294" stroke-width="2.4" stroke-dasharray="3 2" stroke-linejoin="round"/>'+
-            '<circle cx="15" cy="14" r="8" fill="none" stroke="#8b165a"/>'+
-            '<path d="M15 9v5l3 2" fill="none" stroke="#8b165a" stroke-linecap="round"/>'
-          :'fill="currentColor" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>'+
-        '<g class="pin-status-segments">'+
-        '<path d="M15 14 8.1 18A8 8 0 0 1 15 6Z" fill="#e8edf2"/>'+
-        '<path d="M15 14 15 6A8 8 0 0 1 21.9 18Z" fill="#e8edf2"/>'+
-        '<path d="M15 14 21.9 18A8 8 0 0 1 8.1 18Z" fill="#e8edf2"/>'+
-        '<circle cx="15" cy="14" r="8" fill="none" stroke="#fff" stroke-width="1.1"/>'+
-        '<path d="M15 14V6M15 14 8.1 18M15 14 21.9 18" '+
-        'stroke="#fff" stroke-width="1.05" stroke-linecap="round"/></g>')+
+        'fill="#ffddff" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3 2" stroke-linejoin="round"/>'+
+        '<circle cx="15" cy="14" r="8" fill="none" stroke="#741674"/>'+
+        '<path d="M15 9v5l3 2" fill="none" stroke="#741674" stroke-linecap="round"/>'+
         '</svg></div>';
       const pin=window.L.marker([p.lat,p.lng],{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html,className:entry.platePreview?"pin-icon p2m-plate-preview-pin":"pin-icon p2m-temporary-pin",
+        icon:window.L.divIcon({html,className:"pin-icon p2m-temporary-pin",
           iconSize:[52,56],iconAnchor:[26,39]})
       }).addTo(group);
       const label=document.createElement("span");
@@ -284,7 +277,7 @@
           this.temporaryPinGesture(tag,tap,pin);
         }
       };
-      this.temporaryPlateArea={group,entry,pinMarker:pin,updateLabel,reposition:()=>{}};
+      this.temporaryPlateArea={group,entry,pinMarker:pin,labelMarker:tag,updateLabel,reposition:()=>{}};
       if(!entry.preserveViewport)
         this.map.setView([p.lat,p.lng],Math.max(this.map.getZoom(),12),{animate:false});
     }
@@ -316,13 +309,13 @@
         .map(chain=>chain.map(point=>[point[0],point[1]]));
       if(!lines.length){this.map.removeLayer(group);throw new TypeError("Empty river geometry");}
       const shape=window.L.polyline(lines,{
-        color:"#e64294",weight:5,opacity:0.96,interactive:false,
+        color:"#FF40FF",weight:5,opacity:0.96,interactive:false,
         className:"p2m-temporary-geometry-visible"
       }).addTo(group);
       // The thin visible river line needs an iPhone-sized invisible tap
       // corridor, just like permanently saved river objects.
       const hit=window.L.polyline(lines,{
-        color:"#e64294",weight:24,opacity:0.015,
+        color:"#FF40FF",weight:24,opacity:0.015,
         interactive:true,bubblingMouseEvents:false,
         className:"p2m-temporary-river-hit"
       }).addTo(group);
@@ -332,8 +325,8 @@
       label.textContent=entry.label||entry.name||"Fluss";
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html:label.outerHTML,
-          className:"p2m-plate-label-wrap",iconSize:[0,0],iconAnchor:[0,0]})
+        icon:window.L.divIcon({html:this.temporaryClockHandle()+label.outerHTML,
+          className:"p2m-plate-label-wrap p2m-plate-area-wrap",iconSize:[0,0],iconAnchor:[0,0]})
       }).addTo(group);
       const click=event=>{
         if(event.originalEvent)window.L.DomEvent.stop(event.originalEvent);
@@ -349,7 +342,7 @@
         marker.setLatLng(this.map.containerPointToLatLng([anchor.x,anchor.y]));
         marker.setOpacity(1);
       };
-      this.temporaryPlateArea={group,reposition};
+      this.temporaryPlateArea={group,reposition,labelMarker:marker};
       this.map.on("moveend zoomend resize",reposition);
       if(!entry.preserveViewport)this.map.fitBounds(bounds,{padding:[40,40],maxZoom:11,animate:false});
       reposition();

@@ -51,8 +51,8 @@ async function run(engine){
   },null,{timeout:12000});
   assert.deepEqual(await names(),[],"HH must remain outside project storage until adoption");
   await preview.waitFor();
-  const path=page.locator(".p2m-temporary-plate-geometry");
-  assert.equal(await path.getAttribute("stroke"),"#e64294");
+  const path=page.locator(".p2m-temporary-geometry-visible");
+  assert.equal((await path.getAttribute("stroke")).toLowerCase(),"#ff40ff");
   assert.equal(await path.getAttribute("stroke-dasharray"),"7 5");
   assert.equal(await page.locator(".p2m-plate-area-wrap .p2m-plate-label").isVisible(),false);
   await page.getByRole("button",{name:"Vergrößern",exact:true}).click();

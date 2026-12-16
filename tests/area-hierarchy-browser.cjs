@@ -171,6 +171,9 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    await page.mouse.up();
    await lookup;
    await panel.waitFor({state:"hidden"});
+   await page.locator(".p2m-plate-area-handle").click();
+   await page.locator("#plateAreaConfirm .plate-area-yes").click();
+   await page.locator("#geometryEditor .geometry-ok").click();
    const deadline=Date.now()+10000;
    let saved=false;
    while(!saved&&Date.now()<deadline){
@@ -351,6 +354,9 @@ async function pinTextSearch(browser){
   assert.equal(await page.locator("#map .pin-marker").count(),0);
   assert.deepEqual(lookups,[]);
   await row.locator(".result-area-hierarchy").click();
+  await page.locator(".p2m-plate-area-handle").click();
+  await page.locator("#plateAreaConfirm .plate-area-yes").click();
+  await page.locator("#geometryEditor .geometry-ok").click();
   await page.waitForFunction(async()=>{
    const store=await Pin2MapIndexedDBProjectStore.open();
    try{

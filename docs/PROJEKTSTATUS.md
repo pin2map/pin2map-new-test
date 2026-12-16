@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v481 – Einheitliche temporäre Suchobjekte
+
+GPS- und Kennzeichen-Pins sowie Flächen, Seen und Flüsse aus den geografischen Suchwegen erscheinen zuerst als Karten-Vorschau. Das gilt auch für Flächen aus dem Kartentipp. Die Signalfarbe ist `#FF40FF`. Uhr und Puls kennzeichnen die Vorschau, während der Anfasser bei ausgeblendeten Namenslabels bedienbar bleibt. „Übernehmen“ erzeugt einmalig ein reguläres Projektobjekt und öffnet dessen Editor. Reguläre Orts-Pins werden direkt gespeichert.
+
+Lokale Nachweise umfassen die Geometrie- und GPS-Suche in Chromium mit Desktop- und iPhone-Viewport, die Kartenhierarchie und Kennzeichenvorschau in Chromium und WebKit sowie die aktualisierten Node- und Architekturprüfungen.
+
 ### v480 – Standardpalette und Farbverwaltung
 
 Die neue Standardpalette verwendet in dieser Reihenfolge `#0E5D1F`, `#1E90FF`, `#FF8C00`, `#008B8B`, `#FF0000`, `#000000`, `#8A2BE2`, `#FFD700` und `#002E7A`. Ohne individuelle Ebenenfarbe folgt Privat der ersten Palettenfarbe. „Farben zurücksetzen“ im Register „Oberfläche“ stellt die Palette wieder her. Gespeicherte individuelle Ebenen-, Objekt- und Signalfarben bleiben bestehen.

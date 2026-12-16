@@ -23,7 +23,7 @@ test("ordinary creation is saved immediately and plate results use the transient
  for(const fragment of ['new window.Pin2MapObjectAcceptanceController',
    'Pin2MapObjectCreationService','onPersist:()=>dbWrite()',
    'onSave:()=>save()','onPin:point=>addPin(point.lat,point.lng,"","map")',
-   'onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps")'])
+   'onAccept:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps"'])
    assert.ok(app.includes(fragment),fragment);
  for(const fragment of ['pinOperations.createPin(project,',
    'projectFeatures.createArea(project,','projectFeatures.createRiver(project,'])

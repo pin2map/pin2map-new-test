@@ -44,7 +44,7 @@
   let projectStore, state = defaults(), mapAdapter, markerView, moveView, moveGuide, panelPositioner, moveController;
   const uiState = new window.Pin2MapUIState();
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
-  let temporaryPlateEntry=null;
+  let temporarySearchEntry=null;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
   let routeEndpointPinId=null;
@@ -103,7 +103,7 @@
   const layerView = new window.Pin2MapLayerView({
     getElement:$,document,
     onVisibility:(id,visible)=>{
-      clearPlatePreview();
+      clearSearchObject();
       filterOps.setLayerVisible(state,id,visible);
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
       fitVisibleProject.fit({project:state,pinFilter,currentFilter:currentPinFilter,
@@ -158,7 +158,7 @@
       routeSession.restoreSet(saved.routing);
     },
     onChooseLayer:id=>{
-      clearPlatePreview();
+      clearSearchObject();
       if(moveSearchMatches(id))return;
       fitVisibleProject.fit({project:state,layerId:id,mapPort:mapAdapter,onFit:updatePanelLayout});
     },
@@ -172,7 +172,7 @@
     getSuggestedName:()=>objectSearchController.view?.matches.length?
       objectSearchController.view.query.trim():window.Pin2MapLayerCreation.suggestedName(),
     onVisibilityCycle:visibleById=>{
-      clearPlatePreview();
+      clearSearchObject();
       for(const [id,visible] of Object.entries(visibleById))
         filterOps.setLayerVisible(state,id,visible);
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
@@ -547,7 +547,7 @@
       updateModeUI();
     },
     onOrdinaryClick:position=>{
-      clearPlatePreview();
+      clearSearchObject();
       if(gestures.consumeDismissedTap())return;
       if(anyMapMenuOpen()){closeAllMapMenus();return;}
       cancelGeometrySearch();
@@ -801,7 +801,7 @@
     notesExport.positionReturn({x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:target?.rects?.[0]?.bottom},rect);
   }
   function openGeometryEditor(type,item,position){
-    clearPlatePreview();
+    clearSearchObject();
     if(!geometryEditor)return;
     closeAllMapMenus();
     const xy=mapAdapter.project(position);
@@ -879,7 +879,7 @@
     isSatelliteActive:()=>satelliteInspector.isActive(),
     getVisiblePins:()=>markerView.visiblePins(),
     getPinOverlap:()=>pinOverlapZoom,getFeatureOverlap:()=>featureOverlapZoom,
-    closeMapMenus:closeAllMapMenus,selectPinUseCase:id=>{if(id)clearPlatePreview();return pinSession.select(id);},
+    closeMapMenus:closeAllMapMenus,selectPinUseCase:id=>{if(id)clearSearchObject();return pinSession.select(id);},
     takeGpsFocusId:id=>{
       if(id!==pendingNewGpsPinId)return false;
       pendingNewGpsPinId=null;return true;
@@ -936,7 +936,7 @@
     updateModeUI:()=>updateModeUI(),
     validatePosition:projectModel.position,
     getZoom:()=>mapAdapter.getViewport().zoom,
-    accept:entry=>showObjectPreview(entry)
+    accept:entry=>acceptProjectObject(entry)
   });
   const objectCreation=window.Pin2MapObjectCreationService({
     pinOperations:pinOps,projectFeatures,
@@ -958,12 +958,12 @@
     onNotice:message=>showNotice(message),
     onPersist:()=>dbWrite()
   });
-  // Immediate adoption into Privat: never reintroduce a confirmation step.
-  const showObjectPreview=entry=>objectAcceptance.accept(entry);
+  // Ordinary pins are created immediately. Search geometry uses the preview below.
+  const acceptProjectObject=entry=>objectAcceptance.accept(entry);
   const pinEntry=new window.Pin2MapPinEntryCoordinator({
     closeMapMenus:()=>closeAllMapMenus(),
     getMapZoom:()=>mapAdapter.getViewport().zoom,
-    accept:entry=>showObjectPreview(entry)
+    accept:entry=>acceptProjectObject(entry)
   });
   function addPin(lat,lng,name,source="search",address=""){return pinEntry.create(lat,lng,name,source,address);}
   function commitPin(lat,lng,name){return pinSession.add(lat,lng,name);}
@@ -974,8 +974,8 @@
     cancelPlace:()=>searchForm.cancel(),hideResults:()=>searchView.hide(),
     showResults:(rows,options)=>searchView.show(rows,options),
     message:text=>searchView.message(text),
-    showObjectPreview:entry=>showObjectPreview(entry),
-    showPlatePreview:entry=>showTemporaryPlate(entry),
+    showObjectPreview:entry=>showTemporaryObject(entry),
+    showPlatePreview:entry=>showTemporaryObject(entry),
     createCategoryPin:(point,name,categoryId)=>pinEntry.create(point.lat,point.lng,name,"map","",categoryId),
     clearObjectPreview:()=>clearObjectPreview(),
     showNotice:message=>showNotice(message)
@@ -987,26 +987,35 @@
   const findPlateCode=code=>geometrySearch.findPlateCode(code);
   const showPlateSelection=result=>geometrySearch.showPlateSelection(result);
   const choosePlateResult=entry=>geometrySearch.choosePlateResult(entry);
-  function showTemporaryPlate(source){
+  function showTemporaryObject(source){
     clearObjectPreview();
     uiState.clearSelection();geometryEditor?.close(false);renderPinPanel();
-    const entry={...source,platePreview:true};
-    temporaryPlateEntry=entry;
+    const entry={...source};
+    temporarySearchEntry=entry;
     const showPrompt=position=>platePanel.show(entry,position);
-    if(entry.kind==="point")mapAdapter.showTemporaryPlatePoint(entry,showPrompt);
+    if(entry.kind==="point")mapAdapter.showTemporaryPin(entry,showPrompt);
+    else if(entry.kind==="river")mapAdapter.showTemporaryRiver(entry,showPrompt);
     else mapAdapter.showTemporaryPlateArea(entry,showPrompt);
-    mapAdapter.setTemporaryPlateLabelsVisible(state.labelsVisible&&state.labelTypes?.areas!==false);
+    refreshTemporaryLabels();
   }
-  function clearPlatePreview(){
-    geometrySearch.cancelPlateSearch();
-    if(!temporaryPlateEntry)return;
-    temporaryPlateEntry=null;
+  function refreshTemporaryLabels(){
+    const entry=temporarySearchEntry;
+    if(!entry)return;
+    const type=entry.kind==="point"?"pins":entry.kind==="river"?"rivers":
+      entry.featureKind==="lake"?"lakes":"areas";
+    mapAdapter.setTemporaryPlateLabelsVisible(state.labelsVisible!==false&&state.labelTypes?.[type]!==false);
+  }
+  function clearSearchObject(){
+    cancelGeometrySearch();
+    gpsLocation?.close();
+    if(!temporarySearchEntry)return;
+    temporarySearchEntry=null;
     platePanel?.close();
     mapAdapter?.clearTemporaryPlateArea();
   }
   function clearObjectPreview(){
     temporaryMove.cancel();
-    clearPlatePreview();
+    clearSearchObject();
     temporaryLayerPicker?.close();
     platePanel?.close();
     gpsLocation?.close();
@@ -1126,7 +1135,7 @@
     onChange:(visible,types)=>{
       state.labelsVisible=visible;
       state.labelTypes=types;
-      mapAdapter.setTemporaryPlateLabelsVisible(visible&&types?.areas!==false);
+      refreshTemporaryLabels();
       save();renderMarkers();renderGeometry();updateLabelButton();
       if(routeMapView?.snapshot?.mode==="transit")routeMapView.render(routeMapView.snapshot);
     }
@@ -1408,8 +1417,7 @@
     gpsLocation=new window.Pin2MapGpsLocationController({
       document,getElement:$,geolocation:navigator.geolocation,
       mapPort:mapAdapter,onNotice:showNotice,
-      // A valid GPS fix is immediately saved as a normal Privat pin.
-      onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps")
+      onAccept:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps",preserveViewport:true})
     });
     gpsLocation.bind();
     quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
@@ -1477,11 +1485,11 @@
       document,getElement:$,icons:window.Pin2MapIcons,mapPort:mapAdapter,
       onRemove:()=>clearObjectPreview(),
       onAccept:(entry,position)=>{
-        if(temporaryPlateEntry!==entry)return;
+        if(temporarySearchEntry!==entry)return;
         const created=objectAcceptance.accept(entry);
         if(!created)return;
         if(entry.kind==="point")selectPin(created.id);
-        else openGeometryEditor("area",created,position);
+        else openGeometryEditor(entry.kind==="river"?"river":"area",created,position);
       }
     });
     platePanel.bind();

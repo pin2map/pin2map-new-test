@@ -174,8 +174,8 @@ test("saved nine-color palettes and existing layer colors remain intact until an
 });
 test("temporary pink preview pins blink without animating Leaflet's hitbox",()=>{
  const css=read("styles.css"),adapter=read("map-adapter-leaflet.js");
- assert.match(adapter,/className:entry\.platePreview\?"pin-icon p2m-plate-preview-pin":"pin-icon p2m-temporary-pin"/);
- assert.match(adapter,/style="color:#e64294"/);
+ assert.match(adapter,/className:"pin-icon p2m-temporary-pin"/);
+ assert.match(adapter,/style="color:#FF40FF"/);
  assert.match(css,/#map \.leaflet-marker-icon\.pin-icon\.p2m-temporary-pin \.pin-marker-shape\s*\{/);
  assert.match(css,/animation:p2m-temporary-pin-blink 1\.3s ease-in-out infinite/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)\s*\{[\s\S]*?#map \.leaflet-marker-icon\.pin-icon\.p2m-temporary-pin \.pin-marker-shape\s*\{\s*animation:none/);
@@ -185,11 +185,11 @@ test("temporary pink preview pins blink without animating Leaflet's hitbox",()=>
 
 test("temporary area and lake polygons as well as river strokes blink, not river touch corridors",()=>{
  const adapter=read("map-adapter-leaflet.js"),css=read("styles.css");
- assert.match(adapter,/interactive:false,className:entry\.platePreview\?"p2m-temporary-plate-geometry":"p2m-temporary-geometry-visible"/,
+ assert.match(adapter,/interactive:false,className:"p2m-temporary-geometry-visible"/,
   "GeoJSON polygon layer must get its CSS class during path construction");
- assert.match(adapter,/color:"#e64294",weight:5,opacity:0\.96,interactive:false,\s*className:"p2m-temporary-geometry-visible"/,
+ assert.match(adapter,/color:"#FF40FF",weight:5,opacity:0\.96,interactive:false,\s*className:"p2m-temporary-geometry-visible"/,
   "River centerline must have a transient-only CSS class");
- assert.match(adapter,/color:"#e64294",weight:24,opacity:0\.015,\s*interactive:true,bubblingMouseEvents:false,\s*className:"p2m-temporary-river-hit"/,
+ assert.match(adapter,/color:"#FF40FF",weight:24,opacity:0\.015,\s*interactive:true,bubblingMouseEvents:false,\s*className:"p2m-temporary-river-hit"/,
   "River touch corridor must be a separate, unanimated path");
  assert.match(css,/#map \.leaflet-overlay-pane path\.p2m-temporary-geometry-visible\s*\{\s*animation:p2m-temporary-pin-blink 1\.3s ease-in-out infinite;/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)[\s\S]*?#map \.leaflet-overlay-pane path\.p2m-temporary-geometry-visible\s*\{\s*animation:none;/);
