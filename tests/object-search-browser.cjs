@@ -4,6 +4,27 @@ const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||
  "https://pin2map.github.io/pin2map-new-test/preview/";
+const previewOrigin=new URL(base).origin;
+const releaseAssets=new Map();
+async function shareReleaseAssets(context){
+ await context.route(url=>url.origin===previewOrigin&&/\.(?:js|css)$/.test(url.pathname)&&
+   /^pin2map-preview-v\d+$/.test(url.searchParams.get("__p2m_release")||""),async route=>{
+  const url=route.request().url();
+  let payload=releaseAssets.get(url);
+  if(!payload){
+   const response=await route.fetch();
+   if(!response.ok()){await route.fulfill({response});return;}
+   const headers=response.headers();
+   delete headers["content-encoding"];
+   delete headers["content-length"];
+   delete headers["transfer-encoding"];
+   payload={status:response.status(),headers,body:await response.body()};
+   releaseAssets.set(url,payload);
+   await response.dispose();
+  }
+  await route.fulfill(payload);
+ });
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,
   executablePath:process.env.PIN2MAP_CHROMIUM_EXECUTABLE||undefined,args:["--no-sandbox"]});
@@ -11,6 +32,9 @@ const base=process.env.PIN2MAP_TEST_URL||
   for(const width of [320,375,390,768,1280]){
    const height=width===320?568:width===375?667:width===390?844:width===768?1024:800;
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block"});
+   // Exercise the same live release in independent project databases while
+   // reusing its immutable, release-keyed HTTP assets across viewports.
+   await shareReleaseAssets(context);
    const page=await context.newPage(),errors=[];
    page.on("pageerror",err=>errors.push(err.message));
    const failedScripts=[];
