@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-16 (Entwicklung **v480 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v484 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -25,19 +25,25 @@
 
 Der Routingtest in der Zwischenversion v481 erkannte, dass GPS-Entdeckung und die ausdrücklich gewählte GPS-Route noch dieselbe UI-Schnittstelle verwendeten. v484 trennt die Vorschau der GPS-Suche vom regulären Erstellungsprozess einer ausdrücklich angeforderten Route. Die Regression ist in Chromium und WebKit geprüft.
 
-### v483 – Ergänzende Gewässer-Kandidaten
+**Prüfnachweise v484:** 886 Node-Tests, Architekturprüfungen, Chromium- und WebKit-Regressionen, Routing und der erneut ausgeführte Pages-Lauf bestanden. Auf der HTTPS-Preview sind die ausgelieferten Skripte und Styles mit dem Funktionscommit abgeglichen. Der Service Worker lädt die App im Offline-Betrieb. Live-Browsertests bestätigten die Palette mit Neustart, HH als gemeinsames Suchergebnis, den Schutz einer gedrückten Trefferzeile bei später eintreffenden Ergebnissen, die strukturierte Suche nach NO-0150 und die ausdrückliche Übernahme eines temporären PLZ-Pins. Zusätzliche Live-Prüfungen deckten Reduced Motion, Export und Journal sowie mehrfache Klicks bei der Übernahme ab. Die tatsächliche internationale Anbieterabdeckung und die Gleichwertigkeit des vereinfachten Fluss-Einstiegs bleiben offen.
+
+Bei zwölf komplexen Flächen mit Anfassern war im lokalen Test der nächste Ereignisschleifendurchlauf in Chromium nach rund 249 ms und in WebKit nach rund 168 ms möglich. Die Vergleichsmessung mit v479 lag bei rund 217 ms beziehungsweise 263 ms. Ein kontrollierter Suchtest mit 25 ms Ortsantwort und 220 ms Gewässerantwort lieferte den ersten Treffer nach 27 ms statt 30 ms ohne Ergänzung und die vollständige Liste nach 248 ms. Das sind Testlaufzeiten mit simulierten Anbieterantworten. Die reale iPhone- und iPad-Geräteabnahme steht aus.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Funktionscommit](https://github.com/pin2map/pin2map-new-test/commit/2097bcd6) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/49783537568/attempts/2) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/49783537516) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/49783537589) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/49783537681)
+
+### In v484 enthalten – Ergänzende Gewässer-Kandidaten
 
 Die Ortssuche zeigt verfügbare Treffer während der ergänzenden Gewässerabfrage. Overpass liefert bei plausiblen Gewässernamen Metadaten in einem begrenzten Abruf. Die Anwendung führt identische OSM-Objekte zusammen und lässt anhand der Relationsmitgliedschaft bestätigte Teilstücke weg. Bei einer Auswahl lädt sie den konkreten Verlauf. Erst mehrere tatsächlich passende Elternrelationen erzeugen eine neue Auswahl. Beide Nominatim-Suchwege und die bestehenden Flächen- und Gewässermodule nutzen denselben zeitlichen Abstand vor externen Nominatim-Anfragen.
 
 Automatisierte Fixtures prüfen Rio Tinto, Dordogne, Moldau und Neckar, die verzögerte Ergänzung, den Abbruch, gleichnamige Relationen und einen Metadatenabruf pro uncachierter Suche. Die Cloud-Verbindung zu Nominatim und Overpass ist für direkte Live-Abfragen gesperrt. Die Gleichwertigkeit mit der expliziten Flusssuche bleibt für aktuelle Anbieterantworten zu prüfen. Der explizite Einstieg bleibt verfügbar.
 
-### v482 – Geografische Suche mit Kennzeichen und PLZ
+### In v484 enthalten – Geografische Suche mit Kennzeichen und PLZ
 
 Die Standardsuche zeigt zum eingegebenen Begriff passende Orte, Flächen und lokale Kennzeichenbelegungen gemeinsam. Koordinaten verwenden das bestehende lokale Verfahren. Erkannte internationale PLZ-Formate verwenden die strukturierte Provider-Abfrage mit `postalcode` und optionalem Ländercode. Die Vorschau für PLZ-Pins erfordert ausdrückliche Übernahme. Flächen können angeboten werden, wenn der konkrete PLZ-Treffer eine bestätigte PLZ-Geometrie enthält.
 
 Browserfixtures für Chromium und WebKit prüfen die mehrdeutige Suche nach HH, führende Nullen mit Länderpräfix und die Übernahme eines temporären PLZ-Pins. Die internationale Live-Abdeckung des Providers ist separat zu verifizieren.
 
-### v481 – Einheitliche temporäre Suchobjekte
+### v481 – Zwischenstand für einheitliche temporäre Suchobjekte
 
 GPS- und Kennzeichen-Pins sowie Flächen, Seen und Flüsse aus den geografischen Suchwegen erscheinen zuerst als Karten-Vorschau. Das gilt auch für Flächen aus dem Kartentipp. Die Signalfarbe ist `#FF40FF`. Uhr und Puls kennzeichnen die Vorschau, während der Anfasser bei ausgeblendeten Namenslabels bedienbar bleibt. „Übernehmen“ erzeugt einmalig ein reguläres Projektobjekt und öffnet dessen Editor. Reguläre Orts-Pins werden direkt gespeichert.
 
@@ -45,7 +51,7 @@ Lokale Nachweise umfassen die Geometrie- und GPS-Suche in Chromium mit Desktop- 
 
 ### v480 – Standardpalette und Farbverwaltung
 
-Die neue Standardpalette verwendet in dieser Reihenfolge `#0E5D1F`, `#1E90FF`, `#FF8C00`, `#008B8B`, `#FF0000`, `#000000`, `#8A2BE2`, `#FFD700` und `#002E7A`. Ohne individuelle Ebenenfarbe folgt Privat der ersten Palettenfarbe. „Farben zurücksetzen“ im Register „Oberfläche“ stellt die Palette wieder her. Gespeicherte individuelle Ebenen-, Objekt- und Signalfarben bleiben bestehen.
+Die neue Standardpalette verwendet in dieser Reihenfolge `#0E5D1F`, `#1E90FF`, `#FF8C00`, `#008B8B`, `#FF0000`, `#000000`, `#8A2BE2`, `#FFD700` und `#002E7A`. Ohne individuelle Ebenenfarbe folgt Privat der ersten Palettenfarbe. „Farben zurücksetzen“ im Register „Oberfläche“ stellt die Palette wieder her. Gespeicherte individuelle Ebenen-, Objekt- und Signalfarben bleiben bestehen. Historische Privat-Werte Pink und Grau ohne Anpassungskennzeichen gelten als alte Standardfarben.
 
 Die Farbverwaltung ist die erste Etappe des Auftrags zur universellen Suche. Der nächste Schritt vereinheitlicht die temporären Suchobjekte und ihre Übernahme. Danach folgen Kennzeichen, PLZ, Fluss-Ergänzung und der belegte Funktionsvergleich vor der Vereinfachung des Suchmenüs.
 
