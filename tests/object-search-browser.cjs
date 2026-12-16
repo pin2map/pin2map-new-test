@@ -6,23 +6,26 @@ const base=process.env.PIN2MAP_TEST_URL||
  "https://pin2map.github.io/pin2map-new-test/preview/";
 const previewOrigin=new URL(base).origin;
 const releaseAssets=new Map();
+const isReleaseAsset=url=>url.origin===previewOrigin&&/\.(?:js|css)$/.test(url.pathname)&&
+  /^pin2map-preview-v\d+$/.test(url.searchParams.get("__p2m_release")||"");
 async function shareReleaseAssets(context){
- await context.route(url=>url.origin===previewOrigin&&/\.(?:js|css)$/.test(url.pathname)&&
-   /^pin2map-preview-v\d+$/.test(url.searchParams.get("__p2m_release")||""),async route=>{
-  const url=route.request().url();
-  let payload=releaseAssets.get(url);
-  if(!payload){
-   const response=await route.fetch();
-   if(!response.ok()){await route.fulfill({response});return;}
+ context.on("response",async response=>{
+  const url=response.url();
+  if(!response.ok()||releaseAssets.has(url)||!isReleaseAsset(new URL(url)))return;
+  try{
+   const body=await response.body();
    const headers=response.headers();
    delete headers["content-encoding"];
    delete headers["content-length"];
    delete headers["transfer-encoding"];
-   payload={status:response.status(),headers,body:await response.body()};
-   releaseAssets.set(url,payload);
-   await response.dispose();
+   releaseAssets.set(url,{status:response.status(),headers,body});
+  }catch{
+   // An interrupted download cannot supply a cache entry.
   }
-  await route.fulfill(payload);
+ });
+ await context.route(isReleaseAsset,route=>{
+  const payload=releaseAssets.get(route.request().url());
+  return payload?route.fulfill(payload):route.continue();
  });
 }
 (async()=>{
