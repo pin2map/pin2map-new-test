@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-16 (Entwicklung **v477 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v479 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -26,6 +26,12 @@
 Die Kennzeichensuche zeigt aufgelöste Flächen und Ersatzorte als temporäre pinkfarbene Kartenobjekte. Die Übernahme in die Privat-Ebene erfolgt ausdrücklich im Übernahmedialog. Die Anwendung öffnet danach den regulären Editor.
 
 Der Browser-Negativtest gegen v477 weist die automatische Speicherung von „🇩🇪 HH (Hamburg)“ nach. Derselbe Test bestätigt unter v479 in Chromium und WebKit, dass die Fläche vor der Übernahme flüchtig bleibt. Ein zusätzlicher Test deckt Zoom, Kartenbewegung, Texteingabe, Hintergrundtipp, Ebenenwechsel und Neustart ab. Die Chromium-Geometriestests decken zusätzlich die bislang geprüften deutschen Zulassungsgebiete und die Ersatzorte für HVL und GU ab.
+
+**Prüfnachweise:** 874 Node-Tests, Architekturprüfungen, Chromium- und WebKit-Regressionen sowie Pages bestanden. Die HTTPS-Preview liefert Worker v479 und die Quelldateien des Funktionscommits. Der Worker hat Chromium offline gestartet und alle 52 Kategorie-SVGs ausgeliefert. Live-Tests in Chromium und WebKit bestätigten die HH-Vorschau einschließlich Datenrevision, Entfernen und Übernehmen, das Schließen beim Öffnen gespeicherter Pins und Flächen sowie den Ausschluss aus Export und Journal. Mit simulierten Anbieterantworten fasste die Live-Preview drei Neckar-Abschnitte zusammen und zeigte in beiden Mississippi-Suchwegen dieselben drei Relationen mit einem gemeinsamen Abruf.
+
+Die Performanceprüfung mit zwölf komplexen Flächen und eingeblendeten Flächensymbolen erreichte den nächsten Ereignisschleifendurchlauf lokal nach rund 310 ms in Chromium und 156 ms in WebKit. Die reale iPhone- und iPad-Geräteabnahme für v479 steht aus.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Funktionscommit](https://github.com/pin2map/pin2map-new-test/commit/fb776bab) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/49759689744) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/49759689754) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/49759689809) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/49759689903/attempts/2)
 
 ### v477 – Gemeinsame Suche mit Flusstreffern
 
