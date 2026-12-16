@@ -7,7 +7,7 @@
   }
   // Preserve the predecessor's place-result display contract, not its DOM.
   function title(result){
-    return String(localizedName(result?.namedetails)||result?.name||String(result?.display_name||"").split(",")[0]||"").trim();
+    return String(localizedName(result?.namedetails||{})||result?.name||String(result?.display_name||"").split(",")[0]||"").trim();
   }
   function detail(result){return String(result?.display_name||"").trim();}
   function locationSummary(result){
@@ -242,6 +242,41 @@
     const lng=value(d,e,f,180)*(/^w$/i.test(ew)?-1:1);
     return Number.isFinite(lat)&&Number.isFinite(lng)?{lat,lng}:null;
   }
+  function postalQuery(input){
+    let code=String(input??"").trim().toUpperCase().replace(/\s+/g," ");
+    const prefix=code.match(/^(DE|AT|CH|NO|PL|NL|GB|UK|CA|PT|US|FR|IT|ES|BE|DK|SE|FI|AU|NZ)-(.*)$/);
+    if(prefix)code=prefix[2].trim();
+    if(/^\d{4}[A-Z]{2}$/.test(code))code=code.replace(/^(\d{4})/,"$1 ");
+    if(/^[A-Z]\d[A-Z]\d[A-Z]\d$/.test(code))code=code.replace(/^(.{3})/,"$1 ");
+    if(/^(?:[A-Z]{1,2}\d[A-Z0-9]?|GIR)\d[A-Z]{2}$/.test(code))
+      code=code.replace(/(\d[A-Z]{2})$/," $1");
+    const format=/^(?:\d{4,6}|\d{2}-\d{3}|\d{4}-\d{3}|\d{5}-\d{4}|\d{4} [A-Z]{2}|[A-Z]\d[A-Z] \d[A-Z]\d|(?:[A-Z]{1,2}\d[A-Z0-9]?|GIR) \d[A-Z]{2})$/;
+    if(!format.test(code))return null;
+    const country=prefix?.[1];
+    return {code,countryCode:country==="UK"?"gb":country?.toLowerCase()||""};
+  }
+  function countryFlag(countryCode){
+    const code=String(countryCode||"").toUpperCase();
+    return /^[A-Z]{2}$/.test(code)?String.fromCodePoint(...[...code].map(char=>127397+char.charCodeAt(0))):"";
+  }
+  function postalResults(results,postal,center,preferredCountry=""){
+    const normalize=value=>String(value??"").toUpperCase().replace(/[\s-]/g,"");
+    return results.flatMap(result=>{
+      const address=result.address||{},country=String(address.country_code||"").toLowerCase();
+      const code=address.postcode||result.name;
+      if(normalize(code)!==normalize(postal.code)||postal.countryCode&&country!==postal.countryCode)return [];
+      if(!["postcode","postal_code"].includes(result.type)&&!["postcode","postal_code"].includes(result.addresstype))
+        return [];
+      const locality=address.city||address.town||address.village||address.municipality||address.hamlet;
+      const label=[countryFlag(country),postal.code,locality].filter(Boolean).join(" ");
+      const distance=groundDistanceMeters(center,result);
+      return [{...result,name:label,namedetails:null,postalCode:postal.code,
+        location:locationSummary(result),distanceKm:distance===null?null:Math.ceil(distance/1000),
+        distance,country}];
+    }).sort((a,b)=>Number(b.country===preferredCountry&&!!preferredCountry)-
+      Number(a.country===preferredCountry&&!!preferredCountry)||
+      (a.distance??Infinity)-(b.distance??Infinity)||a.name.localeCompare(b.name,"de"));
+  }
   function cacheKey(query){return String(query).trim().replace(/\s+/g," ").toLocaleLowerCase("de");}
   function cleanCache(cache,now,ttlMs=24*3600000,limit=100){
     return Object.fromEntries(Object.entries(cache||{}).filter(([,v])=>
@@ -249,7 +284,7 @@
       now-v.time>=0&&now-v.time<ttlMs&&Array.isArray(v.results)
     ).slice(-limit));
   }
-  const api=Object.freeze({featureType,isWatercourse,parseCoordinates,localizedName,title,detail,locationSummary,sortPinResults,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
+  const api=Object.freeze({featureType,isWatercourse,postalQuery,postalResults,parseCoordinates,localizedName,title,detail,locationSummary,sortPinResults,pinName,fullAddress,pinLocalityName,reversePlaceZoom,nearbyLocalityName,kind,duplicateCoordinates,cacheKey,cleanCache});
   root.Pin2MapPlaceSearch=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

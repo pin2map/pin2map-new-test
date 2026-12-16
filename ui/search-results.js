@@ -131,7 +131,7 @@
       this.hierarchyPointer=null;
       const pending=this.pendingHierarchy;
       this.pendingHierarchy=null;
-      if(pending&&this.hierarchyItems)this.show(pending.results,{loading:pending.loading});
+      if(pending&&this.hierarchyItems)this.show(pending.results,{loading:pending.loading,incremental:pending.incremental});
     }
     resetHierarchy(){
       clearTimeout(this.hierarchyRelease);
@@ -210,14 +210,14 @@
       this.container.classList.remove("hidden");
       this.syncWidth();
     }
-    show(results,{loading=false}={}){
+    show(results,{loading=false,incremental=false}={}){
       if(!Array.isArray(results))throw new TypeError("Search results must be an array");
       const hierarchyResults=results.length>0&&results.every(row=>row.__featureType==="areaHierarchy");
-      if(hierarchyResults&&this.hierarchyPointer!=null){
-        this.pendingHierarchy={results,loading};
+      if((hierarchyResults||incremental)&&this.hierarchyPointer!=null){
+        this.pendingHierarchy={results,loading,incremental};
         return;
       }
-      const previous=hierarchyResults?this.captureHierarchy():null;
+      const previous=hierarchyResults||incremental?this.captureHierarchy():null;
       if(!hierarchyResults)this.resetHierarchy();
       this.container.replaceChildren();
       const items=this.document.createElement("div");
@@ -234,10 +234,11 @@
         const hierarchy=result.__featureType==="areaHierarchy";
         const pinSearch=result.__featureType==="pinSearch";
         const river=Boolean(result.watercourse)||result.__featureType==="river";
-        const detailed=hierarchy||pinSearch||river;
-        const dualAction=detailed&&!river;
-        const distinction=pinSearch||river?[result.location,duplicateNotes[index]].filter(Boolean).join(" · "):"";
-        const hierarchyKey=result.hierarchyKey||(result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
+        const plate=Boolean(result.__plateEntry)&&Boolean(result.geographicResult);
+        const detailed=hierarchy||pinSearch||river||plate;
+        const dualAction=detailed&&!river&&!plate;
+        const distinction=pinSearch||river||plate?[result.location,duplicateNotes[index]].filter(Boolean).join(" · "):"";
+        const hierarchyKey=result.hierarchyKey||(result.osm_id?result.osm_type+":"+result.osm_id:result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
         if(detailed){
           item.classList.add("result-area-hierarchy");
           item.title=[title.textContent,distinction].filter(Boolean).join(" · ");
@@ -248,7 +249,7 @@
           item.setAttribute("data-hierarchy-key",hierarchyKey);
           const path=river?null:root.Pin2MapAreaHierarchy?.iconPath(result.categoryId);
           const symbol=path?this.document.createElement("img"):
-            this.objectIcons.element(river?"river":result.kind==="lake"?"lake":"area",this.document,this.icons);
+            this.objectIcons.element(plate?"plate":river?"river":result.postalCode?"pin":result.kind==="lake"?"lake":"area",this.document,this.icons);
           if(path){symbol.src=path;symbol.alt="";}
           symbol.classList.add("result-area-symbol");
           heading.append(symbol);
@@ -267,7 +268,7 @@
           caption.className="result-area-caption";
           const type=this.document.createElement("span");
           type.className="result-area-type";
-          const category=river?"Fluss":root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
+          const category=plate?"Kennzeichen":result.postalCode?"Postleitzahl":river?"Fluss":root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
           const rawLength=String(result.length??"").trim().replace(",",".");
           const length=rawLength.match(/^(\d+(?:\.\d+)?)\s*(km|m)?$/i);
           const distance=pinSearch&&Number.isFinite(result.distanceKm)?
@@ -275,7 +276,7 @@
             river&&length?" (Länge: "+(Number(length[1])/(length[2]?.toLowerCase()==="m"?1000:1))
               .toLocaleString("de-DE")+" km)":"";
           caption.append(title);
-          if(pinSearch||river){
+          if(pinSearch||river||plate){
             const location=this.document.createElement("span");
             location.className="result-pin-location";
             const context=result.location||"";
@@ -320,7 +321,7 @@
         }
         item.addEventListener("click",()=>{
           this.onChoose(result);
-          if(hierarchy)this.releaseHierarchyPress();
+          this.releaseHierarchyPress();
         });
         if(dualAction){
           const row=this.document.createElement("div");
@@ -356,10 +357,10 @@
         items.append(notice);
       }
       this.container.append(items);
-      this.hierarchyItems=hierarchyResults?items:null;
-      this.pinResults=results[0]?.__featureType==="pinSearch";
+      this.hierarchyItems=(hierarchyResults||results.some(row=>row.geographicResult))?items:null;
+      this.pinResults=results.some(row=>row.__featureType==="pinSearch"||row.geographicResult);
       this.fullHeight=hierarchyResults||this.pinResults||results[0]?.__featureType==="river";
-      if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
+      if(!results.length||!results.every(result=>result.__featureType||result.geographicResult))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();
       if(previous){this.restoreHierarchy(previous,items);return;}

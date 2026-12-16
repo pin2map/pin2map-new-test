@@ -63,7 +63,14 @@
   const searchView = new window.Pin2MapSearchResultsView({
     container:$("searchResults"),document,
     onChoose:(result,action)=>{
-      if(result.__plateChoice)showPlateSelection(result.__plateChoice);
+      searchForm.cancel();
+      if(result.postalCode){
+        searchView.hide();
+        const label=placeDomain.title(result);
+        const address=placeDomain.fullAddress(result);
+        if(action==="pin")showTemporaryObject({kind:"point",label,address,point:{lat:Number(result.lat),lng:Number(result.lon)}});
+        else if(result.canCreateArea)showTemporaryObject({kind:"area",label,geojson:result.geojson});
+      }else if(result.__plateChoice)showPlateSelection(result.__plateChoice);
       else if(result.__plateEntry)void choosePlateResult(result.__plateEntry);
       else if(result.__featureType&&!(result.__featureType==="pinSearch"&&action==="pin"))void chooseGeometryResult(result,action);
       else choosePlace(result);
@@ -1088,18 +1095,21 @@
   }
   const searchMessage = msg => searchView.message(msg);
   const choosePlace = result => searchPinTransfer.choose(result);
-  const renderResults = (list,query) => searchPinTransfer.present(list,query);
+  const renderResults = (list,query,options) => searchPinTransfer.present(list,query,options);
+  const geographicSearch=window.Pin2MapGeographicSearch({
+    places:placeSearch,lookupPlate:query=>plateSearch.find(query),
+    getCenter:()=>mapAdapter.getViewport().center,
+    getCountry:()=>{
+      const point=geometrySearch.getAreaHierarchyPoint();
+      return point&&mapAdapter.containsPoint(point)?geometrySearch.getAreaHierarchyCountry().toLowerCase():"";
+    }
+  });
 
   const searchForm = new window.Pin2MapSearchFormController({
     getElement:$,
     search:(query,hooks)=>{
       clearObjectPreview();cancelGeometrySearch();
-      const position=placeDomain.parseCoordinates(query);
-      if(position){
-        placeSearch.cancel();
-        return {kind:"results",results:[{lat:position.lat,lon:position.lng,name:query}]};
-      }
-      return placeSearch.search(query,{state,allowed:state.allowGeocode,...hooks,onCacheWrite:save});
+      return geographicSearch.search(query,{state,allowed:state.allowGeocode,...hooks,onCacheWrite:save});
     },
     onResults:renderResults,
     onMessage:searchMessage,

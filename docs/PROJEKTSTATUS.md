@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v482 – Geografische Suche mit Kennzeichen und PLZ
+
+Die Standardsuche zeigt zum eingegebenen Begriff passende Orte, Flächen und lokale Kennzeichenbelegungen gemeinsam. Koordinaten verwenden das bestehende lokale Verfahren. Erkannte internationale PLZ-Formate verwenden die strukturierte Provider-Abfrage mit `postalcode` und optionalem Ländercode. Die Vorschau für PLZ-Pins erfordert ausdrückliche Übernahme. Flächen können angeboten werden, wenn der konkrete PLZ-Treffer eine bestätigte PLZ-Geometrie enthält.
+
+Browserfixtures für Chromium und WebKit prüfen die mehrdeutige Suche nach HH, führende Nullen mit Länderpräfix und die Übernahme eines temporären PLZ-Pins. Die internationale Live-Abdeckung des Providers ist separat zu verifizieren.
+
 ### v481 – Einheitliche temporäre Suchobjekte
 
 GPS- und Kennzeichen-Pins sowie Flächen, Seen und Flüsse aus den geografischen Suchwegen erscheinen zuerst als Karten-Vorschau. Das gilt auch für Flächen aus dem Kartentipp. Die Signalfarbe ist `#FF40FF`. Uhr und Puls kennzeichnen die Vorschau, während der Anfasser bei ausgeblendeten Namenslabels bedienbar bleibt. „Übernehmen“ erzeugt einmalig ein reguläres Projektobjekt und öffnet dessen Editor. Reguläre Orts-Pins werden direkt gespeichert.

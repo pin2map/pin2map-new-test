@@ -40,9 +40,12 @@
       if(name&&result.address?.[kind])result.address[kind]=name;
       return result;
     }
-    async search(query,{signal}={}){
+    async search(query,{signal,postal}={}){
       const url=new URL(this.endpoint);
-      url.searchParams.set("q",query);
+      if(postal){
+        url.searchParams.set("postalcode",postal.code);
+        if(postal.countryCode)url.searchParams.set("countrycodes",postal.countryCode);
+      }else url.searchParams.set("q",query);
       url.searchParams.set("format","jsonv2");
       url.searchParams.set("addressdetails","1");
       url.searchParams.set("namedetails","1");

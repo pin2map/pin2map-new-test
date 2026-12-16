@@ -61,6 +61,10 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/standard-palette-browser.cjs
+      - name: REQUIRED combined geographic search in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/universal-geographic-search-browser.cjs
       - name: REQUIRED transient license plate previews in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/

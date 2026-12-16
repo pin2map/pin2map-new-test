@@ -39,22 +39,33 @@
       }
       return pin||null;
     }
-    present(results,query){
-      const choices=results.map(result=>{
+    present(results,query,options){
+      const special=results.filter(result=>result.__plateEntry||result.postalCode);
+      const choices=results.filter(result=>!special.includes(result)).map(result=>{
         const watercourse=domain.isWatercourse(result);
         const categoryId=hierarchy.fromPlaceResult(result);
         const exactGeometry=["way","relation"].includes(result.osm_type)&&Number(result.osm_id)>0;
         const namedArea=Boolean(domain.title(result))&&areaPlaceTypes.has(categoryId);
-        return {...result,categoryId,watercourse,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",
+        return {...result,categoryId,watercourse,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",geographicResult:true,
           canCreateArea:exactGeometry||namedArea||["Polygon","MultiPolygon"].includes(result.geojson?.type),
           resolveByName:namedArea};
       });
-      if(!choices.length){
+      if(!choices.length&&!special.length){
         this.searchView.message("Kein Ort gefunden");
         return;
       }
       const {center}=this.mapPort.getViewport();
-      this.searchView.show(domain.sortPinResults(choices,center,point=>this.mapPort.containsPoint?.(point)));
+      const ordered=domain.sortPinResults(choices,center,point=>this.mapPort.containsPoint?.(point));
+      const extra=special.map((result,index)=>result.__plateEntry?{
+        ...result,geographicResult:true,hierarchyKey:"plate:"+result.country+":"+result.code+":"+index,
+        location:[result.country,result.areaName||result.query].filter(Boolean).join(" · ")
+      }:{
+        ...result,__featureType:"pinSearch",geographicResult:true,
+        hierarchyKey:"postal:"+result.country+":"+result.postalCode+":"+result.lat+":"+result.lon,
+        canCreateArea:["Polygon","MultiPolygon"].includes(result.geojson?.type)&&
+          ["postcode","postal_code"].includes(result.type)
+      });
+      this.searchView.show([...ordered,...extra],options);
     }
   }
   root.Pin2MapSearchPinTransfer=SearchPinTransfer;

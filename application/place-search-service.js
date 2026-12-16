@@ -21,12 +21,12 @@
       if(this.controller)this.controller.abort();
       this.controller=null;
     }
-    async search(query,{state,allowed,onStart=()=>{},onFinish=()=>{},onCacheWrite=()=>{}}){
+    async search(query,{state,allowed,postal,onStart=()=>{},onFinish=()=>{},onCacheWrite=()=>{}}){
       const serial=++this.serial;
       if(this.controller)this.controller.abort();
       this.controller=null;
       this.cleanup(state);
-      const key=this.domain.cacheKey(query);
+      const key=postal?"postal:"+postal.countryCode+":"+postal.code:this.domain.cacheKey(query);
       const cached=state.geoCache[key];
       // Previous NEW releases cached up to 8 or 40 hits without recording
       // the request limit. Preserve offline results; refresh truncated old
@@ -45,7 +45,7 @@
       this.controller=controller;this.lastRequestAt=this.now();
       onStart();
       try{
-        const results=await this.geocoder.search(query,{signal:controller.signal});
+        const results=await this.geocoder.search(query,{signal:controller.signal,...(postal?{postal}:{})});
         if(serial!==this.serial)return {kind:"stale"};
         state.geoCache[key]={time:this.now(),results:results.slice(0,this.resultLimit),
           requestLimit:this.resultLimit};

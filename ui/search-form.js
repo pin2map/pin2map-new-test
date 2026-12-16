@@ -61,16 +61,22 @@
       if(!query)return;
       const revision=++this.revision;
 
+      let published=false;
       const result=await this.search(query,{
-        onStart:()=>{
+        onPartial:rows=>{
           if(revision!==this.revision)return;
+          this.onResults(rows,query,{incremental:published});
+          published=true;
+        },
+        onStart:()=>{
+          if(revision!==this.revision||published)return;
           this.onMessage("Ort wird gesucht …");
         },
         onFinish:()=>{}
       });
       if(revision!==this.revision)return;
       switch(result.kind){
-        case "results":this.onResults(result.results,query);break;
+        case "results":this.onResults(result.results,query,{incremental:published});break;
         case "disabled":this.onMessage("Ortssuche im Test noch nicht aktiviert. Bitte in ⚙ Einstellungen nach Prüfung der Nominatim-Richtlinie aktivieren.");break;
         case "throttled":this.onMessage("Bitte kurz warten und die Suche erneut starten.");break;
         case "error":this.onMessage("Ortssuche derzeit nicht verfügbar. Bitte Verbindung prüfen und erneut suchen.");break;

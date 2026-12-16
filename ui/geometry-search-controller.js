@@ -267,7 +267,8 @@
     return Object.freeze({cancelGeometrySearch,findGeometry,chooseGeometryResult,
       cancelPlateSearch:()=>{if(platePending)cancelGeometrySearch();},
       previewAreaObject,findAreaAt,findPlateCode,showPlateSelection,choosePlateResult,
-      getAreaHierarchyPoint:()=>areaHierarchyPoint});
+      getAreaHierarchyPoint:()=>areaHierarchyPoint,
+      getAreaHierarchyCountry:()=>areaHierarchyCountry});
   }
   root.Pin2MapGeometrySearchController=createGeometrySearchController;
   if(typeof module!=="undefined"&&module.exports)module.exports=createGeometrySearchController;
