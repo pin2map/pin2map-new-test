@@ -38,8 +38,6 @@ const poly={type:"Polygon",coordinates:[[
 const modes=[
   ["pin","map-pin"],
   ["gps","locate-fixed"],
-  ["area","region.svg"],
-  ["lake","lake.svg"],
   ["river","river.svg"],
   ["plate","car"]
 ];
@@ -60,7 +58,7 @@ const viewports=[
    await page.route(/nominatim\.openstreetmap\.org\/search/,async route=>{
      const url=new URL(route.request().url());
      const name=url.searchParams.get("q")||"";
-     const result={osm_type:"relation",osm_id:123,name:name||"Testfläche",
+     const result={osm_type:"relation",osm_id:123,lat:48.78,lon:9.18,addresstype:name.toLowerCase().includes("see")?"lake":"state",name:name||"Testfläche",
        display_name:name+", Baden-Württemberg, Deutschland",
        class:name.toLowerCase().includes("see")?"natural":"boundary",
        category:name.toLowerCase().includes("see")?"natural":"boundary",
@@ -154,14 +152,14 @@ const viewports=[
        getComputedStyle(el).fontSize==="0px";
    }),true,"Search clear × must use centered CSS strokes, not a font baseline");
    await page.screenshot({path:"geometry-browser-artifacts/"+view.name+"-search-menu.png"});
-   assert.equal(await page.locator(".search-type-choice").count(),7,"Six creation modes plus saved marker search");
+   assert.equal(await page.locator(".search-type-choice").count(),5,"Four creation modes plus saved marker search");
    assert.equal(await page.locator(".search-type-choice.is-selected").count(),0,"Opening must not prehighlight Pin");
    for(let i=0;i<modes.length;i++){
      const option=page.locator(".search-type-choice").nth(i);
-     assert.equal(await option.locator((i<=1||i===5)?"svg":"img").count(),1,
+     assert.equal(await option.locator((i<=1||i===3)?"svg":"img").count(),1,
        "Missing icon "+modes[i][1]);
      assert.equal(await option.locator("kbd").count(),0);
-     assert.equal(await option.locator("strong").innerText(),["P","L","G","S","F","K"][i]);
+     assert.equal(await option.locator("strong").innerText(),["P","L","F","K"][i]);
      assert.equal(await option.locator("strong").evaluate(el=>
        getComputedStyle(el).textDecorationLine.includes("underline")),true);
      if(i===1)assert.equal(await option.locator("span").first().innerText(),"GPS-Location");
@@ -173,7 +171,7 @@ const viewports=[
    await page.keyboard.press("ArrowDown");
    assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"gps");
    await page.keyboard.press("ArrowDown");
-   assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"area");
+   assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"river");
    await page.locator("#searchInput").focus();
    await page.keyboard.press("Escape");
    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
@@ -464,7 +462,7 @@ const viewports=[
      finally{db.close();}
    },"🇩🇪 B (Berlin)",{timeout:12000});
    await page.locator("#searchInput").fill("Testfläche");
-   await page.locator('.search-type-choice[data-search-type="area"]').click();
+   await page.locator('.search-type-choice[data-search-type="pin"]').click();
    assert.equal(await page.evaluate(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(a=>a.name==="🇩🇪 B (Berlin)");}
@@ -488,12 +486,10 @@ const viewports=[
    await page.waitForFunction(()=>document.querySelector("#searchInput")&&
      document.querySelector(".leaflet-container"),null,{timeout:15000});
    await page.locator("#searchInput").fill("Testfläche");
-   await page.locator('.search-type-choice[data-search-type="area"]').click();
+   await page.locator('.search-type-choice[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").first()
      .waitFor({state:"visible",timeout:12000});
-   assert.equal(await page.locator(".result-feature-icon").count(),1);
-   assert.equal(await page.locator('.result-feature-icon img[src$="region.svg"]').count(),1,
-     "Gebiet result must render the same icon as the search chooser");
+   assert.equal(await page.locator('.result-area-symbol[src$="03-state.svg"]').count(),1);
    await page.locator("#searchResults .result").first().click();
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
@@ -659,7 +655,7 @@ const viewports=[
    const areaLayerHex=(await readStoredProject()).layers.find(layer=>layer.id===savedArea.layerId).color;
    const areaLabel=page.locator(".p2m-area-name-label").first();
    await assertLayerStrip(areaLabel,areaLayerHex);
-   assert.equal(await areaLabel.locator('img[src$="region.svg"]').count(),1);
+   assert.equal(await areaLabel.locator('img[src$="03-state.svg"]').count(),1);
    assert.equal(await areaLabel.locator(".p2m-object-status svg path").count(),2);
    await page.locator("#geometryNotes").fill("Testkommentar");
    // Touch devices open the shared full-screen note editor. Save/close it
@@ -684,16 +680,17 @@ const viewports=[
    assert.equal(await page.locator("#geometryNotes").inputValue(),"Testkommentar");
    await fitSelectedArea(page,savedArea.geometry);
 
+   // The shared geocoder spaces successive text searches.
+   await page.waitForTimeout(1100);
    await page.locator("#searchInput").fill("Testsee");
    await page.keyboard.press("Tab");
    assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.searchType),"pin");
-   await page.keyboard.press("s"); // See uses S; Markierungen Suchen uses M.
+   await page.keyboard.press("p");
    await page.locator("#searchResults .result").first().waitFor({state:"visible",timeout:12000});
-   assert.equal(await page.locator('.result-feature-icon img[src$="lake.svg"]').count(),1,
-     "See result must reuse the same lake.svg icon as the search chooser");
-   assert.deepEqual(await page.locator('.result-feature-icon img').first().evaluate(el=>{
+   assert.equal(await page.locator('.result-area-symbol[src$="38-lake.svg"]').count(),1);
+   assert.deepEqual(await page.locator('.result-area-symbol').first().evaluate(el=>{
      const s=getComputedStyle(el);return [Math.round(parseFloat(s.width)),Math.round(parseFloat(s.height))];
-   }),[19,19],"Canonical area asset retains the normal result-icon geometry");
+   }),[16,16],"Canonical area asset retains the normal result-icon geometry");
    await page.locator("#searchResults .result").first().click();
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
@@ -720,10 +717,10 @@ const viewports=[
    const lake=(await waitForStored(project=>project?.areas?.some(a=>a.kind==="lake"),
      "lake")).areas.find(a=>a.kind==="lake");
    assert.equal(lake.layerId,"private");
-   assert.equal(await page.locator('.p2m-area-name-label img[src$="lake.svg"]').count(),1,
+   assert.equal(await page.locator('.p2m-area-name-label img[src$="38-lake.svg"]').count(),1,
      "Lake map label uses the canonical See symbol");
    const lakeLayerHex=(await readStoredProject()).layers.find(layer=>layer.id===lake.layerId).color;
-   await assertLayerStrip(page.locator('.p2m-area-name-label:has(img[src$="lake.svg"])'),lakeLayerHex);
+   await assertLayerStrip(page.locator('.p2m-area-name-label:has(img[src$="38-lake.svg"])'),lakeLayerHex);
    await fitSelectedArea(page,lake.geometry);
    // The area/see name markers must remain legible inside a partially shown
    // polygon at different zoom levels, not fixed at the complete bounds center.
@@ -857,7 +854,7 @@ const viewports=[
    }
    await page.locator("#searchInput").click();
    assert.equal(await contextMenu.isHidden(),true);
-   // Clicking the search field opens creation choices. Saved marker search is option seven.
+   // Clicking the search field opens creation choices. Saved marker search is the final option.
    assert.equal(await page.locator('.search-type-choice[data-search-type="objects"]').isVisible(),true);
    await page.keyboard.press("Escape");
    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);

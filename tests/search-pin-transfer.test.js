@@ -101,17 +101,17 @@ test("the submitted place name survives single and multiple result selection",()
   }
 });
 
-test("pin search filters watercourses and offers both actions for mapped lakes",()=>{
+test("pin search keeps watercourses without allowing pin creation",()=>{
   const x=fixture();
   const lake={lat:48,lon:9,osm_type:"relation",osm_id:17,name:"See",category:"natural",type:"water"};
   const river={...lake,name:"Fluss",category:"waterway",type:"river"};
   const riverbank={...lake,name:"Flussbett",extratags:{water:"river"}};
-  x.transfer.present([river,riverbank]);
-  assert.deepEqual(x.events.shift(),["message","Kein Ort gefunden"]);
+  assert.equal(x.transfer.choose(river),null);
+  assert.deepEqual(x.events,[]);
   x.transfer.present([river,lake,riverbank]);
   const [action,rows]=x.events.shift();
   assert.equal(action,"show");
-  assert.equal(rows.length,1);
-  assert.equal(rows[0].categoryId,"lake");
-  assert.equal(rows[0].canCreateArea,true);
+  assert.equal(rows.length,3);
+  assert.equal(rows.filter(row=>row.watercourse).length,2);
+  assert.equal(rows.find(row=>row.name==="See").canCreateArea,true);
 });

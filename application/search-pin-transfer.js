@@ -20,6 +20,7 @@
       this.onRenderMarkers=onRenderMarkers;
     }
     choose(result,query=result?.searchQuery){
+      if(domain.isWatercourse(result))return null;
       const lat=Number(result?.lat),lng=Number(result?.lon);
       if(!Number.isFinite(lat)||!Number.isFinite(lng)){
         this.searchView.message("Ort konnte nicht übernommen werden");
@@ -39,11 +40,12 @@
       return pin||null;
     }
     present(results,query){
-      const choices=results.filter(result=>!domain.isWatercourse(result)).map(result=>{
+      const choices=results.map(result=>{
+        const watercourse=domain.isWatercourse(result);
         const categoryId=hierarchy.fromPlaceResult(result);
         const exactGeometry=["way","relation"].includes(result.osm_type)&&Number(result.osm_id)>0;
         const namedArea=Boolean(domain.title(result))&&areaPlaceTypes.has(categoryId);
-        return {...result,categoryId,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",
+        return {...result,categoryId,watercourse,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",
           canCreateArea:exactGeometry||namedArea||["Polygon","MultiPolygon"].includes(result.geojson?.type),
           resolveByName:namedArea};
       });

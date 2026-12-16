@@ -4,15 +4,13 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {CHOICES}=require("../ui/search-type-menu.js");
-test("seven menu actions retain accessible icon and keyboard contracts",()=>{
+test("five menu actions retain accessible icon and keyboard contracts",()=>{
   assert.deepEqual(CHOICES.map(x=>[x.id,x.label,x.shortcut]),[
-    ["pin","Pin","p"],["gps","GPS-Location","l"],["area","Gebiet","g"],
-    ["lake","See","s"],["river","Fluss","f"],["plate","Kennzeichen","k"],["objects","Markierungen Suchen","m"]]);
+    ["pin","Pin / Fläche","p"],["gps","GPS-Location","l"],["river","Fluss","f"],["plate","Kennzeichen","k"],["objects","Markierungen Suchen","m"]]);
   assert.equal(CHOICES[0].icon,"map-pin");
   assert.equal(CHOICES[1].icon,"locate-fixed");
-  assert.equal(CHOICES[5].icon,"car");
-  assert.equal(CHOICES[6].icon,"scan-search");
- assert.equal(CHOICES.find(x=>x.id==="lake").shortcut,"s");
+  assert.equal(CHOICES[3].icon,"car");
+  assert.equal(CHOICES[4].icon,"scan-search");
  assert.equal(CHOICES.find(x=>x.id==="objects").shortcut,"m");
   for(const option of CHOICES.filter(o=>o.asset)){
     const filename=path.join(__dirname,"../assets",option.asset);
@@ -38,7 +36,7 @@ test("all icons are available in offline shell and search controller does not ow
 
 test("shortcuts are distinct, visible in the corresponding labels and use canonical car icon",()=>{
  const shortcuts=CHOICES.map(x=>x.shortcut);
- assert.equal(new Set(shortcuts).size,7);
+ assert.equal(new Set(shortcuts).size,5);
  for(const choice of CHOICES)
    assert.ok(choice.label.toLowerCase().includes(choice.shortcut),
      "Missing visible shortcut in "+choice.label);
@@ -125,7 +123,7 @@ test("visible place results retain Escape before the object chooser can consume 
 test("v303 shared icons have one registry and no independent result copies",()=>{
  const registry=require("../ui/object-type-icons.js");
  const menu=require("../ui/search-type-menu.js").CHOICES;
- for(const type of ["area","lake","river","plate"]){
+ for(const type of ["river","plate"]){
   const descriptor=registry.descriptor(type);
   const option=menu.find(c=>c.id===type);
   assert.ok(option);
@@ -135,7 +133,7 @@ test("v303 shared icons have one registry and no independent result copies",()=>
  const results=fs.readFileSync(path.join(__dirname,"../ui/search-results.js"),"utf8");
  const core=fs.readFileSync(path.join(__dirname,"../ui/object-dialog-core.js"),"utf8");
  const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
- assert.match(results,/this\.objectIcons\.element\(result\.kind==="lake"\?"lake":"area"/);
+ assert.match(results,/this\.objectIcons\.element\(river\?"river":result\.kind==="lake"\?"lake":"area"/);
  assert.match(results,/this\.objectIcons\.element\(featureIcon/);
  assert.match(core,/objectIcons\.element\(choice\.id/);
  assert.doesNotMatch(app,/featureIconOf:[\s\S]*?"vector-polygon"/);

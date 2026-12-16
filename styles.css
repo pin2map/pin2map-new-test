@@ -2076,6 +2076,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   gap:6px;margin-bottom:7px
 }
 #app .search-results .result-pin-search{--area-action-size:60px;display:flex}
+#app .search-results .result-river-search .result{background:#E0EAFF}
 #app .search-results .result-area-actions .result{height:var(--area-action-size);margin:0}
 #app .search-results .result-pin-search .result-area-hierarchy{
   display:flex;align-items:center;flex:1 1 0;height:auto;min-height:var(--area-action-size)

@@ -5,10 +5,8 @@
  const TYPES=root.Pin2MapObjectTypeIcons||
   (typeof require==="function"?require("./object-type-icons.js"):null);
  const CHOICES=Object.freeze([
-  {id:"pin",label:"Pin",shortcut:"p",...TYPES.descriptor("pin")},
+  {id:"pin",label:"Pin / Fläche",shortcut:"p",...TYPES.descriptor("pin")},
   {id:"gps",label:"GPS-Location",shortcut:"l",...TYPES.descriptor("gps")},
-  {id:"area",label:"Gebiet",shortcut:"g",...TYPES.descriptor("area")},
-  {id:"lake",label:"See",shortcut:"s",...TYPES.descriptor("lake")},
   {id:"river",label:"Fluss",shortcut:"f",...TYPES.descriptor("river")},
   {id:"plate",label:"Kennzeichen",shortcut:"k",...TYPES.descriptor("plate")},
   {id:"objects",label:"Markierungen Suchen",shortcut:"m",...TYPES.descriptor("objects")}

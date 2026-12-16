@@ -228,7 +228,15 @@ async function pinTextSearch(browser){
   address:{country:"Deutschland",country_code:"de",state:"Niedersachsen"}};
  const river={...lake,osm_id:57,name:"Testfluss",category:"waterway",type:"river"};
  const lookups=[];
+ let riverQueries=0;
  try{
+  await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
+   riverQueries++;
+   return route.fulfill({json:[{...river,display_name:"Testfluss, Stuttgart, Deutschland"}]});
+  });
+  await page.route(/api\.openstreetmap\.org\/api\/0\.6\/relation\/57\.json/,route=>
+   route.fulfill({json:{elements:[{type:"relation",id:57,
+    tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}}));
   await page.route(/nominatim\.openstreetmap\.org\/lookup/,route=>{
    lookups.push(new URL(route.request().url()).searchParams.get("osm_ids"));
    return route.fulfill({json:[{...lake,geojson:{type:"Polygon",
@@ -276,11 +284,26 @@ async function pinTextSearch(browser){
   });
   assert.ok(extent.gap>=7&&extent.gap<=12&&extent.scrollable,JSON.stringify(extent));
   await search("Testfluss");
-  await panel.getByText("Kein Ort gefunden").waitFor();
+  await panel.locator(".result-river-search img[src$='river.svg']").waitFor();
+  assert.equal(await panel.locator(".result-area-pin-action").count(),0);
+  assert.match(await panel.locator(".result-area-type").textContent(),/^Fluss \(\d+ km\)$/);
+  await panel.locator(".result-river-search button").click();
+  await panel.getByText("Fluss (Länge: 98 km)",{exact:true}).waitFor();
+  assert.equal(await panel.locator(".result-pin-location").textContent(),"Deutschland, Stuttgart");
+  assert.equal(await panel.locator(".result-area-pin-action").count(),0);
+  const firstSearchQueries=riverQueries;
+  assert.ok(firstSearchQueries>0);
+  await search("Testfluss");
+  await panel.locator(".result-river-search button").click();
+  await panel.getByText("Fluss (Länge: 98 km)",{exact:true}).waitFor();
+  assert.equal(riverQueries,firstSearchQueries);
   await search("Testsee");
-  const row=panel.locator(".result-area-actions");
+  const row=panel.locator(".result-area-actions").filter({has:page.locator(".result-area-pin-action")});
   await row.waitFor();
   assert.equal(await row.count(),1);
+  assert.equal(await panel.locator(".result-river-search").count(),1);
+  assert.equal(await row.locator(".result-area-pin-action").evaluate(button=>
+   button.classList.contains("is-keyboard-selected")&&document.activeElement===button),true);
   assert.equal(await row.locator(".result-area-type").textContent(),"See (21 km)");
   assert.equal(await row.locator(".result-pin-location b").textContent(),"Deutschland");
   const weights=await row.evaluate(node=>[
@@ -322,6 +345,7 @@ async function pinTextSearch(browser){
   assert.deepEqual(wrapped,{multiline:true,allTextVisible:true,typeVisible:true,square:true});
   await page.setViewportSize({width:980,height:850});
   assert.equal(await row.locator('.result-area-symbol[src$="38-lake.svg"]').count(),1);
+  await page.mouse.move(0,0);
   assert.deepEqual(await row.locator("button").evaluateAll(buttons=>
    buttons.map(button=>getComputedStyle(button).backgroundColor)),["rgb(226, 239, 232)","rgb(226, 239, 232)"]);
   assert.equal(await page.locator("#map .pin-marker").count(),0);

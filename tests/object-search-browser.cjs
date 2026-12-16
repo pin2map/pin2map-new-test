@@ -50,7 +50,7 @@ const base=process.env.PIN2MAP_TEST_URL||
     await page.keyboard.type("Karlsruhe");
     assert.equal(await page.locator("#searchInput").inputValue(),"Karlsruhe");
     await page.locator("#searchTypeMenu").waitFor({state:"visible"});
-    assert.equal(await page.locator(".search-type-choice:visible").count(),7,"six creation choices plus saved marker search");
+    assert.equal(await page.locator(".search-type-choice:visible").count(),5,"four creation choices plus saved marker search");
     const assertSingleColumn=async label=>{
       const layout=await page.locator("#searchTypeMenu").evaluate(menu=>{
         const choices=[...menu.querySelectorAll(".search-type-choice")].map(el=>{
@@ -63,7 +63,7 @@ const base=process.env.PIN2MAP_TEST_URL||
       assert.equal(layout.display,"flex",label+" must be a flex list");
       assert.equal(layout.direction,"column",label+" must be one column");
       assert.equal(layout.hint,false,label+" must not insert an unapproved compact bar");
-      assert.equal(layout.choices.length,7,label+" must show all seven entries");
+      assert.equal(layout.choices.length,5,label+" must show all five entries");
       assert.ok(layout.choices.every(r=>Math.abs(r.left-layout.choices[0].left)<2),
         label+" every choice must start at the same x coordinate: "+JSON.stringify(layout));
       assert.ok(layout.choices.every((r,i)=>i===0||r.top>=layout.choices[i-1].bottom-1),
@@ -82,7 +82,7 @@ const base=process.env.PIN2MAP_TEST_URL||
     assert.ok(full.menu.top>=full.search.bottom+7,"dialog immediately under search");
     assert.ok(full.menu.bottom<=height+1,"menu fits visible viewport");
     if(height-full.search.bottom>full.scroll+20){
-      assert.ok(full.client>=full.scroll-2,"all seven choices visible when there is room");
+      assert.ok(full.client>=full.scroll-2,"all five choices visible when there is room");
       assert.ok(full.lastBottom<=full.menu.bottom+1,"last choice must be fully visible");
     }
     // Layout contract is also exercised in dedicated Chromium + WebKit

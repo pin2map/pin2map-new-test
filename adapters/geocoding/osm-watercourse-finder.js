@@ -92,7 +92,7 @@
     }
     async find(name,{signal,onProgress=()=>{},center}={}){
       const names=aliases(name).slice(0,7),candidates=new Map(),errors=[];
-      function add(id,tags,source,lat,lon,display,osmType="relation"){
+      function add(id,tags,source,lat,lon,display,osmType="relation",address,extraTags){
         if(!id||!tags)return;
         if(osmType==="relation"&&tags.type!=="waterway")return;
         if(osmType==="way"&&!/^(river|stream|canal|drain|ditch)$/.test(String(tags.waterway||"")))return;
@@ -103,7 +103,7 @@
         const score=ns+kindScore(tags)+proximity+(osmType==="relation"?18:0);
         const key=osmType+":"+id;
         if(!candidates.has(key)||score>candidates.get(key).score)
-          candidates.set(key,{id,osmType,tags,score,nameScore:ns,source,lat:Number(lat),lon:Number(lon),display:display||""});
+          candidates.set(key,{id,osmType,tags,score,nameScore:ns,source,lat:Number(lat),lon:Number(lon),display:display||"",address,length:tags.length??extraTags?.length});
       }
       for(let i=0;i<names.length;i++){
         onProgress({phase:"names",step:i+1,total:names.length});
@@ -116,7 +116,7 @@
             try{
               const data=await this.json("https://api.openstreetmap.org/api/0.6/"+ot+"/"+encodeURIComponent(x.osm_id)+".json",{signal,label:"Gewässer prüfen"});
               const found=data.elements?.find(e=>e.type===ot&&String(e.id)===String(x.osm_id));
-              if(found)add(x.osm_id,found.tags,"Nominatim",x.lat,x.lon,x.display_name,ot);
+              if(found)add(x.osm_id,found.tags,"Nominatim",x.lat,x.lon,x.display_name,ot,x.address,x.extratags);
             }catch(err){if(signal?.aborted)throw err;errors.push(String(err.message||err));}
           }
         }catch(err){if(signal?.aborted)throw err;errors.push(String(err.message||err));}

@@ -77,6 +77,21 @@ test("river relation preference and async resolution keep existing behavior",asy
  assert.equal(previews[0][1].kind,"river");
  assert.equal(previews[0][1].label,"Fluss");
 });
+test("choosing a river hit opens the relation list and reuses recent search results",async()=>{
+ let searches=0;
+ const candidate={osmType:"relation",id:12,nameScore:100,tags:{name:"Rio Grande",length:"98"},
+  length:"98",display:"Rio Grande, Boca de Huérgano, Spanien"};
+ const f=fixture({riverFinder:{find:async()=>{searches++;return [candidate];}}});
+ const hit={__featureType:"pinSearch",watercourse:true,name:"Rio Grande",lat:43,lon:-5};
+ await f.controller.chooseGeometryResult(hit);
+ await f.controller.chooseGeometryResult(hit);
+ assert.equal(searches,1);
+ const rows=f.calls.filter(call=>call[0]==="show").map(call=>call[1][0]);
+ assert.equal(rows.length,2);
+ assert.equal(rows[0].location,"Spanien, Boca de Huérgano");
+ assert.equal(rows[0].length,"98");
+ assert.equal(rows[0].candidate.id,12);
+});
 test("plate lookup uses local catalog without network and requires permission for geometry",async()=>{
  let resolved=0;const f=fixture({plateSearch:{
    find:()=>[{code:"AB"}],resolve:async()=>{resolved++;return {kind:"choices",choices:[]};}

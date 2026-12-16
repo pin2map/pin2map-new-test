@@ -233,25 +233,27 @@
         title.textContent=this.titleOf(result);
         const hierarchy=result.__featureType==="areaHierarchy";
         const pinSearch=result.__featureType==="pinSearch";
-        const dualAction=hierarchy||pinSearch;
-        const distinction=pinSearch?[result.location,duplicateNotes[index]].filter(Boolean).join(" · "):"";
+        const river=Boolean(result.watercourse)||result.__featureType==="river";
+        const detailed=hierarchy||pinSearch||river;
+        const dualAction=detailed&&!river;
+        const distinction=pinSearch||river?[result.location,duplicateNotes[index]].filter(Boolean).join(" · "):"";
         const hierarchyKey=result.hierarchyKey||(result.osmId?result.osmType+":"+result.osmId:result.kind+"|"+title.textContent);
-        if(dualAction){
+        if(detailed){
           item.classList.add("result-area-hierarchy");
           item.title=[title.textContent,distinction].filter(Boolean).join(" · ");
-          if(pinSearch&&!result.canCreateArea){
+          if(pinSearch&&!river&&!result.canCreateArea){
             item.disabled=true;
             item.title+=" · Keine Fläche verfügbar";
           }
           item.setAttribute("data-hierarchy-key",hierarchyKey);
-          const path=root.Pin2MapAreaHierarchy?.iconPath(result.categoryId);
+          const path=river?null:root.Pin2MapAreaHierarchy?.iconPath(result.categoryId);
           const symbol=path?this.document.createElement("img"):
-            this.objectIcons.element(result.kind==="lake"?"lake":"area",this.document,this.icons);
+            this.objectIcons.element(river?"river":result.kind==="lake"?"lake":"area",this.document,this.icons);
           if(path){symbol.src=path;symbol.alt="";}
           symbol.classList.add("result-area-symbol");
           heading.append(symbol);
         }
-        const featureIcon=dualAction?null:this.featureIconOf(result);
+        const featureIcon=detailed?null:this.featureIconOf(result);
         if(featureIcon&&this.icons){
           const holder=this.document.createElement("span");
           holder.className="result-feature-icon";
@@ -260,16 +262,20 @@
            this.icons.svg(featureIcon,this.document));
           heading.append(holder);
         }
-        if(dualAction){
+        if(detailed){
           const caption=this.document.createElement("span");
           caption.className="result-area-caption";
           const type=this.document.createElement("span");
           type.className="result-area-type";
-          const category=root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
+          const category=river?"Fluss":root.Pin2MapAreaHierarchy?.categoryLabel(result.categoryId)||"Gebiet";
+          const rawLength=String(result.length??"").trim().replace(",",".");
+          const length=rawLength.match(/^(\d+(?:\.\d+)?)\s*(km|m)?$/i);
           const distance=pinSearch&&Number.isFinite(result.distanceKm)?
-            " ("+result.distanceKm.toLocaleString("de-DE")+" km)":"";
+            " ("+result.distanceKm.toLocaleString("de-DE")+" km)":
+            river&&length?" (Länge: "+(Number(length[1])/(length[2]?.toLowerCase()==="m"?1000:1))
+              .toLocaleString("de-DE")+" km)":"";
           caption.append(title);
-          if(pinSearch){
+          if(pinSearch||river){
             const location=this.document.createElement("span");
             location.className="result-pin-location";
             const context=result.location||"";
@@ -292,7 +298,7 @@
           }else type.textContent=category;
           caption.append(type);
           heading.append(caption);
-          const areaAction=pinSearch?(result.canCreateArea?"Als Fläche erstellen":"Keine Fläche verfügbar"):"";
+          const areaAction=result.watercourse?"Fluss suchen":pinSearch?(result.canCreateArea?"Als Fläche erstellen":"Keine Fläche verfügbar"):"";
           item.setAttribute("aria-label",[title.textContent,distinction,category+distance,areaAction].filter(Boolean).join(", "));
         }else heading.append(title);
         const kind=this.kindOf(result);
@@ -305,8 +311,8 @@
         const detail=this.document.createElement("small");
         detail.textContent=this.detailOf(result);
         item.append(heading);
-        if(!dualAction)item.append(detail);
-        if(!dualAction&&duplicateNotes[index]){
+        if(!detailed)item.append(detail);
+        if(!detailed&&duplicateNotes[index]){
           const coords=this.document.createElement("span");
           coords.className="result-coordinates";
           coords.textContent=duplicateNotes[index];
@@ -335,6 +341,11 @@
           });
           row.append(item,pin);
           items.append(row);
+        }else if(river){
+          const row=this.document.createElement("div");
+          row.className="result-area-actions result-pin-search result-river-search";
+          row.append(item);
+          items.append(row);
         }else items.append(item);
       });
       if(loading){
@@ -347,14 +358,15 @@
       this.container.append(items);
       this.hierarchyItems=hierarchyResults?items:null;
       this.pinResults=results[0]?.__featureType==="pinSearch";
-      this.fullHeight=hierarchyResults||this.pinResults;
+      this.fullHeight=hierarchyResults||this.pinResults||results[0]?.__featureType==="river";
       if(!results.length||!results.every(result=>result.__featureType))this.container.append(this.cancelFooter());
       this.container.classList.remove("hidden");
       this.syncWidth();
       if(previous){this.restoreHierarchy(previous,items);return;}
       // Predecessor: first result is the keyboard selection on opening.
       // Avoid forcing virtual keyboards or changing touch focus.
-      const first=this.choices()[0];
+      const choices=this.choices();
+      const first=(this.pinResults&&choices.find(button=>button.classList.contains("result-area-pin-action")))||choices[0];
       if(first){
         first.classList.add("is-keyboard-selected");
         if(!root.matchMedia?.("(pointer: coarse)")?.matches)
