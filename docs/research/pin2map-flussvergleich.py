@@ -68,7 +68,7 @@ def hits(raw, term):
                "osmType": osm_type, "osmId": p.get("osm_id"), "osmKey": key, "osmValue": value,
                "coordinatesLonLat": coordinates, "lengthAsReported": (p.get("extratags") or {}).get("length"),
                "watercourse": watercourse, "exactName": normalize(name) == normalize(term),
-               "queryIsNameToken": normalize(term) in normalize(name).split(),
+               "queryIsNameToken": f" {normalize(term)} " in f" {normalize(name)} ",
                "geometryIdentitySupported": watercourse and osm_type in ("way", "relation") and bool(p.get("osm_id"))}
 
 
@@ -105,7 +105,7 @@ def main():
     if args.output.exists() and not args.plan_only:
         cache = {case["url"]: case for case in json.loads(args.output.read_text())["cases"] if case["status"] == "ok"}
     report = {"startedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-              "scriptVersion": "1.0", "policies": POLICIES, "endpoints": ENDPOINTS,
+              "scriptVersion": "1.1", "policies": POLICIES, "endpoints": ENDPOINTS,
               "weighting": "No viewbox, location bias, bounding box or country filter sent. Provider defaults apply.",
               "cases": cases}
     blocked = {}

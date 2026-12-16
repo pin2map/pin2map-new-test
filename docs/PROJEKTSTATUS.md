@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-16 (Entwicklung **v485 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v486 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,9 +23,22 @@
 
 Exakte Treffer im internationalen Kennzeichenkatalog werden zunächst ausschließlich aus dem lokalen Katalog angezeigt. Die geografische Suche ist über „Stattdessen geografisch suchen“ mit derselben Eingabe erreichbar. Bei gleichzeitig plausiblem Postleitzahlenformat steht zusätzlich die strukturierte Postleitzahlensuche zur Verfügung. Koordinaten, reguläre Adressen und die Übernahme temporärer Objekte folgen ihren bisherigen Abläufen.
 
-Der Browser-Negativtest gegen v485 weist für HH einen unbeabsichtigten Nominatim-Aufruf nach. Gegen v486 bestehen derselbe Test und die Auswahl- und Übernahmeprüfungen in Chromium und WebKit lokal. Die Überprüfung der veröffentlichten Preview steht noch aus.
+Der Browser-Negativtest gegen v485 weist für HH einen unbeabsichtigten Nominatim-Aufruf nach. Gegen v486 bestehen derselbe Test und die Auswahl- und Übernahmeprüfungen in Chromium und WebKit lokal sowie auf der HTTPS-Preview. Die live ausgelieferten Suchmodule sind bytegleich mit Commit `99e94f34`. Die HTTPS-Preview meldet `pin2map-preview-v486`. Es wurden 888 Node-Tests, die Architekturprüfung und der Chromium-Performance-Test für komplexe Flächen erfolgreich ausgeführt. Die [Pages- und HTTPS-Gates einschließlich WebKit nach Veröffentlichung](https://github.com/pin2map/pin2map-new-test/actions/runs/49828516981), die [Modular-Core-Checks](https://github.com/pin2map/pin2map-new-test/actions/runs/49828516907) und das [Routing-Gate](https://github.com/pin2map/pin2map-new-test/actions/runs/49828516991) sind erfolgreich. Eine physische Geräteabnahme steht aus.
 
-Die Flussuntersuchung läuft als eigenständiger Anbieter-Vergleich. Das Skript liegt in `docs/research/pin2map-flussvergleich.py`. Eine Änderung der produktiven Flusssuche bedarf nach Auswertung der Ergebnisse einer gesonderten Freigabe.
+**Katalogprüfung:** Die ausgelieferte App zeigt für S, HH, BGL, 20, Au und Po ausschließlich die lokalen Zuordnungen (4, 2, 1, 1, 1 und 4 Treffer). Dabei wurden keine Nominatim- oder Overpass-Suchanfragen ausgelöst. 2020 und 70173 sind im laufenden Katalog keine Kennzeichen und werden als Postleitzahlen behandelt. Der Sonderfall eines Codes, der beide Kriterien erfüllt, ist mit einer Testkatalogbelegung abgedeckt.
+
+**Unabhängiger Flussvergleich:** [56 von 56 API-Abfragen erfolgreich](https://github.com/pin2map/pin2map-new-test/actions/runs/49828517142). Die Cloud-Verbindung zu den API-Domains scheiterte am Netzwerk-Proxy. Der separate Actions-Runner führte die einmalige Abfragefolge mit identifiziertem Client, ohne Parallelität und mit zwei Sekunden Pause aus. Die [Ergebnis-JSON](research/pin2map-flussvergleich-ergebnisse.json) enthält unveränderte API-Antworten, Treffer und Analyse für jeden Begriff, das [Python-Skript](research/pin2map-flussvergleich.py) die reproduzierbaren Anfragen mit Limit 20 und Deutsch ohne Geobias-Parameter.
+
+| Verfahren | Begriffe mit Gewässertreffer | Median bis vollständige Antwort | Längste Antwort |
+| --- | ---: | ---: | ---: |
+| Nominatim, Suchbegriff | 6/14 | 272 ms | 16.969 ms |
+| Nominatim, Zusatz „Fluss“ | 13/14 | 502 ms | 11.067 ms |
+| Photon mit `waterway:river` | 14/14 | 501 ms | 592 ms |
+| Photon ohne Filter | 10/14 | 495 ms | 807 ms |
+
+Gewässerzahlen zählen OSM-Objekte, einschließlich möglicher Flussabschnitte. Photon mit Flussfilter fand den Blauen Nil und die Fränkische Saale. Der Rosetta-Arm erschien bei Nominatim mit Zusatz und bei Photon mit Filter. Weißer Main, Roter Main, Weißer Nil und Victoria-Nil fehlten bei allen vier Verfahren innerhalb des Limits. Die Stichprobe belegt keine Ursache für diese Auslassungen. Der enge Photon-Filter unterdrückte unter anderem die bei Photon ohne Filter gefundene Matanuska-Relation mit dem Typ `stream`. Nominatim mit Zusatz fand die italienische Po-Relation, während gefiltertes Photon nur passende Abschnitte und unscharfe Namensübereinstimmungen lieferte.
+
+**Empfehlung zur Freigabe:** Gefiltertes Photon als separat abbrechbare Ergänzung zur normalen Suche erproben, mit geprüftem Betriebskontingent und OSM-Identitätsabgleich. Nominatim mit Zusatz bleibt eine sinnvolle Vergleichsbasis und ein möglicher gezielter Rückfall für bestätigte Lücken. Die bestehende Geometrieauflösung kann Photon-Ways und -Relationen nach Normalisierung der Kennungen verwenden. Live-Geometrien wurden für die Stichprobe nicht geladen. Vor einer produktiven Änderung müssen ausgewählte Verläufe und Elternrelationen geprüft und die Gleichwertigkeit zur direkten Flusssuche nachgewiesen werden.
 
 ### v485 – Sichtbare Sucherkennung und zusammengefasste Flusstreffer
 
