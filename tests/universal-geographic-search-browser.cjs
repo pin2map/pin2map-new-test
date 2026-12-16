@@ -8,13 +8,16 @@ async function run(engine){
  try{
   const page=await browser.newPage({ignoreHTTPSErrors:true,serviceWorkers:"block"});
   const queries=[];
-  await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
+  let releasePlaces;
+  const waitForPlaces=new Promise(resolve=>{releasePlaces=resolve;});
+  await page.route(/nominatim\.openstreetmap\.org\/search/,async route=>{
    const params=new URL(route.request().url()).searchParams;
    queries.push(Object.fromEntries(params));
    if(params.has("postalcode"))return route.fulfill({json:[{
     name:"0150",lat:59.91,lon:10.75,type:"postcode",
     display_name:"0150, Oslo, Norwegen",address:{postcode:"0150",city:"Oslo",country:"Norwegen",country_code:"no"}
    }]});
+   await waitForPlaces;
    return route.fulfill({json:[{name:"HH als Ort",lat:53.55,lon:10,osm_type:"node",
      osm_id:51,type:"village",address:{country:"Deutschland",country_code:"de"}}]});
   });
@@ -24,6 +27,16 @@ async function run(engine){
   await input.fill("HH");
   await input.press("Enter");
   await panel.getByText("Kennzeichen",{exact:true}).first().waitFor();
+  const placeResponse=page.waitForResponse(response=>
+    new URL(response.url()).searchParams.get("q")==="HH");
+  await panel.getByRole("button",{name:/^🇩🇪 HH/}).evaluate(button=>{
+    button.dispatchEvent(new PointerEvent("pointerdown",{pointerId:17,bubbles:true}));
+  });
+  releasePlaces();
+  await placeResponse;
+  assert.equal(await panel.getByText("HH als Ort",{exact:true}).count(),0,
+    "The result held by a pointer keeps its position while new data arrives");
+  await page.evaluate(()=>document.dispatchEvent(new PointerEvent("pointercancel",{pointerId:17,bubbles:true})));
   await panel.getByText("HH als Ort",{exact:true}).waitFor();
   assert.ok((await panel.textContent()).includes("🇩🇪 HH"));
   await input.fill("NO-0150");

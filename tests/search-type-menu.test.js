@@ -4,13 +4,12 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {CHOICES}=require("../ui/search-type-menu.js");
-test("five menu actions retain accessible icon and keyboard contracts",()=>{
+test("four menu actions retain accessible icon and keyboard contracts",()=>{
   assert.deepEqual(CHOICES.map(x=>[x.id,x.label,x.shortcut]),[
-    ["pin","Pin / Fläche","p"],["gps","GPS-Location","l"],["river","Fluss","f"],["plate","Kennzeichen","k"],["objects","Markierungen Suchen","m"]]);
+    ["pin","Geografische Suche","g"],["gps","GPS-Location","l"],["river","Fluss","f"],["objects","Markierungen Suchen","m"]]);
   assert.equal(CHOICES[0].icon,"map-pin");
   assert.equal(CHOICES[1].icon,"locate-fixed");
-  assert.equal(CHOICES[3].icon,"car");
-  assert.equal(CHOICES[4].icon,"scan-search");
+  assert.equal(CHOICES[3].icon,"scan-search");
  assert.equal(CHOICES.find(x=>x.id==="objects").shortcut,"m");
   for(const option of CHOICES.filter(o=>o.asset)){
     const filename=path.join(__dirname,"../assets",option.asset);
@@ -34,14 +33,14 @@ test("all icons are available in offline shell and search controller does not ow
   assert.doesNotMatch(source,/\bfetch\(|\bindexedDB\b|\bL\./);
 });
 
-test("shortcuts are distinct, visible in the corresponding labels and use canonical car icon",()=>{
+test("shortcuts are distinct, visible in the corresponding labels and the retired plate shortcut stays absent",()=>{
  const shortcuts=CHOICES.map(x=>x.shortcut);
- assert.equal(new Set(shortcuts).size,5);
+ assert.equal(new Set(shortcuts).size,4);
  for(const choice of CHOICES)
    assert.ok(choice.label.toLowerCase().includes(choice.shortcut),
      "Missing visible shortcut in "+choice.label);
  const icons=require("../ui/lucide-icons.js");
- assert.ok(CHOICES.some(x=>x.icon==="car"));
+ assert.ok(!CHOICES.some(x=>x.id==="plate"));
  const css=fs.readFileSync(path.join(__dirname,"../styles.css"),"utf8");
  assert.match(css,/#app \.search-type-choice strong\{[^}]*text-decoration:underline/);
  assert.match(css,/#app #searchClear\.search-clear span::before/);
@@ -123,7 +122,7 @@ test("visible place results retain Escape before the object chooser can consume 
 test("v303 shared icons have one registry and no independent result copies",()=>{
  const registry=require("../ui/object-type-icons.js");
  const menu=require("../ui/search-type-menu.js").CHOICES;
- for(const type of ["river","plate"]){
+ for(const type of ["river"]){
   const descriptor=registry.descriptor(type);
   const option=menu.find(c=>c.id===type);
   assert.ok(option);

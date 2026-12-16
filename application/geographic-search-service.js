@@ -57,7 +57,7 @@
       if(/^\d+$/.test(query)&&!postal)
         return {kind:"results",results:plates};
       if(plates.length)onPartial(plates);
-      const result=await places.search(query,{...options,postal});
+      const result=await places.search(query,{...options,postal,sessionOnly:Boolean(postal||plates.length)});
       if(current.signal.aborted||result.kind==="stale")return {kind:"stale"};
       const found=result.kind==="results"?result.results:[];
       const shouldSupplement=findWatercourses&&options.allowed&&!postal&&!plates.length&&

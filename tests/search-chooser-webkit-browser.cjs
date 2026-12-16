@@ -48,18 +48,18 @@ fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
       const tag=engine+" "+specimen.name+" "+stage;
       assert.equal(data.position,"fixed",tag+" fixed overlay");
       assert.equal(data.listDirection,"column",tag+" one column");
-      assert.equal(data.choices.length,5,tag+" five options");
+      assert.equal(data.choices.length,4,tag+" four options");
       assert.ok(data.menu.top>=data.field.bottom+7,tag+" menu below search "+JSON.stringify(data));
       assert.ok(data.menu.bottom<=bottom+2,tag+" above keyboard "+JSON.stringify(data));
       assert.ok(data.choices.every((r,i)=>i===0||
        (r.top>=data.choices[i-1].bottom-1&&Math.abs(r.left-data.choices[0].left)<2)),
        tag+" strict vertical list "+JSON.stringify(data));
       assert.ok(data.choices.every(r=>r.height>=40),tag+" approved row height");
-      // In these test viewports all five rows FIT: scrolling or a tiny blank
+      // In these test viewports all four rows FIT: scrolling or a tiny blank
       // strip is a contract failure, even when all buttons exist in the DOM.
-      assert.ok(data.menu.height>=200,tag+" must not collapse "+JSON.stringify(data));
+      assert.ok(data.menu.height>=data.choices.reduce((sum,row)=>sum+row.height,0),tag+" must not collapse "+JSON.stringify(data));
       assert.ok(data.clientHeight>=data.scrollHeight-2,tag+" full list visible");
-      assert.ok(data.choices[4].bottom<=data.menu.bottom+1,tag+" last item actually visible");
+      assert.ok(data.choices.at(-1).bottom<=data.menu.bottom+1,tag+" last item actually visible");
       assert.ok(Math.abs((data.menu.left+data.menu.right-data.field.left-data.field.right)/2)<12,
        tag+" horizontally centered");
      };

@@ -97,3 +97,18 @@ test("shared public geocoder pacing spaces starts and discards an aborted queued
  await Promise.all([a,c]);
  assert.deepEqual(requests,[[url,100],[url,1200]]);
 });
+
+test("postcode and ambiguous plate provider responses use a session cache without project writes",async()=>{
+ const Places=require("../application/place-search-service.js");
+ const state={geoCache:{}};
+ let writes=0,requests=0;
+ const places=new Places({domain,throttleMs:0,geocoder:{async search(){
+  requests++;return [{name:"Ort",lat:49,lon:8}];
+ }}});
+ const options={state,allowed:true,sessionOnly:true,onCacheWrite:()=>writes++};
+ assert.equal((await places.search("HH",options)).fromCache,false);
+ assert.equal((await places.search("HH",options)).fromCache,true);
+ assert.equal(writes,0);
+ assert.deepEqual(state.geoCache,{});
+ assert.equal(requests,1);
+});

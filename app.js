@@ -992,7 +992,6 @@
   const findGeometry=(kind,query)=>geometrySearch.findGeometry(kind,query);
   const chooseGeometryResult=(result,action)=>geometrySearch.chooseGeometryResult(result,action);
   const findAreaAt=point=>geometrySearch.findAreaAt(point);
-  const findPlateCode=code=>geometrySearch.findPlateCode(code);
   const showPlateSelection=result=>geometrySearch.showPlateSelection(result);
   const choosePlateResult=entry=>geometrySearch.choosePlateResult(entry);
   function showTemporaryObject(source){
@@ -1090,7 +1089,6 @@
     clearObjectPreview();
     resetObjectSearch();
     if(mode==="objects"){searchTypeMenu.enterSearchMode();searchTypeMenu.execute();return;}
-    if(mode==="plate"){findPlateCode($("searchInput").value);return;}
     if(mode==="gps"){gpsLocation?.locate();return;}
     if(mode==="pin"){searchForm.submit();return;}
     void findGeometry(mode,$("searchInput").value);
@@ -1104,7 +1102,11 @@
     getCenter:()=>mapAdapter.getViewport().center,
     getCountry:()=>{
       const point=geometrySearch.getAreaHierarchyPoint();
-      return point&&mapAdapter.containsPoint(point)?geometrySearch.getAreaHierarchyCountry().toLowerCase():"";
+      if(!point)return "";
+      const center=mapAdapter.project(mapAdapter.getViewport().center);
+      const reference=mapAdapter.project(point);
+      return Math.hypot(center.x-reference.x,center.y-reference.y)<=2
+        ?String(geometrySearch.getAreaHierarchyCountry()||"").toLowerCase():"";
     }
   });
 
@@ -1430,7 +1432,8 @@
     gpsLocation=new window.Pin2MapGpsLocationController({
       document,getElement:$,geolocation:navigator.geolocation,
       mapPort:mapAdapter,onNotice:showNotice,
-      onAccept:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps",preserveViewport:true})
+      onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps"),
+      onPreview:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps",preserveViewport:true})
     });
     gpsLocation.bind();
     quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,

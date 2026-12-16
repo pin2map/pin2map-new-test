@@ -56,3 +56,17 @@ test("metadata discovery covers reference rivers without geometry requests",asyn
   assert.equal(result.coveredWays.has("909"),name==="Neckar");
  }
 });
+
+test("choosing a way with multiple matching parent relations defers geometry until disambiguation",async()=>{
+ const urls=[];
+ const finder=new river.OsmWatercourseFinder({fetchImpl:async url=>{
+  urls.push(url);
+  return {ok:true,json:async()=>({elements:[1,2].map(id=>({
+   id,type:"relation",tags:{name:"Moldau",type:"waterway"}
+  }))})};
+ }});
+ const result=await finder.resolve({id:9,osmType:"way",tags:{name:"Moldau"}},{query:"Moldau"});
+ assert.deepEqual(result.choices.map(choice=>choice.id),[1,2]);
+ assert.equal(urls.length,1);
+ assert.match(urls[0],/way\/9\/relations\.json$/);
+});

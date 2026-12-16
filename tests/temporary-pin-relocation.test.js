@@ -33,5 +33,5 @@ test("v302: all creation entries commit without the obsolete temporary-move sele
  assert.match(app,/privateId:PRIVATE_ID/);
  assert.doesNotMatch(controller,/beginTemporaryMove|platePanel\.show|temporaryLayerPicker\.show/);
  assert.match(app,/onPin:point=>addPin\(point\.lat,point\.lng,"","map"\)/);
- assert.match(app,/onAccept:\(point,name\)=>showTemporaryObject\(\{kind:"point",point,name,label:name,source:"gps"/);
+ assert.match(app,/onPreview:\(point,name\)=>showTemporaryObject\(\{kind:"point",point,name,label:name,source:"gps"/);
 });

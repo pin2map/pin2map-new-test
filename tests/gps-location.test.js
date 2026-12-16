@@ -57,6 +57,23 @@ test("GPS discovery remains UI-only and is part of the offline app shell",()=>{
  const sw=read("sw.js"),app=read("app.js"),source=read("ui/gps-location.js");
  assert.ok(sw.includes("ui/gps-location.js"));
  assert.ok(app.includes("new window.Pin2MapGpsLocationController"));
- assert.match(app,/onAccept:\(point,name\)=>showTemporaryObject\(\{kind:"point",point,name,label:name,source:"gps"/);
+ assert.match(app,/onPreview:\(point,name\)=>showTemporaryObject\(\{kind:"point",point,name,label:name,source:"gps"/);
  assert.doesNotMatch(source,/\bL\.|\bindexedDB\b/);
+});
+
+test("GPS discovery previews while an explicit route endpoint still saves",()=>{
+ const previews=[],saved=[],point={lat:47.65,lng:9.18};
+ const controller=new Gps({
+  document:{},getElement:()=>({classList:{add(){}}}),
+  geolocation:{getCurrentPosition(ok){ok({coords:{latitude:point.lat,longitude:point.lng}});}},
+  mapPort:{getViewport:()=>({zoom:12}),setView(){}},
+  onPreview:(coords,name)=>previews.push({coords,name}),
+  onAccept:(coords,name)=>{saved.push({coords,name});return {id:"explicit-route-endpoint"};},
+  onNotice(){},now:()=>new Date(2026,0,1,10,5)
+ });
+ controller.locate();
+ assert.deepEqual(previews,[{coords:point,name:"GPS - 2026-01-01 10:05"}]);
+ assert.deepEqual(saved,[]);
+ assert.deepEqual(controller.save(point),{id:"explicit-route-endpoint"});
+ assert.deepEqual(saved,previews);
 });

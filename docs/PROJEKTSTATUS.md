@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-16 (Entwicklung **v479 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v480 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v484 – Suchmenü nach Integration der Kennzeichen
+
+„Geografische Suche“ ersetzt die bisherige Bezeichnung „Pin / Fläche“. Kennzeichen erscheinen in der geografischen Trefferliste und verwenden den bestehenden Auflösungsweg. Die separate Kennzeichen-Schaltfläche und ihr Shortcut entfallen. Der Shortcut G ist im Menü sichtbar, P funktioniert für die Standardsuche weiterhin. GPS und die Suche nach eigenen Markierungen bleiben eigene Einstiege. Die separate Fluss-Suche bleibt bis zum belegten Funktionsvergleich mit aktuellen Anbieterantworten verfügbar.
+
+Der Routingtest in der Zwischenversion v481 erkannte, dass GPS-Entdeckung und die ausdrücklich gewählte GPS-Route noch dieselbe UI-Schnittstelle verwendeten. v484 trennt die Vorschau der GPS-Suche vom regulären Erstellungsprozess einer ausdrücklich angeforderten Route. Die Regression ist in Chromium und WebKit geprüft.
 
 ### v483 – Ergänzende Gewässer-Kandidaten
 
@@ -42,6 +48,10 @@ Lokale Nachweise umfassen die Geometrie- und GPS-Suche in Chromium mit Desktop- 
 Die neue Standardpalette verwendet in dieser Reihenfolge `#0E5D1F`, `#1E90FF`, `#FF8C00`, `#008B8B`, `#FF0000`, `#000000`, `#8A2BE2`, `#FFD700` und `#002E7A`. Ohne individuelle Ebenenfarbe folgt Privat der ersten Palettenfarbe. „Farben zurücksetzen“ im Register „Oberfläche“ stellt die Palette wieder her. Gespeicherte individuelle Ebenen-, Objekt- und Signalfarben bleiben bestehen.
 
 Die Farbverwaltung ist die erste Etappe des Auftrags zur universellen Suche. Der nächste Schritt vereinheitlicht die temporären Suchobjekte und ihre Übernahme. Danach folgen Kennzeichen, PLZ, Fluss-Ergänzung und der belegte Funktionsvergleich vor der Vereinfachung des Suchmenüs.
+
+**Prüfnachweise v480:** 875 Node-Tests, Architekturprüfungen, Chromium, WebKit und der erneut ausgeführte Pages-Lauf bestanden. Auf der HTTPS-Preview sind Palette, Privat-Farbkopplung, Zurücksetzen und Neustart in Chromium und WebKit geprüft. Der Service Worker lädt die App im Offline-Betrieb. Ein Timeout im ersten Live-Test zur Markierungssuche ließ sich beim Wiederholungslauf ohne Produktänderung ausräumen.
+
+[Commit](https://github.com/pin2map/pin2map-new-test/commit/673b120b) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/49779947649/attempts/2)
 
 ### v479 – Flusslisten und temporäre Kennzeichenobjekte
 

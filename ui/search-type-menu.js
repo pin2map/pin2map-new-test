@@ -5,10 +5,9 @@
  const TYPES=root.Pin2MapObjectTypeIcons||
   (typeof require==="function"?require("./object-type-icons.js"):null);
  const CHOICES=Object.freeze([
-  {id:"pin",label:"Pin / Fläche",shortcut:"p",...TYPES.descriptor("pin")},
+  {id:"pin",label:"Geografische Suche",shortcut:"g",...TYPES.descriptor("pin")},
   {id:"gps",label:"GPS-Location",shortcut:"l",...TYPES.descriptor("gps")},
   {id:"river",label:"Fluss",shortcut:"f",...TYPES.descriptor("river")},
-  {id:"plate",label:"Kennzeichen",shortcut:"k",...TYPES.descriptor("plate")},
   {id:"objects",label:"Markierungen Suchen",shortcut:"m",...TYPES.descriptor("objects")}
  ]);
  class SearchTypeMenu{
@@ -160,7 +159,7 @@
     }
     if(key==="enter"&&inMenu){e.preventDefault();this.choose(this.active);return;}
     if(inMenu){
-     const i=CHOICES.findIndex(c=>c.shortcut===key);
+     const i=CHOICES.findIndex(c=>c.shortcut===key||(c.id==="pin"&&key==="p"));
      if(i>=0){e.preventDefault();this.choose(i);}
     }
    },true);

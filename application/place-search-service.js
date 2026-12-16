@@ -11,7 +11,7 @@
       this.geocoder=geocoder;this.domain=domain;this.now=now;
       this.ttlMs=ttlMs;this.throttleMs=throttleMs;this.lastRequestAt=0;
       this.resultLimit=Number.isInteger(geocoder.resultLimit)?geocoder.resultLimit:25;
-      this.serial=0;this.controller=null;
+      this.serial=0;this.controller=null;this.sessionCache={};
     }
     cleanup(state){
       state.geoCache=this.domain.cleanCache(state.geoCache,this.now(),this.ttlMs);
@@ -21,13 +21,14 @@
       if(this.controller)this.controller.abort();
       this.controller=null;
     }
-    async search(query,{state,allowed,postal,onStart=()=>{},onFinish=()=>{},onCacheWrite=()=>{}}){
+    async search(query,{state,allowed,postal,sessionOnly=false,onStart=()=>{},onFinish=()=>{},onCacheWrite=()=>{}}){
       const serial=++this.serial;
       if(this.controller)this.controller.abort();
       this.controller=null;
       this.cleanup(state);
       const key=postal?"postal:"+postal.countryCode+":"+postal.code:this.domain.cacheKey(query);
-      const cached=state.geoCache[key];
+      if(sessionOnly)this.sessionCache=this.domain.cleanCache(this.sessionCache,this.now(),this.ttlMs);
+      const cached=(sessionOnly?this.sessionCache[key]:null)||state.geoCache[key];
       // Previous NEW releases cached up to 8 or 40 hits without recording
       // the request limit. Preserve offline results; refresh truncated old
       // caches when Nominatim access is available.
@@ -47,9 +48,14 @@
       try{
         const results=await this.geocoder.search(query,{signal:controller.signal,...(postal?{postal}:{})});
         if(serial!==this.serial)return {kind:"stale"};
-        state.geoCache[key]={time:this.now(),results:results.slice(0,this.resultLimit),
+        const record={time:this.now(),results:results.slice(0,this.resultLimit),
           requestLimit:this.resultLimit};
-        this.cleanup(state);onCacheWrite();
+        if(sessionOnly){
+          this.sessionCache=this.domain.cleanCache({...this.sessionCache,[key]:record},this.now(),this.ttlMs);
+        }else{
+          state.geoCache[key]=record;
+          this.cleanup(state);onCacheWrite();
+        }
         return {kind:"results",results:results.slice(0,this.resultLimit),fromCache:false};
       }catch(error){
         if(serial!==this.serial||error?.name==="AbortError")return {kind:"stale"};

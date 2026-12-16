@@ -1,14 +1,14 @@
 "use strict";
-/* Device GPS discovery is transient. onAccept stages a pink pin, not persistence.
+/* GPS discovery stages a preview. Explicit routing actions use the separate save port.
  * All map operations are injected ports; no Leaflet or persistence here.
  */
 (function(root){
   class GpsLocationController{
-    constructor({document:doc,getElement,geolocation,mapPort,onAccept,onNotice,now=()=>new Date()}){
-      if(!doc||typeof getElement!=="function"||!mapPort||typeof onAccept!=="function"||typeof onNotice!=="function")
+    constructor({document:doc,getElement,geolocation,mapPort,onAccept,onPreview=onAccept,onNotice,now=()=>new Date()}){
+      if(!doc||typeof getElement!=="function"||!mapPort||typeof onAccept!=="function"||typeof onPreview!=="function"||typeof onNotice!=="function")
         throw new TypeError("GPS controller ports required");
       this.doc=doc;this.el=getElement;this.geolocation=geolocation;
-      this.mapPort=mapPort;this.onAccept=onAccept;this.onNotice=onNotice;this.now=now;
+      this.mapPort=mapPort;this.onAccept=onAccept;this.onPreview=onPreview;this.onNotice=onNotice;this.now=now;
       this.box=this.el("gpsPinPrompt");this.point=null;this.request=0;
     }
     bind(){
@@ -37,12 +37,12 @@
     currentPosition(){
       return new Promise(resolve=>this.requestPosition(resolve,()=>resolve(null)));
     }
-    save(point){
+    name(){
       const date=this.now(),pad=n=>String(n).padStart(2,"0");
-      const name="GPS - "+date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+
+      return "GPS - "+date.getFullYear()+"-"+pad(date.getMonth()+1)+"-"+pad(date.getDate())+
         " "+pad(date.getHours())+":"+pad(date.getMinutes());
-      return this.onAccept(point,name);
     }
+    save(point){return this.onAccept(point,this.name());}
     locate(){
       this.close();
       const token=++this.request;
@@ -52,7 +52,7 @@
         this.point=point;
         const view=this.mapPort.getViewport();
         this.mapPort.setView({center:point,zoom:Math.max(view.zoom,15)},{animate:false});
-        this.save(point);
+        this.onPreview(point,this.name());
       },message=>{if(token===this.request)this.onNotice(message);});
     }
     close(){

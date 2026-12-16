@@ -26,7 +26,7 @@ async function run(engine){
   await page.locator(".leaflet-container").waitFor();
   const search=async()=>{
     await page.locator("#searchInput").fill("HH");
-    await page.locator('[data-search-type="plate"]').click();
+    await page.locator('[data-search-type="pin"]').click();
     await page.locator("#searchResults .result").filter({hasText:"Hamburg"}).first().click();
   };
   const names=()=>page.evaluate(async()=>{
