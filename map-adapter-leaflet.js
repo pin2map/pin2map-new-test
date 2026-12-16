@@ -164,10 +164,9 @@
       this.map.removeLayer(old.group);
       this.temporaryPlateArea=null;
     }
-    temporaryClockHandle(){
-      return '<span class="p2m-plate-area-handle" aria-hidden="true">'+
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">'+
-        '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></svg></span>';
+    temporarySearchHandle(){
+      const icon=window.Pin2MapIcons.svg("search",document);
+      return '<span class="p2m-plate-area-handle" aria-hidden="true">'+icon.outerHTML+'</span>';
     }
     showTemporaryPlateArea(entry,onLabel){
       this.clearTemporaryPlateArea();
@@ -188,7 +187,7 @@
       label.className="p2m-plate-label";label.textContent=entry.label;
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html:this.temporaryClockHandle()+label.outerHTML,className:"p2m-plate-label-wrap p2m-plate-area-wrap",
+        icon:window.L.divIcon({html:this.temporarySearchHandle()+label.outerHTML,className:"p2m-plate-label-wrap p2m-plate-area-wrap",
           iconSize:[0,0],iconAnchor:[0,0]})
       }).addTo(group);
       marker.on("click",event=>{
@@ -325,7 +324,7 @@
       label.textContent=entry.label||entry.name||"Fluss";
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html:this.temporaryClockHandle()+label.outerHTML,
+        icon:window.L.divIcon({html:this.temporarySearchHandle()+label.outerHTML,
           className:"p2m-plate-label-wrap p2m-plate-area-wrap",iconSize:[0,0],iconAnchor:[0,0]})
       }).addTo(group);
       const click=event=>{
@@ -890,7 +889,7 @@
       }
     }
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
-      onRiverLine=()=>{},highlightIds=null,flashIds=null}={}){
+      onRiverLine=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){
       // Keep exactly one viewport listener across redraws; do not recreate
       // geometry layers on map pan/zoom, only reposition lightweight labels.
       if(!this.riverLabelMoveHandler){
@@ -906,6 +905,11 @@
       const touch=/iPad|iPhone|iPod/.test(navigator.userAgent)||
         /MacIntel|MacARM/.test(navigator.platform)&&navigator.maxTouchPoints>1;
       const areaPaths=[];
+      const flashDelay=key=>flashIds?.has(key)?flashElapsed(key):null;
+      const resumeFlash=(layer,elapsed)=>{
+        const element=layer.getElement?.();
+        if(element&&elapsed)element.style.animationDelay="-"+elapsed+"ms";
+      };
       let pointTotal=0;
       for(const area of areas){
         if(!["Polygon","MultiPolygon"].includes(area.geometry?.type))continue;
@@ -914,11 +918,13 @@
         });
         pointTotal=prepared.totalPoints;
         const color=/^#[0-9a-f]{6}$/i.test(area.color||"")?area.color:(layerColors[area.layerId]||"#326cc2");
+        const elapsed=flashDelay((area.kind==="lake"?"lakes":"areas")+":"+area.id);
         const geo=window.L.geoJSON(prepared.geometry,{
           interactive:false,
-          className:flashIds?.has((area.kind==="lake"?"lakes":"areas")+":"+area.id)?"p2m-new-object-blink-geometry":"",
+          className:elapsed!==null&&elapsed<3900?"p2m-new-object-blink-geometry":"",
           style:{color,weight:2,fillColor:color,fillOpacity:.24,interactive:false}
         }).addTo(group);
+        if(elapsed!==null&&elapsed<3900)geo.eachLayer(layer=>resumeFlash(layer,elapsed));
         areaPaths.push({id:area.id,geo,geometry:prepared.geometry});
         const bounds=geo.getBounds();
         if(!bounds.isValid())continue;

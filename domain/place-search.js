@@ -95,12 +95,25 @@
     if(localRegion)
       local.entries.sort((a,b)=>Number(b.region===localRegion)-Number(a.region===localRegion)||nearby(a,b));
     return countries.flatMap(({key,entries})=>{
-      const seenRivers=new Set();
+      const seenRivers=new Map();
+      const riverName=result=>cacheKey(title(result)).normalize("NFD").replace(/\p{M}/gu,"");
+      const confirmed=entries.filter(({result})=>result.watercourse&&result.osm_type==="relation");
+      const close=(a,b)=>{
+        const distance=groundDistanceMeters({lat:Number(a.lat),lng:Number(a.lon)},b);
+        return a.lat!=null&&a.lon!=null&&distance!==null&&distance<=150000;
+      };
       return entries.flatMap(({result,distance})=>{
-        const name=cacheKey(title(result));
+        const name=riverName(result);
         if(result.watercourse&&!result.riverIdentity&&key&&name){
-          if(seenRivers.has(name))return [];
-          seenRivers.add(name);
+          const seen=seenRivers.get(name)||[];
+          if(result.riverGroup){
+            // During a provider failure, coalesce nearby unlabeled segments only.
+            // Separate relations, even with identical names, stay independent.
+            const parentNearby=confirmed.some(({result:parent})=>riverName(parent)===name&&close(parent,result));
+            if(parentNearby||seen.some(other=>close(other,result)))return [];
+          }else if(seen.length)return [];
+          seen.push(result);
+          seenRivers.set(name,seen);
         }
         return [{...result,distanceKm:Number.isFinite(distance)?Math.ceil(distance/1000):null}];
       });

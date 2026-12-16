@@ -70,3 +70,21 @@ test("choosing a way with multiple matching parent relations defers geometry unt
  assert.equal(urls.length,1);
  assert.match(urls[0],/way\/9\/relations\.json$/);
 });
+
+test("country-qualified Rio Tinto uses one accent-aware, country-scoped metadata query",async()=>{
+ const requests=[];
+ const finder=new river.OsmWatercourseFinder({fetchImpl:async url=>{
+  requests.push(new URL(url).searchParams.get("data"));
+  return {ok:true,json:async()=>({elements:[
+   {id:25,type:"relation",center:{lat:42,lon:-8},tags:{name:"Río Tinto",waterway:"river",type:"waterway"}},
+   {id:26,type:"relation",center:{lat:37,lon:-6},tags:{name:"Río Tinto",waterway:"river",type:"waterway"}}
+  ]})};
+ }});
+ for(const [name,code] of [["Rio Tinto Spanien","ES"],["rio tinto Honduras","HN"]]){
+  const result=await finder.findCandidates(name);
+  assert.deepEqual(result.candidates.map(item=>item.address.country_code),[code.toLowerCase(),code.toLowerCase()]);
+  assert.ok(requests.at(-1).includes('"ISO3166-1"="'+code+'"'));
+  assert.ok(requests.at(-1).includes("[ií"));
+ }
+ assert.equal(requests.length,2);
+});

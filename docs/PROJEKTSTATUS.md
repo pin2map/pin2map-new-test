@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v485 – Sichtbare Sucherkennung und zusammengefasste Flusstreffer
+
+Die geografische Suchoption zeigt vor dem Absenden, ob die Eingabe als Koordinate, PLZ, Kennzeichen oder geografischer Begriff erkannt wurde. Mehrdeutige Kurzbegriffe wie „S“ behalten beide Suchwege. Kennzeichentreffer stehen in der gemeinsamen Liste oben.
+
+Temporäre Flächen- und Flussanfasser haben eine feste Breite und zeigen die Lucide-Lupe. Flächen blinken höchstens dreimal. Bei einer Neuzeichnung setzt eine bereits gespeicherte Fläche den laufenden Blinkzeitraum fort.
+
+Die Flussergänzung verwendet einen Metadatenabruf. Er berücksichtigt Schreibweisen mit Akzenten und interpretiert Länderzusätze wie „Spanien“ und „Honduras“ als räumliche Einschränkung. Bestätigte OSM-Relationen bleiben getrennt. Falls Relationsdaten fehlen, fasst die App nahe, gleichnamige Teilstücke im selben bekannten Land zusammen. Die separate Fluss-Suche bleibt verfügbar.
+
 ### v484 – Suchmenü nach Integration der Kennzeichen
 
 „Geografische Suche“ ersetzt die bisherige Bezeichnung „Pin / Fläche“. Kennzeichen erscheinen in der geografischen Trefferliste und verwenden den bestehenden Auflösungsweg. Die separate Kennzeichen-Schaltfläche und ihr Shortcut entfallen. Der Shortcut G ist im Menü sichtbar, P funktioniert für die Standardsuche weiterhin. GPS und die Suche nach eigenen Markierungen bleiben eigene Einstiege. Die separate Fluss-Suche bleibt bis zum belegten Funktionsvergleich mit aktuellen Anbieterantworten verfügbar.

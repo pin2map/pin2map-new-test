@@ -68,7 +68,8 @@
         canCreateArea:["Polygon","MultiPolygon"].includes(result.geojson?.type)&&
           ["postcode","postal_code"].includes(result.type)
       });
-      this.searchView.show([...ordered,...extra],options);
+      const catalogue=extra.filter(row=>row.__plateEntry);
+      this.searchView.show([...catalogue,...ordered,...extra.filter(row=>!row.__plateEntry)],options);
     }
   }
   root.Pin2MapSearchPinTransfer=SearchPinTransfer;

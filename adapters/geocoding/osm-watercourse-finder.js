@@ -38,6 +38,38 @@
     if(n)a.push("Rio "+n,"Río "+n,n+" River",n+" å",n+" älv",n+" rivière");
     return a.filter((v,i)=>v&&a.findIndex(x=>norm(x)===norm(v))===i);
   }
+  let countries;
+  function countryQualifiedName(input){
+    const words=input.trim().split(/\s+/);
+    if(words.length<2)return {name:input,countryCode:""};
+    if(!countries){
+      countries=new Map();
+      const names=["de","en","es","pt"].map(language=>new Intl.DisplayNames([language],{
+        type:"region",fallback:"none"
+      }));
+      for(let a=65;a<=90;a++)for(let b=65;b<=90;b++){
+        const code=String.fromCharCode(a,b);
+        for(const locale of names){
+          const label=locale.of(code);
+          if(label)countries.set(norm(label),code);
+        }
+      }
+    }
+    for(let i=1;i<words.length;i++){
+      const code=countries.get(norm(words.slice(i).join(" ")));
+      if(code)return {name:words.slice(0,i).join(" ").replace(/,$/,""),countryCode:code};
+    }
+    return {name:input,countryCode:""};
+  }
+  function overpassNamePattern(value){
+    const accented={a:"aáàâäãåā",e:"eéèêëē",i:"iíìîïī",o:"oóòôöõøō",
+      u:"uúùûüū",n:"nñń",c:"cçćč",s:"sśš",z:"zźżž",l:"lł"};
+    return [...value.normalize("NFC")].map(char=>{
+      const base=norm(char);
+      if(accented[base])return "["+accented[base]+"]";
+      return char.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+    }).join("");
+  }
   function tagNames(tags){
     const names=[];
     for(const key of Object.keys(tags||{})){
@@ -141,15 +173,19 @@
       return list;
     }
     async findCandidates(name,{knownWays=[],signal}={}){
-      const names=aliases(name).slice(0,7);
-      const escaped=names.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+      const scope=countryQualifiedName(name);
+      const names=aliases(scope.name).slice(0,7);
+      const escaped=names.map(overpassNamePattern).join("|");
       const match='[~"^(name(:.*)?|alt_name|int_name|official_name|loc_name)$"~'+
         JSON.stringify("("+escaped+")")+',i]';
       const wayIds=knownWays.filter(id=>/^\d+$/.test(String(id))).slice(0,25);
-      const known=wayIds.length?'way(id:'+wayIds.join(",")+')->.known;(.known; - way(r.rivers);)->.outside;(.known; - .outside;);out ids;':"";
-      const query='[out:json][timeout:8];relation["type"="waterway"]'+match+'->.rivers;'+
-        'way["waterway"~"^(river|stream|canal|drain|ditch)$"]'+match+'->.ways;'+
-        '(.ways; - way(r.rivers);)->.standalone;(.rivers;.standalone;);out tags center 80;'+known;
+      const known=wayIds.length?'way(id:'+wayIds.join(",")+')->.known;(.known; - way(r.parents);)->.outside;(.known; - .outside;);out ids;':"";
+      const area=scope.countryCode?'area["ISO3166-1"="'+scope.countryCode+'"]["admin_level"="2"]->.country;':"";
+      const inCountry=area?"(area.country)":"";
+      const query='[out:json][timeout:8];'+area+
+        'relation["type"="waterway"]'+match+inCountry+'->.rivers;(.rivers;rel(r.rivers);)->.parents;'+
+        'way["waterway"~"^(river|stream|canal|drain|ditch)$"]'+match+inCountry+'->.ways;'+
+        '(.ways; - way(r.parents);)->.standalone;.rivers out tags center 80;.standalone out tags center 30;'+known;
       const controller=new AbortController();
       const cancel=()=>controller.abort();
       if(signal?.aborted)cancel();
@@ -166,7 +202,9 @@
           const score=nameScore(entry.tags,names);
           if(!score)continue;
           const candidate={id:entry.id,osmType:entry.type,tags:entry.tags,nameScore:score,
-            lat:entry.center?.lat,lon:entry.center?.lon,length:entry.tags.length};
+            lat:entry.center?.lat,lon:entry.center?.lon,length:entry.tags.length,
+            ...(scope.countryCode?{address:{country_code:scope.countryCode.toLowerCase(),
+              country:new Intl.DisplayNames(["de"],{type:"region"}).of(scope.countryCode)}}:{})};
           candidates.set(entry.type+":"+entry.id,candidate);
         }
         return {candidates:[...candidates.values()].sort((a,b)=>b.nameScore-a.nameScore),coveredWays};

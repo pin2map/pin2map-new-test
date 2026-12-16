@@ -54,6 +54,10 @@ async function run(engine){
   const path=page.locator(".p2m-temporary-geometry-visible");
   assert.equal((await path.getAttribute("stroke")).toLowerCase(),"#ff40ff");
   assert.equal(await path.getAttribute("stroke-dasharray"),"7 5");
+  assert.equal(await path.evaluate(element=>getComputedStyle(element).animationIterationCount),"3");
+  const searchIcon=preview.locator('svg:has(path[d="m21 21-4.34-4.34"])');
+  const iconBounds=await searchIcon.boundingBox();
+  assert.ok(iconBounds&&iconBounds.width>=16&&iconBounds.height>=16,"The handle has a visible search icon with labels off");
   assert.equal(await page.locator(".p2m-plate-area-wrap .p2m-plate-label").isVisible(),false);
   await page.getByRole("button",{name:"Vergrößern",exact:true}).click();
   await preview.waitFor();
@@ -94,6 +98,8 @@ async function run(engine){
   await preview.click();
   await prompt.getByRole("button",{name:"Übernehmen"}).click();
   await page.locator("#geometryEditor").waitFor();
+  const savedPath=page.locator("path.p2m-new-object-blink-geometry");
+  assert.equal(await savedPath.evaluate(element=>getComputedStyle(element).animationIterationCount),"3");
   await preview.waitFor({state:"detached"});
   await page.waitForFunction(async()=>{
     const db=await window.Pin2MapIndexedDBProjectStore.open();

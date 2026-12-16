@@ -41,6 +41,7 @@ expose("window",{
   geoJSON:(geometry,options)=>layer(options),
   DomEvent:{stop(){}}
  },
+ Pin2MapIcons:{svg:name=>({outerHTML:"<svg data-icon="+name+"></svg>"})},
  Pin2MapAreaGeometry:{prepare:geometry=>({geometry})},
  Pin2MapAreaLabelAnchor:{visibleAnchor:()=>({x:200,y:200})},
  Pin2MapRiverLabelAnchor:{findVisibleAnchor:()=>({x:200,y:200})}
@@ -129,6 +130,7 @@ test("pink polygon replaces old pin overlay and offers a tappable label",()=>{
  const group=adapter.temporaryPlateArea.group;
  assert.equal(group.children.length,2);
  assert.equal(group.children[0].options.style.color,"#FF40FF");
+ assert.match(group.children[1].options.icon.html,/data-icon=search/);
  group.children[1].handlers.click({originalEvent:{}});
  assert.equal(tapped,1);
 });

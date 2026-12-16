@@ -15,10 +15,13 @@
     const riverKey=item=>item.osm_type+":"+item.osm_id;
     function mergeRivers(rows,additional){
       const combined=new Map();
+      const confirmedWays=new Set((additional?.candidates||[])
+        .filter(candidate=>candidate.osmType==="way").map(candidate=>String(candidate.id)));
       for(const row of rows){
         if(!domain.isWatercourse(row)){combined.set(Symbol(),row);continue;}
         if(row.osm_type==="way"&&additional?.coveredWays.has(String(row.osm_id)))continue;
-        combined.set(riverKey(row),{...row,riverIdentity:true});
+        combined.set(riverKey(row),{...row,riverIdentity:row.osm_type==="relation"||confirmedWays.has(String(row.osm_id)),
+          riverGroup:row.osm_type==="way"&&!confirmedWays.has(String(row.osm_id))});
       }
       for(const match of additional?.candidates||[]){
         const key=match.osmType+":"+match.id;
@@ -26,7 +29,7 @@
         combined.set(key,{...previous,osm_type:match.osmType,osm_id:match.id,
           name:domain.title(previous)||domain.localizedName(match.tags),
           lat:previous?.lat??match.lat,lon:previous?.lon??match.lon,
-          type:match.tags.waterway||"river",category:"waterway",
+          type:match.tags.waterway||"river",category:"waterway",address:previous?.address||match.address,
           length:match.length,riverIdentity:true,riverCandidate:match});
       }
       return [...combined.values()];
@@ -44,24 +47,31 @@
       }
       return value;
     }
-    async function search(query,{onPartial=()=>{},...options}){
+    function classify(input){
+      const query=String(input??"").trim();
+      const coordinate=domain.parseCoordinates(query);
+      if(coordinate)return {query,coordinate,postal:null,plates:[],label:"Koordinate"};
+      const postal=domain.postalQuery(query);
+      const plates=lookupPlate(query).map(entry=>({...entry,__plateEntry:entry}));
+      const numeric=/^\d+$/.test(query);
+      const label=postal?(plates.length?"Postleitzahl oder Kennzeichen":"Postleitzahl"):
+        plates.length?(numeric?"Kennzeichen":"Kennzeichen oder geografischer Name"):
+        numeric?"Keine erkannte Postleitzahl oder Kennzeichen":query?"Geografischer Name oder Adresse":"";
+      return {query,coordinate,postal,plates,numeric,label};
+    }
+    async function search(input,{onPartial=()=>{},...options}){
       cancel();
       const current=new AbortController();
       pending=current;
-      const coordinate=domain.parseCoordinates(query);
-      if(coordinate){
-        return {kind:"results",results:[{lat:coordinate.lat,lon:coordinate.lng,name:query}]};
-      }
-      const postal=domain.postalQuery(query);
-      const plates=lookupPlate(query).map(entry=>({...entry,__plateEntry:entry}));
-      if(/^\d+$/.test(query)&&!postal)
-        return {kind:"results",results:plates};
+      const {query,coordinate,postal,plates,numeric}=classify(input);
+      if(coordinate)return {kind:"results",results:[{lat:coordinate.lat,lon:coordinate.lng,name:query}]};
+      if(numeric&&!postal)return {kind:"results",results:plates};
       if(plates.length)onPartial(plates);
       const result=await places.search(query,{...options,postal,sessionOnly:Boolean(postal||plates.length)});
       if(current.signal.aborted||result.kind==="stale")return {kind:"stale"};
       const found=result.kind==="results"?result.results:[];
       const shouldSupplement=findWatercourses&&options.allowed&&!postal&&!plates.length&&
-        /^[\p{L}][\p{L}\p{M}'’ .-]{2,48}$/u.test(query)&&
+        /^[\p{L}][\p{L}\p{M}'’ ,.-]{2,48}$/u.test(query)&&
         !/(?:^rue |straße$|strasse$|\b(?:street|avenue|road|rue|str\.)$)/iu.test(query);
       if(shouldSupplement){
         const initial=mergeRivers(found.filter(row=>row.osm_type!=="way"||!domain.isWatercourse(row)));
@@ -77,10 +87,10 @@
         if(found.length)return {kind:"results",results:mergeRivers(found)};
       }
       if(result.kind!=="results")return plates.length?{kind:"results",results:plates}:result;
-      const rows=postal?domain.postalResults(found,postal,getCenter(),getCountry()):found;
+      const rows=postal?domain.postalResults(found,postal,getCenter(),getCountry()):mergeRivers(found);
       return {...result,results:[...rows,...plates]};
     }
-    return Object.freeze({search,cancel});
+    return Object.freeze({search,cancel,classify});
   }
   root.Pin2MapGeographicSearch=createGeographicSearch;
   if(typeof module!=="undefined"&&module.exports)module.exports=createGeographicSearch;

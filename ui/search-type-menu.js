@@ -12,9 +12,10 @@
  ]);
  class SearchTypeMenu{
   constructor({document:doc,getElement,icons,onChoose,onSearch=()=>{},onExit=()=>{},onBeforeOpen=()=>{},onEdit=()=>{},
-    onClearStart=()=>{},onClearFinish=()=>{}}){
+    onClearStart=()=>{},onClearFinish=()=>{},getQueryKind=()=>""}){
    this.doc=doc;this.el=getElement;this.icons=icons;
    this.onChoose=onChoose;this.onSearch=onSearch;this.onExit=onExit;this.onBeforeOpen=onBeforeOpen;this.onEdit=onEdit;
+   this.getQueryKind=getQueryKind;
    this.onClearStart=onClearStart;this.onClearFinish=onClearFinish;
    this.menu=this.el("searchTypeMenu");this.clear=this.el("searchClear");
    this.input=this.el("searchInput");this.form=this.el("searchForm");
@@ -46,6 +47,11 @@
     label.append(this.doc.createTextNode(choice.label.slice(0,j)));
     const key=this.makeElement("strong",null,choice.label[j]);
     label.append(key,this.doc.createTextNode(choice.label.slice(j+1)));
+    if(choice.id==="pin"){
+     this.queryKind=this.makeElement("small","search-query-kind");
+     this.queryKind.setAttribute("aria-live","polite");
+     label.append(this.queryKind);
+    }
     button.append(label);
     button.addEventListener("click",()=>this.choose(i));
     list.append(button);
@@ -115,6 +121,7 @@
    this.input.addEventListener("click",()=>this.show());
    this.input.addEventListener("input",()=>{
     if(!this.open)this.show();
+    else this.updateQueryKind();
     // Re-run on each edit: typing, backspace, paste, and mobile input.
     if(this.searchMode)this.onSearch(this.searchOptions());
    });
@@ -277,7 +284,14 @@
     b.classList.toggle("is-selected",selected);b.setAttribute("aria-current",String(selected));
    });
   }
+  updateQueryKind(){
+   if(this.queryKind){
+    this.queryKind.textContent=this.getQueryKind(this.input.value);
+    this.queryKind.hidden=!this.queryKind.textContent;
+   }
+  }
   show(){
+   this.updateQueryKind();
    if(!this.open){
     const focused=this.doc.activeElement===this.input;
     if(!this.preparedOpen)this.onBeforeOpen();

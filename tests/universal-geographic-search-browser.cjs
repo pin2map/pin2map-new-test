@@ -24,7 +24,14 @@ async function run(engine){
   await page.goto(base);
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
-  await input.fill("HH");
+  const kind=page.locator("#searchTypeMenu .search-query-kind");
+  for(const [text,expected] of [["48.77, 9.18","Koordinate"],["NO-0150","Postleitzahl"],
+    ["Hauptstraße 20","Geografischer Name oder Adresse"],["HH","Kennzeichen oder geografischer Name"]]){
+    await input.fill(text);
+    await kind.waitFor();
+    assert.equal(await kind.textContent(),expected);
+  }
+  assert.deepEqual(queries,[],"Classification must not contact a provider before submit");
   await input.press("Enter");
   await panel.getByText("Kennzeichen",{exact:true}).first().waitFor();
   const placeResponse=page.waitForResponse(response=>
@@ -38,7 +45,7 @@ async function run(engine){
     "The result held by a pointer keeps its position while new data arrives");
   await page.evaluate(()=>document.dispatchEvent(new PointerEvent("pointercancel",{pointerId:17,bubbles:true})));
   await panel.getByText("HH als Ort",{exact:true}).waitFor();
-  assert.ok((await panel.textContent()).includes("🇩🇪 HH"));
+  assert.ok((await panel.locator("button.result").first().textContent()).includes("HH"));
   await input.fill("NO-0150");
   // The place service paces explicit requests to a shared public provider.
   await page.waitForTimeout(1200);

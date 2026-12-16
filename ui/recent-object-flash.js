@@ -15,6 +15,10 @@
       return new Set([...this.entries].filter(([,end])=>this.now()<end)
         .map(([id])=>id));
     }
+    elapsed(key){
+      const deadline=this.entries.get(key);
+      return deadline===undefined?0:Math.max(0,this.now()-deadline+this.duration);
+    }
     flash(type,id){
       const key=type+":"+id,deadline=this.now()+this.duration;
       this.entries.set(key,deadline);

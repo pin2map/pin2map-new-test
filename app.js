@@ -740,7 +740,8 @@
     getTemporaryInfoPin:()=>temporaryInfoPin,
     getFlashIds:activeFlashIds,
     mapPort:{
-      renderProjectGeometry:options=>mapAdapter?.renderProjectGeometry?.(options),
+      renderProjectGeometry:options=>mapAdapter?.renderProjectGeometry?.({...options,
+        flashElapsed:key=>recentObjectFlash.elapsed(key)}),
       setTemporaryPinInfo:markup=>mapAdapter?.setTemporaryPinInfo?.(markup)
     },
     getMarkerView:()=>markerView,
@@ -1120,6 +1121,7 @@
     onMessage:searchMessage,
     onInputChange:()=>{
       searchView.hide();cancelGeometrySearch();
+      searchTypeMenu?.updateQueryKind();
       // SearchTypeMenu re-executes after stale place requests are cancelled.
       if(!searchTypeMenu?.searchMode){
         resetObjectSearch();document.body.classList.remove("object-search-mode");
@@ -1194,6 +1196,7 @@
     searchForm.bind();
     searchTypeMenu=new window.Pin2MapSearchTypeMenu({
       document,getElement:$,icons:window.Pin2MapIcons,onChoose:runSearchMode,
+      getQueryKind:query=>geographicSearch.classify(query).label,
       onSearch:runObjectSearch,onExit:endObjectSearch,onBeforeOpen:closeAllMapMenus,
       onClearStart:()=>{
         resetObjectSearch();document.body.classList.remove("object-search-mode");

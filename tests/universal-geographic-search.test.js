@@ -112,3 +112,17 @@ test("postcode and ambiguous plate provider responses use a session cache withou
  assert.deepEqual(state.geoCache,{});
  assert.equal(requests,1);
 });
+
+test("failed river metadata groups nearby fallback sections without hiding distant homonyms",async()=>{
+ const raw=[
+  {osm_type:"relation",osm_id:1,name:"Neckar",type:"river",lat:49.12,lon:9.2,address:{country_code:"de"}},
+  {osm_type:"way",osm_id:2,name:"Neckar",type:"river",lat:49.1,lon:9.2,address:{country_code:"de"}},
+  {osm_type:"way",osm_id:3,name:"Neckar",type:"river",lat:48.2,lon:8.6,address:{country_code:"de"}},
+  {osm_type:"way",osm_id:4,name:"Rio Tinto",type:"river",lat:37,lon:-6,address:{country_code:"es"}},
+  {osm_type:"way",osm_id:5,name:"Río Tinto",type:"river",lat:42,lon:-8,address:{country_code:"es"}}
+ ];
+ const search=create({places:{cancel(){},search:async()=>({kind:"results",results:raw})},lookupPlate:()=>[],
+  getCenter:()=>({lat:49,lng:9}),findWatercourses:async()=>{throw Error("Unavailable");}});
+ const rows=(await search.search("Neckar",{allowed:true})).results.map(row=>({...row,watercourse:true}));
+ assert.deepEqual(domain.sortPinResults(rows,{lat:49,lng:9}).map(row=>row.osm_id),[1,5,4]);
+});

@@ -191,7 +191,7 @@ test("temporary area and lake polygons as well as river strokes blink, not river
   "River centerline must have a transient-only CSS class");
  assert.match(adapter,/color:"#FF40FF",weight:24,opacity:0\.015,\s*interactive:true,bubblingMouseEvents:false,\s*className:"p2m-temporary-river-hit"/,
   "River touch corridor must be a separate, unanimated path");
- assert.match(css,/#map \.leaflet-overlay-pane path\.p2m-temporary-geometry-visible\s*\{\s*animation:p2m-temporary-pin-blink 1\.3s ease-in-out infinite;/);
+ assert.match(css,/#map \.leaflet-overlay-pane path\.p2m-temporary-geometry-visible\s*\{\s*animation:p2m-temporary-pin-blink 1\.3s ease-in-out 3;/);
  assert.match(css,/@media \(prefers-reduced-motion:reduce\)[\s\S]*?#map \.leaflet-overlay-pane path\.p2m-temporary-geometry-visible\s*\{\s*animation:none;/);
  assert.doesNotMatch(css,/\.p2m-temporary-river-hit\s*\{[^}]*animation:/,
   "Touch corridor must never blink");
