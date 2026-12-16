@@ -8,8 +8,11 @@ async function run(engine){
  try{
   const page=await browser.newPage({ignoreHTTPSErrors:true,serviceWorkers:"block"});
   const queries=[];
-  let releasePlaces;
-  const waitForPlaces=new Promise(resolve=>{releasePlaces=resolve;});
+  const riverQueries=[];
+  await page.route(/overpass.*interpreter/,route=>{
+   riverQueries.push(route.request().url());
+   return route.fulfill({json:{elements:[]}});
+  });
   await page.route(/nominatim\.openstreetmap\.org\/search/,async route=>{
    const params=new URL(route.request().url()).searchParams;
    queries.push(Object.fromEntries(params));
@@ -17,7 +20,6 @@ async function run(engine){
     name:"0150",lat:59.91,lon:10.75,type:"postcode",
     display_name:"0150, Oslo, Norwegen",address:{postcode:"0150",city:"Oslo",country:"Norwegen",country_code:"no"}
    }]});
-   await waitForPlaces;
    return route.fulfill({json:[{name:"HH als Ort",lat:53.55,lon:10,osm_type:"node",
      osm_id:51,type:"village",address:{country:"Deutschland",country_code:"de"}}]});
   });
@@ -34,18 +36,14 @@ async function run(engine){
   assert.deepEqual(queries,[],"Classification must not contact a provider before submit");
   await input.press("Enter");
   await panel.getByText("Kennzeichen",{exact:true}).first().waitFor();
-  const placeResponse=page.waitForResponse(response=>
-    new URL(response.url()).searchParams.get("q")==="HH");
-  await panel.getByRole("button",{name:/^🇩🇪 HH/}).evaluate(button=>{
-    button.dispatchEvent(new PointerEvent("pointerdown",{pointerId:17,bubbles:true}));
-  });
-  releasePlaces();
-  await placeResponse;
-  assert.equal(await panel.getByText("HH als Ort",{exact:true}).count(),0,
-    "The result held by a pointer keeps its position while new data arrives");
-  await page.evaluate(()=>document.dispatchEvent(new PointerEvent("pointercancel",{pointerId:17,bubbles:true})));
+  assert.deepEqual(queries,[],"Local plate search must not call Nominatim");
+  assert.deepEqual(riverQueries,[],"Local plate search must not discover rivers");
+  assert.equal(await panel.getByText("HH als Ort",{exact:true}).count(),0);
+  await panel.getByRole("button",{name:"Stattdessen geografisch suchen"}).click();
   await panel.getByText("HH als Ort",{exact:true}).waitFor();
-  assert.ok((await panel.locator("button.result").first().textContent()).includes("HH"));
+  assert.equal(queries[0].q,"HH");
+  assert.equal(await input.inputValue(),"HH");
+  assert.equal(await panel.getByText("Kennzeichen",{exact:true}).count(),0);
   await input.fill("NO-0150");
   // The place service paces explicit requests to a shared public provider.
   await page.waitForTimeout(1200);
@@ -67,7 +65,7 @@ async function run(engine){
   await page.locator("#plateAreaConfirm .plate-area-yes").click();
   await page.locator("#pinPanel").waitFor();
   assert.match(await page.locator("#pinName").inputValue(),/0150 Oslo/);
-  console.log(engine.name()+": combined place and plate, structured postcode and explicit postcode pin adoption passed");
+  console.log(engine.name()+": local plate search, explicit geographic alternative, structured postcode and explicit postcode pin adoption passed");
  }finally{await browser.close();}
 }
 (async()=>{for(const engine of [chromium,webkit])await run(engine);})()

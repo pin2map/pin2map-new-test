@@ -210,7 +210,7 @@
       this.container.classList.remove("hidden");
       this.syncWidth();
     }
-    show(results,{loading=false,incremental=false}={}){
+    show(results,{loading=false,incremental=false,actions=[]}={}){
       if(!Array.isArray(results))throw new TypeError("Search results must be an array");
       const hierarchyResults=results.length>0&&results.every(row=>row.__featureType==="areaHierarchy");
       if((hierarchyResults||incremental)&&this.hierarchyPointer!=null){
@@ -349,6 +349,14 @@
           items.append(row);
         }else items.append(item);
       });
+      for(const action of actions){
+        const button=this.document.createElement("button");
+        button.type="button";
+        button.className="result result-search-alternative";
+        button.textContent=action.label;
+        button.addEventListener("click",action.run);
+        items.append(button);
+      }
       if(loading){
         const notice=this.document.createElement("p");
         notice.className="message results-loading";

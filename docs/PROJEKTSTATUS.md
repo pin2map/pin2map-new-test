@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v486 – Lokale Kennzeichentreffer mit ausdrücklicher Suchalternative
+
+Exakte Treffer im internationalen Kennzeichenkatalog werden zunächst ausschließlich aus dem lokalen Katalog angezeigt. Die geografische Suche ist über „Stattdessen geografisch suchen“ mit derselben Eingabe erreichbar. Bei gleichzeitig plausiblem Postleitzahlenformat steht zusätzlich die strukturierte Postleitzahlensuche zur Verfügung. Koordinaten, reguläre Adressen und die Übernahme temporärer Objekte folgen ihren bisherigen Abläufen.
+
+Der Browser-Negativtest gegen v485 weist für HH einen unbeabsichtigten Nominatim-Aufruf nach. Gegen v486 bestehen derselbe Test und die Auswahl- und Übernahmeprüfungen in Chromium und WebKit lokal. Die Überprüfung der veröffentlichten Preview steht noch aus.
+
+Die Flussuntersuchung läuft als eigenständiger Anbieter-Vergleich. Das Skript liegt in `docs/research/pin2map-flussvergleich.py`. Eine Änderung der produktiven Flusssuche bedarf nach Auswertung der Ergebnisse einer gesonderten Freigabe.
+
 ### v485 – Sichtbare Sucherkennung und zusammengefasste Flusstreffer
 
 Die geografische Suchoption zeigt vor dem Absenden, ob die Eingabe als Koordinate, PLZ, Kennzeichen oder geografischer Begriff erkannt wurde. Mehrdeutige Kurzbegriffe wie „S“ behalten beide Suchwege. Kennzeichentreffer stehen in der gemeinsamen Liste oben.

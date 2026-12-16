@@ -59,18 +59,20 @@
         numeric?"Keine erkannte Postleitzahl oder Kennzeichen":query?"Geografischer Name oder Adresse":"";
       return {query,coordinate,postal,plates,numeric,label};
     }
-    async function search(input,{onPartial=()=>{},...options}){
+    async function search(input,{onPartial=()=>{},intent,...options}){
       cancel();
       const current=new AbortController();
       pending=current;
-      const {query,coordinate,postal,plates,numeric}=classify(input);
+      const {query,coordinate,postal:recognizedPostal,plates,numeric}=classify(input);
+      const postal=intent==="geographic"?null:recognizedPostal;
       if(coordinate)return {kind:"results",results:[{lat:coordinate.lat,lon:coordinate.lng,name:query}]};
-      if(numeric&&!postal)return {kind:"results",results:plates};
-      if(plates.length)onPartial(plates);
+      if(plates.length&&!intent)return {kind:"results",results:plates,
+        alternatives:recognizedPostal?["geographic","postal"]:["geographic"]};
+      if(numeric&&!postal&&!intent)return {kind:"results",results:[]};
       const result=await places.search(query,{...options,postal,sessionOnly:Boolean(postal||plates.length)});
       if(current.signal.aborted||result.kind==="stale")return {kind:"stale"};
       const found=result.kind==="results"?result.results:[];
-      const shouldSupplement=findWatercourses&&options.allowed&&!postal&&!plates.length&&
+      const shouldSupplement=findWatercourses&&options.allowed&&!postal&&
         /^[\p{L}][\p{L}\p{M}'’ ,.-]{2,48}$/u.test(query)&&
         !/(?:^rue |straße$|strasse$|\b(?:street|avenue|road|rue|str\.)$)/iu.test(query);
       if(shouldSupplement){
@@ -86,9 +88,9 @@
         }
         if(found.length)return {kind:"results",results:mergeRivers(found)};
       }
-      if(result.kind!=="results")return plates.length?{kind:"results",results:plates}:result;
+      if(result.kind!=="results")return result;
       const rows=postal?domain.postalResults(found,postal,getCenter(),getCountry()):mergeRivers(found);
-      return {...result,results:[...rows,...plates]};
+      return {...result,results:rows};
     }
     return Object.freeze({search,cancel,classify});
   }

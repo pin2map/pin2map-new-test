@@ -13,21 +13,31 @@ test("postcode classification preserves national syntax and leaves addresses int
  for(const input of ["Stuttgart","Au","HH","S","20","Hauptstraße 20","48.77, 9.18","Dordogne","Moldau"])
   assert.equal(domain.postalQuery(input),null,input);
 });
-test("local plate matches appear immediately alongside ambiguous geographic matches",async()=>{
- const requests=[],partials=[];
+test("catalogue results make no provider requests until an explicit alternative",async()=>{
+ const requests=[];
  const places={cancel(){},async search(query,options){
-  requests.push([query,options.postal]);return {kind:"results",results:[{name:"Au",lat:47,lon:9}]};
+  requests.push([query,options.postal]);return {kind:"results",results:[{name:query,lat:47,lon:9}]};
  }};
- const lookupPlate=query=>["AU","20","ABCDE"].includes(query.toUpperCase())?[{code:query}]:[];
+ const lookupPlate=query=>["AU","PO","20","S","HH","BGL","2020"].includes(query.toUpperCase())
+  ?[{code:query,country:"DE"},{code:query,country:"AT"}]:[];
  const search=create({places,lookupPlate,getCenter:()=>({lat:48,lng:9})});
- const answer=await search.search("Au",{onPartial:rows=>partials.push(rows)});
- assert.equal(partials[0][0].__plateEntry.code,"Au");
- assert.deepEqual(answer.results.map(x=>x.name||x.code),["Au","Au"]);
- assert.equal((await search.search("20",{})).results[0].__plateEntry.code,"20");
- assert.equal(requests.length,1,"Do not submit a numeric-only plate as free text");
+ for(const query of ["S","hh","BGL","20","Au","Po","2020"]){
+  const answer=await search.search(query,{allowed:true});
+  assert.equal(answer.results.length,2);
+  assert.ok(answer.results.every(row=>row.__plateEntry));
+  assert.deepEqual(answer.alternatives,query==="2020"?["geographic","postal"]:["geographic"]);
+ }
+ assert.deepEqual(requests,[]);
+ assert.equal((await search.search("Au",{intent:"geographic"})).results[0].name,"Au");
+ await search.search("2020",{intent:"postal"});
+ await search.search("2020",{intent:"geographic"});
+ for(const query of ["70173","Hamburg","Hauptstraße 20"])await search.search(query,{});
+ assert.deepEqual(requests.map(([q,postal])=>[q,postal?.code]),[
+  ["Au",undefined],["2020","2020"],["2020",undefined],["70173","70173"],
+  ["Hamburg",undefined],["Hauptstraße 20",undefined]
+ ]);
  assert.equal((await search.search("48.77, 9.18",{})).results[0].lat,48.77);
- assert.equal(requests.length,1,"Coordinates need no external search");
- assert.equal((await search.search("ABCDE",{})).results.at(-1).__plateEntry.code,"ABCDE");
+ assert.equal(requests.length,6);
 });
 test("postal results prefer a known country, use distance and exclude non-postcode boundaries",()=>{
  const make=(country,lat,type="postcode")=>({name:"2020",type,lat,lon:9,
