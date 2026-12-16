@@ -182,3 +182,14 @@ test("a click retargeted to a map label after marker zoom is ignored until a new
   h.surface.dispatch("pointerdown",{pointerType:"touch"});
   assert.equal(h.gestures.suppressRetargetedMarkerClick(),false);
 });
+
+test("synthetic click after a drag is suppressed until the next real press",()=>{
+  const h=harness();h.gestures.attachLongPress();
+  h.surface.dispatch("pointerdown");
+  h.surface.dispatch("pointermove",{clientX:130});
+  h.surface.dispatch("pointerup",{clientX:130});
+  assert.equal(h.gestures.isSuppressed(),true);
+  h.surface.dispatch("pointerdown");
+  h.surface.dispatch("pointerup");
+  assert.equal(h.gestures.isSuppressed(),false);
+});

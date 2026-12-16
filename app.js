@@ -547,6 +547,7 @@
       updateModeUI();
     },
     onOrdinaryClick:position=>{
+      clearPlatePreview();
       if(gestures.consumeDismissedTap())return;
       if(anyMapMenuOpen()){closeAllMapMenus();return;}
       cancelGeometrySearch();
@@ -1116,7 +1117,7 @@
     }),
     isSatellitePicking:()=>satelliteInspector.isActive(),
     onSatellitePick:position=>satelliteInspector.pick(position),
-    onRegularMapClick:position=>{clearPlatePreview();return mapClickCoordinator.handle(position);},
+    onRegularMapClick:position=>mapClickCoordinator.handle(position),
     attachLongPress:()=>gestures.attachLongPress()
   });
   const nameLabelMenu=new window.Pin2MapNameLabelMenu({

@@ -40,7 +40,7 @@ test("module wired to app via map adapter and cached for offline startup",()=>{
   assert.match(app,/allowNonSurface:\(\)=>uiState\.moveMode\|\|temporaryMove\.isActive\(\)\|\|satelliteInspector\.isActive\(\)/);
   assert.match(app,/isSatellitePicking:\(\)=>satelliteInspector\.isActive\(\)/);
   assert.match(app,/onSatellitePick:position=>satelliteInspector\.pick\(position\)/);
-  assert.match(app,/onRegularMapClick:position=>\{clearPlatePreview\(\);return mapClickCoordinator\.handle\(position\);\}/);
+  assert.match(app,/onRegularMapClick:position=>mapClickCoordinator\.handle\(position\)/);
   assert.match(interaction,/if\(this\.isSatellitePicking\(\)\)\{this\.onSatellitePick\(position\);return;\}/);
   assert.match(interaction,/this\.onRegularMapClick\(position\)/);
   assert.ok(html.indexOf("./application/map-click-coordinator.js")<html.indexOf("./app.js"));

@@ -34,6 +34,12 @@ async function run(engine){
     try{return (await db.loadProject()).areas.map(area=>area.name);}
     finally{db.close();}
   });
+  const revision=()=>page.evaluate(async()=>{
+    const db=await window.Pin2MapIndexedDBProjectStore.open();
+    try{await db.loadProject({trackRevision:true});return db.revision;}
+    finally{db.close();}
+  });
+  const initialRevision=await revision();
   const preview=page.locator(".p2m-plate-area-handle");
   const prompt=page.locator("#plateAreaConfirm");
   await search();
@@ -49,6 +55,32 @@ async function run(engine){
   assert.equal(await path.getAttribute("stroke"),"#e64294");
   assert.equal(await path.getAttribute("stroke-dasharray"),"7 5");
   assert.equal(await page.locator(".p2m-plate-area-wrap .p2m-plate-label").isVisible(),false);
+  await page.getByRole("button",{name:"Vergrößern",exact:true}).click();
+  await preview.waitFor();
+  await page.mouse.move(350,480);
+  await page.mouse.down();
+  await page.mouse.move(380,510,{steps:10});
+  await page.mouse.up();
+  await preview.waitFor({timeout:5000});
+  await page.locator("#searchInput").fill("HHX");
+  assert.equal(await preview.isVisible(),true);
+  assert.equal(await revision(),initialRevision,"Preview and viewport movements do not change the stored project revision");
+  await page.locator("#map").click({position:{x:720,y:510}});
+  await preview.waitFor({state:"detached"});
+  await search();
+  await preview.waitFor();
+  await page.locator("#layersButton").click();
+  await page.locator("#layersVisibilityCycle").click();
+  await preview.waitFor({state:"detached"});
+  await page.locator("#layersVisibilityCycle").click();
+  await page.locator("#layersClose").click();
+  await search();
+  await preview.waitFor();
+  await page.reload();
+  await page.locator(".leaflet-container").waitFor();
+  assert.equal(await preview.count(),0);
+  assert.deepEqual(await names(),[]);
+  await search();
   await preview.click();
   await prompt.getByText("Temporäres Suchobjekt").waitFor();
   await page.keyboard.press("Escape");
@@ -69,7 +101,7 @@ async function run(engine){
     finally{db.close();}
   });
   assert.deepEqual(await names(),["🇩🇪 HH (Hamburg)"]);
-  console.log(engine.name()+": HH transient preview, removal and explicit adoption passed");
+  console.log(engine.name()+": HH transient preview, map gestures, cleanup and explicit adoption passed");
  }finally{await browser.close();}
 }
 (async()=>{

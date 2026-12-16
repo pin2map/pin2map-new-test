@@ -38,7 +38,7 @@
     platePending=false;
     featureController?.abort();featureController=null;setGeometryBusy("");
   }
-  async function findGeometry(kind,query,{confirmRiver=false,point,origin}={}){
+  async function findGeometry(kind,query,{confirmRiver=false,origin}={}){
     if(!query.trim()){ $("searchInput").focus();return;}
     cancelGeometrySearch();
     searchForm.cancel();
@@ -126,8 +126,7 @@
     }
     if(kind==="pinSearch"){
       if(result.watercourse){
-        const point={lat:Number(result.lat),lng:Number(result.lon)};
-        return findGeometry("river",placeNames.title(result),{confirmRiver:true,point,origin:result});
+        return findGeometry("river",placeNames.title(result),{confirmRiver:true,origin:result});
       }
       if(!result.canCreateArea)return;
       cancelGeometrySearch();

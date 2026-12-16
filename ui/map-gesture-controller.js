@@ -13,7 +13,7 @@
     if(!mapAdapter||typeof isMoveMode!=="function"||typeof addPin!=="function")
       throw new TypeError("Gesture adapter and callbacks required");
     let suppressMapClickUntil=0,lastDismissAt=0,markerPressTimer=null,markerPressStart=null;
-    let lastPressWasOnMarker=false;
+    let lastPressWasOnMarker=false,backgroundDragEnded=false;
     const DateNow=()=>now();
     const suppressFor=ms=>{suppressMapClickUntil=DateNow()+ms;};
   // Matches the predecessor app: a held pin alternates 18/14 at its on-screen pixel.
@@ -129,6 +129,7 @@
         return;
       }
       lastPressWasOnMarker=false;
+      backgroundDragEnded=false;
       if(event.button!==0||isMoveMode()||isInspectMode()||
         !mapAdapter.isMapSurface(event.target))return;
       heldBackground={id:event.pointerId,x:event.clientX,y:event.clientY,
@@ -146,6 +147,7 @@
     for(const type of ["pointerup","pointercancel","lostpointercapture"]){
       container.addEventListener(type,event=>{
         if(!heldBackground||heldBackground.id!==event.pointerId)return;
+        backgroundDragEnded=heldBackground.moved;
         const hold=type==="pointerup"&&!heldBackground.moved&&
           DateNow()-heldBackground.started>=550;
         heldBackground=null;
@@ -164,7 +166,7 @@
         // pointerdown (above) explicitly resets the latch.
         return lastDismissAt>0&&DateNow()-lastDismissAt<1100;
       },
-      isSuppressed:()=>DateNow()<suppressMapClickUntil,
+      isSuppressed:()=>backgroundDragEnded||DateNow()<suppressMapClickUntil,
       suppressRetargetedMarkerClick:()=>lastPressWasOnMarker&&DateNow()<suppressMapClickUntil,
       isMarkerPressActive:()=>!!markerPressStart
     });
