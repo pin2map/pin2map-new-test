@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-14 (Entwicklung **v476 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v477 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v477 – Gemeinsame Suche mit Flusstreffern
+
+Das Suchmenü bietet „Pin / Fläche“ an. Der getrennte Fluss-Einstieg bleibt verfügbar. In der gemeinsamen Trefferliste erhält die erste Pin-Schaltfläche den Startfokus. Auf Touchgeräten markiert die App sie als anfängliche Tastaturauswahl.
+
+Flüsse erscheinen mit dem gemeinsamen Flusssymbol und einem hellblauen Hintergrund. Ihre Zeilen zeigen Ort und Luftlinie. Die Flussaktion öffnet eine zweite Liste mit OSM-Gewässern. Sie zeigt Name, verfügbare Ortsangabe und, falls bekannt, die Länge. Beim Öffnen über die gemeinsame Trefferliste erscheint die zweite Liste auch bei einem einzelnen Treffer. Die App hält die letzten zwölf erfolgreichen Flusssuchen für die Dauer der Sitzung im Speicher.
+
+**Prüfnachweise:** 870 Node-Tests und die Architekturprüfungen sind grün. Chromium und WebKit bestätigen Fokus, Flusssymbol, zweite Liste, Länge und Wiederverwendung des Suchergebnisses. Die Vorschau wurde über HTTPS geprüft und startete in Chromium offline mit allen 52 SVGs im Cache. Im iPhone-Geometrietest wartete der Test nach einer Flächenerstellung auf das Ausblenden der Meldung am Testpunkt. Auf einem echten Gerät steht die Abnahme aus.
+
+Der vollständige Pages-Lauf bestand nach der Anpassung des Geometrietests. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Implementierung](https://github.com/pin2map/pin2map-new-test/commit/3c8e18fc) · [Pages-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/49754874832)
 
 ### v476 – Breite Pin-Trefferliste und Luftlinie
 
