@@ -115,7 +115,7 @@ check(map.includes("onMapClick(callback,") &&
   app.includes("onMapClick:handler=>mapAdapter.onMapClick(handler,") &&
   app.includes("isSatellitePicking:()=>satelliteInspector.isActive()") &&
   app.includes("onSatellitePick:position=>satelliteInspector.pick(position)") &&
-  app.includes("onRegularMapClick:position=>mapClickCoordinator.handle(position)") &&
+  app.includes("onRegularMapClick:position=>{clearPlatePreview();return mapClickCoordinator.handle(position);}") &&
   app.includes("allowNonSurface:()=>uiState.moveMode||temporaryMove.isActive()||satelliteInspector.isActive()") &&
   interaction.includes("if(this.isSatellitePicking()){this.onSatellitePick(position);return;}") &&
   interaction.includes("this.onRegularMapClick(position);") &&

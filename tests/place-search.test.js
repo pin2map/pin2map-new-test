@@ -240,3 +240,13 @@ test("coordinate input parses decimal degrees and compass-prefixed degrees minut
   for(const query of ["n90 0 1 e9 0 0","n4 60 0 e9 0 0","n4 1 60 e9 0 0","91, 10","Stuttgart"])
     assert.equal(parseCoordinates(query),null);
 });
+
+test("river segments are grouped within a country without folding in places or other countries",()=>{
+  const make=(osm_id,country_code,lat,watercourse)=>({
+    name:"Neckar",osm_id,address:{country_code},lat,lon:9,watercourse
+  });
+  const result=domain.sortPinResults([
+    make(1,"de",50,true),make(2,"de",49,true),make(3,"de",49,false),make(4,"fr",48,true)
+  ],{lat:49,lng:9});
+  assert.deepEqual(result.map(row=>row.osm_id),[2,3,4]);
+});

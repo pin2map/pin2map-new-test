@@ -33,6 +33,7 @@
    const admin=String(x.addresstype||x.type||"Verwaltungsgebiet");
    return Object.freeze({...entry,kind:"area",geojson:x.geojson,
      osmType:x.osm_type,osmId:x.osm_id,
+     categoryId:root.Pin2MapAreaHierarchy?.fromPlaceResult(x),
      choiceTitle:name+" – "+admin,choiceDetail:x.display_name||entry.country});
  }
  class LicensePlateSearch{
@@ -67,6 +68,7 @@
      return Object.freeze({...entry,kind:"point",point:{
        lat:Number(best.lat),lng:Number(best.lon)
      },referencePlace:place,
+     categoryId:root.Pin2MapAreaHierarchy?.fromPlaceResult(best),
      choiceTitle:place+" – Ersatzort",
      choiceDetail:(entry.placeRelation||"Geografischer Referenzort")+
        " · kein vollständiges Zulassungsgebiet"});

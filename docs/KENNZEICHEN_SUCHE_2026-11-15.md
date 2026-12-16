@@ -18,9 +18,9 @@ Die Suchoption **Kennzeichen** ergänzt Pin, GPS-Standort, Gebiet, See und Fluss
 1. Lokale Suche nach Normalisierung auf exakt den Code (kein öffentlicher API-Aufruf bei Texteingabe).
 2. Trefferliste im vorhandenen `searchResults`-Dialog; Land und historische Belegung explizit zeigen.
 3. Erst nach Nutzerwahl und aktivierter Nominatim-Einstellung darf `application/license-plate-search.js` die vorhandene `NominatimAreaFinder`-Portfunktion verwenden. Nur Polygon oder MultiPolygon mit **passendem Land** und Verwaltungstyp akzeptieren. Bei keiner oder mehreren ununterscheidbaren Grenzgeometrien Fehlermeldung **ohne** mutmaßliche Fläche. Keine systematischen Massensuchen.
-4. Kartendarstellung über **eigenes temporäres Overlay im Leaflet-Kartenadapter**, pink mit Label `🇩🇪 B (Berlin)`; nicht in `state.areas`, IndexedDB oder einer Ebene gespeichert.
-5. Klick auf Label zeigt neben dem Label `Bereich speichern? – Ja / Nein`. **Nein** schließt nur die Nachfrage. **Ja** entfernt das Overlay und führt über die bestehende `ProjectFeatures.createArea`-Logik eine dauerhafte Fläche in `private` mit dem Kennzeichenlabel als Namen an. Bestehender Editor öffnet sich.
-6. **Jede neue Suchaktion** (Pin, GPS, Gebiet, See, Fluss, Kennzeichen oder Gebietsabfrage auf der Karte) entfernt eine noch temporäre Kennzeichenfläche. Laufende asynchrone Ergebnisse älterer Suchvorgänge werden durch die vorhandene Abbruch-/Seriennummerlogik nicht erneut angezeigt. Das Tippen im Suchfeld allein entfernt sie nicht. Bereits gespeicherte Flächen bleiben erhalten.
+4. Zulassungsflächen und geprüfte Ersatzorte erscheinen zunächst als pinkfarbene temporäre Kartenobjekte. Flächen haben gestrichelte Ränder und einen auch ohne Namenslabels sichtbaren Anfasser. Ersatzort-Pins haben eine gestrichelte Kontur und ein Uhrsymbol.
+5. Die temporäre Markierung öffnet den Dialog mit „Entfernen“ und „Übernehmen“. Nur „Übernehmen“ erzeugt über den regulären Erstellungsprozess ein Projektobjekt, öffnet den regulären Editor und verwendet die reguläre Ebenenfarbe und Kategorie. Schließen des Dialogs lässt die Vorschau auf der Karte.
+6. Neue Suchen, ein Tipp auf den Kartenhintergrund, das Öffnen gespeicherter Objekte, Ebenenwechsel und Neustart entfernen die Vorschau. Kartenbewegungen, Zoom und das Bearbeiten des Suchtexts lassen sie bestehen. Abgebrochene geografische Auflösungen können die Vorschau nicht nachträglich wiederherstellen.
 
 ## Quellen, Providerregeln und spätere Skalierung
 

@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v478 – Flusslisten und temporäre Kennzeichenobjekte
+
+„Pin / Fläche“ fasst gleichnamige Flusstreffer im selben Land zusammen und zeigt den nach Kartenausschnitt bevorzugten Treffer. Beide Fluss-Einstiege verwenden dieselbe Auswahlregel für OSM-Relationen. Der bestehende Sitzungscache wird weiterverwendet.
+
+Die Kennzeichensuche zeigt aufgelöste Flächen und Ersatzorte als temporäre pinkfarbene Kartenobjekte. Die Übernahme in die Privat-Ebene erfolgt ausdrücklich im Übernahmedialog. Die Anwendung öffnet danach den regulären Editor.
+
+Der Browser-Negativtest gegen v477 weist die automatische Speicherung von „🇩🇪 HH (Hamburg)“ nach. Derselbe Test bestätigt unter v478 in Chromium und WebKit, dass die Fläche vor der Übernahme flüchtig bleibt. Die Chromium-Geometriestests decken zusätzlich die bislang geprüften deutschen Zulassungsgebiete und die Ersatzorte für HVL und GU ab.
+
 ### v477 – Gemeinsame Suche mit Flusstreffern
 
 Das Suchmenü bietet „Pin / Fläche“ an. Der getrennte Fluss-Einstieg bleibt verfügbar. In der gemeinsamen Trefferliste erhält die erste Pin-Schaltfläche den Startfokus. Auf Touchgeräten markiert die App sie als anfängliche Tastaturauswahl.

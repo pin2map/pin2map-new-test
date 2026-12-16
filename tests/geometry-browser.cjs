@@ -301,7 +301,24 @@ const viewports=[
    });
    // Unlike waitForFunction with async DB predicates, explicitly await each
    // transaction read before accepting an individual saved-area result.
+   async function adoptTemporaryPlate(selector, collection, name){
+     const preview=page.locator(selector);
+     await preview.waitFor({state:"visible",timeout:12000});
+     assert.equal(await page.evaluate(async({collection,name})=>{
+       const db=await window.Pin2MapIndexedDBProjectStore.open();
+       try{return (await db.loadProject())[collection].some(item=>item.name.includes(name));}
+       finally{db.close();}
+     },{collection,name}),false,"Kennzeichentreffer ist vor der Übernahme flüchtig");
+     await preview.click();
+     const prompt=page.locator("#plateAreaConfirm");
+     await prompt.getByText("Temporäres Suchobjekt").waitFor();
+     await prompt.getByRole("button",{name:"Übernehmen"}).click();
+     await preview.waitFor({state:"detached"});
+   }
    async function waitForSavedPlateArea(name){
+     await adoptTemporaryPlate(".p2m-plate-area-handle","areas",name);
+     await page.locator("#geometryEditor").waitFor({state:"visible"});
+     await page.keyboard.press("Escape");
      const deadline=Date.now()+12000;
      while(Date.now()<deadline){
        const present=await page.evaluate(async expected=>{
@@ -456,11 +473,7 @@ const viewports=[
    await page.locator("#searchInput").fill("B");
    await page.locator('.search-type-choice[data-search-type="plate"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Berlin"}).first().click();
-   await page.waitForFunction(async name=>{
-     const db=await window.Pin2MapIndexedDBProjectStore.open();
-     try{return (await db.loadProject()).areas.some(a=>a.name===name&&a.layerId==="private");}
-     finally{db.close();}
-   },"🇩🇪 B (Berlin)",{timeout:12000});
+   await waitForSavedPlateArea("🇩🇪 B (Berlin)");
    await page.locator("#searchInput").fill("Testfläche");
    await page.locator('.search-type-choice[data-search-type="pin"]').click();
    assert.equal(await page.evaluate(async()=>{
@@ -1137,6 +1150,7 @@ const viewports=[
    await page.locator('.search-type-choice[data-search-type="plate"]').click();
    await page.locator('#searchResults .result').filter({hasText:"HVL"}).first().click();
    try{
+   await adoptTemporaryPlate(".p2m-plate-preview-pin","pins","HVL");
    await waitForStored(project=>project?.pins?.some(pin=>
      pin.layerId==="private"&&pin.name.includes("HVL")&&pin.name.includes("Rathenow")&&
      pin.name.includes("Ersatzort")),"HVL geographic fallback");
@@ -1156,7 +1170,6 @@ const viewports=[
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    // Older mixed pin/area fixtures overlap and are not the chosen reference place.
    // Select the freshly created, visibly pulsing marker rather than a DOM-last pin.
-   await page.locator(".pin-icon.p2m-new-object-blink").last().click();
    await page.locator("#pinPanel").waitFor({state:"visible"});
    assert.match(await page.locator("#pinName").inputValue(),/HVL.*Rathenow.*Ersatzort/);
    // A plate-search pin is NOT a newly created GPS pin: opening it may
@@ -1175,6 +1188,8 @@ const viewports=[
    await page.locator("#searchInput").fill("GU");
    await page.locator('.search-type-choice[data-search-type="plate"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Graz"}).first().click();
+   await adoptTemporaryPlate(".p2m-plate-preview-pin","pins","GU");
+   await page.locator("#closePin").click();
    await waitForStored(project=>project?.pins?.some(pin=>
      pin.layerId==="private"&&pin.name.includes("GU")&&pin.name.includes("Gratkorn")),
      "GU geographic fallback");

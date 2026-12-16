@@ -92,5 +92,5 @@ test("app routes every temporary cleanup through the owning controller (v314 reg
  assert.match(app,/function clearObjectPreview\(\)\{\s*temporaryMove\.cancel\(\)/);
  assert.doesNotMatch(app,/\bcancelTemporaryMove\s*\(/,
    "Removed function reference breaks all new object adoption and the live place search");
- assert.match(app,/onMove:entry=>temporaryMove\.begin\(entry\)/);
+ assert.match(app,/function clearObjectPreview\(\)\{\s*temporaryMove\.cancel\(\);\s*clearPlatePreview\(\)/);
 });

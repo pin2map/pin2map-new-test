@@ -142,3 +142,23 @@ test("cartographic hierarchy sorts every partial and final snapshot by category 
  const names=f.calls.filter(c=>c[0]==="show").map(c=>c[1].map(r=>r.name));
  assert.deepEqual(names,[["Schweiz","Bern","Zürich"],["Schweiz","Bern","Bern","Zürich","Nationalpark"]]);
 });
+
+test("both river entry points show the same relations including alternative names",async()=>{
+ const relations=[100,80,40].map((nameScore,id)=>({osmType:"relation",id,nameScore,tags:{name:"Mississippi"}}));
+ const f=fixture({riverFinder:{find:async()=>relations}});
+ await f.controller.findGeometry("river","Mississippi");
+ await f.controller.chooseGeometryResult({__featureType:"pinSearch",watercourse:true,name:"Mississippi"});
+ assert.deepEqual(f.calls.filter(c=>c[0]==="show").map(c=>c[1].map(r=>r.candidate.id)),[[0,1,2],[0,1,2]]);
+});
+
+test("plate resolution uses only the transient port and ignores aborted responses",async()=>{
+ const query=deferred(),entry={kind:"area",label:"B (Berlin)"};
+ const f=fixture({plateSearch:{resolve:()=>query.promise},showPlatePreview:value=>f.calls.push(["plate",value])});
+ const pending=f.controller.choosePlateResult({code:"B"});
+ f.controller.cancelPlateSearch();
+ query.resolve(entry);
+ await pending;
+ assert.equal(f.calls.some(c=>c[0]==="plate"||c[0]==="preview"),false);
+ await f.controller.choosePlateResult({code:"B"});
+ assert.deepEqual(f.calls.filter(c=>c[0]==="plate"||c[0]==="preview"),[["plate",entry]]);
+});

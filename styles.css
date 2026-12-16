@@ -2016,40 +2016,26 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .gps-pin-prompt.hidden{display:none}
 /* Universal preview actions: same compact touch geometry as map chooser. */
 #app .plate-area-confirm{
-  position:absolute;z-index:1560;display:flex;align-items:center;gap:6px;
-  box-sizing:border-box;padding:6px;max-width:calc(100% - 16px);
-  border:1px solid #c3ccd5;border-radius:28px;
+  position:absolute;z-index:1560;display:grid;gap:8px;
+  box-sizing:border-box;padding:12px;max-width:calc(100% - 16px);
+  border:1px solid #c3ccd5;border-radius:12px;color:#243b54;
   background:var(--p2m-pin-dialog-surface,#f7f8fa);
   box-shadow:0 7px 25px #152b4266;
 }
 #app .plate-area-confirm.hidden{display:none}
+#app .plate-area-actions,#app .plate-area-status{display:flex;align-items:center;gap:8px}
+#app .plate-area-status svg{width:18px;height:18px}
 #app .plate-area-confirm button{
-  display:inline-flex;align-items:center;justify-content:center;
-  flex:0 0 42px;width:42px;height:42px;min-width:42px;min-height:42px;
-  margin:0;padding:0;border-radius:50%;cursor:pointer;
+  min-height:40px;padding:4px 10px;border:1px solid #b7c5d4;border-radius:8px;
+  background:#eef3f8;color:#243b54;font-weight:650;cursor:pointer;
 }
-#app .plate-area-confirm button.plate-area-yes{
-  border:1px solid #bbc3ca;background:#e9ecef;color:#238447;
+#app .plate-area-confirm .plate-area-yes{background:#1763ba;color:#fff}
+#map .p2m-plate-area-wrap{display:flex;align-items:center;gap:4px;overflow:visible}
+#map .p2m-plate-area-handle{
+  box-sizing:content-box;width:18px;height:18px;padding:4px;
+  background:#e64294;border:2px solid #fff;border-radius:7px;cursor:pointer;
 }
-#app .plate-area-confirm button.plate-area-no{
-  border:1px solid #742033;background:#8c2336;color:#fff;
-}
-#app .plate-area-confirm button.plate-area-move{
-  border:1px solid #bbc3ca;background:#e9ecef;color:#38536e;
-}
-#app .plate-area-confirm button.plate-area-move:hover{background:#dce1e5}
-#app .plate-area-confirm button.plate-area-move[hidden]{display:none}
-#app .plate-area-confirm button.plate-area-move .p2m-relocate-icon{
-  width:27px;height:23px;flex:none;
-}
-#app .plate-area-confirm button .p2m-lucide{
-  width:24px;height:24px;flex:none;
-}
-#app .plate-area-confirm button.plate-area-yes:hover{background:#dce1e5}
-#app .plate-area-confirm button.plate-area-no:hover{background:#752033}
-#app .plate-area-confirm button:focus-visible{
-  outline:3px solid #5b99e5;outline-offset:2px;
-}
+#map .p2m-plate-hide-label .p2m-plate-label{display:none}
 #app .p2m-plate-label {
   display:inline-block;white-space:nowrap;color:#8b165a;
   background:#fff5fa;border:1px solid #df4a95;border-radius:8px;

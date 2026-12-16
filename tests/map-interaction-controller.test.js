@@ -72,7 +72,7 @@ test("composition retains move-target priority port and offline module loading",
  const read=file=>fs.readFileSync(path.resolve(__dirname,"..",file),"utf8");
  const app=read("app.js"),html=read("index.html"),sw=read("sw.js");
  assert.match(app,/allowNonSurface:\(\)=>uiState\.moveMode\|\|temporaryMove\.isActive\(\)\|\|satelliteInspector\.isActive\(\)/);
- assert.match(app,/onRegularMapClick:position=>mapClickCoordinator\.handle\(position\)/);
+ assert.match(app,/onRegularMapClick:position=>\{clearPlatePreview\(\);return mapClickCoordinator\.handle\(position\);\}/);
  assert.ok(html.indexOf('src="./ui/map-interaction-controller.js"')<html.indexOf('src="./app.js"'));
  assert.match(sw,/"\.\/ui\/map-interaction-controller\.js"/);
 });

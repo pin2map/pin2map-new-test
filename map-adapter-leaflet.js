@@ -173,17 +173,20 @@
       });
       const group=window.L.layerGroup().addTo(this.map);
       const shape=window.L.geoJSON(prepared.geometry,{
-        interactive:false,className:"p2m-temporary-geometry-visible",
-        style:{color:"#e64294",weight:3,
+        interactive:false,className:entry.platePreview?"p2m-temporary-plate-geometry":"p2m-temporary-geometry-visible",
+        style:{color:"#e64294",weight:3,dashArray:entry.platePreview?"7 5":null,
           fillColor:"#f35ba9",fillOpacity:0.32,interactive:false}
       }).addTo(group);
       const bounds=shape.getBounds();
       if(!bounds.isValid()){this.map.removeLayer(group);throw new Error("Ungültige Gebietsgrenze");}
       const label=document.createElement("span");
       label.className="p2m-plate-label";label.textContent=entry.label;
+      const handle=entry.platePreview
+        ?'<img class="p2m-plate-area-handle" alt="" src="'+window.Pin2MapAreaHierarchy.iconPath(entry.categoryId||"other-area","other-area")+'">'
+        :"";
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html:label.outerHTML,className:"p2m-plate-label-wrap",
+        icon:window.L.divIcon({html:handle+label.outerHTML,className:"p2m-plate-label-wrap"+(handle?" p2m-plate-area-wrap":""),
           iconSize:[0,0],iconAnchor:[0,0]})
       }).addTo(group);
       marker.on("click",event=>{
@@ -206,10 +209,13 @@
           marker.setOpacity(1);
         }else marker.setOpacity(0);
       };
-      this.temporaryPlateArea={group,reposition};
+      this.temporaryPlateArea={group,reposition,areaMarker:entry.platePreview?marker:null};
       this.map.on("moveend zoomend resize",reposition);
       if(!entry.preserveViewport)this.map.fitBounds(bounds,{padding:[40,40],maxZoom:11,animate:false});
       reposition();
+    }
+    setTemporaryPlateLabelsVisible(visible){
+      this.temporaryPlateArea?.areaMarker?.getElement()?.classList.toggle("p2m-plate-hide-label",!visible);
     }
     // Shared transient object renderer: no project records or persistence.
     // Pin and reference-place previews have the same 52x56 pin geometry.
@@ -223,18 +229,22 @@
       const html='<div class="pin-marker" style="color:#e64294">'+
         '<svg class="pin-marker-shape" viewBox="0 0 30 40" aria-hidden="true">'+
         '<path d="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z" '+
-        'fill="currentColor" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>'+
+        (entry.platePreview
+          ?'fill="#f9d6e8" stroke="#e64294" stroke-width="2.4" stroke-dasharray="3 2" stroke-linejoin="round"/>'+
+            '<circle cx="15" cy="14" r="8" fill="none" stroke="#8b165a"/>'+
+            '<path d="M15 9v5l3 2" fill="none" stroke="#8b165a" stroke-linecap="round"/>'
+          :'fill="currentColor" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>'+
         '<g class="pin-status-segments">'+
         '<path d="M15 14 8.1 18A8 8 0 0 1 15 6Z" fill="#e8edf2"/>'+
         '<path d="M15 14 15 6A8 8 0 0 1 21.9 18Z" fill="#e8edf2"/>'+
         '<path d="M15 14 21.9 18A8 8 0 0 1 8.1 18Z" fill="#e8edf2"/>'+
         '<circle cx="15" cy="14" r="8" fill="none" stroke="#fff" stroke-width="1.1"/>'+
         '<path d="M15 14V6M15 14 8.1 18M15 14 21.9 18" '+
-        'stroke="#fff" stroke-width="1.05" stroke-linecap="round"/></g>'+
+        'stroke="#fff" stroke-width="1.05" stroke-linecap="round"/></g>')+
         '</svg></div>';
       const pin=window.L.marker([p.lat,p.lng],{
         keyboard:true,interactive:true,zIndexOffset:420,
-        icon:window.L.divIcon({html,className:"pin-icon p2m-temporary-pin",
+        icon:window.L.divIcon({html,className:entry.platePreview?"pin-icon p2m-plate-preview-pin":"pin-icon p2m-temporary-pin",
           iconSize:[52,56],iconAnchor:[26,39]})
       }).addTo(group);
       const label=document.createElement("span");

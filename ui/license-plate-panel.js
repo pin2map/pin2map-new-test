@@ -2,39 +2,35 @@
 /* Shared transient object confirmation. Never owns stored data or Leaflet. */
 (function(root){
  class LicensePlatePanel{
-  constructor({document:doc,getElement,icons,mapPort,onAccept,onRemove,onMove=()=>{}}){
+  constructor({document:doc,getElement,icons,mapPort,onAccept,onRemove}){
    if(!doc||!icons||typeof icons.svg!=="function"||!mapPort||typeof getElement!=="function"||typeof onAccept!=="function"||typeof onRemove!=="function")
      throw new TypeError("License plate prompt ports required");
-   this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;this.onRemove=onRemove;this.onMove=onMove;
+   this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;this.onRemove=onRemove;
    this.box=getElement("plateAreaConfirm");this.entry=null;
   }
   bind(){
    if(this.bound)return;
    this.box.replaceChildren();
-   const save=this.doc.createElement("button");
-   save.type="button";save.title="Speichern";save.setAttribute("aria-label","Speichern");
-   save.className="plate-area-yes";save.append(this.icons.svg("check",this.doc));
-   const remove=this.doc.createElement("button");
-   remove.type="button";remove.title="Entfernen";remove.setAttribute("aria-label","Entfernen");
-   remove.className="plate-area-no";remove.append(this.icons.svg("x",this.doc));
-   const move=this.doc.createElement("button");
-   move.type="button";move.title="Verschieben";move.setAttribute("aria-label","Verschieben");
-   move.className="plate-area-move";move.append(this.icons.svg("pin-relocate",this.doc));
-   move.addEventListener("click",event=>{
-     event.stopPropagation();const entry=this.entry;
-     this.close();if(entry)this.onMove(entry);
-   });
-   save.addEventListener("click",event=>{
-     event.stopPropagation();const entry=this.entry;
-     const anchor=save.getBoundingClientRect();
-     this.close();if(entry)this.onAccept(entry,anchor);
-   });
-   remove.addEventListener("click",event=>{
-     event.stopPropagation();const entry=this.entry;
-     this.close();if(entry)this.onRemove(entry);
-   });
-   this.box.append(remove,move,save);
-   this.moveButton=move;
+   this.title=this.doc.createElement("strong");
+   const status=this.doc.createElement("span");
+   status.className="plate-area-status";
+   status.append(this.icons.svg("clock",this.doc),"Temporäres Suchobjekt");
+   const actions=this.doc.createElement("div");
+   actions.className="plate-area-actions";
+   for(const [label,style,handler] of [
+     ["Entfernen","no",this.onRemove],["Übernehmen","yes",this.onAccept]
+   ]){
+     const button=this.doc.createElement("button");
+     button.type="button";button.className="plate-area-"+style;button.textContent=label;
+     button.addEventListener("click",event=>{
+       event.stopPropagation();
+       const entry=this.entry,position=this.positionOnMap;
+       this.close();
+       if(entry)handler(entry,position);
+     });
+     actions.append(button);
+   }
+   this.box.append(this.title,status,actions);
    this.doc.addEventListener("keydown",event=>{
      if(event.key==="Escape"&&!this.box.classList.contains("hidden")){
        event.preventDefault();this.close();
@@ -48,7 +44,7 @@
    this.bound=true;
   }
   show(entry,position){
-   this.moveButton.hidden=entry.kind!=="point";
+   this.title.textContent=entry.label;
    this.entry=entry;this.positionOnMap=position;
    this.box.classList.remove("hidden");this.position();
   }

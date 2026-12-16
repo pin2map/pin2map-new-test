@@ -156,7 +156,7 @@ test("saved v236 nine-color defaults migrate pink slot to screenshot ochre, leav
 });
 test("temporary pink preview pins blink without animating Leaflet's hitbox",()=>{
  const css=read("styles.css"),adapter=read("map-adapter-leaflet.js");
- assert.match(adapter,/className:"pin-icon p2m-temporary-pin"/);
+ assert.match(adapter,/className:entry\.platePreview\?"pin-icon p2m-plate-preview-pin":"pin-icon p2m-temporary-pin"/);
  assert.match(adapter,/style="color:#e64294"/);
  assert.match(css,/#map \.leaflet-marker-icon\.pin-icon\.p2m-temporary-pin \.pin-marker-shape\s*\{/);
  assert.match(css,/animation:p2m-temporary-pin-blink 1\.3s ease-in-out infinite/);
@@ -167,7 +167,7 @@ test("temporary pink preview pins blink without animating Leaflet's hitbox",()=>
 
 test("temporary area and lake polygons as well as river strokes blink, not river touch corridors",()=>{
  const adapter=read("map-adapter-leaflet.js"),css=read("styles.css");
- assert.match(adapter,/interactive:false,className:"p2m-temporary-geometry-visible"/,
+ assert.match(adapter,/interactive:false,className:entry\.platePreview\?"p2m-temporary-plate-geometry":"p2m-temporary-geometry-visible"/,
   "GeoJSON polygon layer must get its CSS class during path construction");
  assert.match(adapter,/color:"#e64294",weight:5,opacity:0\.96,interactive:false,\s*className:"p2m-temporary-geometry-visible"/,
   "River centerline must have a transient-only CSS class");

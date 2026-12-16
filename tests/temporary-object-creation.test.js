@@ -17,7 +17,7 @@ test("new pin, area, lake and river all enter Privat as ordinary project records
  assert.deepEqual([state.pins.length,state.areas.length,state.rivers.length],[1,2,1]);
  assert.equal(state.layers[0].color,"#E64294");
 });
-test("every creation entry is immediately saved; no former temporary confirmation",()=>{
+test("ordinary creation is saved immediately and plate results use the transient preview port",()=>{
  const app=read("app.js"),service=read("application/object-creation-service.js");
  const ui=read("ui/object-acceptance-controller.js");
  for(const fragment of ['new window.Pin2MapObjectAcceptanceController',
@@ -34,7 +34,7 @@ test("every creation entry is immediately saved; no former temporary confirmatio
    assert.ok(ui.includes(fragment),fragment);
  assert.doesNotMatch(ui,/temporaryLayerPicker.show|platePanel.show|showTemporaryPin|showTemporaryRiver/);
  const geometry=read("ui/geometry-search-controller.js");
- for(const fragment of ['showObjectPreview({kind:"river",label:','showObjectPreview(result)'])
+ for(const fragment of ['showObjectPreview({kind:"river",label:','ports.showPlatePreview(result)'])
    assert.ok(geometry.includes(fragment),fragment);
 });
 test("new persisted object pulse expires after 10 seconds without touching project data",()=>{

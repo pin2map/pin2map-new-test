@@ -19,7 +19,7 @@
     const clearObjectPreview=()=>ports.clearObjectPreview();
     const showNotice=message=>ports.showNotice(message);
     const recentRivers=new Map();
-    let featureRun=0,featureController=null;
+    let featureRun=0,featureController=null,platePending=false;
     let areaHierarchyPoint=null,areaHierarchyCountry="";
   function setGeometryBusy(message){
     const element=$("geometrySearchBusy");
@@ -35,6 +35,7 @@
   }
   function cancelGeometrySearch(){
     ++featureRun;
+    platePending=false;
     featureController?.abort();featureController=null;setGeometryBusy("");
   }
   async function findGeometry(kind,query,{confirmRiver=false,point,origin}={}){
@@ -61,7 +62,7 @@
         const key=placeNames.cacheKey(query);
         const cached=recentRivers.get(key);
         const candidates=cached??await riverFinder.find(query,{
-          center:point||mapAdapter.getViewport().center,signal:controller.signal,
+          center:mapAdapter.getViewport().center,signal:controller.signal,
           onProgress:p=>{
             if(run!==featureRun)return;
             const text=p.phase==="alternative"?"Alternative Flussnamen werden geprüft …":
@@ -73,9 +74,8 @@
         recentRivers.delete(key);
         recentRivers.set(key,candidates);
         if(recentRivers.size>12)recentRivers.delete(recentRivers.keys().next().value);
-        const relations=candidates.filter(c=>c.osmType==="relation"&&c.nameScore>=100);
-        const allRelations=candidates.filter(candidate=>candidate.osmType==="relation");
-        const choices=confirmRiver&&allRelations.length?allRelations:relations.length?relations:candidates;
+        const relations=candidates.filter(candidate=>candidate.osmType==="relation");
+        const choices=relations.length?relations:candidates;
         if(choices.length===1&&!confirmRiver)await chooseGeometryResult({
           __featureType:"river",candidate:choices[0],name:placeNames.localizedName(choices[0].tags)||query,
           query
@@ -239,7 +239,7 @@
   }
   function showPlateSelection(result){
     searchView.hide();
-    showObjectPreview(result);
+    ports.showPlatePreview(result);
   }
   async function choosePlateResult(entry){
     searchView.hide();cancelGeometrySearch();searchForm.cancel();
@@ -249,6 +249,7 @@
     }
     const run=featureRun,controller=new AbortController();
     featureController=controller;
+    platePending=true;
     setGeometryBusy("Kennzeichengebiet wird gesucht …");
     try{
       const resolved=await plateSearch.resolve(entry,{signal:controller.signal});
@@ -260,11 +261,12 @@
       if(run===featureRun&&error?.name!=="AbortError")
         searchView.message("Kennzeichengebiet: "+error.message);
     }finally{
-      if(run===featureRun){featureController=null;setGeometryBusy("");}
+      if(run===featureRun){platePending=false;featureController=null;setGeometryBusy("");}
     }
   }
 
     return Object.freeze({cancelGeometrySearch,findGeometry,chooseGeometryResult,
+      cancelPlateSearch:()=>{if(platePending)cancelGeometrySearch();},
       previewAreaObject,findAreaAt,findPlateCode,showPlateSelection,choosePlateResult,
       getAreaHierarchyPoint:()=>areaHierarchyPoint});
   }

@@ -57,6 +57,10 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: REQUIRED transient license plate previews in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/license-plate-preview-browser.cjs
       - name: REQUIRED isolated Routing UI mockup in local Chromium and WebKit
         env:
           PIN2MAP_MOCKUP_URL: http://127.0.0.1:8765/routing-ui-mockup.html
