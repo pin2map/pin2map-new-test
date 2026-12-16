@@ -13,9 +13,42 @@ const base=process.env.PIN2MAP_TEST_URL||
    const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block"});
    const page=await context.newPage(),errors=[];
    page.on("pageerror",err=>errors.push(err.message));
+   const failedScripts=[];
+   const isPageScript=request=>request.resourceType()==="script"&&
+     new URL(request.url()).origin===new URL(base).origin;
+   page.on("requestfailed",request=>{
+    const reason=request.failure()?.errorText;
+    if(isPageScript(request)&&reason!=="net::ERR_ABORTED")failedScripts.push([request.url(),reason]);
+   });
+   page.on("response",response=>{
+    if(response.status()>=400&&isPageScript(response.request()))
+     failedScripts.push([response.url(),response.status()]);
+   });
+   const start=async navigate=>{
+    failedScripts.length=0;
+    const initialErrorCount=errors.length;
+    await navigate();
+    const ready=()=>page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
+    try{
+     await ready();
+    }catch(error){
+     const browser=await page.evaluate(()=>({
+      state:document.readyState,leaflet:typeof window.L,notice:document.querySelector("#notice")?.textContent
+     }));
+     console.error("Preview startup failed",JSON.stringify({
+      width,url:page.url(),browser,failedScripts,errors:errors.slice(initialErrorCount)
+     }));
+     if(!failedScripts.length)throw error;
+     // Keep every assertion on the recovered page. Only retry an observed
+     // transport failure, never an unexplained application startup timeout.
+     errors.splice(initialErrorCount);
+     failedScripts.length=0;
+     await page.reload({waitUntil:"domcontentloaded"});
+     await ready();
+    }
+   };
    try{
-    await page.goto(base,{waitUntil:"domcontentloaded",timeout:35000});
-    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
+    await start(()=>page.goto(base,{waitUntil:"domcontentloaded",timeout:35000}));
     await page.evaluate(async()=>{
      const dbName=location.pathname.includes("/preview/")?"pin2map-new-preview-v1":"pin2map-new-v1";
      const state=window.Pin2MapProjectModel.defaultProject();
@@ -41,8 +74,7 @@ const base=process.env.PIN2MAP_TEST_URL||
       tx.objectStore("kv").put(state,"appState");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);
      });db.close();
     });
-    await page.reload({waitUntil:"domcontentloaded"});
-    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
+    await start(()=>page.reload({waitUntil:"domcontentloaded"}));
     assert.equal(await page.locator(".pin-marker").count(),0,"hidden layer baseline");
     await page.locator("#searchInput").click();
     assert.equal(await page.locator("#searchInput").evaluate(el=>document.activeElement===el),true,
