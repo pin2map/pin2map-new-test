@@ -137,6 +137,13 @@ jobs:
           test -s site-root/routing-ui-lab/index.html
           test ! -e site-root/preview/routing-ui-mockup.html
 
+      - name: Publish standalone river search lab outside Preview PWA scope
+        run: |
+          mkdir -p site-root/fluss-lab
+          cp preview-source/fluss-lab.html site-root/fluss-lab/index.html
+          test -s site-root/fluss-lab/index.html
+          test ! -e site-root/preview/fluss-lab.html
+
       - name: Package the isolated two-device sync pilot
         run: bash preview-source/scripts/package-sync-pilot.sh preview-source site-root/sync-pilot
 
