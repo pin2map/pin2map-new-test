@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-16 (Entwicklung **v484 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-16 (Entwicklung **v485 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -26,6 +26,12 @@ Die geografische Suchoption zeigt vor dem Absenden, ob die Eingabe als Koordinat
 Temporäre Flächen- und Flussanfasser haben eine feste Breite und zeigen die Lucide-Lupe. Flächen blinken höchstens dreimal. Bei einer Neuzeichnung setzt eine bereits gespeicherte Fläche den laufenden Blinkzeitraum fort.
 
 Die Flussergänzung verwendet einen Metadatenabruf. Er berücksichtigt Schreibweisen mit Akzenten und interpretiert Länderzusätze wie „Spanien“ und „Honduras“ als räumliche Einschränkung. Bestätigte OSM-Relationen bleiben getrennt. Falls Relationsdaten fehlen, fasst die App nahe, gleichnamige Teilstücke im selben bekannten Land zusammen. Die separate Fluss-Suche bleibt verfügbar.
+
+**Prüfnachweise v485:** 888 Node-Tests, Architektur-, Routing-, Chromium- und WebKit-Prüfungen sowie Pages bestanden. Die HTTPS-Preview liefert Worker v485 und die geprüften Quelldateien. Der Service Worker lädt die App im Offline-Betrieb. Der Browser-Negativtest gegen v484 zeigt unbegrenztes Blinken, ein auf 0 px Breite geschrumpftes Anfasser-SVG bei ausgeblendeten Namenslabels und eine fehlende sichtbare Eingabeerkennung. Frühere Pages-Läufe scheiterten im nachgelagerten Test für gespeicherte Markierungen an HTTP 429 bei JavaScript-Abrufen. Der Test verwendet die tatsächlich ausgelieferten versionsgebundenen Dateien über seine Viewports hinweg wieder. Alle Viewports behalten getrennte Projektdaten und sämtliche Assertions. Die Live-Tests unter v485 prüfen drei Blinkzyklen bei der Vorschau und nach Übernahme, die tatsächliche Größe der Lupe bei ausgeblendeten Namenslabels und die Eingabeerkennung vor dem ersten Anbieterabruf.
+
+Kontrollierte Live-Browsertests in Chromium und WebKit bestätigen einen zusammengefassten Neckar-Treffer, vier getrennte Rio-Tinto-Treffer sowie je zwei Treffer für die Länderzusätze Spanien und Honduras. Bei zwölf komplexen Flächen mit Anfassern lag der erste freie Ereignisschleifendurchlauf lokal bei rund 210 ms in Chromium und 167 ms in WebKit. Direkte Nominatim- und Overpass-Abfragen aus der Cloud scheitern mit HTTP 403 am Verbindungstunnel. Die produktiven Trefferzahlen und die reale iPhone- und iPad-Abnahme bleiben zu prüfen.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Funktionscommit](https://github.com/pin2map/pin2map-new-test/commit/a54a6398) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/49793840204) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/49790911983) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/49790911973) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/49790911944)
 
 ### v484 – Suchmenü nach Integration der Kennzeichen
 
