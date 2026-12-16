@@ -15,7 +15,7 @@ test("Privat is immediately selected for new records, not via the obsolete layer
 });
 test("Privat has an editable color but retains its fixed name and protected identity",()=>{
  const project=model.defaultProject();
- assert.equal(project.layers[0].color,"#E64294");
+ assert.equal(project.layers[0].color,"#0E5D1F");
  assert.ok(ops.renameAndColor(project,"private","Privat","#123456",model.cleanText,palette.hex));
  assert.equal(project.layers[0].color,"#123456");
  assert.equal(project.privateColorCustomized,true);
@@ -23,10 +23,10 @@ test("Privat has an editable color but retains its fixed name and protected iden
  assert.equal(project.layers[0].name,"Privat");
  assert.equal(ops.removeEntireLayer(project,"private"),false);
 });
-test("gray chosen explicitly for Privat persists while uncustomized legacy gray becomes pink",()=>{
+test("gray chosen explicitly for Privat persists while uncustomized legacy gray follows the first standard color",()=>{
  const custom=model.defaultProject();custom.layers[0].color="#808080";
  custom.privateColorCustomized=true;palette.repairPrivate(custom);
  assert.equal(custom.layers[0].color,"#808080");
  const legacy=model.defaultProject();legacy.layers[0].color="#808080";
- palette.repairPrivate(legacy);assert.equal(legacy.layers[0].color,"#E64294");
+ palette.repairPrivate(legacy);assert.equal(legacy.layers[0].color,"#0E5D1F");
 });

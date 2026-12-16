@@ -15,7 +15,7 @@ test("new pin, area, lake and river all enter Privat as ordinary project records
  assert.deepEqual([pin,area,lake,river].map(item=>item.layerId),
   ["private","private","private","private"]);
  assert.deepEqual([state.pins.length,state.areas.length,state.rivers.length],[1,2,1]);
- assert.equal(state.layers[0].color,"#E64294");
+ assert.equal(state.layers[0].color,"#0E5D1F");
 });
 test("ordinary creation is saved immediately and plate results use the transient preview port",()=>{
  const app=read("app.js"),service=read("application/object-creation-service.js");

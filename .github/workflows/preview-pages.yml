@@ -57,6 +57,10 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: REQUIRED standard palette reset and persistence in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/standard-palette-browser.cjs
       - name: REQUIRED transient license plate previews in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/

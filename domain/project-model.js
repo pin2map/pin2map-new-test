@@ -7,14 +7,14 @@
  */
 (function(root){
   const PRIVATE_ID="private";
-  const DEFAULT_COLORS=Object.freeze(["#326cc2","#e07c2b","#865ab8","#16836b","#c14d72","#808080"]);
+  const DEFAULT_COLORS=Object.freeze(["#0E5D1F","#1E90FF","#FF8C00","#008B8B","#FF0000","#000000","#8A2BE2","#FFD700","#002E7A"]);
   function cleanText(value,maxLength=120){
     return String(value??"").trim().slice(0,maxLength);
   }
   function defaultProject(){
     return {
       layers:[
-        {id:PRIVATE_ID,name:"Privat",color:"#E64294",visible:true},
+        {id:PRIVATE_ID,name:"Privat",color:DEFAULT_COLORS[0],visible:true},
         {id:"layer-1",name:"Ebene 1",color:DEFAULT_COLORS[1],visible:true}
       ],
       pins:[],areas:[],rivers:[],favorites:[],routeGuides:[],routeGuideOptions:{},routingSets:[],

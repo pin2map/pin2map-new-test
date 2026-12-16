@@ -8,7 +8,14 @@
    this.doc=doc;this.el=getElement;this.palette=palette;
    this.getProject=getProject;this.onChange=onChange;
   }
-  bind(){this.render();}
+  bind(){
+   this.el("resetStandardColors").addEventListener("click",()=>{
+    this.palette.resetStandard(this.getProject());
+    this.render();
+    this.onChange();
+   });
+   this.render();
+  }
   render(){
    const colors=this.palette.colors(this.getProject());
    this.draw("standardColorGrid",colors.standard.map((value,index)=>

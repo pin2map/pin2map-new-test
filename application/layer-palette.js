@@ -2,15 +2,12 @@
 /* Project-owned, sync-ready palette and stable layer color allocation.
  * No DOM, storage, network, or browser globals. */
 (function(root){
- // Exact nine category colors from the predecessor pin2map/pin2map
- // index.html defaults (Red, DodgerBlue, LimeGreen, Gold, DarkOrange,
- // BlueViolet, user-supplied ochre, DarkCyan, SaddleBrown), normalized to HEX.
- const DEFAULT_STANDARD=Object.freeze(["#FF0000","#1E90FF","#32CD32",
-  "#FFD700","#FF8C00","#8A2BE2","#808080","#008B8B","#E64294"]);
+ const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
+ const DEFAULT_STANDARD=model.DEFAULT_COLORS;
  const LEGACY_STANDARD=Object.freeze(["#2563EB","#FFCBA4","#2AA198","#FF6F61",
   "#8FD3FF","#D9A441","#4F8A66","#7ED957","#C8A2FF","#FFE234","#9B5DE5","#FF8C32"]);
  const DEFAULT_SIGNALS=Object.freeze({red:"#F5222D",yellow:"#FFC400",green:"#19BD39"});
- const PRIVATE_COLOR="#E64294";
+ const PRIVATE_COLOR=DEFAULT_STANDARD[0];
  function hex(value){const s=String(value||"").trim().toUpperCase();return /^#[0-9A-F]{6}$/.test(s)?s:null;}
  function colors(project){
   const saved=project?.colorSettings||{};
@@ -19,12 +16,6 @@
    // Existing layer objects retain their actual colors until users edit them.
    standard:DEFAULT_STANDARD.map((c,i)=>{
     const stored=hex(saved.standard?.[i]);
-    // The v236 nine-color default used DeepPink at index 6.
-    // Translate that unchanged default to the user-supplied ochre without
-    // rewriting existing layer colors or overriding personalized slots.
-    if(Array.isArray(saved.standard)&&saved.standard.length===9&&
-       (i===6&&["#FF1493","#8A7431"].includes(stored)||
-        i===8&&stored==="#8B4513"))return c;
     return Array.isArray(saved.standard)&&saved.standard.length===12&&
       stored===LEGACY_STANDARD[i]?c:stored||c;
    }),
@@ -36,9 +27,11 @@
   const parsed=hex(value);if(!parsed)throw new RangeError("Ungültiger HEX-Farbwert");
   // Old projects and partially synchronized settings may omit one group.
   // Normalize missing slots without rewriting user-selected valid colors.
-  project.colorSettings=colors(project);
+  const previous=colors(project);
+  project.colorSettings=previous;
   if(kind==="standard"){
    if(!Number.isInteger(key)||key<0||key>=DEFAULT_STANDARD.length)throw new RangeError("Unbekannte Standardfarbe");
+   if(key===0)applyPrivateDefault(project,previous.standard[0],parsed);
    project.colorSettings.standard[key]=parsed;
   }else if(kind==="signals"&&Object.hasOwn(DEFAULT_SIGNALS,key)){
    project.colorSettings.signals[key]=parsed;
@@ -77,16 +70,25 @@
   project.layerAllocation={paletteIndex:colorIndex,ordinal};
   return layer;
  }
+ function applyPrivateDefault(project,previousDefault,nextDefault){
+  const layer=project.layers?.find(layer=>layer.id===model.PRIVATE_ID);
+  if(!layer)return;
+  const previous=hex(layer.color);
+  if(!previous||(!project.privateColorCustomized&&
+      (previous===previousDefault||previous==="#E64294"||previous==="#808080")))
+    layer.color=nextDefault;
+ }
  function repairPrivate(project){
-  const layer=project.layers?.find(l=>l.id==="private");
-  if(layer){
-   const previous=hex(layer.color);
-   if(!previous||previous==="#808080"&&!project.privateColorCustomized)
-    layer.color=PRIVATE_COLOR;
-  }
+  const first=colors(project).standard[0];
+  applyPrivateDefault(project,first,first);
+ }
+ function resetStandard(project){
+  const saved=colors(project);
+  applyPrivateDefault(project,saved.standard[0],PRIVATE_COLOR);
+  project.colorSettings={standard:[...DEFAULT_STANDARD],signals:saved.signals};
  }
  const api=Object.freeze({DEFAULT_STANDARD,DEFAULT_SIGNALS,PRIVATE_COLOR,
-  hex,colors,setColor,nextLayerNumber,nextLayerColorIndex,recordLayer,repairPrivate});
+  hex,colors,setColor,resetStandard,nextLayerNumber,nextLayerColorIndex,recordLayer,repairPrivate});
  root.Pin2MapLayerPalette=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

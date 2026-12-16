@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v480 – Standardpalette und Farbverwaltung
+
+Die neue Standardpalette verwendet in dieser Reihenfolge `#0E5D1F`, `#1E90FF`, `#FF8C00`, `#008B8B`, `#FF0000`, `#000000`, `#8A2BE2`, `#FFD700` und `#002E7A`. Ohne individuelle Ebenenfarbe folgt Privat der ersten Palettenfarbe. „Farben zurücksetzen“ im Register „Oberfläche“ stellt die Palette wieder her. Gespeicherte individuelle Ebenen-, Objekt- und Signalfarben bleiben bestehen.
+
+Die Farbverwaltung ist die erste Etappe des Auftrags zur universellen Suche. Der nächste Schritt vereinheitlicht die temporären Suchobjekte und ihre Übernahme. Danach folgen Kennzeichen, PLZ, Fluss-Ergänzung und der belegte Funktionsvergleich vor der Vereinfachung des Suchmenüs.
+
 ### v479 – Flusslisten und temporäre Kennzeichenobjekte
 
 „Pin / Fläche“ fasst gleichnamige Flusstreffer im selben Land zusammen und zeigt den nach Kartenausschnitt bevorzugten Treffer. Beide Fluss-Einstiege verwenden dieselbe Auswahlregel für OSM-Relationen. Der bestehende Sitzungscache wird weiterverwendet.

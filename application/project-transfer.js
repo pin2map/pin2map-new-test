@@ -3,6 +3,7 @@
    New format round-trips the complete project. The predecessor's list-based
    .pin2map format and GPX need explicit conversion, never silent geocoding. */
 (function(root){
+  const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
   const clone=x=>JSON.parse(JSON.stringify(x));
   const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   const string=x=>String(x??"").trim();
@@ -103,7 +104,7 @@
   function fromLegacy(doc,name){
     if(!isObj(doc)||doc.format!=="pin2map"||typeof doc.list!=="string")
       throw Error("Nicht unterstütztes Vorgängerformat.");
-    const layers=[{id:"private",name:"Privat",color:"#E64294",visible:true}];
+    const layers=[{id:"private",name:"Privat",color:model.DEFAULT_COLORS[0],visible:true}];
     const pins=[],areas=[],unresolved=[];
     const cache=isObj(doc.cache)?doc.cache:{};
     const colors={red:"#e64545",blue:"#326cc2",green:"#16836b",yellow:"#ffd700",
@@ -388,7 +389,7 @@
     }
     if(!pins.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
     if(pins.length>150000)throw Error("Projekt überschreitet die zulässigen Größen.");
-    return {project:{layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}],
+    return {project:{layers:[{id:"private",name:"Privat",color:model.DEFAULT_COLORS[0],visible:true}],
       pins,areas:[],rivers:[],favorites:[]},unresolved:0,gpx:true};
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
@@ -492,7 +493,7 @@
       index=start-1;
     }
     if(!pins.length)throw Error("Keine vollständigen Pin-Blöcke gefunden.");
-    return {filename,project:{pins,layers:[{id:"private",name:"Privat",color:"#E64294",visible:true}]}};
+    return {filename,project:{pins,layers:[{id:"private",name:"Privat",color:model.DEFAULT_COLORS[0],visible:true}]}};
   }
   function encodePinTexts(pins){
     return pins.map(pin=>{

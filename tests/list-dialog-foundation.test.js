@@ -4,10 +4,10 @@ const palette=require("../application/layer-palette.js");
 const operations=require("../application/layer-operations.js");
 const Core=require("../ui/list-dialog-core.js");
 const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
-test("palette has exactly nine predecessor defaults and three independent signal colors",()=>{
+test("palette has exactly nine approved defaults and three independent signal colors",()=>{
  assert.deepEqual(palette.DEFAULT_STANDARD,[
- "#FF0000","#1E90FF","#32CD32","#FFD700","#FF8C00",
- "#8A2BE2","#808080","#008B8B","#E64294"]);
+ "#0E5D1F","#1E90FF","#FF8C00","#008B8B","#FF0000",
+ "#000000","#8A2BE2","#FFD700","#002E7A"]);
  assert.deepEqual(palette.DEFAULT_SIGNALS,{red:"#F5222D",yellow:"#FFC400",green:"#19BD39"});
  const p={layers:[{id:"private",name:"Privat",color:"#808080",visible:true}]};
  assert.equal(palette.colors(p).standard.length,9);
@@ -15,10 +15,28 @@ test("palette has exactly nine predecessor defaults and three independent signal
  palette.setColor(p,"signals","red","#ff0001");
  assert.equal(palette.colors(p).standard[0],"#ABCDEF");
  assert.equal(palette.colors(p).signals.red,"#FF0001");
- assert.equal(palette.colors({layers:p.layers}).standard[0],"#FF0000",
+ assert.equal(palette.colors({layers:p.layers}).standard[0],"#0E5D1F",
   "Personal palette must not modify defaults");
  assert.throws(()=>palette.setColor(p,"standard",9,"#123456"));
  assert.throws(()=>palette.setColor(p,"signals","yellow","not-a-color"));
+});
+test("reset restores standard colors, follows Privat defaults and preserves explicit colors and signals",()=>{
+ const p={layers:[{id:"private",color:"#0E5D1F"},{id:"existing",color:"#123456"}]};
+ palette.setColor(p,"standard",0,"#ABCDEF");
+ palette.setColor(p,"signals","red","#112233");
+ assert.equal(p.layers[0].color,"#ABCDEF");
+ const loaded=JSON.parse(JSON.stringify(p));
+ palette.repairPrivate(loaded);
+ assert.equal(loaded.layers[0].color,"#ABCDEF");
+ palette.resetStandard(loaded);
+ assert.deepEqual(loaded.colorSettings.standard,palette.DEFAULT_STANDARD);
+ assert.equal(loaded.layers[0].color,"#0E5D1F");
+ assert.equal(loaded.layers[1].color,"#123456");
+ assert.equal(loaded.colorSettings.signals.red,"#112233");
+ operations.renameAndColor(loaded,"private","Privat","#FAFAFA",x=>x,palette.hex);
+ palette.setColor(loaded,"standard",0,"#ABCDEF");
+ palette.resetStandard(loaded);
+ assert.equal(loaded.layers[0].color,"#FAFAFA");
 });
 test("new layer color follows saved allocation index even after deletion or manual recolor",()=>{
  const p={layers:[{id:"private",name:"Privat",color:"#808080",visible:true}]};
@@ -105,7 +123,7 @@ test("Layers merge owns the helper slot and only the footer confirms or cancels"
  assert.doesNotMatch(layer,/banner\.append\(this\.labeledButton/);
 });
 
-test("v232 saved twelve-color defaults migrate to nine predecessor colors without recoloring layers",()=>{
+test("v232 saved twelve-color defaults migrate to nine standard colors without recoloring layers",()=>{
  const old=["#2563EB","#FFCBA4","#2AA198","#FF6F61","#8FD3FF",
   "#D9A441","#4F8A66","#7ED957","#C8A2FF","#FFE234","#9B5DE5","#FF8C32"];
  const legacy={layers:[{id:"private",color:"#808080"},{id:"a",color:old[5]}],
@@ -117,7 +135,7 @@ test("v232 saved twelve-color defaults migrate to nine predecessor colors withou
   "User customizations stay intact when legacy defaults are migrated");
  palette.setColor(legacy,"standard",0,"#abcdef");
  assert.equal(legacy.colorSettings.standard.length,9);
- assert.equal(legacy.layers[0].color,"#808080");
+ assert.equal(legacy.layers[0].color,"#ABCDEF");
 });
 test("new nine-color allocation cycles after the ninth slot",()=>{
  const state={layers:[{id:"private",color:"#808080"}],layerAllocation:{paletteIndex:8}};
@@ -142,12 +160,12 @@ test("new layer editor uses the shared date-hour suggestion; merge control stays
  assert.equal((css.match(/grid-template-columns:repeat\(9,minmax\(0,1fr\)\)/g)||[]).length>=2,true);
 });
 
-test("saved v236 nine-color defaults migrate pink slot to screenshot ochre, leaving existing pins alone",()=>{
+test("saved nine-color palettes and existing layer colors remain intact until an explicit reset",()=>{
  const prior=["#FF0000","#1E90FF","#32CD32","#FFD700","#FF8C00",
   "#8A2BE2","#FF1493","#008B8B","#8B4513"];
  const saved={layers:[{id:"private",color:"#808080"},{id:"existing",color:"#FF1493"}],
   colorSettings:{standard:prior.slice()}};
- assert.equal(palette.colors(saved).standard[6],"#808080");
+ assert.equal(palette.colors(saved).standard[6],"#FF1493");
  assert.equal(saved.layers[1].color,"#FF1493",
   "Previously created layers must not be recolored automatically");
  saved.colorSettings.standard[6]="#C34567";
