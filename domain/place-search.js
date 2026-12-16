@@ -98,7 +98,7 @@
       const seenRivers=new Set();
       return entries.flatMap(({result,distance})=>{
         const name=cacheKey(title(result));
-        if(result.watercourse&&key&&name){
+        if(result.watercourse&&!result.riverIdentity&&key&&name){
           if(seenRivers.has(name))return [];
           seenRivers.add(name);
         }

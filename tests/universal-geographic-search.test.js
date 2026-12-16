@@ -48,3 +48,52 @@ test("structured Nominatim postcode search uses no free-text parameter",async()=
  assert.equal(request.searchParams.get("countrycodes"),"de");
  assert.equal(request.searchParams.has("q"),false);
 });
+
+test("ordinary results arrive before river metadata, with exact OSM deduplication and cancellation",async()=>{
+ let finish,lookups=0,signal;
+ const partials=[];
+ const ordinary={osm_type:"relation",osm_id:1,name:"Moldau",addresstype:"municipality"};
+ const way={osm_type:"way",osm_id:22,name:"Moldau",type:"river",lat:49,lon:14};
+ const relation=(id,name,lat)=>({id,osmType:"relation",tags:{name,waterway:"river"},lat,lon:14});
+ const places={cancel(){},async search(){return {kind:"results",results:[ordinary,way]};}};
+ const search=create({places,lookupPlate:()=>[],getCenter:()=>({lat:49,lng:14}),
+  findWatercourses:(_,options)=>{
+   lookups++;signal=options.signal;
+   assert.deepEqual(options.knownWays,[22]);
+   return new Promise(resolve=>{finish=resolve;});
+  }
+ });
+ const pending=search.search("Moldau",{allowed:true,onPartial:rows=>partials.push(rows)});
+ await Promise.resolve();
+ assert.deepEqual(partials,[[ordinary]]);
+ finish({coveredWays:new Set(["22"]),candidates:[relation(25,"Moldau",49),relation(26,"Moldau",46)]});
+ const answer=await pending;
+ assert.deepEqual(answer.results.map(x=>x.osm_id),[1,25,26]);
+ assert.deepEqual((await search.search("Moldau",{allowed:true})).results,answer.results);
+ assert.equal(lookups,1);
+ const changed=search.search("Dordogne",{allowed:true});
+ await Promise.resolve();search.cancel();
+ assert.equal(signal.aborted,true);
+ finish({coveredWays:new Set(),candidates:[]});
+ assert.deepEqual(await changed,{kind:"stale"});
+});
+test("postcode, address, catalogue and coordinates do not start river discovery",async()=>{
+ const search=create({places:{cancel(){},async search(){return {kind:"results",results:[]};}},
+  lookupPlate:value=>value==="HH"?[{code:"HH"}]:[],getCenter:()=>({}),
+  findWatercourses:()=>assert.fail("Unexpected metadata request")});
+ for(const input of ["HH","70173","Hauptstraße 20","48.77, 9.18"])
+  await search.search(input,{allowed:true});
+});
+test("shared public geocoder pacing spaces starts and discards an aborted queued request",async()=>{
+ let clock=100,requests=[];
+ const fetch=Geocoder.pacedTransport(async url=>requests.push([url,clock]),{
+  now:()=>clock,wait:ms=>{clock+=ms;return Promise.resolve();}
+ });
+ const url="https://nominatim.openstreetmap.org/search";
+ const a=fetch(url),aborted=new AbortController(),b=fetch(url,{signal:aborted.signal});
+ const c=fetch(url);
+ aborted.abort();
+ await assert.rejects(b,{name:"AbortError"});
+ await Promise.all([a,c]);
+ assert.deepEqual(requests,[[url,100],[url,1200]]);
+});

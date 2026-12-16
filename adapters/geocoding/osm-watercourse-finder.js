@@ -14,6 +14,8 @@
       yukon:["Yukon River","Yukon"],youkon:["Yukon","Yukon River"],
       "gelber fluss":["黄河","Huang He","Huanghe","Yellow River"],
       dordogne:["La Dordogne","Dordogne"],
+      moldau:["Vltava","Moldau"],vltava:["Moldau","Vltava"],
+      "rio tinto":["Río Tinto","Rio Tinto"],
       dnjeper:["Dnipro","Dnieper","Дніпро","Dnepr","Dnjepr"],
       dnjepr:["Dnipro","Dnieper","Дніпро","Dnepr","Dnjeper"],
       dnieper:["Dnipro","Дніпро","Dnieper"],dnipro:["Дніпро","Dnipro","Dnieper"],
@@ -138,6 +140,41 @@
       if(!list.length)throw Error("Kein passendes Gewässer gefunden"+(errors.length?" · "+errors.at(-1):""));
       return list;
     }
+    async findCandidates(name,{knownWays=[],signal}={}){
+      const names=aliases(name).slice(0,7);
+      const escaped=names.map(value=>value.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+      const match='[~"^(name(:.*)?|alt_name|int_name|official_name|loc_name)$"~'+
+        JSON.stringify("("+escaped+")")+',i]';
+      const wayIds=knownWays.filter(id=>/^\d+$/.test(String(id))).slice(0,25);
+      const known=wayIds.length?'way(id:'+wayIds.join(",")+')->.known;(.known; - way(r.rivers);)->.outside;(.known; - .outside;);out ids;':"";
+      const query='[out:json][timeout:8];relation["type"="waterway"]'+match+'->.rivers;'+
+        'way["waterway"~"^(river|stream|canal|drain|ditch)$"]'+match+'->.ways;'+
+        '(.ways; - way(r.rivers);)->.standalone;(.rivers;.standalone;);out tags center 80;'+known;
+      const controller=new AbortController();
+      const cancel=()=>controller.abort();
+      if(signal?.aborted)cancel();
+      signal?.addEventListener("abort",cancel,{once:true});
+      const timer=setTimeout(cancel,9000);
+      try{
+        const data=await this.json("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(query),
+          {signal:controller.signal,label:"Gewässer-Kandidaten"});
+        if(!Array.isArray(data.elements)||data.remark)throw Error(data.remark||"Ungültige Gewässerliste");
+        const coveredWays=new Set(),candidates=new Map();
+        for(const entry of data.elements){
+          if(entry.type==="way"&&!entry.tags){coveredWays.add(String(entry.id));continue;}
+          if(!["relation","way"].includes(entry.type)||!entry.id||!entry.tags)continue;
+          const score=nameScore(entry.tags,names);
+          if(!score)continue;
+          const candidate={id:entry.id,osmType:entry.type,tags:entry.tags,nameScore:score,
+            lat:entry.center?.lat,lon:entry.center?.lon,length:entry.tags.length};
+          candidates.set(entry.type+":"+entry.id,candidate);
+        }
+        return {candidates:[...candidates.values()].sort((a,b)=>b.nameScore-a.nameScore),coveredWays};
+      }finally{
+        clearTimeout(timer);
+        signal?.removeEventListener("abort",cancel);
+      }
+    }
     async resolve(candidate,{query,signal,onProgress=()=>{}}={}){
       let selected=candidate;
       if(candidate.osmType==="way"){
@@ -147,7 +184,10 @@
           const names=aliases(query||candidate.tags?.name||"");
           const related=(parents.elements||[]).filter(e=>e.type==="relation"&&e.tags?.type==="waterway"&&nameScore(e.tags,names)>=100);
           related.sort((a,b)=>nameScore(b.tags,names)-nameScore(a.tags,names));
-          if(related.length)selected={id:related[0].id,osmType:"relation",tags:related[0].tags};
+          if(related.length>1)return {choices:related.map(entry=>({
+            id:entry.id,osmType:"relation",tags:entry.tags,length:entry.tags.length
+          }))};
+          if(related.length===1)selected={id:related[0].id,osmType:"relation",tags:related[0].tags};
         }catch(err){if(signal?.aborted)throw err;}
       }
       onProgress({phase:"geometry"});

@@ -126,7 +126,11 @@
     }
     if(kind==="pinSearch"){
       if(result.watercourse){
-        return findGeometry("river",placeNames.title(result),{confirmRiver:true,origin:result});
+        const query=placeNames.title(result);
+        const candidate=result.riverCandidate||(["relation","way"].includes(result.osm_type)&&result.osm_id?
+          {id:result.osm_id,osmType:result.osm_type,tags:{name:query}}:null);
+        return candidate?chooseGeometryResult({...result,__featureType:"river",candidate,query}):
+          findGeometry("river",query,{confirmRiver:true,origin:result});
       }
       if(!result.canCreateArea)return;
       cancelGeometrySearch();
@@ -177,6 +181,15 @@
             p.phase==="parent"?"Übergeordnete Flussrelation wird geprüft …":"Flussverlauf wird geladen …");}
         });
         if(run!==featureRun)return;
+        if(source.choices){
+          searchView.show(source.choices.map(candidate=>({
+            __featureType:"river",candidate,
+            name:placeNames.localizedName(candidate.tags)||placeNames.title(result),
+            location:candidate.tags.description||"OSM-Relation "+candidate.id,
+            length:candidate.length
+          })));
+          return;
+        }
         const resolved=riverGeometry.resolve(source.data,source.match);
         showObjectPreview({kind:"river",label:resolved.name||placeNames.title(result),
           chains:resolved.chains});

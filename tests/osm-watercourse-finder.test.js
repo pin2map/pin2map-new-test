@@ -34,3 +34,25 @@ test("finder recognizes OSM relation and returns ranked geometry candidates",asy
   assert.equal(result[0].id,12);
   assert.ok(calls.some(url=>url.includes("/relation/12.json")));
 });
+
+test("metadata discovery covers reference rivers without geometry requests",async()=>{
+ const fixtures=[["Rio Tinto",4],["Dordogne",3],["Moldau",2],["Neckar",1]];
+ for(const [name,count] of fixtures){
+  let requests=0;
+  const finder=new river.OsmWatercourseFinder({fetchImpl:async url=>{
+   requests++;
+   const query=new URL(url).searchParams.get("data");
+   assert.match(query,/out tags center 80/);
+   assert.doesNotMatch(query,/out geom/);
+   return {ok:true,json:async()=>({elements:[
+    ...Array.from({length:count},(_,i)=>({id:i+10,type:"relation",
+      center:{lat:48+i,lon:8},tags:{name,type:"waterway",waterway:"river"}})),
+    ...(name==="Neckar"?[{type:"way",id:909}]:[])
+   ]})};
+  }});
+  const result=await finder.findCandidates(name,{knownWays:[909]});
+  assert.equal(requests,1);
+  assert.equal(result.candidates.length,count);
+  assert.equal(result.coveredWays.has("909"),name==="Neckar");
+ }
+});

@@ -5,6 +5,22 @@
 (function(root){
   const {localizedName}=root.Pin2MapPlaceSearch||
     (typeof module!=="undefined"?require("../../domain/place-search.js"):{});
+  function pacedTransport(fetchImpl,{interval=1100,now=()=>Date.now(),wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))}={}){
+    let next=0,queue=Promise.resolve();
+    return (url,options={})=>{
+      if(new URL(url).hostname!=="nominatim.openstreetmap.org")return fetchImpl(url,options);
+      const signal=options.signal;
+      const start=queue.then(async()=>{
+        signal?.throwIfAborted();
+        const delay=next-now();
+        if(delay>0)await wait(delay);
+        signal?.throwIfAborted();
+        next=now()+interval;
+      });
+      queue=start.catch(()=>{});
+      return start.then(()=>fetchImpl(url,options));
+    };
+  }
   class NominatimGeocoder{
     constructor({fetchImpl,language="de",endpoint="https://nominatim.openstreetmap.org/search"}={}){
       if(typeof fetchImpl!=="function")throw new TypeError("fetchImpl required");
@@ -61,6 +77,7 @@
       return json.filter(r=>r&&Number.isFinite(Number(r.lat))&&Number.isFinite(Number(r.lon)));
     }
   }
+  NominatimGeocoder.pacedTransport=pacedTransport;
   root.Pin2MapNominatimGeocoder=NominatimGeocoder;
   if(typeof module!=="undefined"&&module.exports)module.exports=NominatimGeocoder;
 })(typeof window!=="undefined"?window:globalThis);

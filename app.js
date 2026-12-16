@@ -12,8 +12,9 @@
   const fitVisibleProject = window.Pin2MapFitVisibleProject;
   const filterOps = window.Pin2MapFilterOperations;
   const placeDomain = window.Pin2MapPlaceSearch;
+  const geoFetch=window.Pin2MapNominatimGeocoder.pacedTransport((...args)=>fetch(...args));
   const geocoder=new window.Pin2MapNominatimGeocoder({
-    fetchImpl:(...args)=>fetch(...args),language:"de"
+    fetchImpl:geoFetch,language:"de"
   });
   const placeSearch = new window.Pin2MapPlaceSearchService({
     domain:placeDomain,geocoder
@@ -22,13 +23,13 @@
   const projectFeatures=window.Pin2MapProjectFeatures;
   const riverGeometry=window.Pin2MapRiverGeometry;
   const areaFinder=new window.Pin2MapNominatimAreaFinder.NominatimAreaFinder({
-    fetchImpl:(...args)=>fetch(...args)
+    fetchImpl:geoFetch
   });
   const plateSearch=new window.Pin2MapLicensePlateSearch({
     catalog:window.Pin2MapLicensePlateCatalog,areaFinder
   });
   const riverFinder=new window.Pin2MapOsmWatercourseFinder.OsmWatercourseFinder({
-    fetchImpl:(...args)=>fetch(...args)
+    fetchImpl:geoFetch
   });
   const currentPinFilter = pinFilter.createFilter();
   const objectSearch=window.Pin2MapObjectSearch;
@@ -1014,6 +1015,7 @@
   }
   function clearSearchObject(){
     cancelGeometrySearch();
+    geographicSearch.cancel();
     gpsLocation?.close();
     if(!temporarySearchEntry)return;
     temporarySearchEntry=null;
@@ -1098,6 +1100,7 @@
   const renderResults = (list,query,options) => searchPinTransfer.present(list,query,options);
   const geographicSearch=window.Pin2MapGeographicSearch({
     places:placeSearch,lookupPlate:query=>plateSearch.find(query),
+    findWatercourses:(query,options)=>riverFinder.findCandidates(query,options),
     getCenter:()=>mapAdapter.getViewport().center,
     getCountry:()=>{
       const point=geometrySearch.getAreaHierarchyPoint();
@@ -1120,7 +1123,7 @@
         resetObjectSearch();document.body.classList.remove("object-search-mode");
       }
     },
-    cancelSearch:()=>placeSearch.cancel()
+    cancelSearch:()=>geographicSearch.cancel()
   });
   const mapInteraction=new window.Pin2MapMapInteractionController({
     getElement:$,

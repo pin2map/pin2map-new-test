@@ -231,15 +231,27 @@ async function pinTextSearch(browser){
   address:{country:"Deutschland",country_code:"de",state:"Niedersachsen"}};
  const river={...lake,osm_id:57,name:"Testfluss",category:"waterway",type:"river"};
  const lookups=[];
- let riverQueries=0;
+ let riverQueries=0,metadataQueries=0,geometryQueries=0;
  try{
   await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
    riverQueries++;
    return route.fulfill({json:[{...river,display_name:"Testfluss, Stuttgart, Deutschland"}]});
   });
-  await page.route(/api\.openstreetmap\.org\/api\/0\.6\/relation\/57\.json/,route=>
-   route.fulfill({json:{elements:[{type:"relation",id:57,
-    tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}}));
+  await page.route(/overpass-api\.de\/api\/interpreter/,route=>{
+   metadataQueries++;
+   if(!decodeURIComponent(route.request().url()).toLowerCase().includes("testfluss"))return route.fulfill({json:{elements:[]}});
+   return route.fulfill({json:{elements:[{type:"relation",id:57,
+    center:{lat:48.6,lon:9.1},tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}});
+  });
+  await page.route(/api\.openstreetmap\.org\/api\/0\.6\/relation\/57\/full\.json/,route=>{
+   geometryQueries++;
+   return route.fulfill({json:{elements:[
+    {type:"node",id:1,lat:48.6,lon:9.1},{type:"node",id:2,lat:48.7,lon:9.2},
+    {type:"way",id:3,nodes:[1,2]},
+    {type:"relation",id:57,tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"},
+     members:[{type:"way",ref:3,role:"main_stream"}]}
+   ]}});
+  });
   await page.route(/nominatim\.openstreetmap\.org\/lookup/,route=>{
    lookups.push(new URL(route.request().url()).searchParams.get("osm_ids"));
    return route.fulfill({json:[{...lake,geojson:{type:"Polygon",
@@ -286,20 +298,35 @@ async function pinTextSearch(browser){
     scrollable:items.scrollHeight>items.clientHeight};
   });
   assert.ok(extent.gap>=7&&extent.gap<=12&&extent.scrollable,JSON.stringify(extent));
+  const enrichment=page.waitForResponse(/overpass-api\.de\/api\/interpreter/);
   await search("Testfluss");
-  await panel.locator(".result-river-search img[src$='river.svg']").waitFor();
+  const riverRow=panel.locator(".result-river-search");
+  await riverRow.locator("img[src$='river.svg']").waitFor();
   assert.equal(await panel.locator(".result-area-pin-action").count(),0);
   assert.match(await panel.locator(".result-area-type").textContent(),/^Fluss \(\d+ km\)$/);
-  await panel.locator(".result-river-search button").click();
-  await panel.getByText("Fluss (Länge: 98 km)",{exact:true}).waitFor();
-  assert.equal(await panel.locator(".result-pin-location").textContent(),"Deutschland, Stuttgart");
-  assert.equal(await panel.locator(".result-area-pin-action").count(),0);
-  const firstSearchQueries=riverQueries;
-  assert.ok(firstSearchQueries>0);
+  await enrichment;
+  assert.equal(geometryQueries,0,"Candidate list must not request full geometry");
+  await page.evaluate(()=>{
+   const fit=L.Map.prototype.fitBounds;
+   L.Map.prototype.fitBounds=function(...args){
+    L.Map.prototype.fitBounds=fit;
+    const center=this.getCenter(),zoom=this.getZoom();
+    window.restoreRiverFixtureView=()=>this.setView(center,zoom,{animate:false});
+    return fit.apply(this,args);
+   };
+  });
+  await riverRow.locator("button").click();
+  await page.locator(".p2m-plate-area-handle").click();
+  await page.locator("#plateAreaConfirm .plate-area-no").click();
+  assert.equal(await panel.isHidden(),true,"Direct river choice must not open another list");
+  assert.equal(geometryQueries,1);
+  await page.evaluate(()=>window.restoreRiverFixtureView());
+  const firstSearchQueries=riverQueries,firstMetadataQueries=metadataQueries;
+  assert.ok(firstMetadataQueries>0);
   await search("Testfluss");
-  await panel.locator(".result-river-search button").click();
-  await panel.getByText("Fluss (Länge: 98 km)",{exact:true}).waitFor();
+  await riverRow.locator("button").waitFor();
   assert.equal(riverQueries,firstSearchQueries);
+  assert.equal(metadataQueries,firstMetadataQueries);
   await search("Testsee");
   const row=panel.locator(".result-area-actions").filter({has:page.locator(".result-area-pin-action")});
   await row.waitFor();

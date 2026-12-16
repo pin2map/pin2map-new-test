@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v483 – Ergänzende Gewässer-Kandidaten
+
+Die Ortssuche zeigt verfügbare Treffer während der ergänzenden Gewässerabfrage. Overpass liefert bei plausiblen Gewässernamen Metadaten in einem begrenzten Abruf. Die Anwendung führt identische OSM-Objekte zusammen und lässt anhand der Relationsmitgliedschaft bestätigte Teilstücke weg. Bei einer Auswahl lädt sie den konkreten Verlauf. Erst mehrere tatsächlich passende Elternrelationen erzeugen eine neue Auswahl. Beide Nominatim-Suchwege und die bestehenden Flächen- und Gewässermodule nutzen denselben zeitlichen Abstand vor externen Nominatim-Anfragen.
+
+Automatisierte Fixtures prüfen Rio Tinto, Dordogne, Moldau und Neckar, die verzögerte Ergänzung, den Abbruch, gleichnamige Relationen und einen Metadatenabruf pro uncachierter Suche. Die Cloud-Verbindung zu Nominatim und Overpass ist für direkte Live-Abfragen gesperrt. Die Gleichwertigkeit mit der expliziten Flusssuche bleibt für aktuelle Anbieterantworten zu prüfen. Der explizite Einstieg bleibt verfügbar.
+
 ### v482 – Geografische Suche mit Kennzeichen und PLZ
 
 Die Standardsuche zeigt zum eingegebenen Begriff passende Orte, Flächen und lokale Kennzeichenbelegungen gemeinsam. Koordinaten verwenden das bestehende lokale Verfahren. Erkannte internationale PLZ-Formate verwenden die strukturierte Provider-Abfrage mit `postalcode` und optionalem Ländercode. Die Vorschau für PLZ-Pins erfordert ausdrückliche Übernahme. Flächen können angeboten werden, wenn der konkrete PLZ-Treffer eine bestätigte PLZ-Geometrie enthält.

@@ -7,6 +7,7 @@
     (typeof require==="function"?require("../domain/place-search.js"):null);
   const hierarchy=root.Pin2MapAreaHierarchy||
     (typeof require==="function"?require("../domain/area-hierarchy.js"):null);
+  const countryNames=new Intl.DisplayNames(["de"],{type:"region"});
   const areaPlaceTypes=new Set(["country","state","region","state-district","county","municipal-district",
     "municipality","city","town","borough","village","suburb","quarter","neighbourhood","hamlet",
     "locality","island","lake","reservoir","pond"]);
@@ -46,7 +47,9 @@
         const categoryId=hierarchy.fromPlaceResult(result);
         const exactGeometry=["way","relation"].includes(result.osm_type)&&Number(result.osm_id)>0;
         const namedArea=Boolean(domain.title(result))&&areaPlaceTypes.has(categoryId);
-        return {...result,categoryId,watercourse,location:domain.locationSummary(result),searchQuery:query,__featureType:"pinSearch",geographicResult:true,
+        return {...result,categoryId,watercourse,location:domain.locationSummary(result)||
+          (watercourse&&Number.isFinite(result.lat)&&Number.isFinite(result.lon)?
+            result.lat.toFixed(3)+"°, "+result.lon.toFixed(3)+"°":""),searchQuery:query,__featureType:"pinSearch",geographicResult:true,
           canCreateArea:exactGeometry||namedArea||["Polygon","MultiPolygon"].includes(result.geojson?.type),
           resolveByName:namedArea};
       });
@@ -58,7 +61,7 @@
       const ordered=domain.sortPinResults(choices,center,point=>this.mapPort.containsPoint?.(point));
       const extra=special.map((result,index)=>result.__plateEntry?{
         ...result,geographicResult:true,hierarchyKey:"plate:"+result.country+":"+result.code+":"+index,
-        location:[result.country,result.areaName||result.query].filter(Boolean).join(" · ")
+        location:[countryNames.of(result.country),result.registrationArea||result.areaName||result.query].filter(Boolean).join(" · ")
       }:{
         ...result,__featureType:"pinSearch",geographicResult:true,
         hierarchyKey:"postal:"+result.country+":"+result.postalCode+":"+result.lat+":"+result.lon,
