@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v489 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v490 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v490 – Getrennte Treffer für „Pin / Fläche“ und „Fluss“
 
-„Pin / Fläche“ filtert Flüsse und Flussabschnitte aus neuen und zwischengespeicherten Treffern aus. Die bisherige ergänzende Flussabfrage entfällt in diesem Suchmodus. Seen und andere geografische Objekte bleiben auswählbar. Die reine Flusssuche zeigt sämtliche gefundenen Flussrelationen und bietet Abschnitte nur an, wenn die Suche keine Relation liefert. Die Nam-Yawng-Stichprobe aus v489 enthielt geeignete OSM-Ways, aber keine passende Relation. Solche Abschnitte bleiben in der Flusssuche verfügbar. Negativtests gegen v489 reproduzieren das unerwünschte Mischen und die zusätzliche Flussabfrage.
+„Pin / Fläche“ filtert Flüsse und Flussabschnitte aus neuen und zwischengespeicherten Treffern aus. Die bisherige ergänzende Flussabfrage entfällt in diesem Suchmodus. Seen und andere geografische Objekte bleiben auswählbar. Die reine Flusssuche zeigt sämtliche gefundenen Flussrelationen und bietet Abschnitte nur an, wenn die Suche keine Relation liefert. Die Nam-Yawng-Stichprobe aus v489 enthielt geeignete OSM-Ways, aber keine passende Relation. Solche Abschnitte bleiben in der Flusssuche verfügbar. Negativtests gegen v489 reproduzieren das unerwünschte Mischen und die zusätzliche Flussabfrage. 889 Node-Tests, lokale Modulprüfungen, [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750799), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750772) und der vollständige [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750810) sind bestanden. Die HTTPS-Preview liefert Worker v490 und die Suchmodule bytegleich mit Commit `6b93c1cd`. Die Browserfälle für beide Suchmodi bestehen auf HTTPS in Chromium und WebKit. Frühere Wiederholungen des historischen Seit-an-Seit-Tests hatten Start-Timeouts. Der unveränderte Test ist im letzten Lauf bestanden. Eine physische Geräteabnahme steht aus.
 
 ### v489 – Empirisch optimierte Flusssuche
 
