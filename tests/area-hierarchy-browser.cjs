@@ -235,13 +235,21 @@ async function pinTextSearch(browser){
  try{
   await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
    riverQueries++;
-   return route.fulfill({json:[{...river,display_name:"Testfluss, Stuttgart, Deutschland"}]});
+   const query=new URL(route.request().url()).searchParams.get("q");
+   const rows=query==="Testfluss River"?[
+    {...river,display_name:"Testfluss, Stuttgart, Deutschland"},
+    {...river,osm_type:"way",osm_id:58}
+   ]:[];
+   return route.fulfill({json:rows});
   });
   await page.route(/overpass-api\.de\/api\/interpreter/,route=>{
    metadataQueries++;
-   if(!decodeURIComponent(route.request().url()).toLowerCase().includes("testfluss"))return route.fulfill({json:{elements:[]}});
+   const query=new URL(route.request().url()).searchParams.get("data");
+   assert.match(query,/way\(id:58\);rel\(bw\)/);
+   assert.doesNotMatch(query,/Testfluss|out geom/);
    return route.fulfill({json:{elements:[{type:"relation",id:57,
-    center:{lat:48.6,lon:9.1},tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}});
+    members:[{type:"way",ref:58,role:"main_stream"}],
+    tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}});
   });
   await page.route(/api\.openstreetmap\.org\/api\/0\.6\/relation\/57\/full\.json/,route=>{
    geometryQueries++;
