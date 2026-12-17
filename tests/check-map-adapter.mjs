@@ -7,6 +7,15 @@ const marker={options:{},addTo:()=>marker,setLatLng:p=>calls.push(['markerPos',p
 const elements=[];
 const control={onAdd:null,addTo(){this.onAdd();return this;},remove(){}};
 const L={map:()=>map,control:()=>control,DomUtil:{create:(tag,classes,parent)=>{const e={tag,classes,setAttribute(){},style:{}};if(parent)elements.push(e);return e;}},tileLayer:(url,options)=>({addTo(){calls.push(['basemap',url,options]);return this;}}),marker:()=>marker,divIcon:options=>options,polyline:()=>({addTo(){return this;},setLatLngs:p=>calls.push(['linePos',p])}),DomEvent:{disableClickPropagation:()=>calls.push(['stopClick']),disableScrollPropagation:()=>calls.push(['stopScroll']),on:()=>calls.push(['stopDown']),stopPropagation:()=>{},stop:()=>{}}};
+L.gridLayer=options=>({
+  on(){return this;},
+  addTo(target){
+    assert.equal(target,map);
+    assert.equal(typeof this.createTile,'function');
+    calls.push(['basemap',null,options]);
+    return this;
+  }
+});
 const scope={window:{L}};
 runInNewContext(source,scope);
 const Adapter=scope.window.Pin2MapLeafletAdapter;
