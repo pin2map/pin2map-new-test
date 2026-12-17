@@ -19,6 +19,28 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v489 – Empirisch optimierte Flusssuche
+
+Die manuelle ODbL-Stichprobe umfasst 1.503 Beobachtungen, davon 1.500 erfolgreiche. Die 1.326 Abfragen der Standardparameter für 68 Ausgangsbegriffe wurden offline mit `node scripts/river-search-replay.cjs <Datei> --verify` verglichen. Identität ist OSM-Typ plus ID. Der Replay verwendet die früheste erfolgreiche Beobachtung je Fallgruppe, fasst Groß-/Kleinschreibung für die Statistik zusammen und nutzt identische Abfragen auch aus anderen Fallgruppen. Fehlende Beobachtungen sind gesondert ausgewiesen. SHA-256, Zahlen je Strategie und Fallgruppen sowie Parameterpaare stehen in der Skriptausgabe. Die Rohdatei bleibt außerhalb von Repository, Pages und PWA. Daten © OpenStreetMap-Mitwirkende, ODbL 1.0.
+
+| Strategie bei gleichen Standardparametern | Geplant / belegt | Relations-IDs | Way-IDs | Begriffe mit Treffer | Antwortbytes im Replay |
+|---|---:|---:|---:|---:|---:|
+| Originalname | 68 / 68 | 35 | 105 | 44 | 432.788 |
+| Bisherige Aliasfolge als Vergleich unter gleichen Parametern | 476 / 472 | 75 | 265 | 62 | 2.138.124 |
+| Neue produktive Abfragefolge | 205 / 205 | 76 | 254 | 62 | 1.023.194 |
+
+Der Aliasvergleich isoliert die Namensstrategie. Die alte Produktionsversion nutzte bei der Flusssuche weniger Parameter, prüfte pro Abfrage bis zu 30 Treffer einzeln in der OSM-API und schaltete bei Bedarf auf Overpass-Namenssuche um. Deren tatsächliche zusätzlichen Treffer und Antwortgrößen sind in der Stichprobe nicht enthalten. Die Originalzeile mit Limit 40 ist ebenfalls eine Vergleichsbasis, keine Reproduktion der normalen Ortssuche mit Limit 25. Die IDs sind namens- und tagplausibel, keine geografisch bestätigte Vollerhebung. Gegen den Originalnamen ergeben sich 190 zusätzliche IDs ohne Verlust einer Original-ID. 95 nicht namensplausible Gewässerobjekte wurden im Replay termbezogen verworfen. In der vorab per Hash abgetrennten Gruppe mit 16 Begriffen stieg der Relationsfund von 14 auf 16 IDs gegenüber der alten Aliasfolge, während die geplanten Namensabfragen von 112 auf 48 sanken. Die verbleibenden 52 Begriffe lieferten 63 gegenüber 64 Relations-IDs. Die Gruppen sind klein und können gemeinsame Einzugsgebiete enthalten. Messwerte sind Antwortbytes, keine Wartezeiten.
+
+Parametervergleich nach gleichem Suchbegriff und sonst identischen Parametern: Limit 40 vs. 25 bei 34 Paaren mit 37 vs. 37 Relations- und 158 vs. 148 Way-Treffern (summiert über Paare). Dedupe 1 vs. 0 bei 16 Paaren mit 37 vs. 37 Relations- und 212 vs. 340 Way-Treffern. Sprachparameter bei 51 Paaren mit unveränderten 14 Relations- und 109 Way-Treffern. Die Konfiguration bleibt `jsonv2`, Limit 40, `dedupe=1`, `de,int,en` sowie Adress-, Zusatz- und Namensdetails.
+
+Explizite Suche: Original, „River“, „Fluss“ und bei vorhandener abweichender bekannter Namensform höchstens eine zusätzliche Aliasabfrage. Youkon verwendet in den Varianten Yukon. Die normale Geosuche veröffentlicht ihre ursprünglichen Treffer sofort und ergänzt geeignete Suchbegriffe um höchstens eine „River“-Abfrage. Name und Alternativnamen werden mit normalisierten vollständigen Namensbestandteilen geprüft. Etwaige Länderqualifikatoren werden als Länderfilter mitgegeben. Beim ersten Namensdienstfehler wird die Abfragefolge beendet, bereits verfügbare Treffer bleiben nutzbar. Abrufe werden zeitlich begrenzt, Abbruch wird weitergereicht und erfolgreiche Rohantworten für 20 Minuten im Speicher wiederverwendet.
+
+Ein optionaler Metadatenabruf adressiert höchstens 20 bereits gefundene Way-IDs. Overpass dient hier allein der Prüfung zugehöriger Relationen und bleibt für die übrigen Funktionen erhalten. Geometrie wird erst bei Auswahl geladen. Nur passend benannte Flussrelationen mit belegtem Hauptlauf-Mitglied ersetzen einen Way. Unabhängige Ways bleiben auswählbar und werden als Abschnitte dargestellt. Relationen mit erkennbar fehlenden Teilen werden als unvollständig markiert. Geometrie verbindet gemeinsame OSM-Knoten, keine Nachbarschaft und keine fehlenden Knotenpunkte. Ein fehlender Abschnitt ist kein Beleg eines vollständigen Netzes.
+
+Der bestehende kontrollierte Nominatim-Testbetrieb und der gemeinsame Browser-Takt bleiben bestehen. Die öffentliche Policy-Seite war aus dieser Cloud mit HTTP 403 gesperrt. Die dokumentierte OSMF-Grenze liegt anwendungsweit bei 1/s, der Browser-Takt von 1,1 Sekunden erzwingt sie lediglich pro laufender Anwendung. Öffentliche Anbieter können gedrosselt sein oder unvollständige Daten liefern. Eine allgemeine Freigabe mit mehreren parallelen Geräten setzt eine geeignete Betriebsentscheidung voraus. Keine erneute Live-Abfrage der Stichprobe. [Nominatim-Richtlinie](https://operations.osmfoundation.org/policies/nominatim/) · [OSM-API-Nutzungsbedingungen](https://operations.osmfoundation.org/policies/api/)
+
+Die deterministischen Prüfungen decken ID-Deduplikation, Mitgliedschaft, unabhängige gleichnamige Gewässer, veraltete Ergebnisse, HTTP 503 und Geometrielücken ab. Der Offline-Replay prüft unter anderem die geforderten Referenzbegriffe, einschließlich Nam Yawng, Dumi und hua mae song. Veröffentlichung wird nach den Gates belegt.
+
 ### v488 – Schwarze und transparente Topografiekacheln
 
 Bei Zermatt und am Comer See wurden schwarze Rechtecke sowie graue Lücken gemeldet. Eine kleine Live-Stichprobe lieferte gültige Bilder und einzelne HTTP-502-Fehler. Ein schwarzer Originalabruf wurde dabei nicht erwischt. Der Chromium-Negativtest gegen v487 reproduziert die Lücke in der Fehlerbehandlung mit erfolgreich dekodierten, teilweise schwarzen oder transparenten Bildern.

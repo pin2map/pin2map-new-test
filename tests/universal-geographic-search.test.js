@@ -75,7 +75,7 @@ test("ordinary results arrive before river metadata, with exact OSM deduplicatio
  });
  const pending=search.search("Moldau",{allowed:true,onPartial:rows=>partials.push(rows)});
  await Promise.resolve();
- assert.deepEqual(partials,[[ordinary]]);
+ assert.deepEqual(partials[0].map(row=>row.osm_id),[1,22]);
  finish({coveredWays:new Set(["22"]),candidates:[relation(25,"Moldau",49),relation(26,"Moldau",46)]});
  const answer=await pending;
  assert.deepEqual(answer.results.map(x=>x.osm_id),[1,25,26]);
@@ -123,7 +123,7 @@ test("postcode and ambiguous plate provider responses use a session cache withou
  assert.equal(requests,1);
 });
 
-test("failed river metadata groups nearby fallback sections without hiding distant homonyms",async()=>{
+test("failed river metadata preserves even nearby unverified OSM identities",async()=>{
  const raw=[
   {osm_type:"relation",osm_id:1,name:"Neckar",type:"river",lat:49.12,lon:9.2,address:{country_code:"de"}},
   {osm_type:"way",osm_id:2,name:"Neckar",type:"river",lat:49.1,lon:9.2,address:{country_code:"de"}},
@@ -134,5 +134,5 @@ test("failed river metadata groups nearby fallback sections without hiding dista
  const search=create({places:{cancel(){},search:async()=>({kind:"results",results:raw})},lookupPlate:()=>[],
   getCenter:()=>({lat:49,lng:9}),findWatercourses:async()=>{throw Error("Unavailable");}});
  const rows=(await search.search("Neckar",{allowed:true})).results.map(row=>({...row,watercourse:true}));
- assert.deepEqual(domain.sortPinResults(rows,{lat:49,lng:9}).map(row=>row.osm_id),[1,5,4]);
+ assert.deepEqual(domain.sortPinResults(rows,{lat:49,lng:9}).map(row=>row.osm_id).sort(),[1,2,3,4,5]);
 });

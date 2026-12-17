@@ -876,7 +876,7 @@ const viewports=[
      const name=url.searchParams.get("q")||"";
      await route.fulfill({status:200,contentType:"application/json",
        body:JSON.stringify(name.toLowerCase().includes("testfluss")?
-         [{osm_type:"relation",osm_id:12,name:"Testfluss",
+         [{osm_type:"relation",osm_id:12,name:"Testfluss",category:"waterway",type:"river",
            display_name:"Testfluss",lat:"48.77",lon:"9.17"}]:[])});
    });
    await page.locator("#searchInput").fill("Testfluss");

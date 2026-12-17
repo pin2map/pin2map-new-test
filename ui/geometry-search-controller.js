@@ -74,8 +74,7 @@
         recentRivers.delete(key);
         recentRivers.set(key,candidates);
         if(recentRivers.size>12)recentRivers.delete(recentRivers.keys().next().value);
-        const relations=candidates.filter(candidate=>candidate.osmType==="relation");
-        const choices=relations.length?relations:candidates;
+        const choices=candidates;
         if(choices.length===1&&!confirmRiver)await chooseGeometryResult({
           __featureType:"river",candidate:choices[0],name:placeNames.localizedName(choices[0].tags)||query,
           query
@@ -191,8 +190,9 @@
           return;
         }
         const resolved=riverGeometry.resolve(source.data,source.match);
-        showObjectPreview({kind:"river",label:resolved.name||placeNames.title(result),
-          chains:resolved.chains});
+        const name=resolved.name||placeNames.title(result);
+        const qualifier=source.match.osmType==="way"?" (Abschnitt)":resolved.incomplete?" (unvollständig)":"";
+        showObjectPreview({kind:"river",label:name+qualifier,chains:resolved.chains});
       }catch(error){
         if(run===featureRun)searchView.message("Fluss konnte nicht geladen werden: "+error.message);
       }finally{if(run===featureRun){featureController=null;setGeometryBusy("");}}

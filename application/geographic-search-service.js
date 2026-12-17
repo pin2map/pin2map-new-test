@@ -12,16 +12,13 @@
       pending=null;
       places.cancel();
     }
-    const riverKey=item=>item.osm_type+":"+item.osm_id;
+    const riverKey=item=>item.osm_type&&item.osm_id?item.osm_type+":"+item.osm_id:Symbol();
     function mergeRivers(rows,additional){
       const combined=new Map();
-      const confirmedWays=new Set((additional?.candidates||[])
-        .filter(candidate=>candidate.osmType==="way").map(candidate=>String(candidate.id)));
       for(const row of rows){
         if(!domain.isWatercourse(row)){combined.set(Symbol(),row);continue;}
         if(row.osm_type==="way"&&additional?.coveredWays.has(String(row.osm_id)))continue;
-        combined.set(riverKey(row),{...row,riverIdentity:row.osm_type==="relation"||confirmedWays.has(String(row.osm_id)),
-          riverGroup:row.osm_type==="way"&&!confirmedWays.has(String(row.osm_id))});
+        combined.set(riverKey(row),{...row,riverIdentity:true});
       }
       for(const match of additional?.candidates||[]){
         const key=match.osmType+":"+match.id;
@@ -39,7 +36,7 @@
       const key=domain.cacheKey(query)+"|"+knownWays.sort().join(",");
       const cached=riverCache.get(key);
       if(cached&&Date.now()-cached.time<20*60000)return cached.value;
-      const value=await findWatercourses(query,{knownWays,signal});
+      const value=await findWatercourses(query,{seed:results,knownWays,signal});
       if(!signal.aborted){
         riverCache.delete(key);
         riverCache.set(key,{time:Date.now(),value});
@@ -76,7 +73,7 @@
         /^[\p{L}][\p{L}\p{M}'’ ,.-]{2,48}$/u.test(query)&&
         !/(?:^rue |straße$|strasse$|\b(?:street|avenue|road|rue|str\.)$)/iu.test(query);
       if(shouldSupplement){
-        const initial=mergeRivers(found.filter(row=>row.osm_type!=="way"||!domain.isWatercourse(row)));
+        const initial=mergeRivers(found);
         if(initial.length)onPartial(initial);
         try{
           const metadata=await supplement(query,found,current.signal);
