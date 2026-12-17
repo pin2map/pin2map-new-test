@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v487 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v488 veröffentlicht und technisch geprüft**. Gate 3 und Geräteabnahme für Wiederherstellung bestanden.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,7 @@
 
 Bei Zermatt und am Comer See wurden schwarze Rechtecke sowie graue Lücken gemeldet. Eine kleine Live-Stichprobe lieferte gültige Bilder und einzelne HTTP-502-Fehler. Ein schwarzer Originalabruf wurde dabei nicht erwischt. Der Chromium-Negativtest gegen v487 reproduziert die Lücke in der Fehlerbehandlung mit erfolgreich dekodierten, teilweise schwarzen oder transparenten Bildern.
 
-Der Kartenadapter prüft eine kleine Pixelprobe des tatsächlich angezeigten Kachelausschnitts. Bei einem zusammenhängenden, größtenteils schwarzen beziehungsweise transparenten Block greift derselbe geografische Ersatz wie bei Ladefehlern. Er kann jetzt bis zu drei gröbere Zoomstufen verwenden. Die Topografiekacheln behalten ihren zoomabhängigen OpenTopoMap-Stil. Veröffentlichungsnachweis folgt nach den Gates.
+Der Kartenadapter prüft eine kleine Pixelprobe des tatsächlich angezeigten Kachelausschnitts. Bei einem zusammenhängenden, größtenteils schwarzen beziehungsweise transparenten Block greift derselbe geografische Ersatz wie bei Ladefehlern. Er kann jetzt bis zu drei gröbere Zoomstufen verwenden. Die Topografiekacheln behalten ihren zoomabhängigen OpenTopoMap-Stil. Lokal und auf der HTTPS-Preview mit Live-Anbieter geprüft: Zermatt Zoom 13–15, Comer See Zoom 14 und 16, Tsiroanomandidy Zoom 11. In beiden Browsern wurden alle 89 sichtbaren Kacheln je Testfolge angezeigt. 888 Node-Tests, Architektur, Modular Core, Routing, Chromium, WebKit und die vollständigen [Pages-Gates](https://github.com/pin2map/pin2map-new-test/actions/runs/50040793639) bestanden. Beim ersten Pages-Versuch schlug ein allgemeiner App-Starttest fehl. Das gemeldete Pin-Editor-Modul wurde bytegleich ausgeliefert, der unveränderte Folgelauf bestand. Die veröffentlichte Preview meldet `pin2map-preview-v488` und liefert den Kartenadapter bytegleich mit Commit `c7b63068`. Physischer Gerätetest ausstehend.
 
 ### v487 – Topografische Kacheln bei Ladeausfällen
 
