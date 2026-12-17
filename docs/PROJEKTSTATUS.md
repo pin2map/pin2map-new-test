@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v492 – Rhein-Relation, Ladeanzeige und Schummerung
+
+Die Flusssuche ergänzt die Rhein-Suche um Sprachvarianten und prüft die OSM-Relation anhand von Wikidata Q584. Wenn der Mitgliederabruf den Rhein nicht liefert, folgt ein gezielter OSM-Metadatenabruf. Die Geometrie wird erst bei der Auswahl geladen. Flächenabfragen und das Laden von Flussverläufen verwenden die Ladeanzeige im Suchfeld. Der Übernahmedialog zeigt kleinere Bedienelementtexte und übernimmt die 24-prozentige Flächenfarbe für die Sichtbarkeitsschalter. Basiskacheln und Relief nutzen dieselbe Kartenebene mit expliziter Reihenfolge. Das Relief liegt unter der Basiskarte. Die Basiskacheln blenden es per Multiplikation ein.
+
+Die HTTPS-Preview v491 wurde mit den ausgelieferten Assets sowie Such- und Übernahmefällen in Chromium und WebKit geprüft. Ihr abschließender Pages-Lauf hatte einen Timeout beim Service Worker der stabilen Startseite im historischen Vergleich. Die Veröffentlichung von v492 befindet sich in Prüfung.
+
 ### v491 – Temporäre Suchobjekte und direkter Wechsel zur Flusssuche
 
 Pins aus der Suche und vom Kartentipp bleiben bis zur Ebenenwahl temporär, ebenso Flächen und Flüsse. Der gemeinsame Dialog bietet Wikipedia, Ebenenfilter, Sichtbarkeit und direkte Übernahme ohne anschließenden Bearbeitungsdialog. Privat steht zuerst, weitere Ebenen folgen nach der letzten Übernahme. Temporäre Flusslabels verwenden dieselbe Längenberechnung wie gespeicherte Flüsse. Kennzeichen behalten ihr vollständiges Kartenlabel und verwenden den Ortsnamen für den Wikipedia-Link. Die regulären Suchergebnisse öffnen die getrennte Flusssuche über eine eigene Schaltfläche. Die laufende Namenssuche erscheint links im Suchfeld. Abschnitte dienen weiterhin als Rückfall, solange die Flusssuche keine Relation liefert. Explizites Sofortrouting legt seine Endpunkte beim Start der Route an.

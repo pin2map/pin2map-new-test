@@ -211,6 +211,14 @@
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
       this.activeBasemap=id;
       const tileOptions={maxZoom:source.maxZoom,crossOrigin:true,attribution:source.attribution};
+      if(esriRelief&&id!=="satellite"){
+        const name="p2mEsriReliefPane";
+        const pane=this.map.getPane(name)||this.map.createPane(name);
+        pane.style.zIndex="200";
+        pane.style.pointerEvents="none";
+        pane.style.isolation="isolate";
+        Object.assign(tileOptions,{pane:name,zIndex:2});
+      }
       const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
         window.L.tileLayer(source.url,tileOptions);
       this.basemapLayer=layer.addTo(this.map);
@@ -230,16 +238,13 @@
       }
       if(esriRelief&&id!=="satellite"){
         const container=this.basemapLayer.getContainer();
-        if(container&&id!=="satellite")
+        if(container){
           container.style.filter="saturate(0.68) contrast(0.94) brightness(1.04)";
-        let pane=this.map.getPane("p2mEsriReliefPane");
-        if(!pane)pane=this.map.createPane("p2mEsriReliefPane");
-        pane.style.zIndex="250";
-        pane.style.pointerEvents="none";
-        pane.style.mixBlendMode="multiply";
+          container.style.mixBlendMode="multiply";
+        }
         this.reliefOverlay=window.L.tileLayer(
           "https://services.arcgisonline.com/arcgis/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}",{
-          pane:"p2mEsriReliefPane",minZoom:1,maxNativeZoom:15,maxZoom:19,opacity:1,
+          pane:"p2mEsriReliefPane",zIndex:1,minZoom:1,maxNativeZoom:15,maxZoom:19,opacity:.4,
           attribution:"Relief &copy; Esri und Datenanbieter"
         }).addTo(this.map);
       }

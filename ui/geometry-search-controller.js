@@ -21,26 +21,14 @@
     const recentRivers=new Map();
     let featureRun=0,featureController=null,platePending=false;
     let areaHierarchyPoint=null,areaHierarchyCountry="";
-  function setGeometryBusy(message){
-    const element=$("geometrySearchBusy");
-    if(!element)return;
-    element.textContent=message||"Suche läuft …";
-    element.classList.toggle("hidden",!message);
-    if(message){
-      const outer=$("searchForm").getBoundingClientRect();
-      const app=$("app").getBoundingClientRect();
-      element.style.left=Math.max(8,outer.left-app.left)+"px";
-      element.style.top=Math.max(8,outer.bottom-app.top+7)+"px";
-    }
-  }
-  function setRiverSearchBusy(active){
+  function setSearchBusy(active){
     $("riverSearchBusy")?.classList.toggle("hidden",!active);
   }
   function cancelGeometrySearch(){
-    setRiverSearchBusy(false);
+    setSearchBusy(false);
     ++featureRun;
     platePending=false;
-    featureController?.abort();featureController=null;setGeometryBusy("");
+    featureController?.abort();featureController=null;
   }
   async function findGeometry(kind,query,{confirmRiver=false,origin}={}){
     if(!query.trim()){ $("searchInput").focus();return;}
@@ -52,7 +40,7 @@
     }
     const run=featureRun,controller=new AbortController();featureController=controller;
     searchView.hide();
-    if(kind==="river")setRiverSearchBusy(true);
+    setSearchBusy(true);
     try{
       if(kind==="area"||kind==="lake"){
         const results=await areaFinder.find(query,{kind,signal:controller.signal});
@@ -74,7 +62,7 @@
         if(recentRivers.size>12)recentRivers.delete(recentRivers.keys().next().value);
         const relations=candidates.filter(candidate=>candidate.osmType==="relation");
         const choices=relations.length?relations:candidates;
-        setRiverSearchBusy(false);
+        setSearchBusy(false);
         if(choices.length===1&&!confirmRiver)await chooseGeometryResult({
           __featureType:"river",candidate:choices[0],name:placeNames.localizedName(choices[0].tags)||query,
           query
@@ -91,7 +79,7 @@
       if(run!==featureRun||error?.name==="AbortError")return;
       searchView.message("Suche fehlgeschlagen: "+(error?.message||"Netzwerkfehler"));
     }finally{
-      if(run===featureRun){featureController=null;setRiverSearchBusy(false);setGeometryBusy("");}
+      if(run===featureRun){featureController=null;setSearchBusy(false);}
     }
   }
   async function chooseGeometryResult(result,action){
@@ -110,6 +98,7 @@
       }
       featureController?.abort(); // Stop delayed enrichment of the previous list.
       const run=++featureRun,controller=new AbortController();featureController=controller;
+      setSearchBusy(true);
       try{
         const choice=await areaFinder.findContaining(result,areaHierarchyPoint,{
           countryCode:areaHierarchyCountry,signal:controller.signal
@@ -120,7 +109,7 @@
         previewAreaObject(choice,featureKind,result.name,true,result.categoryId);
       }catch(error){
         if(run===featureRun)searchView.message("Gebietssuche fehlgeschlagen: "+error.message);
-      }finally{if(run===featureRun)featureController=null;}
+      }finally{if(run===featureRun){featureController=null;setSearchBusy(false);}}
       return;
     }
     if(kind==="pinSearch"){
@@ -143,7 +132,7 @@
         return;
       }
       const run=featureRun,controller=new AbortController();featureController=controller;
-      setGeometryBusy("Fläche wird gesucht …");
+      setSearchBusy(true);
       try{
         const entry={osmType:result.osm_type,osmId:result.osm_id,name,
           kind:water?"lake":result.addresstype||result.type};
@@ -161,7 +150,7 @@
           name,false,result.categoryId);
       }catch(error){
         if(run===featureRun)searchView.message("Gebietssuche fehlgeschlagen: "+error.message);
-      }finally{if(run===featureRun){featureController=null;setGeometryBusy("");}}
+      }finally{if(run===featureRun){featureController=null;setSearchBusy(false);}}
       return;
     }
     if(kind==="area"||kind==="lake"){previewAreaObject(result,kind);return;}
@@ -172,12 +161,10 @@
       }
       featureController?.abort();
       const run=++featureRun,controller=new AbortController();featureController=controller;
-      setGeometryBusy("Flussverlauf wird geladen …");
+      setSearchBusy(true);
       try{
         const source=await riverFinder.resolve(result.candidate,{
-          query:result.query||placeNames.title(result),signal:controller.signal,
-          onProgress:p=>{if(run===featureRun)setGeometryBusy(
-            p.phase==="parent"?"Übergeordnete Flussrelation wird geprüft …":"Flussverlauf wird geladen …");}
+          query:result.query||placeNames.title(result),signal:controller.signal
         });
         if(run!==featureRun)return;
         if(source.choices){
@@ -195,7 +182,7 @@
         showObjectPreview({kind:"river",label:name+qualifier,chains:resolved.chains});
       }catch(error){
         if(run===featureRun)searchView.message("Fluss konnte nicht geladen werden: "+error.message);
-      }finally{if(run===featureRun){featureController=null;setGeometryBusy("");}}
+      }finally{if(run===featureRun){featureController=null;setSearchBusy(false);}}
     }
   }
   function previewAreaObject(source,kind,nameOverride=null,preserveViewport=false,categoryId){
@@ -213,7 +200,7 @@
       return;
     }
     const run=featureRun,controller=new AbortController();featureController=controller;
-    searchView.message("Gebiete für diesen Kartenpunkt werden gesucht …");
+    setSearchBusy(true);
     try{
       const showHierarchy=(rows,loading=false)=>searchView.show(hierarchy.sort(rows,areaHierarchyCountry).map(row=>({
         ...row,__featureType:"areaHierarchy",categoryId:hierarchy.categoryId(row,areaHierarchyCountry)
@@ -236,7 +223,7 @@
       showHierarchy(result.rows);
     }catch(error){
       if(run===featureRun)searchView.message("Gebietssuche fehlgeschlagen: "+error.message);
-    }finally{if(run===featureRun)featureController=null;}
+    }finally{if(run===featureRun){featureController=null;setSearchBusy(false);}}
   }
   function findPlateCode(code){
     const input=String(code||"").trim();
@@ -262,7 +249,7 @@
     const run=featureRun,controller=new AbortController();
     featureController=controller;
     platePending=true;
-    setGeometryBusy("Kennzeichengebiet wird gesucht …");
+    setSearchBusy(true);
     try{
       const resolved=await plateSearch.resolve(entry,{signal:controller.signal});
       if(run!==featureRun)return;
@@ -273,7 +260,7 @@
       if(run===featureRun&&error?.name!=="AbortError")
         searchView.message("Kennzeichengebiet: "+error.message);
     }finally{
-      if(run===featureRun){platePending=false;featureController=null;setGeometryBusy("");}
+      if(run===featureRun){platePending=false;featureController=null;setSearchBusy(false);}
     }
   }
 

@@ -23,6 +23,7 @@
       mississippi:["Mississippi River","Mississippi"],
       missisippi:["Mississippi River","Mississippi"],
       mississipi:["Mississippi River","Mississippi"],
+      rhein:["Rhine","Rhin","Rijn"],rhine:["Rhein","Rhin","Rijn"],
       weser:["Weser"],wisla:["Wisła","Vistula","Weichsel"],
       weichsel:["Wisła","Vistula"],vistula:["Wisła","Weichsel"]
   };
@@ -168,6 +169,12 @@
       const scope=countryQualifiedName(input);
       const names=aliases(scope.name);
       const candidates=new Map(),coveredWays=new Set();
+      const rhineId=1236597;
+      const rhineSearch=specialized&&!scope.countryCode&&["rhein","rhine"].includes(norm(scope.name));
+      const isRhine=element=>element?.type==="relation"&&element.tags?.wikidata==="Q584"&&
+        element.tags.type==="waterway"&&validId(element.id)&&matchesName(element.tags,names);
+      const addRhine=relation=>add({id:relation.id,osmType:"relation",tags:relation.tags,
+        length:relation.tags.length,source:"OSM"});
       const add=candidate=>{
         if(candidate&&!candidates.has(identity(candidate)))candidates.set(identity(candidate),candidate);
       };
@@ -192,10 +199,12 @@
       const ways=[...candidates.values()].filter(candidate=>candidate.osmType==="way").slice(0,20);
       if(ways.length){
         // Bounded metadata lookup by exact member IDs. No name search or geometry.
-        const q='[out:json][timeout:5];way(id:'+ways.map(w=>w.id).join(",")+');rel(bw)["type"="waterway"];out body 50;';
+        const parents='way(id:'+ways.map(w=>w.id).join(",")+');rel(bw)["type"="waterway"];';
+        const q='[out:json][timeout:5];'+(rhineSearch?'('+parents+'rel["wikidata"="Q584"];);':parents)+'out body 50;';
         try{
           const {elements}=await this.lookup("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q),
             {signal,label:"Gewässerrelationen",validate:body=>Array.isArray(body?.elements)&&!body.remark});
+          if(rhineSearch)for(const relation of elements.filter(isRhine))addRhine(relation);
           for(const way of ways){
             const parents=(elements||[]).filter(relation=>parentFor(relation,way));
             for(const parent of parents)add({...way,id:parent.id,osmType:"relation",tags:parent.tags,length:parent.tags.length,
@@ -203,6 +212,18 @@
               source:"OSM-Mitgliedschaft"});
             if(parents.length)coveredWays.add(String(way.id));
           }
+        }catch(failure){if(signal?.aborted)throw failure;}
+      }
+      if(rhineSearch&&![...candidates.values()].some(candidate=>candidate.osmType==="relation"&&
+          (Number(candidate.id)===rhineId||candidate.tags?.wikidata==="Q584"))){
+        // OSM's Rhine relation can be absent from the Nominatim index.
+        // Fetch its metadata only and validate the Wikidata identity.
+        try{
+          const {elements}=await this.lookup("https://api.openstreetmap.org/api/0.6/relation/"+rhineId+".json",{
+            signal,label:"Rhein-Relation",validate:body=>Array.isArray(body?.elements)
+          });
+          const relation=elements.find(element=>Number(element?.id)===rhineId&&isRhine(element));
+          if(relation)addRhine(relation);
         }catch(failure){if(signal?.aborted)throw failure;}
       }
       if(signal?.aborted)throw signal.reason;

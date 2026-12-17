@@ -20,10 +20,7 @@
    logo.src="./assets/wikipedia-social.svg";logo.alt="";logo.className="pin-wikipedia-logo";
    this.title=this.doc.createElement("strong");
    wiki.append(logo,this.title);
-   const status=this.doc.createElement("span");
-   status.className="plate-area-status";
-   status.append(this.icons.svg("clock",this.doc),"Temporäres Suchobjekt");
-   const heading=this.doc.createElement("strong");
+   const heading=this.doc.createElement("span");
    heading.textContent="Übernehmen in Ebene:";
    const search=this.doc.createElement("label");
    search.className="temporary-layer-search";
@@ -40,7 +37,7 @@
      event.stopPropagation();
      this.close();this.onRemove();
    });
-   this.box.append(wiki,status,heading,search,this.list,remove);
+   this.box.append(wiki,heading,search,this.list,remove);
    this.doc.addEventListener("keydown",event=>{
      if(event.key==="Escape"&&!this.box.classList.contains("hidden")){
        event.preventDefault();this.close();
@@ -66,7 +63,7 @@
      row.className="temporary-layer-row";
      const eye=this.doc.createElement("button");
      eye.type="button";eye.className="temporary-layer-eye";
-     eye.style.borderColor=layer.color;
+     eye.style.setProperty("--temporary-layer-color",layer.color);
      let visible=layer.visible;
      const updateEye=()=>{
        eye.replaceChildren(this.icons.svg(visible?"eye":"eye-off",this.doc));

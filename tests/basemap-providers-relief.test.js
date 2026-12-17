@@ -59,10 +59,13 @@ test("historical Esri hillshade compositing, draw order, and clean off/on transi
   assert.equal(relief.options.minZoom,1);
   assert.equal(relief.options.maxNativeZoom,15);
   assert.equal(relief.options.maxZoom,19);
-  assert.equal(relief.options.opacity,1);
-  assert.equal(pane.style.zIndex,"250");
+  assert.equal(relief.options.opacity,.4);
+  assert.equal(base.options.pane,relief.options.pane);
+  assert.ok(base.options.zIndex>relief.options.zIndex);
+  assert.equal(pane.style.zIndex,"200");
   assert.equal(pane.style.pointerEvents,"none");
-  assert.equal(pane.style.mixBlendMode,"multiply");
+  assert.equal(pane.style.isolation,"isolate");
+  assert.equal(base.style.mixBlendMode,"multiply");
   x.adapter.setBasemap("satellite",{esriRelief:true});
   assert.ok(x.removed.includes(base));
   assert.ok(x.removed.includes(relief));

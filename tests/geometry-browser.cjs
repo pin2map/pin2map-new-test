@@ -310,7 +310,7 @@ const viewports=[
      },{collection,name}),false,"Kennzeichentreffer ist vor der Übernahme flüchtig");
      await preview.click();
      const prompt=page.locator("#plateAreaConfirm");
-     await prompt.getByText("Temporäres Suchobjekt").waitFor();
+     await prompt.getByText("Übernehmen in Ebene:",{exact:true}).waitFor();
      await prompt.getByRole("button",{name:"Privat",exact:true}).click();
      await preview.waitFor({state:"detached"});
    }

@@ -169,3 +169,26 @@ test("plate resolution uses only the transient port and ignores aborted response
  await f.controller.choosePlateResult({code:"B"});
  assert.deepEqual(f.calls.filter(c=>c[0]==="plate"||c[0]==="preview"),[["plate",entry]]);
 });
+
+test("area and river geometry loads use the search-field indicator until completion",async()=>{
+ const area=deferred(),river=deferred();
+ const f=fixture({
+   areaFinder:{lookupPolygon:()=>area.promise},
+   riverFinder:{resolve:()=>river.promise},
+   riverGeometry:{resolve:()=>({name:"Rhein",chains:[[[50,8],[51,9]]]})}
+ });
+ const busy=()=>f.calls.filter(call=>call[0]==="busy-class").at(-1);
+ const pendingArea=f.controller.chooseGeometryResult({
+   __featureType:"pinSearch",canCreateArea:true,name:"Fläche",osm_type:"relation",osm_id:30
+ });
+ assert.deepEqual(busy(),["busy-class","hidden",false]);
+ area.resolve({name:"Fläche",geojson:{type:"Polygon",coordinates:[]}});
+ await pendingArea;
+ assert.deepEqual(busy(),["busy-class","hidden",true]);
+ const candidate={osmType:"relation",id:1236597,tags:{name:"Rhein"}};
+ const pendingRiver=f.controller.chooseGeometryResult({__featureType:"river",candidate,name:"Rhein"});
+ assert.deepEqual(busy(),["busy-class","hidden",false]);
+ river.resolve({data:{},match:candidate});
+ await pendingRiver;
+ assert.deepEqual(busy(),["busy-class","hidden",true]);
+});

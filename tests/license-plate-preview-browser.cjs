@@ -86,7 +86,7 @@ async function run(engine){
   assert.deepEqual(await names(),[]);
   await search();
   await preview.click();
-  await prompt.getByText("Temporäres Suchobjekt").waitFor();
+  await prompt.getByText("Übernehmen in Ebene:",{exact:true}).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await prompt.isHidden(),true);
   assert.equal(await preview.isVisible(),true);

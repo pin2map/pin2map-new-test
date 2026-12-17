@@ -78,3 +78,23 @@ test("503 preserves accumulated results, avoids more name requests and rejects s
   await assert.rejects(finder.find("Main",{signal:controller.signal}),{name:"AbortError"});
   assert.equal(requests,2);
 });
+
+test("Rhine discovery recovers the verified relation when Nominatim lists only segments",async()=>{
+  const lookups=[];
+  const relation={type:"relation",id:1236597,tags:{type:"waterway",name:"Rhein",wikidata:"Q584"}};
+  const finder=new river.OsmWatercourseFinder({minimumNominatimIntervalMs:0,fetchImpl:async value=>{
+    const url=new URL(value);
+    if(url.hostname==="nominatim.openstreetmap.org")return ok([row("way",50,"Rhein")]);
+    if(url.searchParams.has("data")){
+      assert.match(url.searchParams.get("data"),/rel\["wikidata"="Q584"\]/);
+      lookups.push("overpass");
+      return ok({elements:[{...relation,tags:{...relation.tags,wikidata:"Q1"}}]});
+    }
+    assert.equal(url.pathname,"/api/0.6/relation/1236597.json");
+    lookups.push("osm");
+    return ok({elements:[relation]});
+  }});
+  const matches=await finder.find("Rhein");
+  assert.deepEqual(lookups,["overpass","osm"]);
+  assert.deepEqual(matches.filter(item=>item.osmType==="relation").map(item=>item.id),[1236597]);
+});

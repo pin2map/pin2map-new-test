@@ -426,17 +426,21 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await brightness.isHidden(),true);
     await reliefToggle.check();
     assert.equal(await menu.isVisible(),true,"Relief toggle must not close map selector");
-    await page.waitForFunction(()=>!!document.querySelector(".leaflet-pane[style*='250'] img[src*='World_Hillshade']"),
+    await page.waitForFunction(()=>!!document.querySelector(".leaflet-p2mEsriRelief-pane img[src*='World_Hillshade']"),
       null,{timeout:5000});
-    assert.equal(await page.locator("#map .leaflet-pane[style*='250']").evaluate(el=>
-      el.style.pointerEvents==="none"&&el.style.mixBlendMode==="multiply"),true);
+    assert.equal(await page.locator("#map .leaflet-p2mEsriRelief-pane").evaluate(el=>{
+      const shade=el.querySelector("img[src*=World_Hillshade]").closest(".leaflet-layer");
+      const base=[...el.querySelectorAll(".leaflet-layer")].find(layer=>layer!==shade);
+      return el.style.pointerEvents==="none"&&Number(base.style.zIndex)>Number(shade.style.zIndex)&&
+        base.style.mixBlendMode==="multiply"&&Number(shade.style.opacity)<1;
+    }),true);
     await page.waitForTimeout(650);
     await page.reload({waitUntil:"domcontentloaded"});
     await assertReady(page);
     await picker.click();
     assert.equal(await reliefToggle.isChecked(),true,"Relief choice persists after reload");
     await reliefToggle.uncheck();
-    await page.waitForFunction(()=>!document.querySelector(".leaflet-pane[style*='250'] img[src*='World_Hillshade']"),
+    await page.waitForFunction(()=>!document.querySelector(".leaflet-p2mEsriRelief-pane img[src*='World_Hillshade']"),
       null,{timeout:5000});
     await picker.click();
     assert.deepEqual(errors,[],"No JavaScript errors in basemap menu workflow");
