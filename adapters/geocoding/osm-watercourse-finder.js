@@ -156,6 +156,7 @@
       const cached=this.cache.get(url);
       if(cached&&this.now()-cached.at<20*60000)return cached.value;
       const value=await this.json(url,options);
+      if(!options.validate(value))throw Error("Ungültige Suchantwort");
       if(!options.signal?.aborted){
         this.cache.delete(url);
         this.cache.set(url,{at:this.now(),value});
@@ -180,8 +181,7 @@
           "accept-language":"de,int,en",dedupe:"1",addressdetails:"1",extratags:"1",namedetails:"1"});
         if(scope.countryCode)params.set("countrycodes",scope.countryCode.toLowerCase());
         try{
-          const rows=await this.lookup("https://nominatim.openstreetmap.org/search?"+params,{signal,label:"Namenssuche"});
-          if(!Array.isArray(rows))throw Error("Ungültige Suchantwort");
+          const rows=await this.lookup("https://nominatim.openstreetmap.org/search?"+params,{signal,label:"Namenssuche",validate:Array.isArray});
           for(const row of rows)add(nominate(row,names));
         }catch(failure){
           if(signal?.aborted)throw failure;
@@ -195,7 +195,7 @@
         const q='[out:json][timeout:5];way(id:'+ways.map(w=>w.id).join(",")+');rel(bw)["type"="waterway"];out body 50;';
         try{
           const {elements}=await this.lookup("https://overpass-api.de/api/interpreter?data="+encodeURIComponent(q),
-            {signal,label:"Gewässerrelationen"});
+            {signal,label:"Gewässerrelationen",validate:body=>Array.isArray(body?.elements)&&!body.remark});
           for(const way of ways){
             const parents=(elements||[]).filter(relation=>parentFor(relation,way));
             for(const parent of parents)add({...way,id:parent.id,osmType:"relation",tags:parent.tags,length:parent.tags.length,

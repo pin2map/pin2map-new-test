@@ -68,5 +68,51 @@ async function run(engine){
   console.log(engine.name()+": local plate search, explicit geographic alternative, structured postcode and explicit postcode pin adoption passed");
  }finally{await browser.close();}
 }
-(async()=>{for(const engine of [chromium,webkit])await run(engine);})()
+const river=(osm_type,osm_id,name)=>({osm_type,osm_id,name,category:"waterway",type:"river",lat:"49",lon:"9",
+ address:{country:"Deutschland",country_code:"de"}});
+async function runRiver(engine){
+ const browser=await engine.launch();
+ try{
+  const page=await browser.newPage({ignoreHTTPSErrors:true,serviceWorkers:"block"});
+  const calls=[];
+  let release,started;
+  const entered=new Promise(resolve=>started=resolve);
+  const hold=new Promise(resolve=>release=resolve);
+  await page.route(/nominatim\.openstreetmap\.org\/search/,async route=>{
+   const url=new URL(route.request().url()),q=url.searchParams.get("q");
+   calls.push(q);
+   if(q==="Colorado River"){started();await hold;}
+   const items=q==="Colorado"?[river("way",12,"Colorado"),{osm_type:"node",osm_id:40,name:"Colorado Stadt",
+     category:"place",type:"city",lat:"49",lon:"9"}]:
+     q==="Colorado River"?[river("relation",11,"Colorado"),river("relation",14,"Colorado")]:[];
+   return route.fulfill({json:items});
+  });
+  await page.route(/overpass-api\.de\/api\/interpreter/,async route=>{
+   const q=new URL(route.request().url()).searchParams.get("data")||"";
+   if(q.includes("way(id:12)")){
+    calls.push("membership:12");
+    return route.fulfill({json:{elements:[{type:"relation",id:11,tags:{name:"Colorado",type:"waterway",waterway:"river"},
+     members:[{type:"way",ref:12,role:"main_stream"}]}]}});
+   }
+   return route.fulfill({json:{elements:[]}});
+  });
+  await page.goto(base);
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
+  await input.fill("Colorado");
+  await input.press("Enter");
+  await entered;
+  await panel.getByText("Colorado Stadt",{exact:true}).waitFor();
+  assert.equal(await panel.locator(".result-river-search").count(),1);
+  // Results remain usable while the deliberate second request cannot complete.
+  await page.keyboard.press("ArrowDown");
+  assert.ok(await panel.locator(".is-keyboard-selected").count());
+  release();
+  await panel.locator(".result-river-search").nth(1).waitFor();
+  assert.equal(await panel.locator(".result-river-search").count(),2);
+  assert.deepEqual(calls,["Colorado","Colorado River","membership:12"]);
+  console.log(engine.name()+": partial results interactive with a blocked provider; two homonyms, verified member collapsed, three calls");
+ }finally{await browser.close();}
+}
+(async()=>{for(const engine of [chromium,webkit]){await run(engine);await runRiver(engine);}})()
  .catch(error=>{console.error(error);process.exitCode=1;});
