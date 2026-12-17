@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v493 veröffentlicht und technisch geprüft**. Reale Geräteprüfung für v493 steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v494 veröffentlicht und technisch geprüft**. Reale Geräteprüfung für v494 steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,7 +21,7 @@
 
 ### v494 – Mehr Platz für Ebenen bei der Übernahme
 
-Der Übernahmedialog nutzt den bisherigen Platz der Schaltfläche „Entfernen“ für die Ebenenliste. Die Liste wächst von 160 auf 208 CSS-Pixel. Ihre Höhe bleibt beim Filtern stabil. Veröffentlichung in Prüfung.
+Der Übernahmedialog nutzt den bisherigen Platz der Schaltfläche „Entfernen“ für die Ebenenliste. Die Liste wächst von 160 auf 208 CSS-Pixel. Ihre Höhe bleibt beim Filtern stabil. Die HTTPS-Preview liefert Worker v494 und die betroffenen Dateien bytegleich mit Commit `a8d1cbb0`. Im Vergleich mit v493 blieb die gemessene Dialoghöhe je Browser identisch. Chromium und WebKit zeigen bei einer längeren Liste fünf vollständige Zeilen statt vier. 891 Node-Tests, die Modul- und Architekturprüfungen und der vollständige Pages-Lauf sind bestanden. Beim ersten Pages-Versuch war das Overlap-Modul beim Kartenstart im Browser unverfügbar. Die Datei wurde anschließend bytegleich ausgeliefert und der unveränderte Wiederholungslauf bestand. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/50129366113) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50129365863) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50129366035)
 
 ### v493 – Rhein-Relation, Ladeanzeige und Schummerung
 
