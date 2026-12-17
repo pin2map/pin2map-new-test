@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v494 – Mehr Platz für Ebenen bei der Übernahme
+
+Der Übernahmedialog nutzt den bisherigen Platz der Schaltfläche „Entfernen“ für die Ebenenliste. Die Liste wächst von 160 auf 208 CSS-Pixel. Ihre Höhe bleibt beim Filtern stabil. Veröffentlichung in Prüfung.
+
 ### v493 – Rhein-Relation, Ladeanzeige und Schummerung
 
 Die Flusssuche ergänzt die Rhein-Suche um Sprachvarianten und prüft die OSM-Relation anhand von Wikidata Q584. Wenn der Mitgliederabruf den Rhein nicht liefert, folgt ein gezielter OSM-Metadatenabruf. Die Geometrie wird erst bei der Auswahl geladen. Flächenabfragen und das Laden von Flussverläufen verwenden die Ladeanzeige im Suchfeld. Der Übernahmedialog zeigt kleinere Bedienelementtexte und übernimmt die 24-prozentige Flächenfarbe für die Sichtbarkeitsschalter. Basiskacheln und Relief nutzen dieselbe Kartenebene mit expliziter Reihenfolge. Das Relief liegt unter der Basiskarte. Die Basiskacheln blenden es per Multiplikation ein.

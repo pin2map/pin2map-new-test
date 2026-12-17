@@ -19,6 +19,7 @@ async function run(engine){
     try{
       const data=window.Pin2MapProjectModel.defaultProject();
       data.allowGeocode=true;data.labelsVisible=false;
+      for(let i=0;i<6;i++)data.layers.push({id:"extra-"+i,name:"Testebene "+i,color:"#123456",visible:true});
       await db.saveProject(data);
     }finally{db.close();}
   });
@@ -91,11 +92,13 @@ async function run(engine){
   assert.equal(await prompt.isHidden(),true);
   assert.equal(await preview.isVisible(),true);
   await preview.click();
-  await prompt.getByRole("button",{name:"Entfernen"}).click();
-  await preview.waitFor({state:"detached"});
-  assert.deepEqual(await names(),[]);
-  await search();
-  await preview.click();
+  assert.equal(await prompt.getByRole("button",{name:"Entfernen"}).count(),0);
+  const list=prompt.locator(".temporary-layer-list");
+  assert.deepEqual(await list.evaluate(node=>{
+    const bottom=node.getBoundingClientRect().bottom;
+    return [node.clientHeight,[...node.children].filter(row=>row.getBoundingClientRect().bottom<=bottom).length];
+  }),[208,5]);
+  const height=await prompt.evaluate(node=>node.offsetHeight);
   assert.equal(await prompt.getByRole("link",{name:"Hamburg"}).getAttribute("href"),
    "https://de.wikipedia.org/w/index.php?search=Hamburg");
   const appearance=await prompt.evaluate(dialog=>{
@@ -109,6 +112,7 @@ async function run(engine){
   assert.equal(appearance.weight,"400");
   assert.notEqual(appearance.color,appearance.border);
   await prompt.getByRole("searchbox",{name:"Ebene suchen"}).fill("Priv");
+  assert.equal(await prompt.evaluate(node=>node.offsetHeight),height);
   await prompt.getByRole("button",{name:"Privat",exact:true}).click();
   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
   const savedPath=page.locator("path.p2m-new-object-blink-geometry");

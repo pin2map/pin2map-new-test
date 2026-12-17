@@ -1527,7 +1527,6 @@
         filterOps.setLayerVisible(state,id,visible);
         save();renderLayers();renderMarkers();renderGeometry();
       },
-      onRemove:()=>clearObjectPreview(),
       onAccept:(entry,layerId)=>{
         if(temporarySearchEntry!==entry||!layerById(layerId))return;
         if(objectAcceptance.accept(entry,layerId)){

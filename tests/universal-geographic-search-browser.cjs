@@ -96,7 +96,9 @@ async function run(engine){
   await panel.locator(".result-area-pin-action").click();
   await page.locator(".p2m-temporary-pin").click();
   assert.deepEqual(await layers.allTextContents(),["Privat","Wasserwege","Ebene 1","Bergtouren"]);
-  await dialog.getByRole("button",{name:"Entfernen"}).click();
+  assert.equal(await dialog.getByRole("button",{name:"Entfernen"}).count(),0);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({state:"hidden"});
   assert.equal(await pinCount(),1);
   console.log(engine.name()+": local plate search, explicit geographic alternative, structured postcode and explicit postcode pin adoption passed");
  }finally{await browser.close();}

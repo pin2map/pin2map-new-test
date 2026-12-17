@@ -2,10 +2,10 @@
 /* Shared transient object confirmation. Never owns stored data or Leaflet. */
 (function(root){
  class LicensePlatePanel{
-  constructor({document:doc,getElement,icons,mapPort,getLayers,privateId,getLayerOrder,onVisibility,onAccept,onRemove}){
-   if(!doc||!icons||typeof icons.svg!=="function"||!mapPort||typeof getElement!=="function"||typeof onAccept!=="function"||typeof onRemove!=="function")
+  constructor({document:doc,getElement,icons,mapPort,getLayers,privateId,getLayerOrder,onVisibility,onAccept}){
+   if(!doc||!icons||typeof icons.svg!=="function"||!mapPort||typeof getElement!=="function"||typeof onAccept!=="function")
      throw new TypeError("License plate prompt ports required");
-   this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;this.onRemove=onRemove;
+   this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;
    Object.assign(this,{getLayers,privateId,getLayerOrder,onVisibility});
    this.box=getElement("plateAreaConfirm");this.entry=null;
   }
@@ -31,13 +31,7 @@
    search.append(this.icons.svg("layers",this.doc),this.input);
    this.list=this.doc.createElement("div");
    this.list.className="temporary-layer-list";
-   const remove=this.doc.createElement("button");
-   remove.type="button";remove.className="plate-area-no";remove.textContent="Entfernen";
-   remove.addEventListener("click",event=>{
-     event.stopPropagation();
-     this.close();this.onRemove();
-   });
-   this.box.append(wiki,heading,search,this.list,remove);
+   this.box.append(wiki,heading,search,this.list);
    this.doc.addEventListener("keydown",event=>{
      if(event.key==="Escape"&&!this.box.classList.contains("hidden")){
        event.preventDefault();this.close();
