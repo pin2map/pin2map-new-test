@@ -22,6 +22,34 @@
   function topographicLayer(L,url,options){
     const tiles=L.gridLayer(options);
     const cancelByTile=new WeakMap();
+    const sampleSize=16,voidSize=6;
+    let sample;
+    function hasBlankPatch(image,scale,column,row){
+      if(!sample){
+        const canvas=document.createElement("canvas");
+        canvas.width=canvas.height=sampleSize;
+        sample=canvas.getContext("2d",{willReadFrequently:true});
+      }
+      if(!sample)return false;
+      const width=image.naturalWidth/scale,height=image.naturalHeight/scale;
+      sample.clearRect(0,0,sampleSize,sampleSize);
+      sample.drawImage(image,column*width,row*height,width,height,0,0,sampleSize,sampleSize);
+      const {data}=sample.getImageData(0,0,sampleSize,sampleSize);
+      // A substantial solid black or transparent block is missing terrain.
+      // Checking the displayed crop preserves colored sea, snow and shadows.
+      const heights=new Uint8Array(sampleSize);
+      for(let y=0;y<sampleSize;y++){
+        let run=0;
+        for(let x=0;x<sampleSize;x++){
+          const i=4*(y*sampleSize+x);
+          const blank=data[i+3]<8||(data[i]<3&&data[i+1]<3&&data[i+2]<3);
+          heights[x]=blank?heights[x]+1:0;
+          run=heights[x]>=voidSize?run+1:0;
+          if(run>=voidSize)return true;
+        }
+      }
+      return false;
+    }
     tiles.on("tileunload",({tile})=>cancelByTile.get(tile)?.());
     tiles.createTile=function(coords,done){
       const tile=document.createElement("div");
@@ -44,6 +72,10 @@
         image.style.left=(-100*(coords.x-x*scale))+"%";
         image.style.top=(-100*(coords.y-y*scale))+"%";
         image.onload=()=>{
+          if(hasBlankPatch(image,scale,coords.x-x*scale,coords.y-y*scale)){
+            fallback();
+            return;
+          }
           clearTimeout(timer);
           cancelByTile.delete(tile);
           done(null,tile);
@@ -52,7 +84,7 @@
           cancel();
           // Only request ancestors of this visible tile, from the same
           // source. Leaflet can then retain a correctly positioned image.
-          if(offset<2&&coords.z>offset)load(offset+1);
+          if(offset<3&&coords.z>offset)load(offset+1);
           else{
             cancelByTile.delete(tile);
             done(new Error("OpenTopoMap tile unavailable"),tile);

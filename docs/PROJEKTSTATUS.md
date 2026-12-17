@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v488 – Schwarze und transparente Topografiekacheln
+
+Bei Zermatt und am Comer See wurden schwarze Rechtecke sowie graue Lücken gemeldet. Eine kleine Live-Stichprobe lieferte gültige Bilder und einzelne HTTP-502-Fehler. Ein schwarzer Originalabruf wurde dabei nicht erwischt. Der Chromium-Negativtest gegen v487 reproduziert die Lücke in der Fehlerbehandlung mit erfolgreich dekodierten, teilweise schwarzen oder transparenten Bildern.
+
+Der Kartenadapter prüft eine kleine Pixelprobe des tatsächlich angezeigten Kachelausschnitts. Bei einem zusammenhängenden, größtenteils schwarzen beziehungsweise transparenten Block greift derselbe geografische Ersatz wie bei Ladefehlern. Er kann jetzt bis zu drei gröbere Zoomstufen verwenden. Die Topografiekacheln behalten ihren zoomabhängigen OpenTopoMap-Stil. Veröffentlichungsnachweis folgt nach den Gates.
+
 ### v487 – Topografische Kacheln bei Ladeausfällen
 
 Reproduziert auf der veröffentlichten v486 bei Poronay (49,55° N, 142,75° E, 1250 × 1200 px, 3,6 Sekunden Wartezeit je Zoom). Auf Zoom 8 wurden in beiden Browsern 30/30 Kacheln dekodiert. Auf Zoom 9 waren es in Chromium 2/30 und in WebKit 6/30, mit fehlgeschlagenen Bildrequests. Auf Zoom 11 und 12 waren es 30/30 und 36/36. Ein separater Einzelabruf einer betroffenen Kachel lieferte HTTP 502, zwei andere waren beim Einzelabruf verfügbar. Die Trefferquote ist eine Momentaufnahme. Leaflet kann die bisherige Zoomstufe nach solchen Fehlern entfernen, wodurch der graue Kartenhintergrund sichtbar wird.
