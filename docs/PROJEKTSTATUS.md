@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v487 – Topografische Kacheln bei Ladeausfällen
+
+Reproduziert auf der veröffentlichten v486 bei Poronay (49,55° N, 142,75° E, 1250 × 1200 px, 3,6 Sekunden Wartezeit je Zoom). Auf Zoom 8 wurden in beiden Browsern 30/30 Kacheln dekodiert. Auf Zoom 9 waren es in Chromium 2/30 und in WebKit 6/30, mit fehlgeschlagenen Bildrequests. Auf Zoom 11 und 12 waren es 30/30 und 36/36. Ein separater Einzelabruf einer betroffenen Kachel lieferte HTTP 502, zwei andere waren beim Einzelabruf verfügbar. Die Trefferquote ist eine Momentaufnahme. Leaflet kann die bisherige Zoomstufe nach solchen Fehlern entfernen, wodurch der graue Kartenhintergrund sichtbar wird.
+
+OpenTopoMap bleibt die Quelle. Schlägt eine sichtbare Kachel fehl oder reagiert sie länger als 4,5 Sekunden nicht, verwendet der Kartenadapter den passenden Ausschnitt aus der nächstgröberen Kachel derselben Quelle. Bei Bedarf prüft er eine zweite gröbere Stufe. Gesunde Kacheln werden in ihrer regulären Auflösung angezeigt. Es gibt keinen neuen Offline-Kachelcache und keine Vorababrufe. Bei einem Ausfall sämtlicher versuchter Auflösungen kann der Kartenhintergrund weiterhin sichtbar bleiben.
+
+Der Browser-Negativtest gegen v486 zeigt graue Lücken, wenn die Kacheln auf Zoom 9 mit HTTP 503 antworten. Gegen v487 prüfen Chromium und WebKit, dass die Ersatzkachel sichtbar und geografisch korrekt zugeschnitten ist und bei einem weiteren Zoom reguläre Detailkacheln angezeigt werden. Die Veröffentlichung und Geräteabnahme werden separat vermerkt.
+
 ### v486 – Lokale Kennzeichentreffer mit ausdrücklicher Suchalternative
 
 Exakte Treffer im internationalen Kennzeichenkatalog werden zunächst ausschließlich aus dem lokalen Katalog angezeigt. Die geografische Suche ist über „Stattdessen geografisch suchen“ mit derselben Eingabe erreichbar. Bei gleichzeitig plausiblem Postleitzahlenformat steht zusätzlich die strukturierte Postleitzahlensuche zur Verfügung. Koordinaten, reguläre Adressen und die Übernahme temporärer Objekte folgen ihren bisherigen Abläufen.

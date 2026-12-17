@@ -65,6 +65,10 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/universal-geographic-search-browser.cjs
+      - name: Verify OpenTopoMap tile fallback in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/topographic-tile-browser.cjs
       - name: REQUIRED transient license plate previews in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
@@ -578,6 +582,10 @@ jobs:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/area-pin-browser.cjs
 
+      - name: Verify OpenTopoMap tile fallback in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/topographic-tile-browser.cjs
       - name: Verify published map-tap area hierarchy in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/

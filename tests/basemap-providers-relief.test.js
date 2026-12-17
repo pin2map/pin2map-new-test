@@ -14,6 +14,11 @@ function mount(){
     createPane(id){return panes[id]={style:{}};}
   };
   const L={
+    gridLayer(options){
+      const layer=this.tileLayer(null,options);
+      layer.on=()=>layer;
+      return layer;
+    },
     tileLayer(url,options){
       const item={url,options,style:{},getContainer(){return {style:this.style};},
         addTo(target){assert.equal(target,map);records.push(this);return this;}};
@@ -36,7 +41,8 @@ test("five historical background sources live only in the Leaflet adapter",()=>{
   ];
   for(const [id,host,maxZoom] of cases){
     x.adapter.setBasemap(id);
-    assert.match(x.adapter.basemapLayer.url,new RegExp(host.replaceAll(".","\\.")));
+    if(id==="topo")assert.equal(typeof x.adapter.basemapLayer.createTile,"function");
+    else assert.match(x.adapter.basemapLayer.url,new RegExp(host.replaceAll(".","\\.")));
     assert.equal(x.adapter.basemapLayer.options.maxZoom,maxZoom);
     assert.ok(x.adapter.basemapLayer.options.attribution);
   }

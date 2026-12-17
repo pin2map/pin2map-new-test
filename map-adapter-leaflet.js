@@ -19,6 +19,54 @@
     if (Array.isArray(point)) return {x: Number(point[0]), y: Number(point[1])};
     return {x: Number(point.x), y: Number(point.y)};
   }
+  function topographicLayer(L,url,options){
+    const tiles=L.gridLayer(options);
+    const cancelByTile=new WeakMap();
+    tiles.on("tileunload",({tile})=>cancelByTile.get(tile)?.());
+    tiles.createTile=function(coords,done){
+      const tile=document.createElement("div");
+      tile.style.overflow="hidden";
+      function load(offset){
+        const scale=2**offset;
+        const x=Math.floor(coords.x/scale),y=Math.floor(coords.y/scale);
+        const image=document.createElement("img");
+        image.alt="";
+        image.crossOrigin="anonymous";
+        image.style.position="absolute";
+        tile.replaceChildren(image);
+        function cancel(){
+          clearTimeout(timer);
+          image.onload=image.onerror=null;
+          image.removeAttribute("src");
+        }
+        cancelByTile.set(tile,cancel);
+        image.style.width=image.style.height=(100*scale)+"%";
+        image.style.left=(-100*(coords.x-x*scale))+"%";
+        image.style.top=(-100*(coords.y-y*scale))+"%";
+        image.onload=()=>{
+          clearTimeout(timer);
+          cancelByTile.delete(tile);
+          done(null,tile);
+        };
+        function fallback(){
+          cancel();
+          // Only request ancestors of this visible tile, from the same
+          // source. Leaflet can then retain a correctly positioned image.
+          if(offset<2&&coords.z>offset)load(offset+1);
+          else{
+            cancelByTile.delete(tile);
+            done(new Error("OpenTopoMap tile unavailable"),tile);
+          }
+        }
+        image.onerror=fallback;
+        const timer=setTimeout(fallback,4500);
+        image.src=L.Util.template(url,{x,y,z:coords.z-offset});
+      }
+      load(0);
+      return tile;
+    };
+    return tiles;
+  }
   class LeafletMapAdapter {
     static mount(element,viewport) {
       const map=window.L.map(element,{zoomControl:false});
@@ -123,9 +171,10 @@
       if(this.satelliteReferenceOverlays){for(const layer of this.satelliteReferenceOverlays)this.map.removeLayer(layer);this.satelliteReferenceOverlays=null;}
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
       this.activeBasemap=id;
-      this.basemapLayer=window.L.tileLayer(source.url,{
-        maxZoom:source.maxZoom,crossOrigin:true,attribution:source.attribution
-      }).addTo(this.map);
+      const tileOptions={maxZoom:source.maxZoom,crossOrigin:true,attribution:source.attribution};
+      const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
+        window.L.tileLayer(source.url,tileOptions);
+      this.basemapLayer=layer.addTo(this.map);
       this.setSatelliteAppearance({brightness:satelliteBrightness});
       // Historical relief composite still applies to non-satellite basemaps.
       // Do not override user brightness/contrast for satellite tiles.
