@@ -98,6 +98,16 @@ async function run(engine){
   await preview.click();
   assert.equal(await prompt.getByRole("link",{name:"Hamburg"}).getAttribute("href"),
    "https://de.wikipedia.org/w/index.php?search=Hamburg");
+  const appearance=await prompt.evaluate(dialog=>{
+    const title=getComputedStyle(dialog.querySelector(".temporary-object-title"));
+    const name=getComputedStyle(dialog.querySelector(".temporary-layer-name"));
+    const eye=getComputedStyle(dialog.querySelector(".temporary-layer-eye"));
+    return {title:parseFloat(title.fontSize),name:parseFloat(name.fontSize),
+      weight:name.fontWeight,color:eye.backgroundColor,border:eye.borderTopColor};
+  });
+  assert.ok(appearance.name<appearance.title,JSON.stringify(appearance));
+  assert.equal(appearance.weight,"400");
+  assert.notEqual(appearance.color,appearance.border);
   await prompt.getByRole("searchbox",{name:"Ebene suchen"}).fill("Priv");
   await prompt.getByRole("button",{name:"Privat",exact:true}).click();
   assert.equal(await page.locator("#geometryEditor").isHidden(),true);

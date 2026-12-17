@@ -19,11 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v492 – Rhein-Relation, Ladeanzeige und Schummerung
+### v493 – Rhein-Relation, Ladeanzeige und Schummerung
 
 Die Flusssuche ergänzt die Rhein-Suche um Sprachvarianten und prüft die OSM-Relation anhand von Wikidata Q584. Wenn der Mitgliederabruf den Rhein nicht liefert, folgt ein gezielter OSM-Metadatenabruf. Die Geometrie wird erst bei der Auswahl geladen. Flächenabfragen und das Laden von Flussverläufen verwenden die Ladeanzeige im Suchfeld. Der Übernahmedialog zeigt kleinere Bedienelementtexte und übernimmt die 24-prozentige Flächenfarbe für die Sichtbarkeitsschalter. Basiskacheln und Relief nutzen dieselbe Kartenebene mit expliziter Reihenfolge. Das Relief liegt unter der Basiskarte. Die Basiskacheln blenden es per Multiplikation ein.
 
-Die HTTPS-Preview v491 wurde mit den ausgelieferten Assets sowie Such- und Übernahmefällen in Chromium und WebKit geprüft. Ihr abschließender Pages-Lauf hatte einen Timeout beim Service Worker der stabilen Startseite im historischen Vergleich. Die Veröffentlichung von v492 befindet sich in Prüfung.
+Die HTTPS-Preview v491 wurde mit den ausgelieferten Assets sowie Such- und Übernahmefällen in Chromium und WebKit geprüft. Ihr abschließender Pages-Lauf hatte einen Timeout beim Service Worker der stabilen Startseite im historischen Vergleich. Beim Browserabgleich von v492 wurde eine fehlerhafte CSS-Zuordnung der Schriftgröße gefunden. v493 korrigiert die Zuordnung und ergänzt eine Prüfung der tatsächlich berechneten Schriftgröße. Die Veröffentlichung von v493 befindet sich in Prüfung.
 
 ### v491 – Temporäre Suchobjekte und direkter Wechsel zur Flusssuche
 
