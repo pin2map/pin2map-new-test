@@ -74,7 +74,8 @@
         recentRivers.delete(key);
         recentRivers.set(key,candidates);
         if(recentRivers.size>12)recentRivers.delete(recentRivers.keys().next().value);
-        const choices=candidates;
+        const relations=candidates.filter(candidate=>candidate.osmType==="relation");
+        const choices=relations.length?relations:candidates;
         if(choices.length===1&&!confirmRiver)await chooseGeometryResult({
           __featureType:"river",candidate:choices[0],name:placeNames.localizedName(choices[0].tags)||query,
           query

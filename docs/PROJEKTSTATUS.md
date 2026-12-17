@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v490 – Getrennte Treffer für „Pin / Fläche“ und „Fluss“
+
+„Pin / Fläche“ filtert Flüsse und Flussabschnitte aus neuen und zwischengespeicherten Treffern aus. Die bisherige ergänzende Flussabfrage entfällt in diesem Suchmodus. Seen und andere geografische Objekte bleiben auswählbar. Die reine Flusssuche zeigt sämtliche gefundenen Flussrelationen und bietet Abschnitte nur an, wenn die Suche keine Relation liefert. Die Nam-Yawng-Stichprobe aus v489 enthielt geeignete OSM-Ways, aber keine passende Relation. Solche Abschnitte bleiben in der Flusssuche verfügbar. Negativtests gegen v489 reproduzieren das unerwünschte Mischen und die zusätzliche Flussabfrage.
+
 ### v489 – Empirisch optimierte Flusssuche
 
 Die manuelle ODbL-Stichprobe umfasst 1.503 Beobachtungen, davon 1.500 erfolgreiche. Die 1.326 Abfragen der Standardparameter für 68 Ausgangsbegriffe wurden offline mit `node scripts/river-search-replay.cjs <Datei> --verify` verglichen. Identität ist OSM-Typ plus ID. Der Replay verwendet die früheste erfolgreiche Beobachtung je Fallgruppe, fasst Groß-/Kleinschreibung für die Statistik zusammen und nutzt identische Abfragen auch aus anderen Fallgruppen. Fehlende Beobachtungen sind gesondert ausgewiesen. SHA-256, Zahlen je Strategie und Fallgruppen sowie Parameterpaare stehen in der Skriptausgabe. Die Rohdatei bleibt außerhalb von Repository, Pages und PWA. Daten © OpenStreetMap-Mitwirkende, ODbL 1.0.

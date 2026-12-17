@@ -62,24 +62,27 @@ test("partial hierarchy from cancelled request cannot overwrite point or visible
  await result;
  assert.equal(f.calls.filter(c=>Array.isArray(c)&&c[0]==="show").length,before);
 });
-test("river relation stays first and an independent way remains selectable",async()=>{
+test("river choices show all relations or fall back to ways when none exist",async()=>{
  const relation={osmType:"relation",id:12,nameScore:100,tags:{name:"Fluss"}};
  const way={osmType:"way",id:13,nameScore:10,tags:{name:"Fluss"}};
+ const other={...relation,id:14};
  const f=fixture({
    riverFinder:{
-     find:async()=>[relation,way],
+     find:async query=>query==="Fluss"?[relation,way,other]:[way],
      resolve:async selected=>({data:{},match:selected})
    },
    riverGeometry:{resolve:()=>({name:"Fluss",chains:[[[50,8],[51,9]]]})}
  });
  await f.controller.findGeometry("river","Fluss");
  const choices=f.calls.find(call=>call[0]==="show")[1];
- assert.deepEqual(choices.map(choice=>choice.candidate.id),[12,13]);
+ assert.deepEqual(choices.map(choice=>choice.candidate.id),[12,14]);
  await f.controller.chooseGeometryResult(choices[0]);
  const previews=f.calls.filter(x=>Array.isArray(x)&&x[0]==="preview");
  assert.equal(previews.length,1);
  assert.equal(previews[0][1].kind,"river");
  assert.equal(previews[0][1].label,"Fluss");
+ await f.controller.findGeometry("river","Bach",{confirmRiver:true});
+ assert.deepEqual(f.calls.filter(call=>call[0]==="show").at(-1)[1].map(choice=>choice.candidate.id),[13]);
 });
 test("choosing a river hit opens the relation list and reuses recent search results",async()=>{
  let searches=0;

@@ -235,30 +235,15 @@ async function pinTextSearch(browser){
  try{
   await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
    riverQueries++;
-   const query=new URL(route.request().url()).searchParams.get("q");
-   const rows=query==="Testfluss River"?[
-    {...river,display_name:"Testfluss, Stuttgart, Deutschland"},
-    {...river,osm_type:"way",osm_id:58}
-   ]:[];
-   return route.fulfill({json:rows});
+   return route.fulfill({json:[]});
   });
   await page.route(/overpass-api\.de\/api\/interpreter/,route=>{
    metadataQueries++;
-   const query=new URL(route.request().url()).searchParams.get("data");
-   assert.match(query,/way\(id:58\);rel\(bw\)/);
-   assert.doesNotMatch(query,/Testfluss|out geom/);
-   return route.fulfill({json:{elements:[{type:"relation",id:57,
-    members:[{type:"way",ref:58,role:"main_stream"}],
-    tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"}}]}});
+   return route.fulfill({json:{elements:[]}});
   });
   await page.route(/api\.openstreetmap\.org\/api\/0\.6\/relation\/57\/full\.json/,route=>{
    geometryQueries++;
-   return route.fulfill({json:{elements:[
-    {type:"node",id:1,lat:48.6,lon:9.1},{type:"node",id:2,lat:48.7,lon:9.2},
-    {type:"way",id:3,nodes:[1,2]},
-    {type:"relation",id:57,tags:{type:"waterway",waterway:"river",name:"Testfluss",length:"98"},
-     members:[{type:"way",ref:3,role:"main_stream"}]}
-   ]}});
+   return route.fulfill({json:{elements:[]}});
   });
   await page.route(/nominatim\.openstreetmap\.org\/lookup/,route=>{
    lookups.push(new URL(route.request().url()).searchParams.get("osm_ids"));
@@ -306,40 +291,16 @@ async function pinTextSearch(browser){
     scrollable:items.scrollHeight>items.clientHeight};
   });
   assert.ok(extent.gap>=7&&extent.gap<=12&&extent.scrollable,JSON.stringify(extent));
-  const enrichment=page.waitForResponse(/overpass-api\.de\/api\/interpreter/);
   await search("Testfluss");
-  const riverRow=panel.locator(".result-river-search");
-  await riverRow.locator("img[src$='river.svg']").waitFor();
-  assert.equal(await panel.locator(".result-area-pin-action").count(),0);
-  assert.match(await panel.locator(".result-area-type").textContent(),/^Fluss \(\d+ km\)$/);
-  await enrichment;
-  assert.equal(geometryQueries,0,"Candidate list must not request full geometry");
-  await page.evaluate(()=>{
-   const fit=L.Map.prototype.fitBounds;
-   L.Map.prototype.fitBounds=function(...args){
-    L.Map.prototype.fitBounds=fit;
-    const center=this.getCenter(),zoom=this.getZoom();
-    window.restoreRiverFixtureView=()=>this.setView(center,zoom,{animate:false});
-    return fit.apply(this,args);
-   };
-  });
-  await riverRow.locator("button").click();
-  await page.locator(".p2m-plate-area-handle").click();
-  await page.locator("#plateAreaConfirm .plate-area-no").click();
-  assert.equal(await panel.isHidden(),true,"Direct river choice must not open another list");
-  assert.equal(geometryQueries,1);
-  await page.evaluate(()=>window.restoreRiverFixtureView());
-  const firstSearchQueries=riverQueries,firstMetadataQueries=metadataQueries;
-  assert.ok(firstMetadataQueries>0);
-  await search("Testfluss");
-  await riverRow.locator("button").waitFor();
-  assert.equal(riverQueries,firstSearchQueries);
-  assert.equal(metadataQueries,firstMetadataQueries);
+  await panel.getByText("Kein Ort gefunden",{exact:true}).waitFor();
+  assert.equal(await panel.locator(".result-river-search").count(),0);
+  assert.deepEqual([riverQueries,metadataQueries,geometryQueries],[0,0,0],
+   "Cached river hits must not trigger enrichment or geometry from regular search");
   await search("Testsee");
   const row=panel.locator(".result-area-actions").filter({has:page.locator(".result-area-pin-action")});
   await row.waitFor();
   assert.equal(await row.count(),1);
-  assert.equal(await panel.locator(".result-river-search").count(),1);
+  assert.equal(await panel.locator(".result-river-search").count(),0);
   assert.equal(await row.locator(".result-area-pin-action").evaluate(button=>
    button.classList.contains("is-keyboard-selected")&&document.activeElement===button),true);
   assert.equal(await row.locator(".result-area-type").textContent(),"See (21 km)");

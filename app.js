@@ -1099,7 +1099,6 @@
   const renderResults = (list,query,options) => searchPinTransfer.present(list,query,options);
   const geographicSearch=window.Pin2MapGeographicSearch({
     places:placeSearch,lookupPlate:query=>plateSearch.find(query),
-    findWatercourses:(query,options)=>riverFinder.findCandidates(query,options),
     getCenter:()=>mapAdapter.getViewport().center,
     getCountry:()=>{
       const point=geometrySearch.getAreaHierarchyPoint();

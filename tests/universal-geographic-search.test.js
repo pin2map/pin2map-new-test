@@ -59,33 +59,27 @@ test("structured Nominatim postcode search uses no free-text parameter",async()=
  assert.equal(request.searchParams.has("q"),false);
 });
 
-test("ordinary results arrive before river metadata, with exact OSM deduplication and cancellation",async()=>{
- let finish,lookups=0,signal;
- const partials=[];
- const ordinary={osm_type:"relation",osm_id:1,name:"Moldau",addresstype:"municipality"};
- const way={osm_type:"way",osm_id:22,name:"Moldau",type:"river",lat:49,lon:14};
- const relation=(id,name,lat)=>({id,osmType:"relation",tags:{name,waterway:"river"},lat,lon:14});
- const places={cancel(){},async search(){return {kind:"results",results:[ordinary,way]};}};
- const search=create({places,lookupPlate:()=>[],getCenter:()=>({lat:49,lng:14}),
-  findWatercourses:(_,options)=>{
-   lookups++;signal=options.signal;
-   assert.deepEqual(options.knownWays,[22]);
-   return new Promise(resolve=>{finish=resolve;});
-  }
- });
- const pending=search.search("Moldau",{allowed:true,onPartial:rows=>partials.push(rows)});
- await Promise.resolve();
- assert.deepEqual(partials[0].map(row=>row.osm_id),[1,22]);
- finish({coveredWays:new Set(["22"]),candidates:[relation(25,"Moldau",49),relation(26,"Moldau",46)]});
- const answer=await pending;
- assert.deepEqual(answer.results.map(x=>x.osm_id),[1,25,26]);
- assert.deepEqual((await search.search("Moldau",{allowed:true})).results,answer.results);
- assert.equal(lookups,1);
- const changed=search.search("Dordogne",{allowed:true});
- await Promise.resolve();search.cancel();
- assert.equal(signal.aborted,true);
- finish({coveredWays:new Set(),candidates:[]});
- assert.deepEqual(await changed,{kind:"stale"});
+test("regular geographic results exclude cached and fresh watercourses and preserve places and lakes",async()=>{
+ const city={osm_type:"node",osm_id:1,name:"Neckar Stadt",type:"city"};
+ const lake={osm_type:"relation",osm_id:2,name:"See",category:"natural",type:"water",extratags:{water:"lake"}};
+ const rivers=[{osm_type:"relation",osm_id:3,name:"Neckar",category:"waterway",type:"river"},
+  {osm_type:"way",osm_id:4,name:"Neckar",class:"waterway",type:"river"},
+  {osm_type:"way",osm_id:5,name:"Nam Yawng",type:"stream"}];
+ const search=create({places:{cancel(){},search:async()=>({kind:"results",results:[...rivers,city,lake]})},
+  lookupPlate:()=>[],getCenter:()=>({}),findWatercourses:()=>assert.fail("Unexpected river request")});
+ for(const allowed of [true,false]){
+  const result=await search.search("Neckar",{allowed,onPartial:()=>assert.fail("Unexpected river update")});
+  assert.deepEqual(result.results,[city,lake]);
+ }
+});
+test("superseded ordinary search results are ignored",async()=>{
+ let finish;
+ const search=create({places:{cancel(){},search:()=>new Promise(resolve=>{finish=resolve;})},
+  lookupPlate:()=>[],getCenter:()=>({})});
+ const pending=search.search("Neckar",{allowed:true});
+ search.cancel();
+ finish({kind:"results",results:[{name:"Neckar Stadt"}]});
+ assert.deepEqual(await pending,{kind:"stale"});
 });
 test("postcode, address, catalogue and coordinates do not start river discovery",async()=>{
  const search=create({places:{cancel(){},async search(){return {kind:"results",results:[]};}},
@@ -123,16 +117,3 @@ test("postcode and ambiguous plate provider responses use a session cache withou
  assert.equal(requests,1);
 });
 
-test("failed river metadata preserves even nearby unverified OSM identities",async()=>{
- const raw=[
-  {osm_type:"relation",osm_id:1,name:"Neckar",type:"river",lat:49.12,lon:9.2,address:{country_code:"de"}},
-  {osm_type:"way",osm_id:2,name:"Neckar",type:"river",lat:49.1,lon:9.2,address:{country_code:"de"}},
-  {osm_type:"way",osm_id:3,name:"Neckar",type:"river",lat:48.2,lon:8.6,address:{country_code:"de"}},
-  {osm_type:"way",osm_id:4,name:"Rio Tinto",type:"river",lat:37,lon:-6,address:{country_code:"es"}},
-  {osm_type:"way",osm_id:5,name:"Río Tinto",type:"river",lat:42,lon:-8,address:{country_code:"es"}}
- ];
- const search=create({places:{cancel(){},search:async()=>({kind:"results",results:raw})},lookupPlate:()=>[],
-  getCenter:()=>({lat:49,lng:9}),findWatercourses:async()=>{throw Error("Unavailable");}});
- const rows=(await search.search("Neckar",{allowed:true})).results.map(row=>({...row,watercourse:true}));
- assert.deepEqual(domain.sortPinResults(rows,{lat:49,lng:9}).map(row=>row.osm_id).sort(),[1,2,3,4,5]);
-});

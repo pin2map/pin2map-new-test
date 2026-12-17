@@ -75,43 +75,39 @@ async function runRiver(engine){
  try{
   const page=await browser.newPage({ignoreHTTPSErrors:true,serviceWorkers:"block"});
   const calls=[];
-  let release,started;
-  const entered=new Promise(resolve=>started=resolve);
-  const hold=new Promise(resolve=>release=resolve);
-  await page.route(/nominatim\.openstreetmap\.org\/search/,async route=>{
-   const url=new URL(route.request().url()),q=url.searchParams.get("q");
+  await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
+   const q=new URL(route.request().url()).searchParams.get("q");
    calls.push(q);
-   if(q==="Colorado River"){started();await hold;}
-   const items=q==="Colorado"?[river("way",12,"Colorado"),{osm_type:"node",osm_id:40,name:"Colorado Stadt",
-     category:"place",type:"city",lat:"49",lon:"9"}]:
-     q==="Colorado River"?[river("relation",11,"Colorado"),river("relation",14,"Colorado")]:[];
+   const items=q==="Neckar"?[river("way",12,"Neckar"),river("relation",11,"Neckar"),{
+    osm_type:"node",osm_id:40,name:"Neckar Stadt",category:"place",type:"city",lat:"49",lon:"9"
+   }]:q==="Neckar River"?[river("relation",14,"Neckar")]:
+    q==="Nam Yawng"?[river("way",21,"Nam Yawng"),river("way",22,"Nam Yawng")]:[];
    return route.fulfill({json:items});
   });
-  await page.route(/overpass-api\.de\/api\/interpreter/,async route=>{
+  await page.route(/overpass-api\.de\/api\/interpreter/,route=>{
    const q=new URL(route.request().url()).searchParams.get("data")||"";
-   if(q.includes("way(id:12)")){
-    calls.push("membership:12");
-    return route.fulfill({json:{elements:[{type:"relation",id:11,tags:{name:"Colorado",type:"waterway",waterway:"river"},
-     members:[{type:"way",ref:12,role:"main_stream"}]}]}});
-   }
+   assert.match(q,/way\(id:(12|21,22)\);rel\(bw\)/);
    return route.fulfill({json:{elements:[]}});
   });
   await page.goto(base);
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
-  await input.fill("Colorado");
+  await input.fill("Neckar");
   await input.press("Enter");
-  await entered;
-  await panel.getByText("Colorado Stadt",{exact:true}).waitFor();
-  assert.equal(await panel.locator(".result-river-search").count(),1);
-  // Results remain usable while the deliberate second request cannot complete.
-  await page.keyboard.press("ArrowDown");
-  assert.ok(await panel.locator(".is-keyboard-selected").count());
-  release();
+  await panel.getByText("Neckar Stadt",{exact:true}).waitFor();
+  assert.equal(await panel.locator(".result-river-search").count(),0);
+  assert.deepEqual(calls,["Neckar"]);
+  await input.fill("Neckar");
+  await page.locator('[data-search-type="river"]').click();
   await panel.locator(".result-river-search").nth(1).waitFor();
   assert.equal(await panel.locator(".result-river-search").count(),2);
-  assert.deepEqual(calls,["Colorado","Colorado River","membership:12"]);
-  console.log(engine.name()+": partial results interactive with a blocked provider; two homonyms, verified member collapsed, three calls");
+  assert.deepEqual(calls,["Neckar","Neckar","Neckar River","Neckar Fluss"]);
+  await input.fill("Nam Yawng");
+  await page.locator('[data-search-type="river"]').click();
+  await panel.locator(".result-river-search").nth(1).waitFor();
+  assert.deepEqual(await panel.locator(".result-heading strong").allTextContents(),["Nam Yawng","Nam Yawng"]);
+  assert.deepEqual(calls.slice(-3),["Nam Yawng","Nam Yawng River","Nam Yawng Fluss"]);
+  console.log(engine.name()+": regular results exclude watercourses; river search prefers relations and retains fallback sections");
  }finally{await browser.close();}
 }
 (async()=>{for(const engine of [chromium,webkit]){await run(engine);await runRiver(engine);}})()
