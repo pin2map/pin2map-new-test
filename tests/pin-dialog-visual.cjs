@@ -90,7 +90,8 @@ async function metrics(page){
     await page.mouse.click(at.x,at.y);
     await page.locator("#mapActionChooser").waitFor({state:"visible",timeout:15000});
     await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
-    // v302: new map pins enter Privat immediately, without confirmation or layer selection.
+    await page.locator(".p2m-temporary-pin").tap();
+    await page.locator("#plateAreaConfirm .plate-area-yes").tap();
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===2;}
@@ -477,6 +478,8 @@ async function metrics(page){
    await page.mouse.click(640,570);
    await page.locator("#mapActionChooser").waitFor({state:"visible",timeout:15000});
    await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
+   await page.locator(".p2m-temporary-pin").click();
+   await page.locator("#plateAreaConfirm .plate-area-yes").click();
    await page.waitForFunction(async()=>{
      const store=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await store.loadProject()).pins.length>=1;}

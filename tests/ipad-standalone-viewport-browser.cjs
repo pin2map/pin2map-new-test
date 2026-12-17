@@ -41,6 +41,8 @@ async function check(browser,type){
   assert.equal(await frame.evaluate(el=>el.style.getPropertyValue("--p2m-stable-frame-height")),"1180px");
   await page.touchscreen.tap(320,530);
   await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').tap();
+  await page.locator(".p2m-temporary-pin").tap();
+  await page.locator("#plateAreaConfirm .plate-area-yes").tap();
   await page.locator(".pin-marker").first().tap();
   const inlineNote=page.locator("#pinNotes");
   await inlineNote.evaluate(node=>{

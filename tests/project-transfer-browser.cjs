@@ -500,6 +500,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const addPin=async(target,x)=>{
         await target.mouse.click(x,Math.round(view.height*.68));
         await target.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
+        await target.locator(".p2m-temporary-pin").click();
+        await target.locator("#plateAreaConfirm .plate-area-yes").click();
       };
       await addPin(page,330);
       await page.waitForFunction(async()=>{

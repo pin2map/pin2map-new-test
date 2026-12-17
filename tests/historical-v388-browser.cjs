@@ -33,10 +33,14 @@ async function open(page,url,version){
  return state;
 }
 
-async function makePin(page){
+async function makePin(page,{adopt=false}={}){
  const map=await page.locator("#map").boundingBox();
  await page.mouse.click(map.x+map.width*.4,map.y+map.height*.58);
  await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
+ if(adopt){
+  await page.locator(".p2m-temporary-pin").click();
+  await page.locator("#plateAreaConfirm .plate-area-yes").click();
+ }
  await page.locator(".pin-marker").first().waitFor();
  await page.waitForFunction(async()=>{
   const store=await window.Pin2MapIndexedDBProjectStore.open();
@@ -93,7 +97,7 @@ async function run(browserType,name){
   assert.equal(initialDev.pins.length,0);
   await makePin(archivePage);
   assert.equal((await open(devPage,preview,initialDev.version)).pins.length,0);
-  await makePin(devPage);
+  await makePin(devPage,{adopt:Number(initialDev.version.split("-v").at(-1))>=491});
 
   if(initialDev.version==="pin2map-preview-v403"){
    const comparison=new URL("ipad-note/",base);
