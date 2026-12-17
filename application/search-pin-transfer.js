@@ -1,5 +1,5 @@
 "use strict";
-/* Transfer a selected geocoder result to the application's immediate Pin creation
+/* Transfer a selected geocoder result to the application's Pin preview
  * port. Project creation and persistence remain outside this service.
  * Provider/network, UI rendering and project persistence remain elsewhere. */
 (function(root){
@@ -54,7 +54,8 @@
           resolveByName:namedArea};
       });
       if(!choices.length&&!special.length){
-        this.searchView.message("Kein Ort gefunden");
+        if(options?.actions?.length)this.searchView.show([],{...options,message:"Kein Ort gefunden"});
+        else this.searchView.message("Kein Ort gefunden");
         return;
       }
       const {center}=this.mapPort.getViewport();

@@ -33,7 +33,11 @@
       element.style.top=Math.max(8,outer.bottom-app.top+7)+"px";
     }
   }
+  function setRiverSearchBusy(active){
+    $("riverSearchBusy")?.classList.toggle("hidden",!active);
+  }
   function cancelGeometrySearch(){
+    setRiverSearchBusy(false);
     ++featureRun;
     platePending=false;
     featureController?.abort();featureController=null;setGeometryBusy("");
@@ -48,7 +52,7 @@
     }
     const run=featureRun,controller=new AbortController();featureController=controller;
     searchView.hide();
-    if(kind==="river")setGeometryBusy("Flusssuche läuft …");
+    if(kind==="river")setRiverSearchBusy(true);
     try{
       if(kind==="area"||kind==="lake"){
         const results=await areaFinder.find(query,{kind,signal:controller.signal});
@@ -62,13 +66,7 @@
         const key=placeNames.cacheKey(query);
         const cached=recentRivers.get(key);
         const candidates=cached??await riverFinder.find(query,{
-          center:mapAdapter.getViewport().center,signal:controller.signal,
-          onProgress:p=>{
-            if(run!==featureRun)return;
-            const text=p.phase==="alternative"?"Alternative Flussnamen werden geprüft …":
-              "Flusssuche läuft … "+(p.step||1)+"/"+(p.total||1);
-            setGeometryBusy(text);
-          }
+          center:mapAdapter.getViewport().center,signal:controller.signal
         });
         if(run!==featureRun)return;
         recentRivers.delete(key);
@@ -76,6 +74,7 @@
         if(recentRivers.size>12)recentRivers.delete(recentRivers.keys().next().value);
         const relations=candidates.filter(candidate=>candidate.osmType==="relation");
         const choices=relations.length?relations:candidates;
+        setRiverSearchBusy(false);
         if(choices.length===1&&!confirmRiver)await chooseGeometryResult({
           __featureType:"river",candidate:choices[0],name:placeNames.localizedName(choices[0].tags)||query,
           query
@@ -92,7 +91,7 @@
       if(run!==featureRun||error?.name==="AbortError")return;
       searchView.message("Suche fehlgeschlagen: "+(error?.message||"Netzwerkfehler"));
     }finally{
-      if(run===featureRun){featureController=null;setGeometryBusy("");}
+      if(run===featureRun){featureController=null;setRiverSearchBusy(false);setGeometryBusy("");}
     }
   }
   async function chooseGeometryResult(result,action){

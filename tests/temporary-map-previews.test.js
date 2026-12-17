@@ -22,6 +22,7 @@ function layer(options={}){
 }
 const map={
  removed:[],events:[],
+ distance:()=>1000,
  getCenter:()=>({lat:49,lng:10}),getZoom:()=>10,
  getSize:()=>({x:800,y:600}),
  latLngToContainerPoint:()=>({x:200,y:200}),
@@ -46,9 +47,11 @@ expose("window",{
  Pin2MapAreaLabelAnchor:{visibleAnchor:()=>({x:200,y:200})},
  Pin2MapRiverLabelAnchor:{findVisibleAnchor:()=>({x:200,y:200})}
 });
-expose("document",{createElement:()=>({
- className:"",textContent:"",
- get outerHTML(){return '<span class="'+this.className+'">'+this.textContent+'</span>';}
+expose("document",{createElement:(tag="span")=>({
+ className:"",textContent:"",children:[],
+ append(child){this.children.push(child);},
+ get outerHTML(){return '<'+tag+' class="'+this.className+'">'+this.textContent+
+   this.children.map(child=>child.outerHTML).join("")+'</'+tag+'>';}
 })});
 expose("navigator",{userAgent:"Node test",maxTouchPoints:0});
 require("../map-adapter-leaflet.js");
@@ -143,6 +146,7 @@ test("river draws pink line and a separate 24px invisible tap corridor",()=>{
  const group=adapter.temporaryPlateArea.group;
  assert.equal(group.children.length,3);
  assert.equal(group.children[0].options.color,"#FF40FF");
+ assert.match(group.children[2].options.icon.html,/2 km/);
  assert.equal(group.children[1].options.weight,24);
  assert.equal(group.children[1].options.interactive,true);
  group.children[1].handlers.click({originalEvent:{},latlng:{lat:49,lng:10}});

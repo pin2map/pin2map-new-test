@@ -19,6 +19,13 @@
     if (Array.isArray(point)) return {x: Number(point[0]), y: Number(point[1])};
     return {x: Number(point.x), y: Number(point.y)};
   }
+  function riverLengthLabel(map,chains){
+    const length=chains.reduce((sum,chain)=>sum+
+      chain.slice(1).reduce((distance,point,index)=>distance+map.distance(chain[index],point),0),0);
+    const label=document.createElement("small");
+    label.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(length/1000)+" km";
+    return label;
+  }
   function topographicLayer(L,url,options){
     const tiles=L.gridLayer(options);
     const cancelByTile=new WeakMap();
@@ -403,6 +410,7 @@
       const label=document.createElement("span");
       label.className="p2m-plate-label";
       label.textContent=entry.label||entry.name||"Fluss";
+      label.append(riverLengthLabel(this.map,lines));
       const marker=window.L.marker(bounds.getCenter(),{
         keyboard:true,interactive:true,zIndexOffset:420,
         icon:window.L.divIcon({html:this.temporarySearchHandle()+label.outerHTML,
@@ -1059,11 +1067,7 @@
         if((river.chains||[]).some(chain=>chain.length>=2)&&river.name&&(!labelTypes||labelTypes.rivers)){
           const name=window.Pin2MapFeatureLabel.create(
             "river",river,layerColors[river.layerId]||"#1689e5",document);
-          const length=(river.chains||[]).reduce((sum,chain)=>sum+
-            chain.slice(1).reduce((distance,point,index)=>distance+this.map.distance(chain[index],point),0),0);
-          const distance=document.createElement("small");
-          distance.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0}).format(length/1000)+" km";
-          name.querySelector(".p2m-feature-label-name").append(distance);
+          name.querySelector(".p2m-feature-label-name").append(riverLengthLabel(this.map,river.chains));
           // The initial coordinate is only a placeholder; updateRiverLabels
           // immediately moves it onto the currently visible section.
           const marker=window.L.marker([0,0],{

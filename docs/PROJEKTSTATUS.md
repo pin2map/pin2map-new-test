@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v491 – Temporäre Suchobjekte und direkter Wechsel zur Flusssuche
+
+Pins aus der Suche und vom Kartentipp bleiben bis zur Ebenenwahl temporär, ebenso Flächen und Flüsse. Der gemeinsame Dialog bietet Wikipedia, Ebenenfilter, Sichtbarkeit und direkte Übernahme ohne anschließenden Bearbeitungsdialog. Privat steht zuerst, weitere Ebenen folgen nach der letzten Übernahme. Temporäre Flusslabels verwenden dieselbe Längenberechnung wie gespeicherte Flüsse. Kennzeichen behalten ihr vollständiges Kartenlabel und verwenden den Ortsnamen für den Wikipedia-Link. Die regulären Suchergebnisse öffnen die getrennte Flusssuche über eine eigene Schaltfläche. Die laufende Namenssuche erscheint links im Suchfeld. Abschnitte dienen weiterhin als Rückfall, solange die Flusssuche keine Relation liefert. Explizites Sofortrouting legt seine Endpunkte beim Start der Route an.
+
+889 Node-Tests und lokale Modul- und Architekturprüfungen bestanden. Veröffentlichungs- und HTTPS-Nachweise stehen aus.
+
 ### v490 – Getrennte Treffer für „Pin / Fläche“ und „Fluss“
 
 „Pin / Fläche“ filtert Flüsse und Flussabschnitte aus neuen und zwischengespeicherten Treffern aus. Die bisherige ergänzende Flussabfrage entfällt in diesem Suchmodus. Seen und andere geografische Objekte bleiben auswählbar. Die reine Flusssuche zeigt sämtliche gefundenen Flussrelationen und bietet Abschnitte nur an, wenn die Suche keine Relation liefert. Die Nam-Yawng-Stichprobe aus v489 enthielt geeignete OSM-Ways, aber keine passende Relation. Solche Abschnitte bleiben in der Flusssuche verfügbar. Negativtests gegen v489 reproduzieren das unerwünschte Mischen und die zusätzliche Flussabfrage. 889 Node-Tests, lokale Modulprüfungen, [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750799), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750772) und der vollständige [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/50057750810) sind bestanden. Die HTTPS-Preview liefert Worker v490 und die Suchmodule bytegleich mit Commit `6b93c1cd`. Die Browserfälle für beide Suchmodi bestehen auf HTTPS in Chromium und WebKit. Frühere Wiederholungen des historischen Seit-an-Seit-Tests hatten Start-Timeouts. Der unveränderte Test ist im letzten Lauf bestanden. Eine physische Geräteabnahme steht aus.

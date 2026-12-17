@@ -34,13 +34,13 @@ test("Kartentip preview retains camera; searched previews keep auto-fit",()=>{
   assert.match(app,/getMap:\(\)=>mapAdapter/);
   assert.match(adapter,/if\(!entry.preserveViewport\)\s*this.map.setView\(/);
   assert.equal((adapter.match(/if\(!entry.preserveViewport\)this.map.fitBounds\(/g)||[]).length,2);
-  assert.match(app,/onPin:point=>addPin\(point.lat,point.lng,"","map"\)/);
+  assert.match(app,/onPin:point=>previewPin\(point.lat,point.lng,"","map"\)/);
 });
 
-test("Kartentip pin immediately enters the regular stored pin-info dataflow",()=>{
+test("Kartentip pin is previewed before entering the stored pin-info dataflow",()=>{
  const app=source("app.js"),service=source("application/object-creation-service.js"),
    acceptance=source("ui/object-acceptance-controller.js");
- assert.match(app,/onPin:point=>addPin\(point\.lat,point\.lng,"","map"\)/);
+ assert.match(app,/onPin:point=>previewPin\(point\.lat,point\.lng,"","map"\)/);
  assert.match(app,/acceptProjectObject=entry=>objectAcceptance.accept\(entry\)/);
  assert.match(service,/pinOperations.createPin\(project,/);
  assert.match(service,/lat:entry.point.lat,lng:entry.point.lng,name,layerId/);

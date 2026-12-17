@@ -10,15 +10,15 @@
         clearSelection,onSetGpsPin,onCurrentPin,onFlash,onMapPoint,onMapGeometry,
         onSave,onRender,onNotice,onPersist});
     }
-    accept(source){
+    accept(source,layerId=this.privateId){
       if(!source)return null;
       // Plate results are frozen; never write local naming state onto catalog records.
       const entry=Object.isExtensible(source)?source:{...source};
+      const layer=this.getLayer(layerId);
+      if(!layer)return null;
       this.clearPrevious();
-      const privateLayer=this.getLayer(this.privateId);
-      if(!privateLayer)throw Error("Privat-Ebene fehlt");
       this.clearSelection();
-      const created=this.service.create(this.getProject(),entry,this.privateId);
+      const created=this.service.create(this.getProject(),entry,layerId);
       if(!created)return null;
       if(entry.kind==="point"){
         entry.savedId=created.id;
@@ -36,7 +36,7 @@
       }
       this.onSave();
       this.onRender();
-      if(!privateLayer.visible)this.onNotice("Objekt in ausgeblendeter Ebene Privat gespeichert");
+      if(!layer.visible)this.onNotice("Objekt in ausgeblendeter Ebene "+layer.name+" gespeichert");
       void this.onPersist().catch(()=>this.onNotice("Objekt konnte nicht gespeichert werden"));
       return created;
     }

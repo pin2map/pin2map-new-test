@@ -158,7 +158,7 @@ const viewports=[
      assert.equal(await option.locator((i<=1)?"svg":"img").count(),1,
        "Missing icon "+modes[i][1]);
      assert.equal(await option.locator("kbd").count(),0);
-     assert.equal(await option.locator("strong").innerText(),["G","L","F"][i]);
+     assert.equal(await option.locator("strong").innerText(),["S","L","F"][i]);
      assert.equal(await option.locator("strong").evaluate(el=>
        getComputedStyle(el).textDecorationLine.includes("underline")),true);
      if(i===1)assert.equal(await option.locator("span").first().innerText(),"GPS-Location");
@@ -193,6 +193,8 @@ const viewports=[
    assert.equal(await page.locator("#gpsPinPrompt").isHidden(),true);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
+   assert.equal(await page.locator("#pinPanel").isHidden(),true);
+   await page.locator("#map .pin-icon").click();
    await page.locator("#pinPanel").waitFor({state:"visible"});
    assert.match(await page.locator("#pinName").inputValue(),/^GPS - \d{4}-\d{2}-\d{2} \d{2}:\d{2}$/);
    // v306: copy WGS84 coordinates, show the success glyph for precisely one
@@ -309,13 +311,12 @@ const viewports=[
      await preview.click();
      const prompt=page.locator("#plateAreaConfirm");
      await prompt.getByText("Temporäres Suchobjekt").waitFor();
-     await prompt.getByRole("button",{name:"Übernehmen"}).click();
+     await prompt.getByRole("button",{name:"Privat",exact:true}).click();
      await preview.waitFor({state:"detached"});
    }
    async function waitForSavedPlateArea(name){
      await adoptTemporaryObject(".p2m-plate-area-handle","areas",name);
-     await page.locator("#geometryEditor").waitFor({state:"visible"});
-     await page.keyboard.press("Escape");
+     assert.equal(await page.locator("#geometryEditor").isHidden(),true);
      const deadline=Date.now()+12000;
      while(Date.now()<deadline){
        const present=await page.evaluate(async expected=>{
@@ -507,7 +508,7 @@ const viewports=[
      try{return (await db.loadProject()).areas.some(a=>a.name==="Testfläche"&&a.layerId==="private");}
      finally{db.close();}
    },null,{timeout:10000});
-   assert.equal(await page.locator("#geometryEditor").isHidden(),false);
+   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    const newArea=page.locator("#map .leaflet-overlay-pane path.p2m-new-object-blink-geometry");
@@ -518,6 +519,7 @@ const viewports=[
    assert.equal(await newArea.first().evaluate(el=>getComputedStyle(el).animationName),
      "none","Reduced motion disables the freshly saved area pulse");
    await page.emulateMedia({reducedMotion:"no-preference"});
+   await page.locator('#map .p2m-area-name-wrap[aria-label="Testfläche"] :is(.p2m-area-name-label,.p2m-area-pin):visible').click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),5);
@@ -884,16 +886,17 @@ const viewports=[
    await page.keyboard.press("f");
    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true,
      "F activates Fluss search only after keyboard focus enters chooser");
-   await page.waitForFunction(()=>document.querySelector("#geometrySearchBusy")&&
-     !document.querySelector("#geometrySearchBusy").classList.contains("hidden"),
+   await page.waitForFunction(()=>document.querySelector("#riverSearchBusy")&&
+     !document.querySelector("#riverSearchBusy").classList.contains("hidden"),
      null,{timeout:5000});
+   await page.locator("#searchResults .result-river-search button").click();
    await adoptTemporaryObject(".p2m-plate-area-handle","rivers","Testfluss");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).rivers.some(r=>r.name==="Testfluss"&&r.layerId==="private");}
      finally{db.close();}
    },null,{timeout:30000});
-   assert.equal(await page.locator("#geometryEditor").isHidden(),false);
+   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    const savedRiverStroke=page.locator("#map .leaflet-overlay-pane path.p2m-new-object-blink-geometry");
@@ -903,6 +906,7 @@ const viewports=[
    assert.equal(await page.locator("#map .leaflet-overlay-pane path.leaflet-interactive").evaluateAll(
      els=>els.filter(el=>getComputedStyle(el).animationName!=="none").length),0,
      "Interactive river touch corridors must not pulse");
+   await page.locator("#map .p2m-river-name-label:visible").filter({hasText:"Testfluss"}).click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometrySearchBusy").isHidden(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
@@ -1066,7 +1070,7 @@ const viewports=[
            [13.3,54.2],[13.8,54.2],[13.8,54.9],[13.3,54.9],[13.3,54.2]
          ]]}}])});
    });
-   await page.locator("#geometryEditor .geometry-ok").click();
+   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
    // The preceding saved-area notice may still cover the intended tap.
    await page.waitForFunction(([x,y])=>!document.elementFromPoint(x,y)?.closest("#notice"),
      [px,py],{timeout:10000});
@@ -1172,6 +1176,8 @@ const viewports=[
    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true);
    // Older mixed pin/area fixtures overlap and are not the chosen reference place.
    // Select the freshly created, visibly pulsing marker rather than a DOM-last pin.
+   assert.equal(await page.locator("#pinPanel").isHidden(),true);
+   await page.locator("#map .pin-icon.p2m-new-object-blink").last().click();
    await page.locator("#pinPanel").waitFor({state:"visible"});
    assert.match(await page.locator("#pinName").inputValue(),/HVL.*Rathenow.*Ersatzort/);
    // A plate-search pin is NOT a newly created GPS pin: opening it may
@@ -1191,7 +1197,7 @@ const viewports=[
    await page.locator('.search-type-choice[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Graz"}).first().click();
    await adoptTemporaryObject(".p2m-temporary-pin","pins","GU");
-   await page.locator("#closePin").click();
+   assert.equal(await page.locator("#pinPanel").isHidden(),true);
    await waitForStored(project=>project?.pins?.some(pin=>
      pin.layerId==="private"&&pin.name.includes("GU")&&pin.name.includes("Gratkorn")),
      "GU geographic fallback");

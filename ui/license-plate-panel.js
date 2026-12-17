@@ -2,35 +2,45 @@
 /* Shared transient object confirmation. Never owns stored data or Leaflet. */
 (function(root){
  class LicensePlatePanel{
-  constructor({document:doc,getElement,icons,mapPort,onAccept,onRemove}){
+  constructor({document:doc,getElement,icons,mapPort,getLayers,privateId,getLayerOrder,onVisibility,onAccept,onRemove}){
    if(!doc||!icons||typeof icons.svg!=="function"||!mapPort||typeof getElement!=="function"||typeof onAccept!=="function"||typeof onRemove!=="function")
      throw new TypeError("License plate prompt ports required");
    this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;this.onRemove=onRemove;
+   Object.assign(this,{getLayers,privateId,getLayerOrder,onVisibility});
    this.box=getElement("plateAreaConfirm");this.entry=null;
   }
   bind(){
    if(this.bound)return;
    this.box.replaceChildren();
+   const wiki=this.doc.createElement("a");
+   this.wiki=wiki;
+   wiki.className="temporary-object-title";
+   wiki.target="_blank";wiki.rel="noopener noreferrer";
+   const logo=this.doc.createElement("img");
+   logo.src="./assets/wikipedia-social.svg";logo.alt="";logo.className="pin-wikipedia-logo";
    this.title=this.doc.createElement("strong");
+   wiki.append(logo,this.title);
    const status=this.doc.createElement("span");
    status.className="plate-area-status";
    status.append(this.icons.svg("clock",this.doc),"Temporäres Suchobjekt");
-   const actions=this.doc.createElement("div");
-   actions.className="plate-area-actions";
-   for(const [label,style,handler] of [
-     ["Entfernen","no",this.onRemove],["Übernehmen","yes",this.onAccept]
-   ]){
-     const button=this.doc.createElement("button");
-     button.type="button";button.className="plate-area-"+style;button.textContent=label;
-     button.addEventListener("click",event=>{
-       event.stopPropagation();
-       const entry=this.entry,position=this.positionOnMap;
-       this.close();
-       if(entry)handler(entry,position);
-     });
-     actions.append(button);
-   }
-   this.box.append(this.title,status,actions);
+   const heading=this.doc.createElement("strong");
+   heading.textContent="Übernehmen in Ebene:";
+   const search=this.doc.createElement("label");
+   search.className="temporary-layer-search";
+   this.input=this.doc.createElement("input");
+   this.input.type="search";this.input.placeholder="Ebene suchen";
+   this.input.setAttribute("aria-label","Ebene suchen");
+   this.input.addEventListener("input",()=>{this.renderLayers();this.position();});
+   search.append(this.icons.svg("layers",this.doc),this.input);
+   this.list=this.doc.createElement("div");
+   this.list.className="temporary-layer-list";
+   const remove=this.doc.createElement("button");
+   remove.type="button";remove.className="plate-area-no";remove.textContent="Entfernen";
+   remove.addEventListener("click",event=>{
+     event.stopPropagation();
+     this.close();this.onRemove();
+   });
+   this.box.append(wiki,status,heading,search,this.list,remove);
    this.doc.addEventListener("keydown",event=>{
      if(event.key==="Escape"&&!this.box.classList.contains("hidden")){
        event.preventDefault();this.close();
@@ -43,8 +53,49 @@
    this.mapPort.on("moveend zoomend resize",()=>this.position());
    this.bound=true;
   }
+  renderLayers(){
+   const filter=this.input.value.trim().toLocaleLowerCase("de");
+   const layers=this.getLayers().slice();
+   const ranks=new Map(this.getLayerOrder().map((id,index)=>[id,index]));
+   const rank=id=>id===this.privateId?-1:ranks.get(id)??Infinity;
+   layers.sort((a,b)=>rank(a.id)-rank(b.id));
+   this.list.replaceChildren();
+   for(const layer of layers){
+     if(!layer.name.toLocaleLowerCase("de").includes(filter))continue;
+     const row=this.doc.createElement("div");
+     row.className="temporary-layer-row";
+     const eye=this.doc.createElement("button");
+     eye.type="button";eye.className="temporary-layer-eye";
+     eye.style.borderColor=layer.color;
+     let visible=layer.visible;
+     const updateEye=()=>{
+       eye.replaceChildren(this.icons.svg(visible?"eye":"eye-off",this.doc));
+       eye.setAttribute("aria-pressed",String(visible));
+       eye.setAttribute("aria-label",layer.name+(visible?" ausblenden":" einblenden"));
+     };
+     updateEye();
+     eye.addEventListener("click",()=>{
+       visible=!visible;this.onVisibility(layer.id,visible);updateEye();
+     });
+     const name=this.doc.createElement("button");
+     name.type="button";name.className="temporary-layer-name";
+     if(layer.id===this.privateId)name.classList.add("plate-area-yes");
+     name.textContent=layer.name;
+     name.addEventListener("click",()=>{
+       const entry=this.entry;
+       this.close();
+       if(entry)this.onAccept(entry,layer.id);
+     });
+     row.append(eye,name);this.list.append(row);
+   }
+  }
   show(entry,position){
-   this.title.textContent=entry.label;
+   const plateTitle=entry.code&&String(entry.label).match(/\((.*)\)\s*$/u)?.[1];
+   const title=plateTitle||entry.label;
+   this.title.textContent=title;
+   this.wiki.href="https://de.wikipedia.org/w/index.php?search="+encodeURIComponent(title);
+   this.input.value="";
+   this.renderLayers();
    this.entry=entry;this.positionOnMap=position;
    this.box.classList.remove("hidden");this.position();
   }

@@ -79,7 +79,7 @@ test("script, app composition, offline shell and Leaflet boundary",()=>{
   const app=read("app.js"),html=read("index.html"),sw=read("sw.js");
   assert.match(app,/new window\.Pin2MapSearchPinTransfer/);
   assert.match(app,/searchPinTransfer\.choose\(result\)/);
-  assert.match(app,/searchPinTransfer\.present\(list,query,options\)/);
+  assert.match(app,/searchPinTransfer\.present\(list,query,\{/);
   assert.match(app,/searchView,titleOf:placeDomain\.pinName/);
   assert.doesNotMatch(app,/function choosePlace\(r\)/);
   assert.ok(html.indexOf("./application/search-pin-transfer.js")>html.indexOf("./application/place-search-service.js"));

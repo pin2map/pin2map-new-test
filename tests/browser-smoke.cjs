@@ -474,13 +474,13 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#mapActionChooser button").count(),4);
     assert.equal(await page.locator('#mapActionChooser button[aria-label="Richtungsflagge setzen"]').count(),1);
     await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
-    await page.locator(".pin-marker").waitFor({state:"visible",timeout});
-    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true,
-      "Immediate creation never opens the former confirmation menu");
-    assert.equal(await page.locator("#temporaryLayerPicker").isHidden(),true,
-      "No layer picker is involved in immediate Privat creation");
-    assert.equal(await page.locator(".p2m-temporary-pin").count(),0,
-      "New pins are ordinary stored project markers, not transient previews");
+    const temporaryPin=page.locator(".p2m-temporary-pin");
+    await temporaryPin.waitFor({state:"visible",timeout});
+    assert.equal(await page.locator("#plateAreaConfirm").isHidden(),true);
+    await temporaryPin.click();
+    await page.locator("#plateAreaConfirm").getByRole("button",{name:"Privat",exact:true}).click();
+    await temporaryPin.waitFor({state:"detached"});
+    assert.equal(await page.locator("#pinPanel").isHidden(),true);
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===1;}finally{store.close();}
@@ -834,6 +834,8 @@ async function longPress(page,x,y,ms=725){
     assert.match(await page.locator("#searchResults button.result").first().textContent(),/Stuttgart/);
     assert.equal(await page.locator(".pin-marker").count(),0,"Multiple results must not auto-create pins");
     await page.locator("#searchResults .result-area-pin-action").first().click();
+    await page.locator(".p2m-temporary-pin").click();
+    await page.locator("#plateAreaConfirm .plate-area-yes").click();
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===1;}finally{store.close();}
@@ -864,6 +866,8 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#searchResults .result-area-pin-action").waitFor();
     assert.equal(await page.locator(".pin-marker").count(),1,"One result must wait for the user");
     await page.locator("#searchResults .result-area-pin-action").click();
+    await page.locator(".p2m-temporary-pin").click();
+    await page.locator("#plateAreaConfirm .plate-area-yes").click();
     await page.waitForFunction(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
       try{return (await store.loadProject()).pins.length===2;}finally{store.close();}

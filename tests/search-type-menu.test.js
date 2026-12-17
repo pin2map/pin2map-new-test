@@ -6,7 +6,7 @@ const path=require("node:path");
 const {CHOICES}=require("../ui/search-type-menu.js");
 test("four menu actions retain accessible icon and keyboard contracts",()=>{
   assert.deepEqual(CHOICES.map(x=>[x.id,x.label,x.shortcut]),[
-    ["pin","Geografische Suche","g"],["gps","GPS-Location","l"],["river","Fluss","f"],["objects","Markierungen Suchen","m"]]);
+    ["pin","Suche","s"],["gps","GPS-Location","l"],["river","Fluss","f"],["objects","Markierungen Suchen","m"]]);
   assert.equal(CHOICES[0].icon,"map-pin");
   assert.equal(CHOICES[1].icon,"locate-fixed");
   assert.equal(CHOICES[3].icon,"scan-search");

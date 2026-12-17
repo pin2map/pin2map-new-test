@@ -17,12 +17,12 @@ test("new pin, area, lake and river all enter Privat as ordinary project records
  assert.deepEqual([state.pins.length,state.areas.length,state.rivers.length],[1,2,1]);
  assert.equal(state.layers[0].color,"#0E5D1F");
 });
-test("ordinary creation is saved immediately and plate results use the transient preview port",()=>{
+test("pin and plate entry points use the transient preview port",()=>{
  const app=read("app.js"),service=read("application/object-creation-service.js");
  const ui=read("ui/object-acceptance-controller.js");
  for(const fragment of ['new window.Pin2MapObjectAcceptanceController',
    'Pin2MapObjectCreationService','onPersist:()=>dbWrite()',
-   'onSave:()=>save()','onPin:point=>addPin(point.lat,point.lng,"","map")',
+   'onSave:()=>save()','onPin:point=>previewPin(point.lat,point.lng,"","map")',
    'onPreview:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps"'])
    assert.ok(app.includes(fragment),fragment);
  for(const fragment of ['pinOperations.createPin(project,',

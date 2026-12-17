@@ -94,6 +94,8 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    assert.equal(await icon.count(),1);
    await action.tap();
    await panel.waitFor({state:"hidden"});
+   await page.locator(".p2m-temporary-pin").tap();
+   await page.locator("#plateAreaConfirm .plate-area-yes").tap();
    await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
    await page.waitForFunction(async()=>{
     const store=await Pin2MapIndexedDBProjectStore.open();
@@ -173,7 +175,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    await panel.waitFor({state:"hidden"});
    await page.locator(".p2m-plate-area-handle").click();
    await page.locator("#plateAreaConfirm .plate-area-yes").click();
-   await page.locator("#geometryEditor .geometry-ok").click();
+   assert.equal(await page.locator("#geometryEditor").isHidden(),true);
    const deadline=Date.now()+10000;
    let saved=false;
    while(!saved&&Date.now()<deadline){
@@ -352,7 +354,7 @@ async function pinTextSearch(browser){
   await row.locator(".result-area-hierarchy").click();
   await page.locator(".p2m-plate-area-handle").click();
   await page.locator("#plateAreaConfirm .plate-area-yes").click();
-  await page.locator("#geometryEditor .geometry-ok").click();
+  assert.equal(await page.locator("#geometryEditor").isHidden(),true);
   await page.waitForFunction(async()=>{
    const store=await Pin2MapIndexedDBProjectStore.open();
    try{
@@ -362,6 +364,9 @@ async function pinTextSearch(browser){
   });
   await search("Testsee");
   await row.locator(".result-area-pin-action").click();
+  await page.locator('.p2m-temporary-pin').waitFor();
+  await page.locator('.p2m-temporary-pin').click();
+  await page.locator('#plateAreaConfirm .plate-area-yes').click();
   await page.locator('#map .pin-marker image[href$="38-lake.svg"]').waitFor({state:"attached"});
   assert.deepEqual(lookups,["R56"],"Only the area action fetches the exact geometry");
 

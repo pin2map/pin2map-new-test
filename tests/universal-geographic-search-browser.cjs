@@ -25,12 +25,23 @@ async function run(engine){
   });
   await page.goto(base);
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  await page.evaluate(async()=>{
+    const db=await window.Pin2MapIndexedDBProjectStore.open();
+    try{
+      const project=await db.loadProject()||window.Pin2MapProjectModel.defaultProject();
+      project.layers.push({id:"b",name:"Bergtouren",color:"#123456",visible:true},
+        {id:"w",name:"Wasserwege",color:"#654321",visible:true});
+      await db.saveProject(project);
+    }finally{db.close();}
+  });
+  await page.reload();
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
   const kind=page.locator("#searchTypeMenu .search-query-kind");
   for(const [text,expected] of [["48.77, 9.18","Koordinate"],["NO-0150","Postleitzahl"],
     ["Hauptstraße 20","Geografischer Name oder Adresse"],["HH","Kennzeichen oder geografischer Name"]]){
     await input.fill(text);
-    await kind.waitFor();
+    await kind.waitFor({state:"attached"});
     assert.equal(await kind.textContent(),expected);
   }
   assert.deepEqual(queries,[],"Classification must not contact a provider before submit");
@@ -62,9 +73,31 @@ async function run(engine){
   });
   assert.equal(await pinCount(),0);
   await page.locator(".p2m-temporary-pin").click();
-  await page.locator("#plateAreaConfirm .plate-area-yes").click();
-  await page.locator("#pinPanel").waitFor();
-  assert.match(await page.locator("#pinName").inputValue(),/0150 Oslo/);
+  const dialog=page.locator("#plateAreaConfirm");
+  const layers=dialog.locator(".temporary-layer-name");
+  assert.deepEqual(await layers.allTextContents(),["Privat","Ebene 1","Bergtouren","Wasserwege"]);
+  const filter=dialog.getByRole("searchbox",{name:"Ebene suchen"});
+  await filter.fill("wasser");
+  assert.deepEqual(await layers.allTextContents(),["Wasserwege"]);
+  const eye=dialog.getByRole("button",{name:"Wasserwege ausblenden"});
+  assert.equal(await eye.evaluate(node=>getComputedStyle(node).borderTopColor),"rgb(101, 67, 33)");
+  await eye.click();
+  assert.equal(await dialog.getByRole("button",{name:"Wasserwege einblenden"}).getAttribute("aria-pressed"),"false");
+  assert.equal(await pinCount(),0);
+  await dialog.getByRole("button",{name:"Wasserwege",exact:true}).click();
+  assert.equal(await page.locator("#pinPanel").isHidden(),true);
+  await page.waitForFunction(async()=>{
+    const db=await window.Pin2MapIndexedDBProjectStore.open();
+    try{return (await db.loadProject())?.pins.some(pin=>pin.name.includes("0150 Oslo")&&pin.layerId==="w");}
+    finally{db.close();}
+  });
+  await input.fill("NO-0150");
+  await input.press("Enter");
+  await panel.locator(".result-area-pin-action").click();
+  await page.locator(".p2m-temporary-pin").click();
+  assert.deepEqual(await layers.allTextContents(),["Privat","Wasserwege","Ebene 1","Bergtouren"]);
+  await dialog.getByRole("button",{name:"Entfernen"}).click();
+  assert.equal(await pinCount(),1);
   console.log(engine.name()+": local plate search, explicit geographic alternative, structured postcode and explicit postcode pin adoption passed");
  }finally{await browser.close();}
 }
@@ -97,10 +130,14 @@ async function runRiver(engine){
   await panel.getByText("Neckar Stadt",{exact:true}).waitFor();
   assert.equal(await panel.locator(".result-river-search").count(),0);
   assert.deepEqual(calls,["Neckar"]);
-  await input.fill("Neckar");
-  await page.locator('[data-search-type="river"]').click();
+  await panel.getByRole("button",{name:"Nach Fluss suchen?"}).click();
+  const busy=page.locator("#searchForm #riverSearchBusy");
+  await busy.waitFor();
+  assert.deepEqual(await busy.evaluate(node=>[node.offsetWidth,node.offsetHeight]),[23,23]);
+  assert.equal(await page.locator("#geometrySearchBusy").isHidden(),true);
   await panel.locator(".result-river-search").nth(1).waitFor();
   assert.equal(await panel.locator(".result-river-search").count(),2);
+  assert.equal(await busy.isHidden(),true);
   assert.deepEqual(calls,["Neckar","Neckar","Neckar River","Neckar Fluss"]);
   await input.fill("Nam Yawng");
   await page.locator('[data-search-type="river"]').click();

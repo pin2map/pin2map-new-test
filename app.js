@@ -456,7 +456,7 @@
   });
   const searchPinTransfer = new window.Pin2MapSearchPinTransfer({
     searchView,titleOf:placeDomain.pinName,addressOf:placeDomain.fullAddress,
-    addPin:(lat,lng,name,address,categoryId)=>pinEntry.create(lat,lng,name,"search",address,categoryId),mapPort:{
+    addPin:(lat,lng,name,address,categoryId)=>previewPin(lat,lng,name,"search",address,categoryId),mapPort:{
       getViewport:()=>mapAdapter.getViewport(),
       containsPoint:point=>mapAdapter.containsPoint(point),
       setView:(view,options)=>mapAdapter.setView(view,options)
@@ -967,7 +967,7 @@
     onNotice:message=>showNotice(message),
     onPersist:()=>dbWrite()
   });
-  // Ordinary pins are created immediately. Search geometry uses the preview below.
+  // Quick routing creates its endpoint records as part of the routing action.
   const acceptProjectObject=entry=>objectAcceptance.accept(entry);
   const pinEntry=new window.Pin2MapPinEntryCoordinator({
     closeMapMenus:()=>closeAllMapMenus(),
@@ -975,6 +975,14 @@
     accept:entry=>acceptProjectObject(entry)
   });
   function addPin(lat,lng,name,source="search",address=""){return pinEntry.create(lat,lng,name,source,address);}
+  function previewPin(lat,lng,name,source="search",address="",categoryId){
+    const point=projectModel.position(lat,lng);
+    if(!point)return null;
+    closeAllMapMenus();
+    return showTemporaryObject({kind:"point",point,source,address,categoryId,
+      name,label:name||"Neuer Pin",autoNamed:source==="map"&&!name,
+      mapZoom:mapAdapter.getViewport().zoom,preserveViewport:source==="map"||source==="gps"});
+  }
   function commitPin(lat,lng,name){return pinSession.add(lat,lng,name);}
 
   const geometrySearch=new window.Pin2MapGeometrySearchController({
@@ -985,16 +993,21 @@
     message:text=>searchView.message(text),
     showObjectPreview:entry=>showTemporaryObject(entry),
     showPlatePreview:entry=>showTemporaryObject(entry),
-    createCategoryPin:(point,name,categoryId)=>pinEntry.create(point.lat,point.lng,name,"map","",categoryId),
+    createCategoryPin:(point,name,categoryId)=>previewPin(point.lat,point.lng,name,"map","",categoryId),
     clearObjectPreview:()=>clearObjectPreview(),
     showNotice:message=>showNotice(message)
   });
   const cancelGeometrySearch=()=>geometrySearch.cancelGeometrySearch();
-  const findGeometry=(kind,query)=>geometrySearch.findGeometry(kind,query);
   const chooseGeometryResult=(result,action)=>geometrySearch.chooseGeometryResult(result,action);
   const findAreaAt=point=>geometrySearch.findAreaAt(point);
   const showPlateSelection=result=>geometrySearch.showPlateSelection(result);
   const choosePlateResult=entry=>geometrySearch.choosePlateResult(entry);
+  function readTemporaryLayerOrder(){
+    try{
+      const order=JSON.parse(appStorage.readPreference("pin2map-temporary-layer-order-v1")||"[]");
+      return Array.isArray(order)?order:[];
+    }catch{return [];}
+  }
   function showTemporaryObject(source){
     clearObjectPreview();
     uiState.clearSelection();geometryEditor?.close(false);renderPinPanel();
@@ -1005,6 +1018,7 @@
     else if(entry.kind==="river")mapAdapter.showTemporaryRiver(entry,showPrompt);
     else mapAdapter.showTemporaryPlateArea(entry,showPrompt);
     refreshTemporaryLabels();
+    return entry;
   }
   function refreshTemporaryLabels(){
     const entry=temporarySearchEntry;
@@ -1092,11 +1106,17 @@
     if(mode==="objects"){searchTypeMenu.enterSearchMode();searchTypeMenu.execute();return;}
     if(mode==="gps"){gpsLocation?.locate();return;}
     if(mode==="pin"){searchForm.submit();return;}
-    void findGeometry(mode,$("searchInput").value);
+    void geometrySearch.findGeometry(mode,$("searchInput").value,{confirmRiver:mode==="river"});
   }
   const searchMessage = msg => searchView.message(msg);
   const choosePlace = result => searchPinTransfer.choose(result);
-  const renderResults = (list,query,options) => searchPinTransfer.present(list,query,options);
+  const renderResults = (list,query,options) => searchPinTransfer.present(list,query,{
+    ...options,actions:[...(options?.actions||[]),{
+      label:"Nach Fluss suchen?",river:true,run:()=>{
+        if($("searchInput").value.trim()===query)runSearchMode("river");
+      }
+    }]
+  });
   const geographicSearch=window.Pin2MapGeographicSearch({
     places:placeSearch,lookupPlate:query=>plateSearch.find(query),
     getCenter:()=>mapAdapter.getViewport().center,
@@ -1416,7 +1436,7 @@
     mapActionChooser=new window.Pin2MapMapActionChooser({
       onQuickRoute:point=>void quickMapRoute.run(point),
       document,getElement:$,icons:window.Pin2MapIcons,
-      onPin:point=>addPin(point.lat,point.lng,"","map"),
+      onPin:point=>previewPin(point.lat,point.lng,"","map"),
       onArea:point=>void findAreaAt(point),
       getPrivateColor:()=>layerById(PRIVATE_ID).color,
       isPreciseGuide,
@@ -1501,13 +1521,19 @@
     temporaryLayerPicker.bind();
     platePanel=new window.Pin2MapLicensePlatePanel({
       document,getElement:$,icons:window.Pin2MapIcons,mapPort:mapAdapter,
+      getLayers:()=>state.layers,privateId:PRIVATE_ID,
+      getLayerOrder:()=>readTemporaryLayerOrder(),
+      onVisibility:(id,visible)=>{
+        filterOps.setLayerVisible(state,id,visible);
+        save();renderLayers();renderMarkers();renderGeometry();
+      },
       onRemove:()=>clearObjectPreview(),
-      onAccept:(entry,position)=>{
-        if(temporarySearchEntry!==entry)return;
-        const created=objectAcceptance.accept(entry);
-        if(!created)return;
-        if(entry.kind==="point")selectPin(created.id);
-        else openGeometryEditor(entry.kind==="river"?"river":"area",created,position);
+      onAccept:(entry,layerId)=>{
+        if(temporarySearchEntry!==entry||!layerById(layerId))return;
+        if(objectAcceptance.accept(entry,layerId)){
+          const order=[layerId,...readTemporaryLayerOrder().filter(id=>id!==layerId)].slice(0,100);
+          try{appStorage.writePreference("pin2map-temporary-layer-order-v1",JSON.stringify(order));}catch{}
+        }
       }
     });
     platePanel.bind();

@@ -5,7 +5,7 @@
  const TYPES=root.Pin2MapObjectTypeIcons||
   (typeof require==="function"?require("./object-type-icons.js"):null);
  const CHOICES=Object.freeze([
-  {id:"pin",label:"Geografische Suche",shortcut:"g",...TYPES.descriptor("pin")},
+  {id:"pin",label:"Suche",shortcut:"s",...TYPES.descriptor("pin")},
   {id:"gps",label:"GPS-Location",shortcut:"l",...TYPES.descriptor("gps")},
   {id:"river",label:"Fluss",shortcut:"f",...TYPES.descriptor("river")},
   {id:"objects",label:"Markierungen Suchen",shortcut:"m",...TYPES.descriptor("objects")}
@@ -51,6 +51,9 @@
      this.queryKind=this.makeElement("small","search-query-kind");
      this.queryKind.setAttribute("aria-live","polite");
      label.append(this.queryKind);
+     const help=this.makeElement("small","search-geographic-help");
+     help.textContent="Orte, Flächen, Meere, Gipfel\nKennzeichen, Postleitzahlen\nKoordinaten (n51 56 10.6 e8 52 44.95)";
+     label.append(help);
     }
     button.append(label);
     button.addEventListener("click",()=>this.choose(i));
@@ -166,7 +169,7 @@
     }
     if(key==="enter"&&inMenu){e.preventDefault();this.choose(this.active);return;}
     if(inMenu){
-     const i=CHOICES.findIndex(c=>c.shortcut===key||(c.id==="pin"&&key==="p"));
+     const i=CHOICES.findIndex(c=>c.shortcut===key||(c.id==="pin"&&(key==="p"||key==="g")));
      if(i>=0){e.preventDefault();this.choose(i);}
     }
    },true);

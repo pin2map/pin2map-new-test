@@ -131,7 +131,7 @@
       this.hierarchyPointer=null;
       const pending=this.pendingHierarchy;
       this.pendingHierarchy=null;
-      if(pending&&this.hierarchyItems)this.show(pending.results,{loading:pending.loading,incremental:pending.incremental});
+      if(pending&&this.hierarchyItems)this.show(pending.results,pending);
     }
     resetHierarchy(){
       clearTimeout(this.hierarchyRelease);
@@ -210,11 +210,11 @@
       this.container.classList.remove("hidden");
       this.syncWidth();
     }
-    show(results,{loading=false,incremental=false,actions=[]}={}){
+    show(results,{loading=false,incremental=false,actions=[],message=""}={}){
       if(!Array.isArray(results))throw new TypeError("Search results must be an array");
       const hierarchyResults=results.length>0&&results.every(row=>row.__featureType==="areaHierarchy");
       if((hierarchyResults||incremental)&&this.hierarchyPointer!=null){
-        this.pendingHierarchy={results,loading,incremental};
+        this.pendingHierarchy={results,loading,incremental,actions,message};
         return;
       }
       const previous=hierarchyResults||incremental?this.captureHierarchy():null;
@@ -349,11 +349,21 @@
           items.append(row);
         }else items.append(item);
       });
+      if(message){
+        const notice=this.document.createElement("div");
+        notice.className="message";
+        notice.textContent=message;
+        items.append(notice);
+      }
       for(const action of actions){
         const button=this.document.createElement("button");
         button.type="button";
         button.className="result result-search-alternative";
-        button.textContent=action.label;
+        if(action.river){
+          button.classList.add("result-search-river-action");
+          button.append(this.objectIcons.element("river",this.document,this.icons));
+        }
+        button.append(action.label);
         button.addEventListener("click",action.run);
         items.append(button);
       }

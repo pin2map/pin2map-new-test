@@ -5,11 +5,11 @@ const read=file=>fs.readFileSync(path.resolve(__dirname,"..",file),"utf8");
 const model=require("../domain/project-model.js");
 const palette=require("../application/layer-palette.js");
 const ops=require("../application/layer-operations.js");
-test("Privat is immediately selected for new records, not via the obsolete layer-choice step",()=>{
+test("adoption uses the chosen layer with Privat as the default",()=>{
  const app=read("app.js"),service=read("application/object-creation-service.js");
  const controller=read("ui/object-acceptance-controller.js");
  assert.match(app,/privateId:PRIVATE_ID/);
- assert.match(controller,/this.service.create\(this.getProject\(\),entry,this.privateId\)/);
+ assert.match(controller,/this.service.create\(this.getProject\(\),entry,layerId\)/);
  assert.match(service,/name,layerId(?:[,\s]|\})/);
  assert.doesNotMatch(controller,/temporaryLayerPicker\.show|platePanel\.show|onAccept:/);
 });

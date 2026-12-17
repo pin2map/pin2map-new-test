@@ -23,7 +23,7 @@ test("v302: invalid relocation never mutates a freshly saved pin",()=>{
   {validatePosition:model.position}),/Invalid/);
  assert.deepEqual([created.lat,created.lng],[50.971,9.795]);
 });
-test("v302: all creation entries commit without the obsolete temporary-move selector",()=>{
+test("creation entries use previews or commit without the old move selector",()=>{
  const app=read("app.js"),service=read("application/object-creation-service.js"),
    controller=read("ui/object-acceptance-controller.js");
  assert.match(app,/acceptProjectObject=entry=>objectAcceptance.accept\(entry\)/);
@@ -32,6 +32,6 @@ test("v302: all creation entries commit without the obsolete temporary-move sele
  assert.match(service,/projectFeatures.createRiver\(project,/);
  assert.match(app,/privateId:PRIVATE_ID/);
  assert.doesNotMatch(controller,/beginTemporaryMove|platePanel\.show|temporaryLayerPicker\.show/);
- assert.match(app,/onPin:point=>addPin\(point\.lat,point\.lng,"","map"\)/);
+ assert.match(app,/onPin:point=>previewPin\(point\.lat,point\.lng,"","map"\)/);
  assert.match(app,/onPreview:\(point,name\)=>showTemporaryObject\(\{kind:"point",point,name,label:name,source:"gps"/);
 });

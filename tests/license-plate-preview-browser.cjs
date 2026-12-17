@@ -96,8 +96,11 @@ async function run(engine){
   assert.deepEqual(await names(),[]);
   await search();
   await preview.click();
-  await prompt.getByRole("button",{name:"Übernehmen"}).click();
-  await page.locator("#geometryEditor").waitFor();
+  assert.equal(await prompt.getByRole("link",{name:"Hamburg"}).getAttribute("href"),
+   "https://de.wikipedia.org/w/index.php?search=Hamburg");
+  await prompt.getByRole("searchbox",{name:"Ebene suchen"}).fill("Priv");
+  await prompt.getByRole("button",{name:"Privat",exact:true}).click();
+  assert.equal(await page.locator("#geometryEditor").isHidden(),true);
   const savedPath=page.locator("path.p2m-new-object-blink-geometry");
   assert.equal(await savedPath.evaluate(element=>getComputedStyle(element).animationIterationCount),"3");
   await preview.waitFor({state:"detached"});
