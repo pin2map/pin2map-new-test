@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v495 als Teilstand veröffentlicht und technisch geprüft**. Reale Geräteprüfung für v495 steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v497 als Teilstand veröffentlicht und technisch geprüft**. Reale Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,9 @@
 
 Punkt 07: Eine vertikale Wischgeste auf einer Ebenenzeile scrollt nativ. Erst der aktivierte Ein-Sekunden-Haltegestus übernimmt die Bewegung zum Umsortieren. Der Chromium-Touchtest erreicht die letzte Ebene und prüft das Umsortieren separat. Privat bleibt an erster Stelle. Reale Geräteabnahme steht aus.
 
-Punkt 09: Der Pin-Dialog verwendet ohne obere Informationslabels den kompakten Abstand auf Basis der bestehenden Flächen-Dialoggeometrie. Mit einem oberen Label greift der bisherige größere Abstand. Die Darstellung aktualisiert sich auch im offenen Dialog, wenn sich die Labels ändern. Veröffentlichung und HTTPS-Prüfung dieses Teilstands laufen.
+Punkt 09: Der Pin-Dialog verwendet ohne obere Informationslabels den kompakten Abstand auf Basis der bestehenden Flächen-Dialoggeometrie. Mit einem oberen Label greift der bisherige größere Abstand. Die Darstellung aktualisiert sich auch im offenen Dialog, wenn sich die Labels ändern. In Chromium und WebKit wurden bei 390, 820 und 980 CSS-Pixeln Breite 3 Pixel zwischen Pin und Dialogspitze ohne Label, 40 Pixel mit Label und 5 Pixel beim Flächenanfasser gemessen. Die Ausrichtung des Flächendialogs wird nach dem Öffnen im nächsten Renderframe geprüft.
+
+Die HTTPS-Preview liefert Worker v497 und die relevanten Assets bytegleich mit `945383b8`. Die Prüffixes `f882f45b` und `9f402fa6` betreffen den Routing-Klickpunkt und die getrennte Prüfung von Halten und Wischen. 891 Node-Tests, Modul-, Architektur-, Routing-, Chromium-, WebKit- und vollständige Pages-Gates sind bestanden. Frühere Pages-Versuche scheiterten oder hingen beim Kartenstart beziehungsweise beim historischen Vergleich. Der vollständige Wiederholungslauf bestand. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50359492867) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50357117700) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50357562708) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50357562841)
 
 Im Gesamtauftrag stehen die Punkte 01–04, 08, 13 und 14 aus.
 
