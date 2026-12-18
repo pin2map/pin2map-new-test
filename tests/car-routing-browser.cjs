@@ -593,7 +593,20 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     await openPin(index,name);
     await page.locator("#movePin").click();
     const previous=routeRequests.length;
-    await page.locator("#map").click({position:{x:viewport.width*.33,y:140+index*42}});
+    // The compact pin dialog changes how far opening correction pans the map.
+    // Pick a real free map point instead of accidentally clicking a pin label.
+    const position=await page.locator("#map").evaluate((map,index)=>{
+     const frame=map.getBoundingClientRect();
+     for(const dx of [0,36,-36,72,-72]){
+      const x=Math.round(frame.width*.33+dx),y=140+index*42;
+      const hit=document.elementFromPoint(frame.left+x,frame.top+y);
+      if(map.contains(hit)&&!hit.closest(".leaflet-marker-icon,.leaflet-tooltip,.leaflet-interactive,.leaflet-control"))
+       return {x,y};
+     }
+     return null;
+    },index);
+    assert.ok(position,"A clear relocation target must be available");
+    await page.locator("#map").click({position});
     await page.locator("#confirmMove").click();
     await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===2);
     assert.equal(routeRequests.length,previous+2,name+" move requests both new route legs");
