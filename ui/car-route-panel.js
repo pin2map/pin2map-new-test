@@ -10,9 +10,9 @@
  const variantDistance=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
  const fmtTime=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return (h?h+" h ":"")+ (m%60)+" min";};
  class CarRoutePanel {
-  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer}){
+  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen}){
    if(!doc||!getElement||!icons)throw new TypeError("Route panel UI dependencies required");
-   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer});
+   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen});
    this.snapshot=null;this.visible=true;
   }
   bind(){
@@ -98,13 +98,22 @@
     if(button.hasAttribute("aria-expanded"))button.setAttribute("aria-expanded","false");
    }
   }
+  isOpen(){
+   return Boolean(this.snapshot?.ready&&this.visible);
+  }
+  syncVisibility(){
+   const panel=this.el("carRoutePanel"),open=this.isOpen();
+   const opening=open&&panel.classList.contains("hidden");
+   panel.classList.toggle("hidden",!open);
+   this.el("routeToggleHolder").classList.toggle("hidden",!this.snapshot?.ready);
+   const button=this.el("routePanelToggle");
+   button.setAttribute("aria-pressed",String(open));
+   button.setAttribute("aria-label",this.visible?"Routingdialog ausblenden":"Routingdialog einblenden");
+   if(opening)this.onOpen?.();
+  }
   setVisible(shown){
    this.visible=Boolean(shown);this.closeMenus();
-   const active=!!this.snapshot?.ready;
-   this.el("carRoutePanel").classList.toggle("hidden",!active||!this.visible);
-   const button=this.el("routePanelToggle");this.el("routeToggleHolder").classList.toggle("hidden",!active);
-   button.setAttribute("aria-pressed",String(active&&this.visible));
-   button.setAttribute("aria-label",this.visible?"Routingdialog ausblenden":"Routingdialog einblenden");
+   this.syncVisibility();
    this.onLayoutChange?.();
   }
   syncPinButtons(pin){
@@ -127,11 +136,9 @@
   render(snapshot){
    this.snapshot=snapshot;const active=!!snapshot?.ready;
    const panel=this.el("carRoutePanel"),transit=snapshot?.mode==="transit";
-   panel.classList.toggle("hidden",!active||!this.visible);
+   this.syncVisibility();
    panel.classList.toggle("transit-route-active",transit);
    if(!transit||!active)panel.classList.remove("transit-mode-picker");
-   const toggle=this.el("routePanelToggle");this.el("routeToggleHolder").classList.toggle("hidden",!active);
-   toggle.setAttribute("aria-pressed",String(active&&this.visible));
    if(!active){this.closeMenus();return;}
    const icon={car:"car",bicycle:"bike",pedestrian:"footprints",transit:"tram-front"}[snapshot.mode]||"car";
    if(this.el("routeModeIcon").dataset.pinIcon!==icon)this.icons.mount(this.el("routeModeIcon"),icon);

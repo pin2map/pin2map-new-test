@@ -115,6 +115,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     const button=page.locator("#"+id);
     const remove=await button.getAttribute("aria-pressed")==="true";
     const original=await page.locator("#pinName").inputValue();
+    const routeWasOpen=await page.locator("#carRoutePanel").isVisible();
     await button.click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true,id+" hides Pin dialog");
     if(id==="pinRouteWaypoint")return;
@@ -123,6 +124,12 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     assert.equal(await choiceDialog.getByRole("heading").textContent(),endpoint);
     await choiceDialog.getByRole("button",{name:remove?endpoint+" entfernen":"Aktueller Pin als "+endpoint}).click();
     await choiceDialog.waitFor({state:"hidden"});
+    if(!routeWasOpen)await page.waitForFunction(()=>
+     ["pinPanel","carRoutePanel"].some(id=>!document.getElementById(id).classList.contains("hidden")));
+    if(!routeWasOpen&&await page.locator("#carRoutePanel").isVisible()){
+     assert.equal(await page.locator("#pinPanel").isHidden(),true);
+     return;
+    }
     await page.locator("#pinPanel").waitFor();
     assert.equal(await page.locator("#pinName").inputValue(),original);
     // The following legacy assertions begin with a fresh marker click.
@@ -183,6 +190,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await openPin(2,"München");
    await setRole("pinRouteTarget");
    await page.locator("#carRoutePanel").waitFor({state:"visible",timeout:20000});
+   assert.equal(await page.locator("#pinPanel").isHidden(),true);
    await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===2,null,{timeout:20000});
    async function assertRouteFits(){
     await page.waitForFunction(()=>{

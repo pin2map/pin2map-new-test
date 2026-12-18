@@ -1121,7 +1121,8 @@
     fitGeometry(item,{maxZoom=11}={}){
       const bbox=this.geometryBounds(item);
       if(bbox?.isValid())this.map.fitBounds(bbox,{
-        paddingTopLeft:[45,90],paddingBottomRight:[45,55],maxZoom,animate:false
+        paddingTopLeft:[45,90],paddingBottomRight:[45,55],
+        maxZoom:maxZoom??this.basemapLayer?.options.maxZoom,animate:false
       });
     }
     destroy() {

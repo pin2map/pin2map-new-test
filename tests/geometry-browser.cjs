@@ -15,12 +15,19 @@ async function fitSelectedArea(page,geometry){
   L.Map.prototype.fitBounds=function(bounds,options){
    L.Map.prototype.fitBounds=original;
    const center=this.getCenter(),zoom=this.getZoom();
-   original.call(this,bounds,options);
    const expected=L.geoJSON(geometry).getBounds();
+   const fitFrom=start=>{
+    this.setView(expected.getCenter(),start,{animate:false});
+    original.call(this,bounds,options);
+    return {zoom:this.getZoom(),visible:this.getBounds().contains(expected)};
+   };
+   const low=fitFrom(3),high=fitFrom(this.getMaxZoom());
    window.areaFitCheck={
     correctBounds:bounds.equals(expected),
-    completelyVisible:this.getBounds().contains(expected),
-    zoomedIn:this.getZoom()>zoom
+    completelyVisible:low.visible&&high.visible,
+    zoomedIn:low.zoom>3,
+    zoomedOut:high.zoom<this.getMaxZoom(),
+    sameZoom:low.zoom===high.zoom
    };
    this.setView(center,zoom,{animate:false});
    return this;
@@ -28,7 +35,7 @@ async function fitSelectedArea(page,geometry){
  },geometry);
  await action.click();
  assert.deepEqual(await page.evaluate(()=>window.areaFitCheck),
-  {correctBounds:true,completelyVisible:true,zoomedIn:false});
+  {correctBounds:true,completelyVisible:true,zoomedIn:true,zoomedOut:true,sameZoom:true});
  await page.locator("#geometryFitArea").waitFor({state:"hidden",timeout:3000});
  assert.ok(await page.locator("#geometryEditor").isHidden());
 }

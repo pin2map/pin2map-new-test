@@ -325,6 +325,7 @@
       const navigation=window.Pin2MapQuickMapRoute;
       const endpoint=kind+"Id";
       const position=gpsLocation.currentPosition();
+      const routeWasOpen=routePanel.isOpen();
       selectPin(null);
       try{
         const choice=await quickRouteDialog.choose(navigation.recentPins(state.pins),position,{
@@ -341,7 +342,7 @@
           routeSession.endpoint(kind,choice.pinId,{toggle:false});
         }
       }finally{
-        if(pinOps.findPin(state,pin.id)){
+        if((routeWasOpen||!routePanel.isOpen())&&pinOps.findPin(state,pin.id)){
           routeEndpointPinId=pin.id;
           selectPin(pin.id);
         }
@@ -1409,6 +1410,7 @@
         if(route.waypointIds.length)showNotice("Apple Karten übernimmt hier nur Start und Ziel, keine Zwischenziele.");
         window.open(window.Pin2MapAppleMapsLinks.routeUrl(start,target),"_blank","noopener,noreferrer");
       },
+      onOpen:()=>{if(selectedPin())selectPin(null);},
       onLayoutChange:()=>routeMapView.scheduleFit(),onShowNotice:showNotice
     });
     routeSession=new window.Pin2MapCarRouteSession.CarRouteSession({
@@ -1425,7 +1427,7 @@
     renderRouteGuides();
     geometryEditor=new window.Pin2MapGeometryEditor({
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
-      onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:mapAdapter.getViewport().zoom}),
+      onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:null}),
       onWikipedia:name=>{
         const url="https://de.wikipedia.org/w/index.php?search="+encodeURIComponent(name);
         const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";

@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v496 – Routingdialog und vollständige Flächendarstellung
+
+Punkt 06: Beim Übergang vom ausgeblendeten zum sichtbaren Routingdialog schließt die App eine offene Pin-Auswahl. Die Endpunktauswahl öffnet den ursprünglichen Pin bei einem solchen Übergang nicht erneut. Bei einem bereits sichtbaren Routingdialog sind gezielte Pin-Auswahl und normale Endpunktbedienung weiterhin möglich.
+
+Punkt 12: „Fläche als Ganzes darstellen“ verwendet den verfügbaren Kartenausschnitt, die Grenzen des ausgewählten Objekts und den Maximalzoom der Basis-Kartenart. Die bisherige Begrenzung auf den Ausgangszoom entfällt. Die allgemeine Autozoom-Funktion bleibt unverändert.
+
+Der vollständige Auftrag bleibt offen. Nach Punkten 05, 06, 10, 11 und 12 stehen die Punkte 01–04, 07–09, 13 und 14 aus. Veröffentlichung und HTTPS-Prüfung dieses Teilstands laufen.
+
 ### v495 – Erster Teilstand der funktionalen und gestalterischen Weiterentwicklung
 
 Punkt 05: Die Eingabe „Ebene suchen“ im Übernahmedialog verwendet 16 CSS-Pixel. In v494 ergaben die vererbten Stile 14 CSS-Pixel. Die Zeilenhöhe bleibt fest und die Ebenenliste behält 208 CSS-Pixel. Reale iPhone-Abnahme ausstehend.
