@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v495 – Erster Teilstand der funktionalen und gestalterischen Weiterentwicklung
+
+Punkt 05: Die Eingabe „Ebene suchen“ im Übernahmedialog verwendet 16 CSS-Pixel. In v494 ergaben die vererbten Stile 14 CSS-Pixel. Die Zeilenhöhe bleibt fest und die Ebenenliste behält 208 CSS-Pixel. Reale iPhone-Abnahme ausstehend.
+
+Punkte 10 und 11: Der Routingdialog hat rechts einen Minus-Button, der den bestehenden Sichtbarkeitswechsel nutzt. Der GPX-Speicherbutton trägt das Diskettensymbol und die Beschriftung „Route als GPX-Pfad speichern“. Der Ebenendialog beginnt mit „GPX-Pfad speichern in:“.
+
+891 Node-Tests und die lokalen Modul- und Architekturprüfungen sind bestanden. Die Preview-Gates für diesen Teilstand sind ausstehend. Die Punkte 01–04, 06–09 und 12–14 sind weiter offen.
+
 ### v494 – Mehr Platz für Ebenen bei der Übernahme
 
 Der Übernahmedialog nutzt den bisherigen Platz der Schaltfläche „Entfernen“ für die Ebenenliste. Die Liste wächst von 160 auf 208 CSS-Pixel. Ihre Höhe bleibt beim Filtern stabil. Die HTTPS-Preview liefert Worker v494 und die betroffenen Dateien bytegleich mit Commit `a8d1cbb0`. Im Vergleich mit v493 blieb die gemessene Dialoghöhe je Browser identisch. Chromium und WebKit zeigen bei einer längeren Liste fünf vollständige Zeilen statt vier. 891 Node-Tests, die Modul- und Architekturprüfungen und der vollständige Pages-Lauf sind bestanden. Beim ersten Pages-Versuch war das Overlap-Modul beim Kartenstart im Browser unverfügbar. Die Datei wurde anschließend bytegleich ausgeliefert und der unveränderte Wiederholungslauf bestand. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages-Prüflauf](https://github.com/pin2map/pin2map-new-test/actions/runs/50129366113) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50129365863) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50129366035)

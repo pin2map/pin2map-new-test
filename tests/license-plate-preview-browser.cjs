@@ -111,7 +111,9 @@ async function run(engine){
   assert.ok(appearance.name<appearance.title,JSON.stringify(appearance));
   assert.equal(appearance.weight,"400");
   assert.notEqual(appearance.color,appearance.border);
-  await prompt.getByRole("searchbox",{name:"Ebene suchen"}).fill("Priv");
+  const layerSearch=prompt.getByRole("searchbox",{name:"Ebene suchen"});
+  assert.equal(await layerSearch.evaluate(input=>getComputedStyle(input).fontSize),"16px");
+  await layerSearch.fill("Priv");
   assert.equal(await prompt.evaluate(node=>node.offsetHeight),height);
   await prompt.getByRole("button",{name:"Privat",exact:true}).click();
   assert.equal(await page.locator("#geometryEditor").isHidden(),true);

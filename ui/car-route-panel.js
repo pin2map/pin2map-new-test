@@ -36,6 +36,7 @@
    this.el("routeOptimize").addEventListener("click",()=>this.chooseWaypoints("optimal"));
    this.el("routeApple").addEventListener("click",()=>this.onApple());
    this.el("routeSetLayer").addEventListener("click",event=>this.onAssignLayer(event.currentTarget.getBoundingClientRect()));
+   this.el("routeHide").addEventListener("click",()=>this.setVisible(false));
    this.el("routePanelToggle").addEventListener("click",()=>this.setVisible(!this.visible));
    for(const [id,name] of Object.entries(fixedMenus))
     this.el(id).addEventListener("click",()=>this.toggleSubmenu(id,name));

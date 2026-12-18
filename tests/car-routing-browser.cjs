@@ -217,7 +217,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.ok(Math.abs(stage.center-viewport.width/2)<=2&&stage.width>=whole.width-1&&
     (Math.abs(stage.center-whole.center)>2||stage.width>whole.width+2),
     "Stage fit centers the selected geometry even when Leaflet uses the same integer zoom");
-   await page.locator("#routePanelToggle").click();
+   const hideRoute=page.locator("#carRoutePanel").getByRole("button",{name:"Routingdialog ausblenden"});
+   assert.equal(await hideRoute.evaluate(node=>node===node.parentElement.lastElementChild),true);
+   await hideRoute.click();
+   assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
    await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
    await page.locator("#routePanelToggle").click();
    await assertRouteFits();
@@ -901,7 +904,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.notEqual(await options.first().evaluate(node=>getComputedStyle(node).backgroundColor),
     await options.nth(1).evaluate(node=>getComputedStyle(node).backgroundColor));
    for(let i=0;i<2;i++){
-    await page.locator("#routeSetLayer").click();
+    await page.locator("#carRoutePanel").getByRole("button",{name:"Route als GPX-Pfad speichern"}).click();
+    await page.locator("#temporaryLayerPicker").getByText("GPX-Pfad speichern in:",{exact:true}).waitFor();
     await page.locator("#temporaryLayerPicker").getByRole("option",{name:/Privat/}).click();
    }
    const waitForGpxSaves=async()=>{
