@@ -151,11 +151,11 @@ async function run(browserType,name){
    assert.equal(await pinNotes.getAttribute("data-probe-focused"),null);
    const note=stripedPage.locator("#app #pinMobileNoteEditor");
    await note.waitFor();
-   assert.equal(await note.locator("textarea").evaluate(node=>node===document.activeElement),true);
-   await note.locator("textarea").fill("Streifentest");
+   assert.equal(await note.locator("#pinNoteEditorText").evaluate(node=>node===document.activeElement),true);
+   await note.locator("#pinNoteEditorText").fill("Streifentest");
    await note.locator("#pinNoteEditorDone").click();
    await note.waitFor({state:"hidden"});
-   assert.equal(await stripedPage.locator("#pinNotes").inputValue(),"Streifentest");
+   assert.equal(await stripedPage.locator("#pinNotes").textContent(),"Streifentest");
    await stripedPage.locator("#closePin").click();
    await stripedPage.locator("#ipadProbeMenu").click();
    const searchMenu=stripedPage.locator("#searchTypeMenu");

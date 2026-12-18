@@ -837,7 +837,7 @@
     getRiverLabelTargets(){
       return (this.riverNameMarkers||[]).flatMap(item=>{
         if(item.marker.options.opacity===0)return [];
-        const element=item.marker.getElement()?.querySelector(".p2m-river-name-label");
+        const element=item.marker.getElement()?.querySelector(".p2m-feature-marker,.p2m-area-pin");
         if(!element)return [];
         const r=element.getBoundingClientRect();
         if(r.width<=0||r.height<=0)return [];
@@ -852,7 +852,7 @@
         return {left:r.left,right:r.right,top:r.top,bottom:r.bottom};
       };
       return (this.areaNameMarkers||[]).flatMap(item=>{
-        const element=item.marker.getElement()?.querySelector(".p2m-area-name-label,.p2m-area-pin");
+        const element=item.marker.getElement()?.querySelector(".p2m-feature-marker,.p2m-area-pin");
         if(!element||item.marker.getElement().style.visibility==="hidden")return [];
         const r=rect(element);
         if(r.right<=r.left||r.bottom<=r.top)return [];
@@ -1076,10 +1076,11 @@
             onRiverLine(river,{lat:e.latlng.lat,lng:e.latlng.lng});
           });
         }
-        if((river.chains||[]).some(chain=>chain.length>=2)&&river.name&&(!labelTypes||labelTypes.rivers)){
+        if((river.chains||[]).some(chain=>chain.length>=2)){
+          const symbolOnly=!river.name||(labelTypes&&!labelTypes.rivers);
           const name=window.Pin2MapFeatureLabel.create(
-            "river",river,layerColors[river.layerId]||"#1689e5",document);
-          name.querySelector(".p2m-feature-label-name").append(riverLengthLabel(this.map,river.chains));
+            "river",river,symbolOnly?color:(layerColors[river.layerId]||"#1689e5"),document,{symbolOnly});
+          if(!symbolOnly)name.querySelector(".p2m-feature-label-name").append(riverLengthLabel(this.map,river.chains));
           // The initial coordinate is only a placeholder; updateRiverLabels
           // immediately moves it onto the currently visible section.
           const marker=window.L.marker([0,0],{
@@ -1094,6 +1095,7 @@
             const point=marker.getLatLng();
             onRiverLine(river,{lat:point.lat,lng:point.lng});
           });
+          marker.getElement()?.setAttribute("aria-label",river.name||"Fluss");
           this.riverNameMarkers.push({marker,id:river.id,name:river.name,chains:river.chains});
         }
       }

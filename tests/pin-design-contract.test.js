@@ -5,7 +5,7 @@ const marker=require("../ui/pin-marker-view.js");
 const NoteEditor=require("../ui/pin-note-editor.js");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 test("compact 30x40 pin retains three status sectors and a yellow 52x56 test hitbox",()=>{
- const pin={id:"p",name:"Test",note:"Eine Notiz",url:"obsidian://note/a",gpxKey:"track"};
+ const pin={id:"p",name:"Test",categoryId:"city",note:"Eine Notiz",noteLinks:[{start:0,end:4,href:"obsidian://note/a"}],gpxKey:"track"};
  const look=marker.appearance({pin,color:"#2474b7",selected:true});
  assert.match(look.html,/pin-marker selected/);
  assert.match(look.html,/viewBox="0 0 30 40"/);
@@ -21,10 +21,11 @@ test("compact 30x40 pin retains three status sectors and a yellow 52x56 test hit
  assert.match(css,/#map \.leaflet-marker-icon\.pin-icon\{[^}]*background:rgba\(255,224,0,\.55\)/);
  assert.match(read("map-adapter-leaflet.js"),/iconAnchor:\[0,47\]/);
 });
-test("all 8 note URL GPX combinations map to independent sector colors",()=>{
+test("note, link and GPX content maps to the corresponding sector colors",()=>{
  const fills={note:"#d94f55",url:"#2979d1",gpx:"#8f989f"};
  for(let mask=0;mask<8;mask++){
-  const pin={id:"p",note:mask&1?"Notiz":"",url:mask&2?"mailto:a@example.org":"",
+  if((mask&2)&&!(mask&1))continue; // A link always has visible note text.
+  const pin={id:"p",note:mask&1?"Notiz":"",noteLinks:mask&2?[{start:0,end:5,href:"mailto:a@example.org"}]:[],
    gpxKey:mask&4?"track":null};
   const flags=marker.statusFlags(pin);
   assert.deepEqual(flags,{note:!!(mask&1),url:!!(mask&2),gpx:!!(mask&4)});
@@ -64,7 +65,6 @@ test("optional GPX row and weather view are isolated from persistence",()=>{
  assert.match(details,/setWeather\(enabled\)/);
  assert.match(details,/pin\.gpxKey\|\|pin\.gpxTrackId/);
  assert.match(css,/#pinPanel \.pin-gpx-actions/);
- assert.match(css,/#pinPanel #pinUrlButton\.has-url::after/);
  assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\):not\(#pinNotesExpand\)/);
 });
 

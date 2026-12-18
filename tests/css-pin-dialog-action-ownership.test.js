@@ -10,11 +10,7 @@ const rule=selector=>{
   return css.slice(start+selector.length+1,css.indexOf("}",start));
 };
 test("pin editor shared selector owns all compact action dimensions",()=>{
-  assert.ok(css.includes("#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinUrlButton,#pinWikipedia,#pinWeather),"));
-  const body=rule("#pinUrlBlock .pin-url-actions button");
-  assert.ok(body.includes("min-width:52px"));
-  assert.ok(body.includes("border-radius:8px"));
-  assert.ok(body.includes("height:34px"));
+  assert.ok(css.includes("#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinWikipedia,#pinWeather),"));
 });
 test("delete action remains available and the footer OK is size-token driven",()=>{
   const del=rule("#pinPanel #deletePin.p2m-icon-control");

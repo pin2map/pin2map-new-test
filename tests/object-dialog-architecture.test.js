@@ -9,7 +9,6 @@ const pin=read("ui/pin-editor.js");
 const details=read("ui/pin-details.js");
 const geometry=read("ui/geometry-editor.js");
 const layers=read("ui/pin-layer-picker.js");
-const url=read("ui/object-url-popup.js");
 const del=read("ui/object-delete-dialog.js");
 const pinDelete=read("ui/pin-delete-dialog.js");
 const html=read("index.html");
@@ -40,13 +39,9 @@ test("layer filter has a single behavior owner, not a second geometry implementa
  assert.doesNotMatch(geometry,/applyFilter\(\)/);
  assert.doesNotMatch(geometry,/toLocaleLowerCase\(/);
 });
-test("URL editing and deletion are shared controllers, not parallel business logic",()=>{
- assert.match(url,/class ObjectUrlPopup/);
- assert.match(url,/setCustomValidity/);
- assert.match(url,/keyboardAnchor/);
- assert.match(details,/new Url\(/);
- assert.match(geometry,/this\.urlController=new Url\(/);
- assert.doesNotMatch(geometry,/new URL\(/);
+test("note editing and deletion use shared controllers",()=>{
+ assert.match(details,/Editor\.bindInline/);
+ assert.match(core,/Editor\.bindInline/);
  assert.match(del,/class ObjectDeleteDialog/);
  assert.match(pinDelete,/extends Base/);
  assert.match(geometry,/this\.deleteController=new Controller\(/);
@@ -55,7 +50,7 @@ test("URL editing and deletion are shared controllers, not parallel business log
 test("single green OK label and four-part footer can be changed in one place",()=>{
  assert.match(core,/const OK_LABEL="OK"/);
  assert.match(core,/static arrangeFooter\(/);
- assert.match(core,/\[layer,move,url,wiki,meteo,ok\]/);
+ assert.match(core,/\[layer,move,wiki,meteo,ok\]/);
  assert.match(pin,/core\.configureOk\(this\.element\("closePin"\)\)/);
  assert.match(geometry,/this\.core\.configureOk\(ok\)/);
  assert.match(geometry,/this\.core\.makeNotes\(/);
@@ -64,7 +59,7 @@ test("single green OK label and four-part footer can be changed in one place",()
  assert.match(core,/static bindNoteLaunch\(/);
  assert.match(geometry,/Pin2MapPinNoteEditor/);
  assert.ok(html.includes('src="./ui/object-dialog-core.js"'));
- for(const module of ["object-dialog-core","object-url-popup","object-delete-dialog"]){
+ for(const module of ["object-dialog-core","pin-note-editor","object-delete-dialog"]){
   assert.ok(sw.includes('"./ui/'+module+'.js"'));
   assert.ok(html.includes('src="./ui/'+module+'.js"'));
  }
@@ -77,7 +72,7 @@ test("shared picker uses DOM identity and the same rendered hidden-state semanti
  assert.doesNotMatch(layers,/event\.target\.closest\?\.\(/);
  assert.match(css,/#geometryLayerMenu \.pin-layer-option\[hidden\]/);
  assert.match(css,/#geometryLayerMenu\.pin-layer-menu\.hidden\{display:none\}/);
- assert.match(css,/#app \.object-editor \.object-editor-notes textarea\.object-editor-notes-input\{\s*background:#fff/);
+ assert.match(css,/#app \.object-editor \.object-editor-notes \.object-editor-notes-input\{\s*background:#fff/);
 });
 test("Pin and geometry launch the same note editor on mobile focus and explicit expand",()=>{
  assert.match(core,/static bindNoteLaunch\(/);
@@ -85,13 +80,12 @@ test("Pin and geometry launch the same note editor on mobile focus and explicit 
  assert.match(geometry,/this\.core\.bindNoteLaunch\(/);
  assert.match(core,/textarea\.addEventListener\("focus"/);
  const css=read("styles.css");
- assert.match(css,/\.pin-note-editor > textarea\{/);
+ assert.match(css,/\.pin-note-editor > \.note-link-field\{/);
  assert.match(css,/\.pin-note-editor-actions button:last-child\{/);
 });
 
 test("all object dialogs share overlay layout and map anchoring owner",()=>{
  assert.match(core,/static layerMenuLayout\(/);
- assert.match(core,/if\(kind==="layer"\)\{[\s\S]*?this\.layerMenuLayout\(/);
  assert.doesNotMatch(core,/kind==="layer"\?260/);
  assert.doesNotMatch(core,/Math\.max\(45,bottom-upper\)/);
  assert.match(geometry,/Positioner\.clampedObjectAnchor\(/);

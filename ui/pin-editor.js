@@ -46,7 +46,7 @@
     });
     core.arrangeFooter(panel.querySelector?.(".pin-actions"),{
      move:this.element("movePin"),layer:this.element("pinLayerPicker"),
-     url:this.element("pinUrlButton"),wiki:this.element("pinWikipedia"),
+     wiki:this.element("pinWikipedia"),
      meteo:this.element("pinWeather"),ok:this.element("closePin")
     });
     core.mountDeleteSymbol(this.element("deletePin"),"pin",doc,root.Pin2MapIcons);

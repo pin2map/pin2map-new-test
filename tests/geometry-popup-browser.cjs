@@ -1,12 +1,13 @@
 "use strict";
 /* Actual browser geometry: a DOM-only fixture avoids persisted user data.
- * Validate the rendered, portalled area URL overlay on desktop, tablet & phone.
+ * Validate the layer picker and note links on desktop, tablet and phone.
  */
 const assert=require("node:assert/strict");
-const {chromium}=require("playwright");
+const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 (async()=>{
- const browser=await chromium.launch({headless:true,...(process.env.PIN2MAP_CHROMIUM_EXECUTABLE?
+ const engine=process.env.PIN2MAP_BROWSER==="webkit"?webkit:chromium;
+ const browser=await engine.launch({headless:true,...(process.env.PIN2MAP_CHROMIUM_EXECUTABLE?
   {executablePath:process.env.PIN2MAP_CHROMIUM_EXECUTABLE}:{})});
  try{
   for(const viewport of [{width:1280,height:800},{width:820,height:1180},{width:390,height:844}]){
@@ -26,33 +27,18 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        note:"",url:""};
       editor.show("area",item,[{id:"private",name:"Privat",color:"#326cc2",visible:true}],
        {x:Math.round(width*.45),y:Math.round(height*.48)});
-      editor.linkButton.click();
-      const popup=editor.urlPopup, panel=editor.panel;
-      const rect=popup.getBoundingClientRect(),p=panel.getBoundingClientRect();
+      const panel=editor.panel,p=panel.getBoundingClientRect();
       const header=editor.header.getBoundingClientRect();
       const actions=editor.actions.getBoundingClientRect();
-      const title=getComputedStyle(popup.querySelector("legend")).textAlign;
-      editor.linkButton.click();
+      window.linkGeometryFixture={editor,item};
       editor.layerButton.click();
       const menu=editor.layerMenu,m=menu.getBoundingClientRect();
-      return {position:getComputedStyle(popup).position,display:"flex",title,
-       popup:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,
-        width:rect.width,height:rect.height},
+      return {
        menu:{position:getComputedStyle(menu).position,display:getComputedStyle(menu).display,
         left:m.left,right:m.right,top:m.top,bottom:m.bottom,width:m.width,height:m.height},
        panel:{left:p.left,right:p.right,top:p.top,bottom:p.bottom},
-       headerBottom:header.bottom,actionsTop:actions.top,
-       visible:rect.width>0&&rect.height>0};
+       headerBottom:header.bottom,actionsTop:actions.top};
     },viewport);
-    assert.equal(state.position,"fixed",JSON.stringify({viewport,state}));
-    assert.equal(state.display,"flex",JSON.stringify({viewport,state}));
-    assert.equal(state.title,"left",JSON.stringify({viewport,state}));
-    assert.equal(state.visible,true,JSON.stringify({viewport,state}));
-    assert.ok(state.popup.left>=state.panel.left-2,JSON.stringify({viewport,state}));
-    assert.ok(state.popup.right<=state.panel.right+2,JSON.stringify({viewport,state}));
-    assert.ok(state.popup.top>=state.headerBottom-2,JSON.stringify({viewport,state}));
-    assert.ok(state.popup.bottom<=state.actionsTop+2,JSON.stringify({viewport,state}));
-    assert.ok(state.popup.bottom<=viewport.height,JSON.stringify({viewport,state}));
     assert.equal(state.menu.position,"absolute",JSON.stringify({viewport,state}));
     assert.notEqual(state.menu.display,"none",JSON.stringify({viewport,state}));
     assert.ok(state.menu.left>=state.panel.left-2,JSON.stringify({viewport,state}));
@@ -60,7 +46,38 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.ok(state.menu.top>=state.headerBottom-2,JSON.stringify({viewport,state}));
     assert.ok(state.menu.bottom<=state.actionsTop+2,JSON.stringify({viewport,state}));
     console.log("PASS area layer popup containment",viewport.width+"x"+viewport.height,state.menu);
-    console.log("PASS area URL viewport geometry",viewport.width+"x"+viewport.height,state.popup);
+    await page.evaluate(()=>{
+      const {editor}=window.linkGeometryFixture;
+      editor.dismissPopup();
+      editor.expandButton.click();
+      window.open=url=>{window.openedNoteLink=url;};
+    });
+    const field=page.locator("#geometryNoteEditorText:visible");
+    await field.fill("Karte und https://example.net");
+    await field.evaluate(el=>{
+      const range=new Range();
+      range.setStart(el.firstChild,0);range.setEnd(el.firstChild,5);
+      getSelection().removeAllRanges();getSelection().addRange(range);
+    });
+    const mode=page.getByRole("button",{name:"Link",exact:true});
+    await mode.click();
+    const dialog=page.locator(".note-link-dialog");
+    await dialog.getByLabel("Internetadresse").fill("https://example.org/karte");
+    const box=await dialog.boundingBox();
+    assert.ok(box&&box.width>120&&box.y>=0&&box.y+box.height<=viewport.height);
+    await dialog.getByRole("button",{name:"OK",exact:true}).click();
+    assert.equal(await field.getByRole("link",{name:"Karte"}).getAttribute("href"),"https://example.org/karte");
+    await mode.click();
+    await field.getByRole("link",{name:"Karte"}).click();
+    assert.equal(await page.evaluate(()=>window.openedNoteLink),"https://example.org/karte");
+    await page.locator("#geometryNoteEditorDone:visible").click();
+    const inline=page.locator('#geometryNotes:visible').getByRole("link",{name:"Karte"});
+    await inline.click();
+    assert.equal(await page.locator("#geometryMobileNoteEditor:visible").count(),0);
+    assert.deepEqual(await page.evaluate(()=>window.linkGeometryFixture.item.noteLinks),
+      [{start:0,end:5,href:"https://example.org/karte"}]);
+    console.log("PASS geometry note links",viewport.width+"x"+viewport.height);
+
    }finally{await context.close();}
   }
  }finally{await browser.close();}

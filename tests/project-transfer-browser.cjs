@@ -183,10 +183,9 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.ok(await notes.locator("#pinNotesExportList").evaluate(list=>list.scrollHeight>list.clientHeight));
     await note.fill("Erweiterte Notiz");
     await page.locator("#pinNotesExportCopy").click();
-    const plain="Transfervertrag\n48.1, 9.2\n01.12.2026 • 13:34\nhttps://example.org/weg\nErweiterte Notiz";
+    const plain="Transfervertrag\n48.1, 9.2\n01.12.2026 • 13:34\nErweiterte Notiz";
     await page.waitForFunction(expected=>window.copiedPinTexts===expected,plain);
-    assert.equal(await notes.locator("a").getAttribute("href"),"https://example.org/weg");
-    assert.equal(await notes.locator("a").getAttribute("target"),"_blank");
+    assert.equal(await notes.locator("a").count(),0);
     await page.evaluate(()=>{
       const prototype=window.Pin2MapPinNotesExport.prototype;
       const send=prototype.send;
@@ -482,9 +481,9 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#transferAdd").click();
     await panel.waitFor({state:"hidden"});
     const obsidianImport=await snapshot();
-    assert.deepEqual(obsidianImport.pins.map(({name,note,url})=>({name,note,url})),[
-      {name:"Hafen",note:"Am Wasser",url:sourceLink},
-      {name:"Markt",note:"Markttag",url:sourceLink}
+    assert.deepEqual(obsidianImport.pins.map(({name,note,noteLinks})=>({name,note,href:noteLinks[0].href})),[
+      {name:"Hafen",note:"Am Wasser\n\nObsidian-Quelle",href:sourceLink},
+      {name:"Markt",note:"Markttag\n\nObsidian-Quelle",href:sourceLink}
     ]);
     assert.deepEqual(obsidianImport.pins.map(pin=>pin.layerId),["private","private"]);
     assert.equal(obsidianImport.layers.length,shapes.project.layers.length);

@@ -526,10 +526,10 @@ const viewports=[
    assert.equal(await newArea.first().evaluate(el=>getComputedStyle(el).animationName),
      "none","Reduced motion disables the freshly saved area pulse");
    await page.emulateMedia({reducedMotion:"no-preference"});
-   await page.locator('#map .p2m-area-name-wrap[aria-label="Testfläche"] :is(.p2m-area-name-label,.p2m-area-pin):visible').click();
+   await page.locator('#map .p2m-area-name-wrap[aria-label="Testfläche"] .p2m-area-pin:visible').click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
-   assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),5);
+   assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),4);
    assert.equal(await page.locator("#geometryEditor .geometry-actions .geometry-color").count(),1);
    // Color and layer badges must have identical relative box geometry, as
    // required by the existing central UI control contract.
@@ -632,7 +632,7 @@ const viewports=[
    async function assertLayerStrip(locator,layerHex){
      const info=await locator.evaluate((label,hex)=>{
        const type=label.querySelector(".p2m-feature-label-type").getBoundingClientRect();
-       const status=label.querySelector(".p2m-object-status").getBoundingClientRect();
+       const status=label.querySelector(".p2m-feature-label-name").getBoundingClientRect();
        const outer=label.getBoundingClientRect();
        const pseudo=getComputedStyle(label,"::before");
        const border=getComputedStyle(label);
@@ -664,7 +664,7 @@ const viewports=[
      assert.ok(info.contrast>=7,
        "Black type icon must remain clearly readable (>=7:1) on the tinted layer strip: "+JSON.stringify(info));
      assert.ok(Math.abs(info.midpoint-info.stripRight)<=1.1,
-       "Colored area must end halfway between type icon and note/URL circle: "+JSON.stringify(info));
+       "Colored area must end halfway between type icon and name: "+JSON.stringify(info));
      // CSS absolute positioning fills the padding box, not the 1px border.
      // The approved outer label border must remain visible on all sides.
      assert.ok(Math.abs(info.innerHeight-info.stripHeight)<=1.1,
@@ -675,7 +675,7 @@ const viewports=[
    const areaLabel=page.locator(".p2m-area-name-label").first();
    await assertLayerStrip(areaLabel,areaLayerHex);
    assert.equal(await areaLabel.locator('img[src$="03-state.svg"]').count(),1);
-   assert.equal(await areaLabel.locator(".p2m-object-status svg path").count(),2);
+   assert.equal(await areaLabel.locator("..").locator(".p2m-area-pin .p2m-object-status svg path").count(),2);
    await page.locator("#geometryNotes").fill("Testkommentar");
    // Touch devices open the shared full-screen note editor. Save/close it
    // explicitly before using the geometry dialog's own OK button.
@@ -685,7 +685,7 @@ const viewports=[
      assert.equal(await page.locator("#geometryMobileNoteEditor").isHidden(),true);
    }
    await page.locator("#geometryNotes").blur();
-   const noteStatus=await page.locator(".p2m-area-name-label .p2m-object-status path").first().getAttribute("fill");
+   const noteStatus=await page.locator(".p2m-area-name-wrap .p2m-area-pin .p2m-object-status path").first().getAttribute("fill");
    assert.equal(noteStatus,"#d94f55","A note colors only the left half red");
    await page.locator('.geometry-actions .geometry-ok').click();
    assert.equal(await page.locator("#geometryEditor").isHidden(),true);
@@ -696,7 +696,7 @@ const viewports=[
      "Area polygon must not have the Leaflet interactive hit-target class");
    await page.locator(".p2m-area-name-label").first().click({force:true});
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:5000});
-   assert.equal(await page.locator("#geometryNotes").inputValue(),"Testkommentar");
+   assert.equal(await page.locator("#geometryNotes").textContent(),"Testkommentar");
    await fitSelectedArea(page,savedArea.geometry);
 
    // The shared geocoder spaces successive text searches.
@@ -917,13 +917,13 @@ const viewports=[
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometrySearchBusy").isHidden(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
-   assert.equal(await page.locator("#geometryEditor .geometry-link").isVisible(),true);
-   assert.equal(await page.locator("#geometryEditor .geometry-actions button:not(.hidden)").count(),5);
+   assert.equal(await page.locator("#geometryEditor .geometry-link").count(),0);
+   assert.equal(await page.locator("#geometryEditor .geometry-actions button:not(.hidden)").count(),4);
    const riverActionOrder=await page.locator("#geometryEditor .geometry-actions button:not(.hidden)")
      .evaluateAll(buttons=>buttons.map(b=>b.getAttribute("aria-label")));
-   assert.deepEqual(riverActionOrder,["Ebene: Privat","Objektfarbe auswählen","Link","Wikipedia","Dialog schließen"],
+   assert.deepEqual(riverActionOrder,["Ebene: Privat","Objektfarbe auswählen","Wikipedia","Dialog schließen"],
      "River editor must have individual color at the second footer position");
-   // Geometry-specific layer and URL popups must work even after search flows.
+   // Geometry-specific layer popup must work even after search flows.
    await page.locator("#geometryEditor .geometry-layer").click();
    await page.locator("#geometryLayerMenu").waitFor({state:"visible"});
    const geometryLayerRows=page.locator("#geometryLayerMenu .pin-layer-option");
@@ -932,18 +932,7 @@ const viewports=[
    assert.ok(geometryLayerBounds&&geometryLayerBounds.width>=120&&geometryLayerBounds.height>=40,
      "Geometry layer menu remains usable");
    await geometryLayerRows.filter({hasText:"Privat"}).click();
-   await page.locator("#geometryEditor .geometry-link").click();
-   await page.locator("#geometryUrlBlock").waitFor({state:"visible"});
-   const geometryUrl=await page.locator("#geometryUrlBlock").boundingBox();
-   const geometryField=await page.locator("#geometryUrlBlock .pin-url-field").boundingBox();
-   const geometryActions=await page.locator("#geometryUrlBlock .pin-url-actions").boundingBox();
-   assert.ok(geometryUrl&&geometryField&&geometryActions&&geometryUrl.width>=120&&geometryUrl.height>=140,
-     "Geometry URL editor must have a usable surface");
-   assert.ok(geometryField.y>=geometryUrl.y&&geometryField.y+geometryField.height<=geometryActions.y+2,
-     "Geometry URL textarea must not overlap its actions");
-   assert.ok(geometryActions.y+geometryActions.height<=geometryUrl.y+geometryUrl.height+2,
-     "Geometry URL actions remain inside the surface");
-   await page.locator("#geometryEditor .geometry-link").click();
+   assert.equal(await page.locator("#geometryUrlBlock").count(),0);
    const river=(await waitForStored(project=>project?.rivers?.length>=1,"river")).rivers[0];
    assert.equal(river.layerId,"private");
    assert.equal(river.color,undefined);

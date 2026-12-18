@@ -305,13 +305,9 @@
   const pinDetails=new window.Pin2MapPinDetails({
     weatherView,
     getElement:$,document,
-    onNote:value=>{
+    onNote:(value,noteLinks)=>{
       const p=selectedPin();if(!p)return;
-      pinOps.updateDetails(state,p.id,{note:value});save();renderMarkers();
-    },
-    onUrl:value=>{
-      const p=selectedPin();if(!p)return;
-      pinOps.updateDetails(state,p.id,{url:value});save();renderMarkers();
+      pinOps.updateDetails(state,p.id,{note:value,noteLinks});save();renderMarkers();
     },
     onWikipedia:()=>{
       const name=selectedPin()?.name?.trim();if(!name){showNotice("Bitte zuerst einen Pin-Namen eingeben");return;}
@@ -366,9 +362,9 @@
   });
   const noteEditor=new window.Pin2MapPinNoteEditor({
     getElement:$,document,
-    onChange:value=>{
+    onChange:(value,noteLinks)=>{
       const pin=selectedPin();
-      if(pin){pinOps.updateDetails(state,pin.id,{note:value});$("pinNotes").value=value;save();renderMarkers();}
+      if(pin){pinOps.updateDetails(state,pin.id,{note:value,noteLinks});pinDetails.renderNote(pin);save();renderMarkers();}
     },
     onClose:()=>{updatePanelLayout();}
   });
@@ -411,7 +407,6 @@
       pinInfoMenu.close();
       nameLabelMenu.close();
       basemapMenu.close();
-      pinDetails.closeTransient();
       pinNavigation.close();
       noteEditor.close?.();
       pinLayerPicker.setOpen(false);
@@ -1156,7 +1151,6 @@
   });
   const mapInteraction=new window.Pin2MapMapInteractionController({
     getElement:$,
-    closeTransient:()=>pinDetails.closeTransient(),
     onMoveBegin:()=>moveController.begin(),
     isTemporaryMoveActive:()=>temporaryMove.isActive(),
     onTemporaryMoveCancel:()=>temporaryMove.cancel(),
@@ -1278,7 +1272,7 @@
       textarea:$("pinNotes"),expand:$("pinNotesExpand"),editor:noteEditor,
       getName:()=>selectedPin()?.name||"",
       getNote:()=>selectedPin()?.note||"",
-      closeTransient:()=>pinDetails.closeTransient(),
+      getNoteLinks:()=>selectedPin()?.noteLinks,
       directTouchFocus:standaloneIpad,
       matchMedia:query=>window.matchMedia(query)
     });

@@ -1,55 +1,29 @@
 "use strict";
-/* Inline pin notes plus a viewport-level URL popover. Pure DOM presentation;
+/* Inline pin notes. Pure DOM presentation;
  * project mutation, persistence and navigation are injected by app.js. */
 (function(root){
  class PinDetails{
-  constructor({getElement,document:doc,onNote,onUrl,onWikipedia,onLayout,weatherView,onRouteAction=null,onWaypointAction=null}){
-   if([getElement,onNote,onUrl,onWikipedia,onLayout].some(v=>typeof v!=="function")||!doc)
+  constructor({getElement,document:doc,onNote,onWikipedia,onLayout,weatherView,onRouteAction=null,onWaypointAction=null}){
+   if([getElement,onNote,onWikipedia,onLayout].some(v=>typeof v!=="function")||!doc)
     throw new TypeError("Pin detail ports required");
-   this.el=getElement;this.document=doc;this.onNote=onNote;this.onUrl=onUrl;
+   this.el=getElement;this.document=doc;this.onNote=onNote;
    this.weatherView=weatherView;this.onWikipedia=onWikipedia;this.onLayout=onLayout;this.onRouteAction=onRouteAction;this.onWaypointAction=onWaypointAction;
-   this.pinId=null;this.mode="notes";this.urlSnapshot="";this.weatherMode=false;
+   this.pinId=null;this.weatherMode=false;
    this.routingMode=null;
-   // The URL overlay is viewport-positioned. Keep it out of the pin
-   // panel's stacking/overflow context, exactly as in the reference UI.
-   // The shared controller still constrains it to the panel rectangle.
-   doc.body?.append?.(this.el("pinUrlBlock"));
-   const Url=root.Pin2MapObjectUrlPopup;
-   if(!Url)throw new Error("Shared URL popup controller missing");
-   this.urlController=new Url({
-    document:doc,panel:this.el("pinPanel"),
-    header:this.el("pinPanel")?.querySelector?.(".pin-editor-head"),
-    footer:this.el("pinPanel")?.querySelector?.(".pin-actions"),
-    popup:this.el("pinUrlBlock"),trigger:this.el("pinUrlButton"),
-    input:this.el("pinUrl"),save:this.el("pinUrlSave"),open:this.el("pinUrlOpen"),
-    getValue:()=>this.urlSnapshot,
-    onSave:value=>{this.urlSnapshot=value;this.onUrl(value);},
-    onState:open=>{this.mode=open?"url":"notes";}
-   });
-
   }
-  positionPopup(){this.urlController.position();}
-  show(mode){this.urlController.show(mode==="url");}
   render(pin){
    this.pin=pin;
-   if(!pin){this.weatherView?.hide();this.pinId=null;this.show("notes");this.el("pinGpxActions")?.classList.add("hidden");return;}
+   if(!pin){this.weatherView?.hide();this.pinId=null;this.el("pinGpxActions")?.classList.add("hidden");return;}
    if(this.pinId!==pin.id){
-    this.pinId=pin.id;this.urlSnapshot=String(pin.url||"");
-    this.el("pinNotes").value=String(pin.note||"");
-    this.el("pinUrl").value=this.urlSnapshot;
-    this.show("notes");
+    this.pinId=pin.id;
+    this.renderNote(pin);
+
     this.setRouting(null);
     this.setWeather(false);
    }else{
-    const notes=this.el("pinNotes"),url=this.el("pinUrl");
-    if(this.document.activeElement!==notes)notes.value=String(pin.note||"");
-    if(this.mode!=="url"&&this.document.activeElement!==url){
-     this.urlSnapshot=String(pin.url||"");url.value=this.urlSnapshot;
-    }
+    if(this.document.activeElement!==this.el("pinNotes"))this.renderNote(pin);
    }
    if(this.weatherMode)this.weatherView?.show(pin);
-   this.refreshUrlOpen();
-   this.el("pinUrlButton").classList.toggle("has-url",Boolean(String(pin.url||"").trim()));
    // GPX UI is future-only until a concrete persisted track association exists.
    const hasGpx=Boolean(pin.gpxAttachment?.chains?.length||pin.gpxKey||pin.gpxTrackId||pin.gpxFileId||pin.gpxRef);
    this.el("pinGpxActions")?.classList.toggle("hidden",!hasGpx);
@@ -105,28 +79,28 @@
    }
    this.onLayout(false);
   }
-  normalizedUrl(raw){return this.urlController.normalizedUrl(raw);}
-  refreshUrlOpen(){this.urlController.refresh();}
-  closeTransient(){this.urlController.close();}
+  renderNote(pin){
+   this.notesEditor.setContent(pin.note,pin.noteLinks);
+  }
   bind(){
-   this.el("pinNotes").addEventListener("input",event=>this.onNote(event.target.value));
+   const Editor=root.Pin2MapPinNoteEditor||(typeof require==="function"?require("./pin-note-editor.js"):null);
+   this.notesEditor=Editor.bindInline(this.el("pinNotes"),this.document,this.onNote);
    this.el("pinNotes").addEventListener("focus",()=>this.onLayout(true));
-   this.urlController.bind();
    this.el("pinWikipedia").addEventListener("click",()=>{
-    this.closeTransient();this.onWikipedia();
+    this.onWikipedia();
    });
    this.el("pinWeather").addEventListener("click",()=>{
-    this.closeTransient();this.setWeather(!this.weatherMode);
+    this.setWeather(!this.weatherMode);
    });
    this.el("pinRouteStart").addEventListener("click",()=>{
-    this.closeTransient();if(this.onRouteAction){this.setRouting(null);this.onRouteAction("start");}
+    if(this.onRouteAction){this.setRouting(null);this.onRouteAction("start");}
      else this.setRouting(this.routingMode==="start"?null:"start");
    });
    this.el("pinRouteTarget").addEventListener("click",()=>{
-    this.closeTransient();if(this.onRouteAction){this.setRouting(null);this.onRouteAction("target");}
+    if(this.onRouteAction){this.setRouting(null);this.onRouteAction("target");}
      else this.setRouting(this.routingMode==="target"?null:"target");
    });
-   if(this.onWaypointAction)this.el("pinRouteWaypoint").addEventListener("click",()=>{this.closeTransient();this.onWaypointAction();});
+   if(this.onWaypointAction)this.el("pinRouteWaypoint").addEventListener("click",()=>{this.onWaypointAction();});
    // GPX transport controls remain future-only.
   }
  }

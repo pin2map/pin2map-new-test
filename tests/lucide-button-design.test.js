@@ -129,7 +129,7 @@ test("pin relocate composite renders two colored pins and dashed neutral connect
 });
 
 
-test("framed pin editor retains independent URL popup and active waypoint routing",()=>{
+test("framed pin editor retains active waypoint routing",()=>{
  const html=read("index.html"),css=read("styles.css");
  const section=html.match(/<section id="pinPanel"[\s\S]*?<\/section>/)?.[0]||"";
  assert.match(section,/id="deletePin"[^>]*data-pin-icon="map-pin-off"/);
@@ -142,10 +142,8 @@ test("framed pin editor retains independent URL popup and active waypoint routin
  assert.match(section,/id="pinRouteStart"[^>]*aria-pressed="false"/);
  assert.match(section,/id="pinRouteTarget"[^>]*data-pin-icon="goal"/);
  assert.ok(!section.includes('id="pinCreated"')&&!section.includes('id="pinUpdated"'));
- const popup=html.slice(html.indexOf('<div id="pinUrlBlock"'));
- assert.match(popup,/class="pin-url-popup hidden"/);
- for(const id of ["pinUrlSave","pinUrlOpen"])assert.ok(popup.includes('id="'+id+'"'));
- const ids=["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"];
+ assert.doesNotMatch(html,/id="pinUrlBlock"/);
+ const ids=["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const index=section.indexOf('id="'+id+'"');assert.ok(index>last,id);last=index;}
  for(const name of ["layers","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){
@@ -157,8 +155,6 @@ test("framed pin editor retains independent URL popup and active waypoint routin
  assert.ok(section.includes('class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg"'));
  assert.doesNotMatch(section,/|ⓦ/,"No private-use or nonportable circled font glyphs");
 
- const action=css.match(/#pinUrlBlock \.pin-url-actions button\{([^}]+)\}/)?.[1]||"";
- assert.match(action,/min-width:52px/);
  assert.match(css,/#pinPanel \.pin-detail-region #pinNotes\{[^}]*height:145px/);
 });
 test("refresh is a separate circular map control at 35% screen height",()=>{

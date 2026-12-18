@@ -5,15 +5,15 @@
  * Does not mutate pins, layers or persistent project state.
  */
 (function(root){
+  const objectStatus=root.Pin2MapObjectStatus||(typeof require==="function"?require("./object-status.js"):null);
   function escapeHtml(value){
     return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
   // Visual-only badges are derived from existing pin information.
   // No additional persistent marker state or schema is introduced.
   function statusFlags(pin){
-    const hasText=value=>typeof value==="string"&&value.trim().length>0;
     const hasGpx=Boolean(pin.gpxAttachment?.chains?.length||pin.gpxKey||pin.gpxTrackId||pin.gpxFileId||pin.gpxRef);
-    return {note:hasText(pin.note),url:hasText(pin.url),gpx:hasGpx};
+    return {...objectStatus.flags(pin),gpx:hasGpx};
   }
   const VIEWPORT_RENDER_MINIMUM=100;
   const PIN_PATH="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z";
@@ -54,28 +54,24 @@
   }
   function appearance({pin,color,selected,routeRole=null}){
     if(routeRole)return routeAppearance({pin,selected,routeRole});
-    const categoryIcon=root.Pin2MapAreaHierarchy?.iconPath(pin.categoryId);
     const flags=statusFlags(pin);
     const safeColor=/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)?color:"#3676c4";
     // Three 120-degree sectors: top-left note, top-right URL, bottom GPX.
     // Status is derived entirely from existing persisted pin fields.
-    const palette=root.Pin2MapObjectStatus?.COLORS||
-      (typeof require==="function"?require("./object-status.js").COLORS:null);
+    const palette=objectStatus.COLORS;
     const noteColor=flags.note?palette.note:palette.empty;
     const urlColor=flags.url?palette.url:palette.empty;
     const gpxColor=flags.gpx?"#8f989f":"#e8edf2";
     const html='<div class="pin-marker'+(selected?' selected':'')+'" style="color:'+safeColor+'">'
       +'<svg class="pin-marker-shape" viewBox="0 0 30 40" aria-hidden="true">'
       +'<path d="'+PIN_PATH+'" fill="currentColor" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>'
-      +(categoryIcon?'<circle cx="15" cy="14" r="8" fill="#fff"/>'+
-        '<image href="'+categoryIcon+'" x="9" y="8" width="12" height="12"/>':
-        '<g class="pin-status-segments">'
+      +'<g class="pin-status-segments">'
       +'<path class="pin-sector-note" d="M15 14 8.1 18A8 8 0 0 1 15 6Z" fill="'+noteColor+'"/>'
       +'<path class="pin-sector-url" d="M15 14 15 6A8 8 0 0 1 21.9 18Z" fill="'+urlColor+'"/>'
       +'<path class="pin-sector-gpx" d="M15 14 21.9 18A8 8 0 0 1 8.1 18Z" fill="'+gpxColor+'"/>'
       +'<circle cx="15" cy="14" r="8" fill="none" stroke="#fff" stroke-width="1.1"/>'
       +'<path d="M15 14V6M15 14 8.1 18M15 14 21.9 18" stroke="#fff" stroke-width="1.05" stroke-linecap="round"/>'
-      +'</g>')+'</svg></div>';
+      +'</g></svg></div>';
     return {html,title:pin.name||"Pin"};
   }
   // Legacy contract: permanently visible pin-name tooltip on the right,

@@ -13,17 +13,6 @@
       this.popupMode=null;this.noteEditor=null;
       this.panel=this.build();
       this.buildDeleteOverlay();
-      const Url=root.Pin2MapObjectUrlPopup;
-      if(!Url)throw new Error("Shared URL popup controller missing");
-      this.urlController=new Url({
-        document:this.doc,panel:this.panel,header:this.header,footer:this.actions,
-        popup:this.urlPopup,trigger:this.linkButton,input:this.urlInput,
-        save:this.urlSave,open:this.urlOpen,bindTrigger:false,
-        getValue:()=>this.model?.url||"",
-        onSave:value=>{this.update({url:value});this.linkButton.classList.toggle("has-url",Boolean(value));},
-        onState:open=>{this.popupMode=open?"url":null;}
-      });
-      this.urlController.bind();
       const Picker=root.Pin2MapObjectLayerPicker;
       if(!Picker)throw new TypeError("Shared object layer picker must load before geometry editor");
       this.layerPicker=new Picker({
@@ -75,7 +64,7 @@
       name.addEventListener("change",()=>this.update({name:name.value}));
       field.append(legend,name);header.append(remove,field);
       const parts=this.core.makeNotes(doc,{
-        type:"area",icons:this.icons,onChange:value=>this.update({note:value})
+        type:"area",icons:this.icons,onChange:(note,noteLinks)=>this.update({note,noteLinks})
       });
       const notes=parts.note,notesLegend=parts.legend,textarea=parts.input,expand=parts.expand;
       notes.classList.add("geometry-notes");notes.id="geometryNotesRow";
@@ -103,17 +92,16 @@
       noColor.addEventListener("click",()=>this.resetObjectColor());
       colorMenu.append(chooseColor,noColor);
       this.colorMenu=colorMenu;this.noColorButton=noColor;this.nativeColor=nativeColor;
-      const link=this.makeButton("link-2","Link",()=>this.toggleSub("link"),"geometry-link");
       const wiki=this.makeButton("wikipedia","Wikipedia",()=>this.onWikipedia(this.model?.name||""),"geometry-wiki");
       const ok=this.makeButton(null,this.core.okLabel,()=>{this.flush();this.close();},"geometry-ok");
       this.core.configureOk(ok);
-      actions=this.core.createFooter(doc,{layer,url:link,wiki,ok});
-      actions.insertBefore(color,link);
+      actions=this.core.createFooter(doc,{layer,wiki,ok});
+      actions.insertBefore(color,wiki);
       actions.classList.add("geometry-actions");
       panel.append(header,notes,actions,colorMenu);
       this.header=header;this.actions=actions;
-      this.removeButton=remove;this.layerButton=layer;this.colorButton=color;this.linkButton=link;
-      this.nameInput=name;this.notesInput=textarea;
+      this.removeButton=remove;this.layerButton=layer;this.colorButton=color;
+      this.nameInput=name;this.notesInput=textarea;this.inlineNotes=parts.editor;
       this.notesRow=notes;this.notesLegend=notesLegend;this.legend=legend;this.expandButton=expand;
       this.core.configureSurface(panel,header,notes,actions);
       this.createAreaPopups();
@@ -135,7 +123,7 @@
       fitAction.append(fitArea);
       this.doc.getElementById("app").append(panel,fitAction);this.tip=tip;this.fitArea=fitAction;
       // Popup outside-click, Escape and focus are owned by the common
-      // ObjectLayerPicker / ObjectUrlPopup controllers; not this view.
+      // Shared layer picker owns the viewport layout.
       this.doc.addEventListener("keydown",e=>{
         if(e.key==="Escape"&&!panel.classList.contains("hidden")&&!this.noteEditor?.open&&!this.deleteController?.dialog.open){
           e.preventDefault();
@@ -150,8 +138,8 @@
       const changes={};
       if(this.nameInput.value.trim()&&this.nameInput.value.trim()!==this.model.name)
         changes.name=this.nameInput.value.trim();
-      if(this.notesInput.value!==this.model.note)
-        changes.note=this.notesInput.value;
+      if(this.inlineNotes.note!==this.model.note)
+        changes.note=this.inlineNotes.note;
       if(Object.keys(changes).length)this.update(changes);
     }
     update(patch){
@@ -192,17 +180,10 @@
         this.layerPicker.setOpen(false);
         return;
       }
-      this.urlController.close();
       this.layerPicker.render({layers:this.layers,selectedLayerId:this.model.layerId});
       this.layerDot=this.layerButton.children[1];
       this.layerPicker.setOpen(true);
     }
-    toggleSub(type){
-      if(type==="layer")return this.toggleLayerPicker();
-      if(type==="link")return this.showAreaPopup("url");
-      this.dismissPopup();
-    }
-
     buildDeleteOverlay(){
       const doc=this.doc,dialog=doc.createElement("dialog");
       dialog.id="geometryDeleteDialog";
@@ -242,32 +223,16 @@
       menu.className="pin-layer-menu hidden";menu.setAttribute("role","listbox");
       menu.setAttribute("aria-label","Flächenebene auswählen");
       this.layerMenu=menu; // shared picker mounts it into the owner's app overlay root
-      const popup=doc.createElement("div");popup.id="geometryUrlBlock";
-      popup.className="pin-url-popup hidden";
-      popup.setAttribute("role","dialog");
-      popup.setAttribute("aria-label","Flächen-URL bearbeiten");
-      const field=doc.createElement("fieldset");field.className="pin-url-field";
-      const legend=doc.createElement("legend");legend.textContent="Flächen-URL";
-      const input=doc.createElement("textarea");input.id="geometryUrl";
-      input.rows=3;input.spellcheck=false;input.placeholder="URL eingeben …";
-      input.setAttribute("aria-label","Flächen-URL");
-      input.setAttribute("autocapitalize","off");
-      const actions=doc.createElement("div");actions.className="pin-url-actions";
-      const save=doc.createElement("button");save.type="button";save.textContent="OK";
-      save.setAttribute("aria-label","Flächen-URL speichern");
-      const open=doc.createElement("button");open.type="button";open.textContent="URL öffnen";
-      open.disabled=true;
-      field.append(legend,input);actions.append(save,open);popup.append(field,actions);
-      doc.body.append(popup);
-      this.urlPopup=popup;this.urlLegend=legend;this.urlInput=input;this.urlSave=save;this.urlOpen=open;
       const note=doc.createElement("section");note.id="geometryMobileNoteEditor";
       note.className="pin-note-editor hidden";note.setAttribute("role","dialog");
       note.setAttribute("aria-modal","true");note.setAttribute("aria-label","Flächen Kommentare");
       const header=doc.createElement("header");header.className="pin-note-editor-header";
       const title=doc.createElement("strong");title.id="geometryNoteEditorTitle";
       header.append(title);
-      const text=doc.createElement("textarea");text.id="geometryNoteEditorText";
-      text.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Flächenkommentar bearbeiten");
+      const text=doc.createElement("div");text.id="geometryNoteEditorText";
+      text.className="note-link-field";text.contentEditable="true";text.setAttribute("role","textbox");
+      text.setAttribute("aria-multiline","true");
+      text.dataset.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Flächenkommentar bearbeiten");
       const foot=doc.createElement("footer");foot.className="pin-note-editor-actions";
       const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";date.textContent="Datum";
       const time=doc.createElement("button");time.id="geometryNoteInsertTime";time.type="button";time.textContent="Zeit";
@@ -279,42 +244,28 @@
       if(root.Pin2MapPinNoteEditor){
         this.noteEditor=new root.Pin2MapPinNoteEditor({
           getElement:id=>this.noteNodes[id],document:doc,
-          onChange:value=>{if(this.model){
-            this.notesInput.value=value;this.update({note:value});}},
+          onChange:(value,noteLinks)=>{if(this.model){
+            this.inlineNotes.setContent(value,noteLinks);this.update({note:value,noteLinks});}},
           onClose:()=>{}
         });
         this.noteEditor.bind();
         this.core.bindNoteLaunch({
           textarea:this.notesInput,expand:this.expandButton,editor:this.noteEditor,
-          getName:()=>this.model?.name||"",getNote:()=>this.notesInput.value,
+          getName:()=>this.model?.name||"",getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
           closeTransient:()=>this.dismissPopup(),
           matchMedia:query=>this.doc.defaultView?.matchMedia?.(query)
         });
       }
 
     }
-    normalizedUrl(raw){return this.core.normalizedUrl(raw);}
     dismissPopup(){
       this.popupMode=null;
       this.colorMenu?.classList.add("hidden");
       if(this.layerPicker)this.layerPicker.setOpen(false);
       else if(this.layerMenu)this.layerMenu.classList.add("hidden");
-      if(this.urlController)this.urlController.close();
-      else if(this.urlPopup)this.urlPopup.classList.add("hidden");
-      this.urlKeyboardAnchor=null;
       this.layerButton?.setAttribute("aria-expanded","false");
-      this.linkButton?.setAttribute("aria-expanded","false");
       // The shared picker exclusively owns filter DOM, rows and state.
     }
-    showAreaPopup(mode){
-      if(!this.model)return;
-      if(mode==="layer")return this.toggleLayerPicker();
-      if(mode!=="url")return this.dismissPopup();
-      if(this.urlController.isOpen)return this.urlController.close();
-      this.layerPicker.setOpen(false);
-      this.urlController.show(true);
-    }
-
     show(type,item,layers,screen,{showFit=true}={}){
       this.close(false);
       this.type=type;this.model=item;this.layers=layers.filter(layer=>layer?.id);
@@ -325,11 +276,9 @@
       this.panel.setAttribute("aria-label",type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
       const kind=item.kind==="lake"?"lake":type==="river"?"river":"area";
       this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name,categoryId:item.categoryId});
-      this.core.configureNotes({legend:this.notesLegend,input:this.notesInput,type:kind,value:item.note});
-      this.core.configureUrlLegend(this.urlLegend,kind);
+      this.core.configureNotes({legend:this.notesLegend,type:kind});
       this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons,item.categoryId);
       this.notesRow.classList.remove("hidden");
-      this.linkButton.classList.remove("hidden");
       this.expandButton.classList.remove("hidden");
       const inheritedColor=this.layers.find(l=>l.id===item.layerId)?.color||"#a4b0bd";
       this.layerDot.style.backgroundColor=inheritedColor;
@@ -338,8 +287,7 @@
       this.colorButton.title=item.color?"Objektfarbe: "+item.color:"Objektfarbe auswählen";
       this.layerButton.setAttribute("aria-label","Ebene: "+(this.layers.find(l=>l.id===item.layerId)?.name||"Privat"));
       this.nameInput.value=item.name||"";
-      this.notesInput.value=item.note||"";
-      this.linkButton.classList.toggle("has-url",Boolean(item.url));
+      this.inlineNotes.setContent(item.note,item.noteLinks);
       this.panel.classList.remove("hidden");
       this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea||!showFit);
       this.reposition(screen);

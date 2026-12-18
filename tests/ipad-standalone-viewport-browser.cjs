@@ -52,7 +52,7 @@ async function check(browser,type){
   const editor=page.locator("#pinMobileNoteEditor");
   await editor.waitFor();
   assert.equal(await inlineNote.getAttribute("data-received-focus"),null);
-  const externalNote=editor.locator("textarea");
+  const externalNote=editor.locator("#pinNoteEditorText");
   assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
   await externalNote.fill("iPad-Notiz");
   const setHeight=height=>page.evaluate(value=>{
@@ -64,7 +64,7 @@ async function check(browser,type){
   assert.equal((await frame.boundingBox()).height,1180);
   await page.locator("#pinNoteEditorDone").tap();
   await editor.waitFor({state:"hidden"});
-  assert.equal(await inlineNote.inputValue(),"iPad-Notiz");
+  assert.equal(await inlineNote.textContent(),"iPad-Notiz");
 
   await page.evaluate(()=>{
    const invalidate=L.Map.prototype.invalidateSize;

@@ -6,6 +6,7 @@
  * immutable/project-event migration is approved.
  */
 (function(root){
+  const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
  function findPin(project,id){return project.pins.find(pin=>pin.id===id)||null;}
  function layerExists(project,id){return project.layers.some(layer=>layer.id===id);}
  function renamePin(project,id,name,{cleanText}){
@@ -35,7 +36,7 @@
    if(!id||project.pins.some(p=>p.id===id))throw new Error("Duplicate or empty pin ID");
    if(!layerExists(project,layerId))throw new Error("Pin layer does not exist");
    const point=validatePosition(lat,lng);
-   const pin={id,lat:point.lat,lng:point.lng,name:cleanText(name),layerId,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),note:"",url:""};
+   const pin={id,lat:point.lat,lng:point.lng,name:cleanText(name),layerId,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),note:""};
    if(typeof address==="string"&&address.trim())pin.address=address.trim().slice(0,1000);
    if(categoryId)pin.categoryId=categoryId;
    project.pins.push(pin);
@@ -44,9 +45,7 @@
  function updateDetails(project,id,changes,{now=()=>new Date().toISOString()}={}){
    const pin=findPin(project,id);
    if(!pin)return null;
-   for(const key of ["note","url"]){
-     if(Object.hasOwn(changes,key))pin[key]=String(changes[key]??"");
-   }
+   notes.updateNote(pin,changes);
    pin.updatedAt=now();
    return pin;
  }

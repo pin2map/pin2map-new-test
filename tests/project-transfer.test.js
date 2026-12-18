@@ -352,9 +352,9 @@ test("Obsidian import reads complete pin blocks and links to the source note",()
   assert.equal(filename,"Tour");
   assert.deepEqual(project.pins.map(({id,layerId,...pin})=>pin),[
     {name:"Hafen",lat:48.1,lng:-9.2,createdAt:new Date(2026,11,3,12,34).toISOString(),
-      note:"Am Wasser\n\nZweite Zeile",url:link},
+      note:"Am Wasser\n\nZweite Zeile\n\nObsidian-Quelle",noteLinks:[{start:25,end:40,href:link}]},
     {name:"Markt",lat:49,lng:9.3,createdAt:new Date(2026,11,4,9,10).toISOString(),
-      note:"Markttag",url:link}
+      note:"Markttag\n\nObsidian-Quelle",noteLinks:[{start:10,end:25,href:link}]}
   ]);
   assert.doesNotThrow(()=>transfer.safeProject(project));
 });

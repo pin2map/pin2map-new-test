@@ -2,9 +2,10 @@
 /* Central note and URL status colors for Pins and geometry labels.
  * Geometry labels show a split circular status: left note, right URL. */
 (function(root){
+ const links=root.Pin2MapNoteLinks||(typeof require==="function"?require("../domain/note-links.js"):null);
  const COLORS=Object.freeze({note:"#d94f55",url:"#2979d1",empty:"#e8edf2"});
  const hasText=value=>typeof value==="string"&&value.trim().length>0;
- function flags(object){return {note:hasText(object?.note),url:hasText(object?.url)};}
+ function flags(object){return {note:hasText(object?.note),url:links.hasLinks(object)};}
  function halves(object,doc){
   const status=flags(object);
   const outer=doc.createElement("span");outer.className="p2m-object-status";

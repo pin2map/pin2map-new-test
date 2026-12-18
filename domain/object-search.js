@@ -1,6 +1,7 @@
 "use strict";
 /* Pure stored object search, independent of layer visibility and map rendering. */
 (function(root){
+ const links=root.Pin2MapNoteLinks||(typeof require==="function"?require("./note-links.js"):null);
  const filter=()=>root.Pin2MapPinFilter||
   (typeof require==="function"?require("./pin-filter.js"):null);
  const text=v=>String(v??"").normalize("NFKC").toLocaleLowerCase("de");
@@ -35,19 +36,20 @@
    const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):
     collection==="rivers"?"rivers":"pins";
    const category=type==="lakes"?"areas":type;
-   const hasText=Boolean(text(object.note).trim()||text(object.url).trim());
-   if(kind!=="all"&&kind!==type&&!(kind==="areas"&&type==="lakes")&&!(kind==="texts"&&hasText))continue;
+   const hasNote=Boolean(text(object.note).trim());
+   if(kind!=="all"&&kind!==type&&!(kind==="areas"&&type==="lakes")&&!(kind==="texts"&&hasNote))continue;
    if(!(category==="pins"&&pins||category==="areas"&&areas||category==="rivers"&&rivers))continue;
    const gpx=object.gpxAttachment||{};
    const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||object.gpxFileId||object.gpxRef);
-   if(track&&!hasTrack||link&&!text(object.url).trim()||note&&!text(object.note).trim())continue;
-   if(!includeTrack&&hasTrack||!includeLink&&text(object.url).trim()||!includeNote&&text(object.note).trim())continue;
+   const hasLink=(link||!includeLink)&&links.hasLinks(object);
+   if(track&&!hasTrack||link&&!hasLink||note&&!hasNote)continue;
+   if(!includeTrack&&hasTrack||!includeLink&&hasLink||!includeNote&&hasNote)continue;
    if(day&&dateKey(object[dateField])!==day)continue;
    const display=value=>{const d=dateKey(value);return d?[d,d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4)]:[];};
    const fields=[object.name,object.createdAt,object.updatedAt,
     ...display(object.createdAt),...display(object.updatedAt)];
    if(type==="pins"&&kind!=="texts")fields.push(object.address);
-   if(texts)fields.push(object.note,object.url,gpx.filename,object.gpxFilename,object.gpxName);
+   if(texts)fields.push(object.note,gpx.filename,object.gpxFilename,object.gpxName);
    if(needle&&!fields.some(v=>text(v).includes(needle)))continue;
    // Leaflet marker ownership is keyed by ID: count each displayed marker once.
    const key=type+":"+String(object.id);
@@ -82,18 +84,16 @@
     const gpx=object.gpxAttachment||{};
     const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);
-    const hasNote=Boolean(text(object.note).trim()),hasLink=Boolean(text(object.url).trim());
+    const hasNote=Boolean(text(object.note).trim());
     if(!(kind==="all"||kind==="all-name"||kind===type||kind==="areas"&&type==="lakes"||
-      kind==="texts"&&(hasNote||hasLink)))continue;
-    if(track&&!hasTrack||link&&!hasLink||note&&!hasNote)continue;
+      kind==="texts"&&hasNote))continue;
+    if(track&&!hasTrack||link&&!links.hasLinks(object)||note&&!hasNote)continue;
     const day=dateKey(object.createdAt);
     const fields=[object.name,object.createdAt,day,
       day?day.slice(8,10)+"."+day.slice(5,7)+"."+day.slice(0,4):""];
     // All-object modes explicitly distinguish name-only from name + note.
-    // Other category filters retain their existing optional URL text match.
     if(type==="pins"&&kind!=="all-name"&&kind!=="texts")fields.push(object.address);
     if(kind!=="all-name")fields.push(object.note);
-    if(kind!=="all"&&kind!=="all-name")fields.push(object.url);
     if(needle&&!fields.some(v=>text(v).includes(needle)))continue;
     hits.push({type,id:object.id,object});
    }

@@ -19,7 +19,7 @@ test("geometry color overrides are opt-in and do not mutate any layer",()=>{
  assert.equal(area.color,"#AC34E0");
  features.change(project,"area","a",{color:null});
  assert.equal(area.color,undefined);
- assert.deepEqual(status.flags({note:"  ",url:"https://example.org"}),{note:false,url:true});
+ assert.deepEqual(status.flags({note:"  ",url:"https://example.org"}),{note:false,url:false});
 });
 
 test("split circle uses one central palette for note-left and URL-right",()=>{
@@ -37,6 +37,6 @@ test("split circle uses one central palette for note-left and URL-right",()=>{
  };
  check({note:"",url:""},status.COLORS.empty,status.COLORS.empty);
  check({note:"Hallo",url:""},status.COLORS.note,status.COLORS.empty);
- check({note:"",url:"https://example.org"},status.COLORS.empty,status.COLORS.url);
- check({note:"Hallo",url:"https://example.org"},status.COLORS.note,status.COLORS.url);
+ check({note:"https://example.org"},status.COLORS.note,status.COLORS.url);
+ check({note:"Hallo",noteLinks:[{start:0,end:5,href:"https://example.org"}]},status.COLORS.note,status.COLORS.url);
 });

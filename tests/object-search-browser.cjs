@@ -87,7 +87,7 @@ async function shareReleaseAssets(context){
      const today=new Date(d.getFullYear(),d.getMonth(),d.getDate(),12).toISOString();
      state.pins=[
       {id:"search-today",name:"Karlsruhe Bahnhof",lat:49.01,lng:8.405,layerId:"layer-1",note:"",url:"",createdAt:today,updatedAt:today},
-      {id:"search-yesterday",name:"Berlin Mitte",lat:52.52,lng:13.4,layerId:"layer-1",note:"Notizprobe",url:"https://example.com/karlsruhe",createdAt:y,updatedAt:today,gpxAttachment:{filename:"tour.gpx",chains:[[[52.52,13.4],[52.53,13.41]]]}}
+      {id:"search-yesterday",name:"Berlin Mitte",lat:52.52,lng:13.4,layerId:"layer-1",note:"Notizprobe",noteLinks:[{start:0,end:10,href:"https://example.com/karlsruhe"}],createdAt:y,updatedAt:today,gpxAttachment:{filename:"tour.gpx",chains:[[[52.52,13.4],[52.53,13.41]]]}}
      ];
      // Repeated legacy records with one ID must not inflate the visible marker count.
      state.pins.push(...Array.from({length:6},()=>({...state.pins[0]})));
@@ -207,9 +207,9 @@ async function shareReleaseAssets(context){
     assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 1 Fläche · 0 Gewässer",
       "name-only excludes the pin found via URL text");
     await kind.selectOption("pins");
-    assert.equal(await page.locator("#objectSearchCount").innerText(),"2 Pins · 0 Flächen · 0 Gewässer");
-    assert.equal(await page.locator(".pin-marker").count(),2,
-      "nonmatching existing objects remain visible");
+    assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 0 Flächen · 0 Gewässer");
+    assert.equal(await page.locator(".pin-marker").count(),1,
+      "hidden pin with a matching technical destination stays hidden");
     await page.locator("#searchInput").fill("");
     await checks.nth(2).check();
     assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 0 Flächen · 0 Gewässer",
@@ -361,21 +361,7 @@ async function shareReleaseAssets(context){
     const layerBox=await page.locator("#pinLayerMenu").boundingBox();
     assert.ok(layerBox.height>=40&&layerBox.width>=100,"layer chooser has usable dimensions");
     await page.locator("#pinLayerMenu .pin-layer-option").first().click();
-    await page.locator("#pinUrlButton").click();
-    await page.locator("#pinUrlBlock").waitFor({state:"visible"});
-    const urlBox=await page.locator("#pinUrlBlock").boundingBox();
-    assert.ok(urlBox.height>=140&&urlBox.width>=120,"URL editor remains a coherent panel");
-    const actionsBox=await page.locator("#pinUrlBlock .pin-url-actions").boundingBox();
-    const fieldBox=await page.locator("#pinUrlBlock .pin-url-field").boundingBox();
-    const textBox=await page.locator("#pinUrl").boundingBox();
-    assert.ok(fieldBox.y>=urlBox.y&&fieldBox.y+fieldBox.height<=urlBox.y+urlBox.height,
-      "URL fieldset stays within popup");
-    assert.ok(textBox.y>=fieldBox.y&&textBox.y+textBox.height<=fieldBox.y+fieldBox.height+2,
-      "URL textarea stays within fieldset");
-    assert.ok(fieldBox.y+fieldBox.height<=actionsBox.y+2,"URL buttons do not overlay input/fieldset");
-    assert.ok(actionsBox.y+actionsBox.height<=urlBox.y+urlBox.height+2,"URL actions fit inside popup");
-    assert.equal(await page.locator("#pinUrlBlock").evaluate(el=>getComputedStyle(el).backgroundColor),
-      "rgb(255, 255, 255)","URL popup is opaque");
+    assert.equal(await page.locator("#pinUrlButton").count(),0);
     // Fresh live fixture: one visible nonmatch, hidden matching pin + area.
     // "Nur Treffer" must exclude context without touching persistent layers
     // or altering the current map transform.

@@ -16,14 +16,18 @@
   if(path){symbol.src=path;symbol.alt="";}
   symbol.classList.add("p2m-feature-label-type");
   if(symbolOnly){
-   label.append(symbol);
+   label.append(status.halves(object,doc));
    return label;
   }
   const title=doc.createElement("span");
   title.className="p2m-feature-label-name";
   title.textContent=String(object?.name||"");
-  label.append(symbol,status.halves(object,doc),title);
-  return label;
+  label.append(symbol,title);
+  const marker=doc.createElement("span");
+  marker.className="p2m-feature-marker";
+  const handleColor=/^#[0-9a-f]{6}$/i.test(object?.color||"")?object.color:layerColor;
+  marker.append(create(type,object,handleColor,doc,{symbolOnly:true}),label);
+  return marker;
  }
  const api=Object.freeze({create});
  root.Pin2MapFeatureLabel=api;

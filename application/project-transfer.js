@@ -4,6 +4,7 @@
    .pin2map format and GPX need explicit conversion, never silent geocoding. */
 (function(root){
   const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
+  const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
   const clone=x=>JSON.parse(JSON.stringify(x));
   const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   const string=x=>String(x??"").trim();
@@ -90,7 +91,14 @@
   function safeProject(data){
     validateProject(data);
     const {legacySources,...project}=data;
-    return clone(project);
+    const copy=clone(project);
+    for(const collection of [copy.pins,copy.areas||[],copy.rivers||[]]){
+      for(const object of collection){
+        if(Object.hasOwn(object,"noteLinks"))
+          object.noteLinks=notes.normalizeRanges(String(object.note??""),object.noteLinks);
+      }
+    }
+    return copy;
   }
   function removeEmptyLayers(project){
     // The mandatory private layer is retained even without content. Other
@@ -140,7 +148,7 @@
           const loc=point(saved.lat,saved.lon);
           if(!layerId)ensureCategory("Ohne Kategorie");
           pins.push({id:id(),lat:loc.lat,lng:loc.lng,name:name.slice(0,120),layerId,
-            note:string(saved.note),url:string(saved.pinUrl),
+            note:string(saved.note),
             ...(saved.createdAt?{createdAt:saved.createdAt}:{})});
           continue;
         }catch(_){}
@@ -150,7 +158,7 @@
         Array.isArray(saved.geometry?.coordinates) && saved.geometry.coordinates.length){
         if(!layerId)ensureCategory("Ohne Kategorie");
         areas.push({id:id(),name:name.slice(0,120),layerId,kind:"area",
-          geometry:clone(saved.geometry),note:"",url:""});
+          geometry:clone(saved.geometry),note:""});
         continue;
       }
       const coord=query.match(/^([-+]?\d+(?:\.\d+)?)\s*,\s*([-+]?\d+(?:\.\d+)?)$/);
@@ -177,7 +185,7 @@
           const valid=point(p[0],p[1]);return [valid.lat,valid.lng];
         })).filter(chain=>chain.length>=2);
         if(chains.length)rivers.push({id:id(),name:string(legacyRiver.name)||"Fluss (Vorgänger)",
-          layerId:"private",chains,note:"",url:""});
+          layerId:"private",chains,note:""});
       }catch(_){}
     }
     for(const chain of (Array.isArray(doc.gpxTracks)?doc.gpxTracks:[])){
@@ -470,7 +478,12 @@
       }
       if(marker){fence=marker[1];continue;}
       if(block&&line.trim()==="---"&&!lines[index-1].trim()){
-        pins.push({id:id(),layerId:"private",...block.pin,note:lines.slice(block.start,index-1).join("\n"),url:source.href});
+        const text=lines.slice(block.start,index-1).join("\n");
+        const prefix=text?text+"\n\n":"";
+        const label="Obsidian-Quelle";
+        const note=prefix+label;
+        pins.push({id:id(),layerId:"private",...block.pin,note,
+          noteLinks:[{start:prefix.length,end:note.length,href:source.href}]});
         block=null;
         continue;
       }
@@ -502,7 +515,7 @@
         ["Name",pin.name],
         ["Erstellt",Number.isNaN(created.getTime())?pin.createdAt:created.toLocaleString("de-DE")],
         ["Koordinaten",Number(pin.lat).toFixed(6)+", "+Number(pin.lng).toFixed(6)],
-        ["Pin-Notizen",pin.note],["URL",pin.url],
+        ["Pin-Notizen",pin.note],
         ["GPX-Track",pin.gpxAttachment?.name||pin.gpxAttachment?.filename]
       ];
       return ["📍",...fields.filter(([,value])=>String(value??"").trim())

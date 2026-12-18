@@ -80,7 +80,7 @@ async function metrics(page){
         // Synthetic layout-only GPX association: no track file is opened or imported.
         project.pins.push({id:"visual-reference-pin",lat:48.7758,lng:9.1829,
           name:"Referenz-Pin",layerId:"private",note:"Kontrolle",
-          url:"obsidian://pin/referenz",gpxKey:"visual-only-gpx"});
+          noteLinks:[{start:0,end:1,href:"obsidian://pin/referenz"}],gpxKey:"visual-only-gpx"});
         await store.saveProject(project);
       }finally{store.close();}
     });
@@ -151,9 +151,9 @@ async function metrics(page){
       }
       console.log("[visual] PASS repeated iPhone open/close without map ping-pong",viewport.name);
     }
-    assert.equal(m.footerItems.length,6,JSON.stringify(m));
+    assert.equal(m.footerItems.length,5,JSON.stringify(m));
     assert.deepEqual(m.footerItems.map(item=>item.id),
-     ["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"]);
+     ["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"]);
     assert.ok(m.panel.x>=4&&m.panel.right<=viewport.width-4,JSON.stringify(m));
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
@@ -385,53 +385,17 @@ async function metrics(page){
     await page.locator("#pinLayerTrigger").click();
     await page.locator("#pinLayerMenu .pin-layer-option").last().click();
     assert.equal(await page.locator("#pinLayerMenu").isHidden(),true);
-    await page.locator("#pinUrlButton").click();
-    assert.equal(await page.locator("#pinUrlButton").evaluate(el=>getComputedStyle(el).backgroundColor),
-      "rgb(23, 100, 191)","URL internal popup uses the same blue open state");
-    assert.equal(await page.locator("#pinNotesBlock").isVisible(),true,"URL popup must not replace notes");
-    assert.equal(await page.locator("#pinUrlBlock").isVisible(),true);
-    const urlPopup=await page.locator("#pinUrlBlock").evaluate(el=>{
-      const r=el.getBoundingClientRect();
-      const actions=[...el.querySelectorAll(".pin-url-actions button")].map(b=>{const q=b.getBoundingClientRect();return {width:q.width,height:q.height};});
-      return {parent:el.parentElement.tagName,left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,actions};
-    });
-    assert.equal(urlPopup.parent,"BODY");
-    const pinBox=await page.locator("#pinPanel").boundingBox();
-    assert.ok(urlPopup.left>=pinBox.x+3&&urlPopup.right<=pinBox.x+pinBox.width-3,
-      "Entire URL popup must fit horizontally inside pin panel");
-
-    assert.ok(urlPopup.left>=4&&urlPopup.right<=viewport.width-4&&urlPopup.top>=4&&urlPopup.bottom<=viewport.height-4,JSON.stringify(urlPopup));
-    const pinUrlFooterTop=await page.locator("#pinPanel .pin-actions").evaluate(el=>el.getBoundingClientRect().top);
-    assert.ok(urlPopup.bottom<=pinUrlFooterTop+1,"Pin URL popup covers its own footer: "+JSON.stringify({urlPopup,pinUrlFooterTop}));
-    assert.ok(Math.abs(urlPopup.left-(pinBox.x+10))<=2&&Math.abs(urlPopup.right-(pinBox.x+pinBox.width-10))<=2,
-      "URL popup maintains symmetric 10px horizontal insets");
-    assert.equal(urlPopup.actions.length,2,"Only OK and URL öffnen are shown");
-    for(const item of urlPopup.actions)assert.ok(item.width>=52&&Math.abs(item.height-34)<=1,"Rectangular URL button "+JSON.stringify(item));
-    assert.equal(await page.locator("#pinUrl").getAttribute("rows"),"3");
-    assert.equal(await page.locator("#pinUrl").evaluate(el=>el.tagName),"TEXTAREA");
-    assert.equal(await page.locator("#pinUrlBlock legend").textContent(),"Pin-URL");
-    const urlFieldHeight=await page.locator("#pinUrl").evaluate(el=>el.getBoundingClientRect().height);
-    assert.ok(urlFieldHeight>=80,"Expanded URL textarea has usable vertical space");
-    assert.equal(await page.locator("#pinUrlCancel").count(),0);
-    const initialTop=await page.locator("#pinUrlBlock").evaluate(el=>Number.parseFloat(el.style.top));
-    await page.locator("#pinUrl").focus();
-    await page.evaluate(()=>window.visualViewport?.dispatchEvent(new Event("resize")));
-    const keyboardTop=await page.locator("#pinUrlBlock").evaluate(el=>Number.parseFloat(el.style.top));
-    assert.ok(Math.abs(initialTop-keyboardTop)<=1,"Keyboard resize must not reposition URL popup");
-    await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-url.png"});
-    await page.locator("#pinUrlButton").click();
-    assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinUrlBlock").isHidden(),true);
+    assert.equal(await page.locator("#pinUrlButton").count(),0);
     // On touch devices, the editor must have its own focused area and
     // bottom toolbar; timestamps insert at the captured caret, not the end.
     await page.locator("#pinNotes").click();
     assert.equal(await page.locator("#pinMobileNoteEditor").isVisible(),true);
     await page.locator("#pinNoteEditorText").fill("VorNach");
-    await page.locator("#pinNoteEditorText").evaluate(el=>{el.focus();el.setSelectionRange(3,3);el.dispatchEvent(new Event("select"));});
+    await page.locator("#pinNoteEditorText").evaluate(el=>{el.focus();getSelection().collapse(el.firstChild,3);el.dispatchEvent(new Event("select"));});
     await page.locator("#pinNoteInsertDate").click();
-    assert.match(await page.locator("#pinNoteEditorText").inputValue(),/^Vor\d{2}\.\d{2}\.\d{4} - Nach$/);
+    assert.match(await page.locator("#pinNoteEditorText").textContent(),/^Vor\d{2}\.\d{2}\.\d{4} - Nach$/);
     await page.locator("#pinNoteInsertTime").click();
-    const text=await page.locator("#pinNoteEditorText").inputValue();
+    const text=await page.locator("#pinNoteEditorText").textContent();
     assert.match(text,/^Vor\d{2}\.\d{2}\.\d{4} - \d{2}:\d{2} - Nach$/);
     const toolbar=await page.locator("#pinNoteEditorDone").boundingBox();
     assert.ok(toolbar.y>=0&&toolbar.y+toolbar.height<=viewport.height+2,
@@ -456,7 +420,7 @@ async function metrics(page){
         "After closing the note editor the tablet map frame must reject programmatic scrolling");
     }
     assert.equal(await page.locator("#pinMobileNoteEditor").isHidden(),true);
-    assert.equal(await page.locator("#pinNotes").inputValue(),text);
+    assert.equal(await page.locator("#pinNotes").textContent(),text);
     assert.ok(await page.locator(".pin-sector-note[fill=\"#d94f55\"]").count()>0,"Saved note colors the pin circle segment");
     await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-note-indicator.png"});
     assert.deepEqual(errors,[],"Uncaught page error");

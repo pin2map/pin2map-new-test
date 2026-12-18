@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v498 – Notizlinks und Kartenstatus, Veröffentlichung in Prüfung
+
+Notizen bleiben Klartext. Eigene Linktexte werden mit UTF-16-Bereichen und Linkzielen im selben Objektdatensatz gespeichert. Eingetippte HTTP- und HTTPS-Adressen werden aus dem Notiztext erkannt. Pins, Flächen, Seen und Flüsse nutzen dieselbe Feldlogik und denselben erweiterten Linkeditor. Der frühere URL-Dialog wurde abgelöst. Die Markierungssuche verwendet sichtbaren Notiztext sowie die Linkstruktur für „Mit Link“. Projektsicherung und Wiedergabe des Änderungsjournals wurden mit strukturierten Links geprüft.
+
+Gespeicherte Pins zeigen drei Statussegmente. Flächen, Seen und Flüsse tragen den zweigeteilten Status im Anfasser. Ihre optionalen Namenslabels behalten das geografische Symbol. Sondermarkierungen des Routings haben weiter Vorrang.
+
+Lokal 893 Node-Tests, Modul- und Architekturprüfungen sowie Linkbedienung in Chromium und WebKit geprüft. Der endgültige Pages-Lauf, die live ausgelieferten Assets und reale iPhone-/iPad-Textauswahl werden separat nachgewiesen. Die Punkte 02–04, 08 und 13 des Gesamtauftrags bleiben offen.
+
 ### v497 – Mobile Ebenengesten und adaptiver Pin-Dialogabstand
 
 Punkt 07: Eine vertikale Wischgeste auf einer Ebenenzeile scrollt nativ. Erst der aktivierte Ein-Sekunden-Haltegestus übernimmt die Bewegung zum Umsortieren. Der Chromium-Touchtest erreicht die letzte Ebene und prüft das Umsortieren separat. Privat bleibt an erster Stelle. Reale Geräteabnahme steht aus.

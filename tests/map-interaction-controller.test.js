@@ -15,7 +15,7 @@ function fixture(){
     return nodes.get(id);
   };
   const controller=new MapInteraction({
-    getElement:element,closeTransient:()=>events.push("close-transient"),
+    getElement:element,
     onMoveBegin:()=>events.push("move-begin"),
     isTemporaryMoveActive:()=>temporary,
     onTemporaryMoveCancel:()=>events.push("temporary-cancel"),
@@ -33,12 +33,12 @@ function fixture(){
     setSatellite:value=>satellite=value,getMapClick:()=>mapHandler,
     getLongPress:()=>longPress};
 }
-test("pin move button bindings retain transient-dismissal-before-begin ordering",()=>{
+test("pin move button sends one begin command",()=>{
  const x=fixture();x.controller.bindPinMoveButtons();x.click("movePin");
- assert.deepEqual(x.events,["close-transient","move-begin"]);
+ assert.deepEqual(x.events,["move-begin"]);
  x.events.length=0;
  for(const id of ["deletePin","pinLayerTrigger","closePin"])x.click(id);
- assert.deepEqual(x.events,["close-transient","close-transient","close-transient"]);
+ assert.deepEqual(x.events,[]);
 });
 test("cancel and confirm route dynamically to temporary or normal move commands",()=>{
  const x=fixture();x.controller.bindPinMoveButtons();
@@ -58,14 +58,14 @@ test("bindings are idempotent and removable click handlers may be rebound",()=>{
  x.controller.bindPinMoveButtons();x.controller.bindPinMoveButtons();
  x.controller.bindMapClick();x.controller.bindMapClick();
  x.controller.bindLongPress();x.controller.bindLongPress();
- assert.equal(x.element("movePin").listeners.length,2,"dismissal and begin are separate ordered handlers");
+ assert.equal(x.element("movePin").listeners.length,1);
  assert.equal(x.events.filter(x=>x==="map-bound").length,1);
  assert.equal(x.getLongPress(),1);
  x.controller.disposeButtons();
  for(const id of ["deletePin","movePin","pinLayerTrigger","closePin","cancelMove","confirmMove"])
    assert.equal(x.element(id).listeners.length,0);
  x.controller.bindPinMoveButtons();x.click("movePin");
- assert.deepEqual(x.events.slice(-2),["close-transient","move-begin"]);
+ assert.deepEqual(x.events.slice(-1),["move-begin"]);
 });
 test("composition retains move-target priority port and offline module loading",()=>{
  const fs=require("node:fs"),path=require("node:path");

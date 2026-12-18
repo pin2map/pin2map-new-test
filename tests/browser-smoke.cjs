@@ -554,14 +554,14 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#deletePin").isVisible(),true);
     assert.equal(await page.locator("#cancelPin").count(),0);
-    const footerIds=["pinLayerTrigger","movePin","pinUrlButton","pinWikipedia","pinWeather","closePin"];
+    const footerIds=["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"];
     const footerLayout=await page.locator("#pinPanel .pin-actions").evaluate(row=>
       [...row.querySelectorAll(":scope > button, :scope > .pin-layer-picker > .pin-layer-trigger")].map(b=>({id:b.id,left:b.getBoundingClientRect().left,
         width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));
     assert.deepEqual(footerLayout.map(b=>b.id),footerIds);
     for(const item of footerLayout)assert.ok(Math.abs(item.width-42)<1&&Math.abs(item.height-42)<1,JSON.stringify(item));
     step("dialog hover contract: no white-on-white icons");
-    for(const id of ["deletePin","pinLayerTrigger","pinUrlButton","pinWeather","closePin"]){
+    for(const id of ["deletePin","pinLayerTrigger","pinWeather","closePin"]){
       await page.locator("#"+id).hover();
       const hover=await page.locator("#"+id).evaluate(el=>{
         const style=getComputedStyle(el);
@@ -588,26 +588,13 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinNoteEditorText").fill("Desktop-Notiz");
     await page.locator("#pinNoteEditorDone").click();
     assert.equal(await page.locator("#pinMobileNoteEditor").isHidden(),true);
-    assert.equal(await page.locator("#pinNotes").inputValue(),"Desktop-Notiz");
+    assert.equal(await page.locator("#pinNotes").textContent(),"Desktop-Notiz");
     await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile");
-    await page.locator("#pinUrlButton").click();
+    assert.equal(await page.locator("#pinUrlButton").count(),0);
+    await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile\nhttps://example.org/path");
+    assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinUrlBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinUrlBlock").evaluate(el=>el.parentElement.tagName),"BODY");
-    assert.equal(await page.locator("#pinUrl").evaluate(el=>el.tagName),"TEXTAREA");
-    assert.equal(await page.locator("#pinUrl").getAttribute("rows"),"3");
-    assert.equal(await page.locator("#pinUrlOpen").isDisabled(),true);
-    await page.locator("#pinUrl").fill("https://example.org/path");
-    assert.equal(await page.locator("#pinUrlOpen").isEnabled(),true);
-    await page.locator("#pinUrlButton").click();
-    assert.equal(await page.locator("#pinUrlBlock").isHidden(),true);
-    await page.locator("#pinUrlButton").click();
-    assert.equal(await page.locator("#pinUrl").inputValue(),"");
-    await page.locator("#pinUrl").fill("https://example.org/path");
-    await page.locator("#pinUrlSave").click();
-    assert.equal(await page.locator("#pinUrlButton").evaluate(el=>el.classList.contains("has-url")),true,"Saved URL adds blue footer indicator");
-    assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinNotes").inputValue(),"Erste Zeile\nZweite Zeile");
+    assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");
     const weatherUrl=/open-meteo\.com\/v1\/forecast.*forecast_days=7/;
     await page.route(weatherUrl,route=>route.fulfill({json:{
       current:{temperature_2m:-1,apparent_temperature:-5,weather_code:3,wind_speed_10m:8,wind_direction_10m:270,time:"2026-11-27T17:17"},
@@ -747,12 +734,9 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinCoords").textContent(),coordsAfter);
     assert.equal(await page.locator("#pinName").inputValue(),"Reise-Testpin",
       "Edited pin name persists after reload");
-    assert.equal(await page.locator("#pinNotes").inputValue(),"Erste Zeile\nZweite Zeile",
+    assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path",
       "Multiline notes persist in existing IndexedDB project");
-    await page.locator("#pinUrlButton").click();
-    assert.equal(await page.locator("#pinUrl").inputValue(),"https://example.org/path",
-      "Saved pin URL persists across reload");
-    await page.locator("#pinUrlButton").click();
+    assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
 
     step("layer visibility hides/restores the persisted pin");
     // Focused pin editing intentionally hides all other map controls.

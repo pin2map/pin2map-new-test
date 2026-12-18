@@ -114,7 +114,6 @@
         const heading=this.document.createElement("h4");
         const coords=this.document.createElement("div");
         const created=this.document.createElement("div");
-        const urlLine=this.document.createElement("div");
         const field=this.document.createElement("textarea");
         const name=this.document.createElement("button");
         name.type="button";
@@ -125,27 +124,17 @@
         if(item.id===focusId)focus=name;
         coords.textContent=type==="pin"?item.lat+", "+item.lng:"";
         created.textContent=formatCreatedAt(item.createdAt);
-        const url=String(item.url||"").trim();
-        const href=root.Pin2MapObjectDialogCore.normalizedUrl(url);
-        if(href){
-          const link=this.document.createElement("a");
-          link.href=href;
-          link.target="_blank";
-          link.rel="noopener noreferrer";
-          link.textContent=url;
-          urlLine.append(link);
-        }else urlLine.textContent=url;
         field.value=item.note||"";
         field.rows=1;
         field.setAttribute("aria-label","Notiz zu "+heading.textContent);
         form.append(heading);
-        for(const line of [coords,created,urlLine])if(line.textContent)form.append(line);
+        for(const line of [coords,created])if(line.textContent)form.append(line);
         form.append(field);
         form.addEventListener("submit",event=>event.preventDefault());
         fragment.append(form);
         this.rows.set(field,{
           id:item.id,type,form,heading:heading.textContent,coords:coords.textContent,
-          created:created.textContent,url,note:field.value
+          created:created.textContent,note:field.value
         });
       }
       this.list.replaceChildren(fragment);
@@ -197,9 +186,9 @@
     commitActive(){this.commit(this.document.activeElement);}
     text(markdown=false){
       const blocks=[];
-      for(const [field,{form,heading,coords,created,url}] of this.rows){
+      for(const [field,{form,heading,coords,created}] of this.rows){
         if(form.hidden)continue;
-        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,url,field.value.trim()?field.value:""].filter(Boolean).join("\n"));
+        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,field.value.trim()?field.value:""].filter(Boolean).join("\n"));
       }
       const content=blocks.join("\n\n");
       return markdown&&content?"\n"+content+"\n\n":content;

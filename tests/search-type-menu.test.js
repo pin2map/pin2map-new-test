@@ -163,7 +163,7 @@ test("map area action uses the central Gebiet symbol, not an independent magnifi
 test("v304 central note and URL colors, semantic label icons, and native color overrides",()=>{
  const status=require("../ui/object-status.js");
  assert.deepEqual(status.flags({note:"notiz",url:""}),{note:true,url:false});
- assert.deepEqual(status.flags({note:"",url:"https://example.org"}),{note:false,url:true});
+ assert.deepEqual(status.flags({note:"https://example.org"}),{note:true,url:true});
  assert.equal(status.COLORS.note,"#d94f55");
  assert.equal(status.COLORS.url,"#2979d1");
  const adapter=fs.readFileSync(path.join(__dirname,"../map-adapter-leaflet.js"),"utf8");
@@ -175,8 +175,8 @@ test("v304 central note and URL colors, semantic label icons, and native color o
  assert.ok(adapter.includes('Pin2MapFeatureLabel.create('));
  assert.ok(label.includes('icons.element(type,doc)'));
  assert.ok(label.includes('status.halves(object,doc)'));
- assert.ok(label.includes('label.append(symbol,status.halves(object,doc),title)'));
+ assert.ok(label.includes('label.append(status.halves(object,doc))'));
  assert.ok(editor.includes('nativeColor.type="color"'));
- assert.ok(editor.includes('actions.insertBefore(color,link)'));
- assert.ok(source.includes('for(const key of ["name","note","url","layerId","color"])'));
+ assert.ok(editor.includes('actions.insertBefore(color,wiki)'));
+ assert.ok(source.includes('for(const key of ["name","note","layerId","color"])'));
 });

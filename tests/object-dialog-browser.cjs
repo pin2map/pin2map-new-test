@@ -20,7 +20,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     const page=await context.newPage();
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:35000});
     await page.waitForFunction(()=>window.Pin2MapGeometryEditor&&window.Pin2MapPinNoteEditor&&
-      window.Pin2MapObjectLayerPicker&&window.Pin2MapObjectUrlPopup&&
+      window.Pin2MapObjectLayerPicker&&
       window.Pin2MapObjectDeleteDialog&&window.Pin2MapObjectDialogCore&&
       window.Pin2MapSearchTypeMenu?.CHOICES,
       null,{timeout:15000});
@@ -96,17 +96,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const pickerClientHeight=editor.layerMenu.clientHeight;
       picker.options[2].button.click();
       const selected=item.layerId;
-      editor.linkButton.click();
-      const url=editor.urlPopup.getBoundingClientRect();
       const header=editor.header.getBoundingClientRect();
       const actions=editor.actions.getBoundingClientRect();
-      const legend=editor.urlLegend.textContent;
-      const legendAlign=getComputedStyle(editor.urlLegend).textAlign;
-      editor.urlInput.value="https://example.org/test-"+type;
-      editor.urlInput.dispatchEvent(new Event("input",{bubbles:true}));
-      const canOpen=!editor.urlOpen.disabled;
-      editor.urlSave.click();
-      const storedUrl=item.url;
       editor.expandButton.click();
       const openedNote=editor.noteEditor.open;
       const viaFocusSupported=typeof editor.notesInput.focus==="function";
@@ -117,7 +108,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const noteStyles=getComputedStyle(editor.noteNodes.pinNoteEditorText);
       const noteDoneColor=getComputedStyle(editor.noteNodes.pinNoteEditorDone).backgroundColor;
       const noteViewport={width:innerWidth,height:innerHeight};
-      editor.noteNodes.pinNoteEditorText.value="Mehrzeilige Notiz";
+      editor.noteNodes.pinNoteEditorText.textContent="Mehrzeilige Notiz";
       editor.noteNodes.pinNoteEditorText.dispatchEvent(new Event("input",{bubbles:true}));
       editor.noteNodes.pinNoteEditorDone.click();
       const storedNote=item.note;
@@ -148,9 +139,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        menu:{left:menu.left,right:menu.right,top:menu.top,bottom:menu.bottom,
         height:menuHeight,firstRowHeight:firstRow.height,
         optionsVisibleInViewport,pickerScrollHeight,pickerClientHeight},
-       selected,url:{left:url.left,right:url.right,top:url.top,bottom:url.bottom},
-       headerBottom:header.bottom,actionsTop:actions.top,legend,legendAlign,canOpen,
-       storedUrl,openedNote,viaFocusSupported,storedNote,deleteOpen,deleteClosed,question,
+       selected,headerBottom:header.bottom,actionsTop:actions.top,openedNote,viaFocusSupported,storedNote,deleteOpen,deleteClosed,question,
        overlay:{top:overlay.top,bottom:overlay.bottom},buttons,updates:updates.length,
        deletions:deletions.length};
      },{type,viewport});
@@ -192,13 +181,6 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        JSON.stringify(state));
      assert.ok(state.menu.bottom<=state.actionsTop-7+1,JSON.stringify(state));
      assert.ok(state.menu.top>=state.headerBottom+7-1,"Title obscured: "+JSON.stringify(state));
-     assert.ok(state.url.left>=state.panel.left-2&&state.url.right<=state.panel.right+2,
-       JSON.stringify(state));
-     assert.ok(state.url.bottom<=state.actionsTop+2,JSON.stringify(state));
-     assert.ok(state.url.top>=state.headerBottom-2,JSON.stringify(state));
-     assert.equal(state.legendAlign,"left");
-     assert.equal(state.canOpen,true);
-     assert.equal(state.storedUrl,"https://example.org/test-"+type);
      assert.equal(state.openedNote,true);
      assert.equal(state.storedNote,"Mehrzeilige Notiz");
      assert.equal(state.deleteOpen,true);

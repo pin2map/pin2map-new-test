@@ -96,7 +96,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    await panel.waitFor({state:"hidden"});
    await page.locator(".p2m-temporary-pin").tap();
    await page.locator("#plateAreaConfirm .plate-area-yes").tap();
-   await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
+   await page.locator('.pin-marker .pin-status-segments').waitFor({state:"attached"});
    await page.waitForFunction(async()=>{
     const store=await Pin2MapIndexedDBProjectStore.open();
     try{
@@ -115,7 +115,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
       transfer.gpxRead(transfer.encodeGpx(project)).project.pins[0].categoryId==="national-park";
    }),true);
    await page.reload({waitUntil:"domcontentloaded"});
-   await page.locator('.pin-marker image[href$="32-national-park.svg"]').waitFor({state:"attached"});
+   await page.locator('.pin-marker .pin-status-segments').waitFor({state:"attached"});
    await page.locator(".pin-marker").tap();
    await page.locator("#pinPanel").waitFor();
    assert.equal(await page.locator("#pinPanel .pin-name-field legend").textContent(),"Nationalpark");
@@ -192,14 +192,14 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    const labels=page.locator("#labelsToggle");
    await labels.click(); // Open the type menu.
    await labels.click(); // Turn name labels off.
-   const handle=page.locator('.p2m-area-pin:has(img[src$="32-national-park.svg"])');
+   const handle=page.locator('.p2m-area-pin:has(.p2m-object-status)');
    await handle.waitFor();
    const paint=await handle.evaluate(node=>({
     color:getComputedStyle(node).borderTopColor,width:parseFloat(getComputedStyle(node).borderTopWidth),
-    shadow:getComputedStyle(node).filter,icon:getComputedStyle(node.querySelector("img")).filter
+    shadow:getComputedStyle(node).filter,segments:node.querySelectorAll(".p2m-object-status path").length
    }));
    assert.ok(paint.width>=2&&paint.color==="rgb(255, 255, 255)"&&paint.shadow.includes("drop-shadow")&&
-     paint.icon==="brightness(0)",JSON.stringify(paint));
+     paint.segments===2,JSON.stringify(paint));
    await handle.click();
    await page.locator("#geometryEditor").waitFor();
    assert.equal(await page.locator("#geometryNameLegend").textContent(),"Nationalpark");
@@ -367,7 +367,7 @@ async function pinTextSearch(browser){
   await page.locator('.p2m-temporary-pin').waitFor();
   await page.locator('.p2m-temporary-pin').click();
   await page.locator('#plateAreaConfirm .plate-area-yes').click();
-  await page.locator('#map .pin-marker image[href$="38-lake.svg"]').waitFor({state:"attached"});
+  await page.locator('#map .pin-marker .pin-status-segments').waitFor({state:"attached"});
   assert.deepEqual(lookups,["R56"],"Only the area action fetches the exact geometry");
 
   await search("49.2, 8.3");

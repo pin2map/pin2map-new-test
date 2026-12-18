@@ -36,10 +36,10 @@ const {chromium,webkit,devices}=require("playwright");
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
    const symbols=page.locator("#map .p2m-area-pin");
-   assert.equal(await symbols.count(),2,"Area and lake must have a marker with name labels disabled");
+   assert.equal(await symbols.count(),3,"Area and lake must have a marker with name labels disabled");
    assert.equal(await page.locator("#map .pin-icon").count(),1);
    assert.equal(await page.locator("#map .p2m-river-name-label").count(),0);
-   const area=symbols.filter({has:page.locator('img[src$="region.svg"]')});
+   const area=page.locator('.p2m-area-name-wrap[aria-label="Testgebiet"] .p2m-area-pin');
    assert.equal(await area.evaluate(el=>el.style.getPropertyValue("--p2m-feature-layer-color")),"#bc1234");
    const dimensions=async()=>{const {width,height}=await area.boundingBox();return {width,height};};
    const positions=()=>page.evaluate(()=>Object.fromEntries(
@@ -71,8 +71,8 @@ const {chromium,webkit,devices}=require("playwright");
    await page.locator("#geometryEditor .geometry-color").tap();
    await page.locator(".geometry-native-color").fill("#102938");
    await page.locator("#geometryEditor .geometry-ok").tap();
-   await page.waitForFunction(()=>document.querySelector('.p2m-area-pin img[src$="region.svg"]')
-    ?.parentElement.style.getPropertyValue("--p2m-feature-layer-color").toLowerCase()==="#102938");
+   await page.waitForFunction(()=>document.querySelector('.p2m-area-name-wrap[aria-label="Testgebiet"] .p2m-area-pin')
+    ?.style.getPropertyValue("--p2m-feature-layer-color").toLowerCase()==="#102938");
    const labelToggle=page.locator("#labelsToggle");
    await labelToggle.tap(); // Global labels on.
    await labelToggle.tap(); // Open the per-type menu.
@@ -81,7 +81,7 @@ const {chromium,webkit,devices}=require("playwright");
    await page.locator('[data-name-label="rivers"]').check();
    assert.equal(await page.locator("#map .p2m-area-name-label:visible").count(),2);
    assert.equal(await page.locator("#map .p2m-river-name-label").count(),1);
-   assert.equal(await symbols.count(),0,"Full labels must not duplicate the icon");
+   assert.equal(await symbols.count(),3,"Labels supplement the existing status handles");
    await page.locator('[data-name-label="areas"]').uncheck();
    await page.locator('[data-name-label="lakes"]').uncheck();
    await labelToggle.tap();
@@ -89,15 +89,15 @@ const {chromium,webkit,devices}=require("playwright");
    await page.locator("#layersButton").tap();
    const layer=page.locator('#layersList .layer-eye').nth(1);
    await layer.tap();
-   assert.equal(await symbols.count(),1);
-   await layer.tap();
    assert.equal(await symbols.count(),2);
+   await layer.tap();
+   assert.equal(await symbols.count(),3);
    await page.locator("#layersClose").tap();
    await area.tap();
    await page.locator("#geometryEditor .geometry-remove").tap();
    await page.locator("#geometryDeleteDialog button[value=confirm]").tap();
    await area.waitFor({state:"detached"});
-   assert.equal(await symbols.count(),1);
+   assert.equal(await symbols.count(),2);
    // Put a normal pin exactly at the lake symbol and exercise mixed overlap zoom.
    const beforeOverlap=await page.evaluate(()=>window.areaPinTestMap.getViewport().zoom);
    await page.evaluate(async lake=>{
@@ -109,7 +109,7 @@ const {chromium,webkit,devices}=require("playwright");
    },stable.b);
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
-   const lake=symbols.filter({has:page.locator('img[src$="lake.svg"]')});
+   const lake=page.locator('.p2m-area-name-wrap[aria-label="Testsee"] .p2m-area-pin');
    // The ordinary marker may sit above the symbol. Click whichever hit
    // target is topmost at the shared coordinate.
    const box=await lake.boundingBox();

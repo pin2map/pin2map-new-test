@@ -25,14 +25,16 @@ test("one object label factory colors only the layer segment for area, lake and 
   ["lake","p2m-area-name-label","lake.svg"],
   ["river","p2m-river-name-label","river.svg"]
  ]){
-  const label=labels.create(kind,obj,"#1E90FF",doc);
+  const marker=labels.create(kind,obj,"#1E90FF",doc);
+  assert.equal(marker.className,"p2m-feature-marker");
+  const [handle,label]=marker.children;
+  assert.equal(handle.className,"p2m-area-pin");
+  assert.equal(handle.children[0].className,"p2m-object-status");
+  assert.equal(handle.children[0].children[0].children.length,3);
   assert.equal(label.className,cls);
   assert.equal(label.style.getPropertyValue("--p2m-feature-layer-color"),"#1E90FF");
-  assert.equal(label.children.length,3,"icon + two-half status + name are unchanged");
   assert.ok(label.children[0].src.endsWith(asset));
-  assert.equal(label.children[1].className,"p2m-object-status");
-  assert.equal(label.children[1].children[0].children.length,3,"two halves + circular outline");
-  assert.equal(label.children[2].textContent,"Testname");
+  assert.equal(label.children[1].textContent,"Testname");
   assert.notEqual(label.style.getPropertyValue("--p2m-feature-layer-color"),obj.color,
    "Layer color must not be derived from individual geometry paint");
  }

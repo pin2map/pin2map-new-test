@@ -7,7 +7,7 @@ const yesterday=new Date(2026,10,19,16,0).toISOString();
 const project={layers:[{id:"hidden",visible:false}],pins:[
   {id:"a",layerId:"hidden",name:"Karlsruhe Hbf",createdAt:today,updatedAt:today,note:"",url:""},
   {id:"b",layerId:"hidden",name:"Baden",note:"KARLSRUHE",createdAt:yesterday,updatedAt:today,gpxAttachment:{filename:"tour_karlsruhe.gpx",chains:[[[1,2],[3,4]]]}},
-  {id:"c",layerId:"hidden",name:"Rastatt",createdAt:"",note:"",url:"https://karlsruhe.test"}
+  {id:"c",layerId:"hidden",name:"Rastatt",createdAt:"",note:"https://karlsruhe.test"}
 ],areas:[{id:"d",layerId:"hidden",name:"Karlsruhe Gebiet",kind:"area",createdAt:today,geometry:{type:"Polygon",coordinates:[]}},
 {id:"e",layerId:"hidden",name:"See",kind:"lake",note:"Karlsruhe",createdAt:yesterday}],
 rivers:[{id:"f",layerId:"hidden",name:"Karlsruhe Fluss",createdAt:yesterday}]};
@@ -24,7 +24,7 @@ test("creation date quick actions use local calendar days, not updatedAt",()=>{
 test("notes, links, GPX attachment names and combined flags are searchable",()=>{
  assert.deepEqual(search(project,{query:"tour_karlsruhe"}).map(x=>x.id),["b"]);
  assert.deepEqual(search(project,{query:"karlsruhe",track:true}).map(x=>x.id),["b"]);
- assert.deepEqual(search(project,{query:"karlsruhe",note:true}).map(x=>x.id),["b","e"]);
+ assert.deepEqual(search(project,{query:"karlsruhe",note:true}).map(x=>x.id),["b","c","e"]);
  assert.deepEqual(search(project,{query:"karlsruhe",link:true}).map(x=>x.id),["c"]);
  assert.deepEqual(search(project,{query:"karlsruhe",track:true,link:true}),[]);
 });
@@ -56,7 +56,7 @@ test("checked inclusion flags are permissive; unchecking excludes matching metad
  assert.deepEqual(search(project,{query:"Karlsruhe",includeTrack:true,includeLink:true,includeNote:true}).map(x=>x.id),["a","b","c","d","e","f"]);
  assert.deepEqual(search(project,{query:"Karlsruhe",includeTrack:false}).map(x=>x.id),["a","c","d","e","f"]);
  assert.deepEqual(search(project,{query:"Karlsruhe",includeLink:false}).map(x=>x.id),["a","b","d","e","f"]);
- assert.deepEqual(search(project,{query:"Karlsruhe",includeNote:false}).map(x=>x.id),["a","c","d","f"]);
+ assert.deepEqual(search(project,{query:"Karlsruhe",includeNote:false}).map(x=>x.id),["a","d","f"]);
  assert.deepEqual(search(project,{query:"Karlsruhe",kind:"pins"}).map(x=>x.id),["a","b","c"]);
 });
 
@@ -97,7 +97,7 @@ test("v295 stored search: query, optional properties, empty string, visibility a
  const sample={layers:[{id:"on",visible:true},{id:"off",visible:false}],
  pins:[
   {id:"p1",layerId:"on",name:"Test Pin",createdAt:"2026-11-21T12:00:00Z",note:"geheim"},
-  {id:"p2",layerId:"off",name:"Andere Pin",note:"memo",url:"https://example.org/test",
+  {id:"p2",layerId:"off",name:"Andere Pin",note:"memo",noteLinks:[{start:0,end:4,href:"https://example.org/test"}],
    gpxAttachment:{chains:[[[1,2],[3,4]]]}}
  ],areas:[
   {id:"a",layerId:"on",name:"Gebiet",kind:"area",note:"test"},
@@ -109,8 +109,8 @@ test("v295 stored search: query, optional properties, empty string, visibility a
  assert.deepEqual(searchExpanded(sample,{query:"",track:true,kind:"pins",includeHidden:true}).map(x=>x.id),["p2"]);
  assert.deepEqual(searchExpanded(sample,{query:"test",link:true,includeHidden:true}).map(x=>x.id),[],
    "the all-object default searches Name + Notiz, not URL content");
- assert.deepEqual(searchExpanded(sample,{query:"test",link:true,kind:"pins",includeHidden:true}).map(x=>x.id),["p2"],
-   "existing pin-only scope retains its optional URL text matching");
+ assert.deepEqual(searchExpanded(sample,{query:"test",link:true,kind:"pins",includeHidden:true}).map(x=>x.id),[],
+   "pin-only scope also excludes hidden link destinations");
  assert.deepEqual(searchExpanded(sample,{query:"",note:true,link:true,track:true,includeHidden:true}).map(x=>x.id),["p2"]);
  assert.deepEqual(searchExpanded(sample,{query:"test",kind:"lakes"}).map(x=>x.id),["l"]);
  assert.deepEqual(searchExpanded(sample,{query:"21.11.2026",kind:"pins"}).map(x=>x.id),["p1"]);
@@ -193,12 +193,16 @@ test("v298 all-object search defaults to name and note; name-only excludes note 
  const p={layers:[{id:"on",visible:true}],pins:[
   {id:"name",layerId:"on",name:"Saale",note:"irrelevant"},
   {id:"note",layerId:"on",name:"Kirche",note:"An der Saale"},
-  {id:"url",layerId:"on",name:"Kirche",url:"https://example.test/saale"}
+  {id:"url",layerId:"on",name:"Kirche",note:"Karte",noteLinks:[{start:0,end:5,href:"https://example.test/saale"}]},
+  {id:"legacy",layerId:"on",name:"Kirche",url:"https://example.test/saale"}
  ],areas:[],rivers:[]};
  assert.deepEqual(searchExpanded(p,{query:"saale",kind:"all"}).map(m=>m.id),["name","note"]);
  assert.deepEqual(searchExpanded(p,{query:"saale",kind:"all-name"}).map(m=>m.id),["name"]);
- assert.deepEqual(searchExpanded(p,{query:"saale",kind:"pins"}).map(m=>m.id),["name","note","url"]);
+ assert.deepEqual(searchExpanded(p,{query:"saale",kind:"pins"}).map(m=>m.id),["name","note"]);
  assert.deepEqual(searchExpanded(p,{query:"",kind:"all-name",link:true}).map(m=>m.id),["url"]);
+ assert.deepEqual(searchExpanded(p,{query:"karte",link:true}).map(m=>m.id),["url"]);
+ p.pins[2].noteLinks=[];
+ assert.deepEqual(searchExpanded(p,{query:"",link:true}),[]);
 });
 test("v298 search scope exposes only six ordered choices with the two all-object modes first",()=>{
  const ui=fs.readFileSync(path.resolve(__dirname,"../ui/search-type-menu.js"),"utf8");

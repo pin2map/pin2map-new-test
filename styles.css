@@ -596,7 +596,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 #pinPanel .pin-layer-native-select{display:none}
 /* All circular buttons in rows 1, 3, 5 and in the URL popup use the exact
    same diameter. CSS SVG dimensions do not alter 24x24 viewBox geometry. */
-#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinUrlButton,#pinWikipedia,#pinWeather),
+#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinWikipedia,#pinWeather),
 #pinPanel .pin-navigation-row button{
   --p2m-button-size:var(--p2m-pin-dialog-action-size);
   box-sizing:border-box!important;display:inline-flex!important;
@@ -657,13 +657,6 @@ body.pin-relocation-picking #map .leaflet-interactive{
   background:#1764bf!important;color:#fff!important;border-color:#1764bf!important;
   --p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf;
 }
-#pinPanel #pinUrlButton{position:relative}
-#pinPanel #pinUrlButton.has-url::after{
-  content:"";position:absolute;right:1px;bottom:1px;
-  width:10px;height:10px;box-sizing:border-box;border-radius:50%;
-  border:2px solid #fff;background:#2875c7;box-shadow:0 0 0 1px #a7b4c1;
-}
-#pinPanel #pinUrlButton.is-active.has-url::after{background:#fff;border-color:#1764bf}
 /* Routing placeholders occupy only the existing notes fieldset. Navigation
    and the six footer buttons keep their positions and click targets. */
 #pinPanel .pin-detail-region.pin-routing-start{border-color:#ee4545}
@@ -741,7 +734,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 .pin-note-editor-header{display:flex;align-items:center;min-height:32px;font-size:17px}
 .pin-note-editor-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
- .pin-note-editor > textarea{
+ .pin-note-editor > .note-link-field{
   box-sizing:border-box;flex:1;min-height:70px;width:100%;
   padding:12px;border:1px solid #c7cfd9;border-radius:11px;
   resize:none;overflow-y:auto;font:400 16px/1.4 system-ui,-apple-system,sans-serif;
@@ -759,10 +752,9 @@ body.pin-note-editor-open{overflow:hidden}
 /* One dialog-owned mouse hover contract; no sticky hover on touch. The
    explicit selector beats earlier global and component color overrides. */
 @media(hover:hover) and (pointer:fine){
-  #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinUrlButton,#pinWikipedia,#pinWeather,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
+  #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinWikipedia,#pinWeather,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
   #pinPanel .pin-navigation-row .pin-nav-add:hover,
   #pinPanel .pin-navigation-row button:not(:disabled):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)):hover,
-  #pinUrlBlock .pin-url-actions button:not(:disabled):hover,
   .pin-note-editor .pin-note-editor-actions button:not(:disabled):hover{
     --p2m-button-bg:#52606d;--p2m-button-ink:#fff;
     background:#52606d!important;color:#fff!important;border-color:#52606d!important;
@@ -895,54 +887,11 @@ body.pin-note-editor-open{overflow:hidden}
 #temporaryLayerPicker .temporary-layer-create:focus-visible{
   outline:3px solid #5b99e5;outline-offset:1px;
 }
-/* Wide but panel-contained URL popover; textarea grows vertically to fill
-   the measured space between the navigation buttons and footer. */
-#pinUrlBlock.pin-url-popup{
-  position:fixed;z-index:1560;box-sizing:border-box;
-  display:flex;flex-direction:column;
-  margin:0;padding:11px 10px 10px;border:1px solid #c7d0db;
-  border-radius:12px;background:#fff;box-shadow:0 10px 30px #152c4550;
-}
-#pinUrlBlock .pin-url-field{
-  box-sizing:border-box;min-width:0;min-height:0;flex:1;
-  display:flex;flex-direction:column;margin:0 0 10px;
-  padding:2px 8px 7px;border:1px solid #c7d0db;
-  border-radius:10px;background:#fff;
-}
-#pinUrlBlock .pin-url-field legend{
-  display:table;width:auto;max-width:100%;margin:0 2px 0 auto;
-  padding:0 5px;color:#657689;font-size:11px;
-  font-weight:700;line-height:1.15;text-align:right;
-}
-#pinUrlBlock #pinUrl{
-  display:block;box-sizing:border-box;width:100%;
-  height:auto;flex:1;min-height:80px;margin:0;padding:6px 4px;
-  resize:none;overflow-y:auto;overflow-wrap:anywhere;word-break:break-word;
-  border:0;outline-offset:1px;background:#fff;color:#26394c;
-  font:400 16px/1.3 system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-#pinUrlBlock .pin-url-actions{
-  display:flex;align-items:center;justify-content:flex-end;gap:8px;
-}
-#pinUrlBlock .pin-url-actions button{
-  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
-  width:auto;min-width:52px;height:34px;min-height:34px;
-  padding:0 12px;border-radius:8px;border:1px solid #bdcbd9;
-  background:#eef1f4;color:#26394c;font-size:12px;font-weight:700;
-  line-height:1;white-space:nowrap;box-shadow:0 1px 3px #152c4520;
-}
-#pinUrlBlock #pinUrlOpen:disabled{
-  background:#edf0f2;color:#8792a0;opacity:1;cursor:default;
-}
-#pinUrlBlock #pinUrlOpen.has-url:not(:disabled){
-  background:#c9eecb;color:#245b30;border-color:#a6ceaa;
-}
 @media(max-width:700px){
   #pinPanel .pin-detail-region #pinNotes{font-size:16px;line-height:1.3}
-  #pinUrlBlock #pinUrl{font-size:16px}
 }
 @media(hover:none) and (pointer:coarse){
-  #pinPanel .pin-detail-region #pinNotes,#pinUrlBlock #pinUrl{font-size:16px}
+  #pinPanel .pin-detail-region #pinNotes{font-size:16px}
 }
 @media(max-height:380px){
   .pin-panel{max-height:calc(100dvh - 18px);overflow-y:auto}
@@ -1942,7 +1891,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-notes{
   min-width:0;margin:0;padding:5px 10px 8px;border:1px solid #c0c8d1;border-radius:9px;
 }
-#app .geometry-editor .geometry-notes textarea{
+#app .geometry-editor .geometry-notes .note-link-field{
   display:block;box-sizing:border-box;width:100%;height:108px;resize:vertical;
   border:0;outline:none;background:transparent;color:#243b54;font:16px/1.4 system-ui;
 }
@@ -2116,12 +2065,11 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor:not(.is-river) .geometry-head{gap:10px}
 #app .geometry-editor:not(.is-river) .geometry-head fieldset{border-radius:12px}
 #app .geometry-editor:not(.is-river) .geometry-notes{position:relative;border-radius:12px}
-#app .geometry-editor:not(.is-river) .geometry-notes textarea{height:142px;resize:none;padding:9px 3px 15px}
+#app .geometry-editor:not(.is-river) .geometry-notes .note-link-field{height:142px;resize:none;padding:9px 3px 15px}
 #app .geometry-editor .geometry-expand{position:absolute;right:4px;bottom:4px;min-width:28px;min-height:28px;width:28px;height:28px;border:0;background:transparent;border-radius:5px}
 #app .geometry-editor .geometry-expand svg{width:20px;height:20px}
 #app .geometry-editor .geometry-layer{position:relative}
 #app .geometry-editor .geometry-layer-dot{position:absolute;right:0;bottom:0;width:10px;height:10px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #a7b4c1}
-#app .geometry-editor .geometry-link.has-url{color:#1764bf}
 #app .geometry-editor #geometryLayerMenu.pin-layer-menu{position:absolute;z-index:1800;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:6px;border:1px solid #c7d0db;border-radius:12px;background:#fff;box-shadow:0 10px 30px #152c4550}
 /* Both instances obey the SAME hidden-state contract; ID-specific flex
    declarations must never override the menu's closed state. */
@@ -2139,23 +2087,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #geometryLayerMenu .pin-layer-filter-clear{display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;border:1px solid #dbe2eb;border-radius:50%;background:#f7f9fb;color:#778899}
 #geometryLayerMenu .pin-layer-filter-clear svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-empty{margin:6px;padding:8px;color:#61748a}
-/* Geometry URL is portalled into body: its own fixed-position contract must
-   not depend on the pin-specific URL popup or CSS import order. */
-#geometryUrlBlock.pin-url-popup{
-  position:fixed;z-index:1810;display:flex;flex-direction:column;
-  box-sizing:border-box;margin:0;padding:11px 10px 10px;
-  border:1px solid #c7d0db;border-radius:12px;background:#fff;
-  color:#26394c;box-shadow:0 10px 30px #152c4550;
-}
-#geometryUrlBlock.pin-url-popup.hidden{display:none}
-
-#geometryUrlBlock .pin-url-field{display:flex;flex-direction:column;flex:1;min-height:0;margin:0 0 10px;padding:2px 8px 7px;border:1px solid #c7d0db;border-radius:10px}
-#geometryUrlBlock .pin-url-field legend{display:table;margin:0 auto 0 2px;padding:0 5px;color:#657689;font-size:11px;font-weight:700;text-align:left}
-#geometryUrlBlock #geometryUrl{flex:1;box-sizing:border-box;width:100%;min-height:80px;padding:6px 4px;border:0;resize:none;font:400 16px/1.3 system-ui}
-#geometryUrlBlock .pin-url-actions{display:flex;justify-content:flex-end;gap:8px}
-#geometryUrlBlock .pin-url-actions button{min-height:34px;padding:0 12px;border:1px solid #bdcbd9;border-radius:8px;background:#eef1f4;color:#26394c;font-size:12px;font-weight:700}
-#geometryUrlBlock .pin-url-actions button:disabled{color:#8792a0}
-#geometryUrlBlock .pin-url-actions button.has-url{background:#c9eecb;color:#245b30}
 #geometryMobileNoteEditor #geometryNoteEditorText{box-sizing:border-box;flex:1;min-height:70px;width:100%;padding:12px;border:1px solid #c7cfd9;border-radius:11px;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui}
 #geometryMobileNoteEditor #geometryNoteEditorDone{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
 
@@ -2234,7 +2165,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .geometry-editor .geometry-wiki .pin-wikipedia-logo{width:25px;height:25px}
 #app .geometry-editor .geometry-head legend{font-size:11px;font-weight:700;color:#6a7785}
-#pinUrlBlock .pin-url-field legend{margin:0 auto 0 2px;text-align:left}
 
 #app .geometry-fit-area{
  position:fixed;z-index:1599;transform:translateX(-50%);
@@ -2257,7 +2187,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 
 /* Unified object dialog notes: the same white textarea surface as the
    reference Pin and the same mobile note editor for all object types. */
-#app .object-editor .object-editor-notes textarea.object-editor-notes-input{
+#app .object-editor .object-editor-notes .object-editor-notes-input{
   background:#fff;color:#283a4c;
   border:0;outline:none;resize:none;
 }
@@ -2924,57 +2854,6 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
 
 /* v293: the search chooser uses one fixed-position, single-column layout
  * on desktop and mobile, independent of keyboard state. */
-/* URL editors keep one coherent opaque panel and reachable actions with keyboard open. */
-#pinUrlBlock.pin-url-popup,
-#geometryUrlBlock.pin-url-popup{
-  min-height:0;
-  overflow:hidden;
-  isolation:isolate;
-}
-#pinUrlBlock .pin-url-actions,
-#geometryUrlBlock .pin-url-actions{
-  flex:0 0 auto;
-}
-
-/* v287: one invariant layout for all object URL popups in iOS WebKit.
- * Fieldsets are not reliable flex containers on Safari: they can paint an
- * additional capsule over the label while children overflow the notes area.
- * Put the popup on a two-row grid and keep the native fieldset as a block. */
-#pinUrlBlock.pin-url-popup,
-#geometryUrlBlock.pin-url-popup{
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto;
-  row-gap:8px;
-  overflow:hidden;
-  background:#fff;
-}
-#pinUrlBlock.pin-url-popup.hidden,
-#geometryUrlBlock.pin-url-popup.hidden{display:none}
-#pinUrlBlock .pin-url-field,
-#geometryUrlBlock .pin-url-field{
-  display:block;box-sizing:border-box;min-width:0;min-height:0;
-  height:100%;max-height:100%;margin:0;overflow:hidden;
-  background:#fff;
-}
-#pinUrlBlock .pin-url-field legend,
-#geometryUrlBlock .pin-url-field legend{
-  display:table;width:auto;max-width:calc(100% - 12px);
-  box-sizing:border-box;line-height:1.2;
-}
-#pinUrlBlock #pinUrl,
-#geometryUrlBlock #geometryUrl{
-  display:block;box-sizing:border-box;width:100%;
-  height:calc(100% - 17px);min-height:0;max-height:100%;
-  margin:0;overflow-y:auto;resize:none;
-  background:#fff;
-}
-#pinUrlBlock .pin-url-actions,
-#geometryUrlBlock .pin-url-actions{
-  position:relative;display:flex;align-items:center;justify-content:flex-end;
-  flex-wrap:nowrap;min-height:34px;margin:0;z-index:1;
-  background:#fff;
-}
-
 /* v294 – approved simplified search field with the original 30px clear X
  * in the vacated right-side position; all other map buttons unchanged. */
 #app #searchClear.search-clear{
@@ -3166,13 +3045,13 @@ body.object-search-mode #app #searchClear.search-clear span{
  #map .leaflet-overlay-pane path.p2m-new-object-blink-geometry{animation:none}
 }
 
-/* v304 canonical object labels: icon and two-half status are part of one hit target. */
+/* Saved geometry markers combine a status handle and an optional name. */
 #map .p2m-area-name-label,#map .p2m-river-name-label{
  --p2m-feature-label-layer-strip:26.5px; /* border 1 + pad 7 + icon 16 + half-gap 2.5 */
  display:inline-flex;position:relative;align-items:center;gap:5px;max-width:min(320px,85vw);
 }
 /* One shared layer-color strip: stops at the actual midpoint between the
-   object-type icon and the split note/URL status circle, never at the name. */
+   object-type icon and the name. */
 #map .p2m-area-name-label::before,#map .p2m-river-name-label::before{
  content:"";position:absolute;top:0;bottom:0;left:0;
  width:var(--p2m-feature-label-layer-strip);
@@ -3188,7 +3067,6 @@ body.object-search-mode #app #searchClear.search-clear span{
  border:2.4px solid #fff;border-radius:6px;filter:var(--p2m-map-object-shadow);cursor:pointer;
  background:color-mix(in srgb,var(--p2m-feature-layer-color,#a4b0bd) 35%,white);
 }
-#map .p2m-area-pin .p2m-feature-label-type{filter:brightness(0)}
 #map .p2m-feature-label-type{position:relative;z-index:1;display:block;flex:none;width:16px;height:16px;object-fit:contain}
 #map .p2m-object-status{display:inline-flex;flex:none;width:14px;height:14px}
 #map .p2m-object-status svg{width:100%;height:100%;display:block}
@@ -3690,3 +3568,24 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #syncAreaConflictShapes path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .sync-area-outline-server { stroke: #234e86; }
 .sync-area-outline-local { stroke: #8c2857; stroke-dasharray: 6 4; }
+
+
+.note-link-field{white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;min-width:0}
+.note-link-field:empty::before{content:attr(data-placeholder);color:#667785;pointer-events:none}
+.note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
+.pin-note-editor-actions button:has(.p2m-lucide){display:inline-flex;align-items:center;gap:4px}
+.pin-note-editor-actions button > .p2m-lucide{width:14px;height:14px}
+.pin-note-editor-actions button[aria-pressed="true"]{background:#1760a8;color:#fff}
+.note-link-dialog{max-width:min(360px,calc(100vw - 28px));border:1px solid #bdcbd9;border-radius:12px}
+.note-link-dialog form{display:flex;flex-wrap:wrap;gap:8px}
+.note-link-dialog label{display:grid;gap:4px;width:100%}
+.note-link-dialog input{min-width:0;font:inherit}
+
+
+#map .p2m-feature-marker{
+ display:inline-flex;align-items:center;gap:4px;
+ transform:translate(-50%,-50%);white-space:nowrap;
+}
+#map .p2m-feature-marker > :is(.p2m-area-pin,.p2m-area-name-label,.p2m-river-name-label){
+ transform:none;flex:none;
+}
