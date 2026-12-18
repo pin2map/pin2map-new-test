@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v497 als Teilstand veröffentlicht und technisch geprüft**. Reale Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v498 veröffentlicht und technisch geprüft**, v499 in Prüfung. Reale Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -19,13 +19,19 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v498 – Notizlinks und Kartenstatus, Veröffentlichung in Prüfung
+### v499 – Externe Pin-Dienste, Veröffentlichung in Prüfung
+
+Die Pin-Fußleiste enthält Ebene, Verschieben, Wikipedia, OpenCam, Apple Wetter und OK. OpenCam erhält die Pin-Koordinaten und startet mit Zoom 11 in 2D. Apple Wetter erhält die aktuellen Koordinaten über einen normalen HTTPS-Link im selben Tab. Ein Rückkehrvermerk für den aktuellen Verlaufseintrag enthält Pin-ID und Kartenansicht. Die interne Siebentagesprognose und Windy entfallen. Die obere Pin-Information verwendet weiter ihre eigenen Wettermodule und dieselbe Temperaturlegende.
+
+Lokaler Chromium-Smoke-Test und direkte Navigationsprüfung in Chromium/WebKit mit abgefangenen Dienstzielen bestanden. Die natürliche App-Übergabe auf realen Apple-Geräten und das echte OpenCam-Ziel bleiben zu prüfen. Der Cloud-Proxy verweigert OpenCam mit HTTP 403 (CONNECT); direkter DNS-Abruf ist in dieser Umgebung ebenfalls unverfügbar. Punkte 02, 08 und 13 des Gesamtauftrags sind offen. Die Prüfung der Anbieterbedingungen für 13 scheitert derzeit bei den offiziellen OSM-Deutschland- und OSMF-Seiten am Cloud-Proxy.
+
+### v498 – Notizlinks und Kartenstatus
 
 Notizen bleiben Klartext. Eigene Linktexte werden mit UTF-16-Bereichen und Linkzielen im selben Objektdatensatz gespeichert. Eingetippte HTTP- und HTTPS-Adressen werden aus dem Notiztext erkannt. Pins, Flächen, Seen und Flüsse nutzen dieselbe Feldlogik und denselben erweiterten Linkeditor. Der frühere URL-Dialog wurde abgelöst. Die Markierungssuche verwendet sichtbaren Notiztext sowie die Linkstruktur für „Mit Link“. Projektsicherung und Wiedergabe des Änderungsjournals wurden mit strukturierten Links geprüft.
 
 Gespeicherte Pins zeigen drei Statussegmente. Flächen, Seen und Flüsse tragen den zweigeteilten Status im Anfasser. Ihre optionalen Namenslabels behalten das geografische Symbol. Sondermarkierungen des Routings haben weiter Vorrang.
 
-Lokal 893 Node-Tests, Modul- und Architekturprüfungen sowie Linkbedienung in Chromium und WebKit geprüft. Der endgültige Pages-Lauf, die live ausgelieferten Assets und reale iPhone-/iPad-Textauswahl werden separat nachgewiesen. Die Punkte 02–04, 08 und 13 des Gesamtauftrags bleiben offen.
+893 Node-Tests, Modul-, Architektur-, Routing-, Chromium- und WebKit-Gates sind bestanden. Die Preview lieferte Worker v498 und die betroffenen Kern-Assets bytegleich mit Commit `73a4a390`. Maßstab, Kartenstart und Reload wurden auf der HTTPS-Preview in vier Ansichten geprüft. Notizlink-Bedienung und Ebenenwahl bestanden in Chromium und WebKit bei 390, 820 und 1280 CSS-Pixeln. Reale native Textauswahl auf iPhone/iPad steht aus. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50398425178) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50398425077) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50398425094) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50398425080) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50398425086)
 
 ### v497 – Mobile Ebenengesten und adaptiver Pin-Dialogabstand
 
