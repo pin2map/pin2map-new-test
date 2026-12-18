@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v494 veröffentlicht und technisch geprüft**. Reale Geräteprüfung für v494 steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-17 (Entwicklung **v495 als Teilstand veröffentlicht und technisch geprüft**. Reale Geräteprüfung für v495 steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -25,7 +25,7 @@ Punkt 05: Die Eingabe „Ebene suchen“ im Übernahmedialog verwendet 16 CSS-Pi
 
 Punkte 10 und 11: Der Routingdialog hat rechts einen Minus-Button, der den bestehenden Sichtbarkeitswechsel nutzt. Der GPX-Speicherbutton trägt das Diskettensymbol und die Beschriftung „Route als GPX-Pfad speichern“. Der Ebenendialog beginnt mit „GPX-Pfad speichern in:“.
 
-891 Node-Tests und die lokalen Modul- und Architekturprüfungen sind bestanden. Die Preview-Gates für diesen Teilstand sind ausstehend. Die Punkte 01–04, 06–09 und 12–14 sind weiter offen.
+891 Node-Tests und die lokalen Modul- und Architekturprüfungen sind bestanden. Die Vorschau liefert Worker v495 und die betroffenen Dateien aus Commit `2272dae2`. Der WebKit-Negativtest zeigt 14 CSS-Pixel mit v494-Stilen. Chromium und WebKit bestätigen 16 CSS-Pixel, die Filterung und die Übernahme auf der HTTPS-Vorschau. Der Routing-Test prüft Ausblenden, Wiedereinblenden und GPX-Speicherung. Die Punkte 01–04, 06–09 und 12–14 sind weiter offen. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/50348971022) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50348970977) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50348971164).
 
 ### v494 – Mehr Platz für Ebenen bei der Übernahme
 
