@@ -205,7 +205,7 @@
       precipitation:new window.Pin2MapNasaPowerPrecipitation({fetchImpl:(...args)=>fetch(...args)}),
       sunTimes:new window.Pin2MapMonthlySunTimes({fetchImpl:(...args)=>fetch(...args)})
     }),
-    onUpdate:()=>renderMarkers(),
+    onUpdate:renderPinInfoLabels,
     onLoadingChange:loading=>pinInfoMenu.setLoading(loading),
     onError:()=>showNotice("Pin-Informationen vorübergehend nicht verfügbar")
   });
@@ -222,7 +222,7 @@
         if(mode!=="off")state.pinInfoLastMode=mode;
         pinInfoService.setMode(mode,period);
         pinInfoMenu.render(mode,{daily:state.pinInfoDailyPeriod,precipitation:state.pinInfoPrecipitationPeriod,sun:state.pinInfoSunPeriod});
-        save();renderMarkers();
+        save();renderPinInfoLabels();
       }
     },
     onSelect:mode=>{
@@ -233,7 +233,7 @@
           mode==="sun"?state.pinInfoSunPeriod:mode==="precipitation"?state.pinInfoPrecipitationPeriod:"today";
         pinInfoService.setMode(mode,period);
         pinInfoMenu.render(mode,{daily:state.pinInfoDailyPeriod,precipitation:state.pinInfoPrecipitationPeriod,sun:state.pinInfoSunPeriod});
-        save();renderMarkers();
+        save();renderPinInfoLabels();
       }
     }
   });
@@ -820,6 +820,7 @@
     geometryEditor.show(type,item,state.layers,{
       x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
     },{showFit:!notesMapView});
+    scheduleMapOverlayUpdate();
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
     features:projectFeatures,getProject:()=>state,
@@ -832,6 +833,10 @@
   function renderMarkers(){
     pinGpxActions.reconcile(id=>pinOps.findPin(state,id));
     objectPresentation.renderMarkers();
+  }
+  function renderPinInfoLabels(){
+    renderMarkers();
+    if(selectedPin())scheduleMapOverlayUpdate();
   }
   function renderTemporaryPinInfo(){objectPresentation.renderTemporaryPinInfo();}
   function deleteLayerOrPrivatePins(id) {
@@ -1622,7 +1627,7 @@
       cancelFrame:id=>window.cancelAnimationFrame(id)
     });
     panelPositioner=new window.Pin2MapPinPanelPositioner.PinPanelPositioner({
-      mapAdapter,getElement:$,document
+      mapAdapter,getElement:$,document,getPinAnchors:id=>markerView.dialogAnchors(id)
     });
     moveController=new window.Pin2MapPinMoveController({
       uiState,getProject:()=>state,getSelectedPin:selectedPin,

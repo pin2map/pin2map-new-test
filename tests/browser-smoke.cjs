@@ -1116,6 +1116,37 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinInfoButton").isHidden(),true);
     assert.equal(await page.locator("#map .pin-marker").count(),2,
       "Other pins remain visible");
+    // Change the information setting while the editor is still open.
+    const pinGap=()=>page.evaluate(()=>{
+      const pin=document.querySelector("#map .pin-marker.selected .pin-marker-shape").getBoundingClientRect();
+      return pin.top-document.getElementById("pinDialogTip").getBoundingClientRect().bottom;
+    });
+    const withInfo=await pinGap();
+    await page.locator("#pinInfoButton").evaluate(button=>{
+      document.getElementById("pinInfoMenu").classList.remove("hidden");
+      button.click();
+    });
+    await page.waitForFunction(()=>document.querySelectorAll("#map .elevation-label").length===0);
+    await page.waitForFunction(previous=>{
+      const tip=document.getElementById("pinDialogTip").getBoundingClientRect();
+      const shape=document.querySelector("#map .pin-marker.selected .pin-marker-shape").getBoundingClientRect();
+      return shape.top-tip.bottom<previous;
+    },withInfo);
+    const withoutInfo=await pinGap();
+    const expectedGap=await page.evaluate(()=>{
+      const panel=document.getElementById("pinPanel"),tip=document.getElementById("pinDialogTip");
+      const halfHandle=parseFloat(getComputedStyle(panel).getPropertyValue("--p2m-area-handle-height"))/2;
+      return 30-halfHandle-tip.getBoundingClientRect().height;
+    });
+    assert.ok(Math.abs(withoutInfo-expectedGap)<=1,JSON.stringify({withoutInfo,expectedGap}));
+    await page.locator('#pinInfoMenu input[value="temperature"]').evaluate(input=>{
+      input.checked=true;input.dispatchEvent(new Event("change",{bubbles:true}));
+    });
+    await page.waitForFunction(()=>document.querySelectorAll("#map .elevation-label").length===2);
+    await page.waitForFunction(previous=>{
+      const pin=document.querySelector("#map .pin-marker.selected .pin-marker-shape").getBoundingClientRect();
+      return Math.abs(pin.top-document.getElementById("pinDialogTip").getBoundingClientRect().bottom-previous)<=1;
+    },withInfo);
     await page.locator("#closePin").click();
     await page.locator("#pinPanel").waitFor({state:"hidden",timeout});
     assert.notEqual(await page.locator("#map .elevation-label-wrap").first().evaluate(

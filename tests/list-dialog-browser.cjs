@@ -4,6 +4,57 @@
 const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
+async function verifyLayerTouch(context,page){
+ await page.evaluate(async()=>{
+  const db=await Pin2MapIndexedDBProjectStore.open();
+  try{
+   const project=Pin2MapProjectModel.defaultProject();
+   for(let i=0;i<24;i++)project.layers.push({id:"touch-layer-"+i,name:"Touch Ebene "+i,color:"#123456",visible:true});
+   await db.saveProject(project);
+  }finally{db.close();}
+ });
+ await page.reload({waitUntil:"domcontentloaded"});
+ await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+ await page.locator("#layersButton").tap();
+ const list=page.locator("#layersList");
+ const source=list.getByRole("button",{name:"Touch Ebene 1",exact:true});
+ const sourceBox=await source.boundingBox(),listBox=await list.boundingBox();
+ const x=Math.round(sourceBox.x+sourceBox.width/2),y=Math.round(sourceBox.y+sourceBox.height/2);
+ assert.ok(y>listBox.y&&y<listBox.y+listBox.height);
+ const order=()=>list.locator(".list-dialog-row").evaluateAll(rows=>rows.map(row=>row.dataset.itemId));
+ const before=await order();
+ const cdp=await context.newCDPSession(page);
+ const touch=(type,point)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:point?[point]:[]});
+ await touch("touchStart",{x,y});
+ for(let offset=16;offset<=144;offset+=16)await touch("touchMove",{x,y:y-offset});
+ await touch("touchEnd");
+ await page.waitForFunction(()=>document.getElementById("layersList").scrollTop>0);
+ assert.deepEqual(await order(),before,"A swipe must not change the layer order");
+ for(let i=0;i<14;i++){
+  const remaining=await list.evaluate(node=>node.scrollHeight-node.clientHeight-node.scrollTop);
+  if(remaining<=1)break;
+  await touch("touchStart",{x,y});
+  for(let offset=20;offset<=200;offset+=20)await touch("touchMove",{x,y:y-offset});
+  await touch("touchEnd");
+ }
+ const last=await list.getByRole("button",{name:"Touch Ebene 23",exact:true}).boundingBox();
+ assert.ok(last.y>=listBox.y&&last.y+last.height<=listBox.y+listBox.height+1,
+  "Repeated swipes must reach the bottom layer");
+ await list.evaluate(node=>{node.scrollTop=0;});
+ const target=await list.locator(".list-reorder-handle .favorite-name").first().boundingBox();
+ await touch("touchStart",{x,y});
+ await page.waitForTimeout(450);
+ assert.equal(await list.evaluate(node=>node.classList.contains("list-reorder-active")),false);
+ await page.waitForFunction(()=>document.getElementById("layersList").classList.contains("list-reorder-active"));
+ const targetY=Math.round(target.y+target.height/2);
+ for(let i=1;i<=8;i++)await touch("touchMove",{x,y:Math.round(y+(targetY-y)*i/8)});
+ await touch("touchEnd");
+ const reordered=await order();
+ assert.notDeepEqual(reordered,before,"A held layer must reorder");
+ assert.equal(reordered[0],"private");
+ assert.equal(await list.evaluate(node=>node.scrollTop),0);
+ await cdp.detach();
+}
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.PIN2MAP_CHROMIUM_EXECUTABLE?
   {executablePath:process.env.PIN2MAP_CHROMIUM_EXECUTABLE}:{})});
@@ -414,6 +465,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.equal(await first.inputValue(),"#112233");
     await page.locator("#resetStandardColors").click();
     assert.equal(await first.inputValue(),"#0E5D1F");
+    if(viewport.width===390)await verifyLayerTouch(context,page);
     assert.deepEqual(errors,[],"Uncaught errors "+errors.join("; "));
     console.log("PASS shared Favorites/Layers dialog contracts",viewport.width+"x"+viewport.height);
    }finally{await context.close();}

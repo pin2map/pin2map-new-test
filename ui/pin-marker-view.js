@@ -111,6 +111,10 @@
       });
     }
     visiblePins(){return this.visiblePinList;}
+    dialogAnchors(id){
+      const marker=this.markers.get(id);
+      return marker?this.map.getPinDialogAnchors(marker):null;
+    }
     hitTargets({ids=null,includeLabels=true}={}){
       // Include the icon AND its permanent name label. Their real DOM hit
       // rectangles are what users perceive as a cluster of map objects.

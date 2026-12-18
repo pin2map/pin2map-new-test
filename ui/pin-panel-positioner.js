@@ -6,7 +6,8 @@
  * navigation it remains anchored to its pin even beyond viewport boundaries.
  */
 (function(root){
-  function anchorGeometry({point,mapRect,appRect,panelHeight,maxWidth=390,padding=16,offset=94}){
+  const PIN_INFO_OFFSET=94,FEATURE_OFFSET=30;
+  function anchorGeometry({point,mapRect,appRect,panelHeight,maxWidth=390,padding=16,offset=PIN_INFO_OFFSET}){
     const width=Math.min(maxWidth,appRect.width-padding);
     const x=mapRect.left+point.x-appRect.left;
     const y=mapRect.top+point.y-appRect.top;
@@ -19,7 +20,7 @@
   // input from the map is the already projected point. A feature's polygon,
   // GeoJSON, vertex count and geographic bounds never enter dialog layout.
   function clampedObjectAnchor({point,mapRect,appRect,panelWidth,panelHeight,
-    viewportWidth,viewportHeight,offset=30,margin=8}){
+    viewportWidth,viewportHeight,offset=FEATURE_OFFSET,margin=8}){
     const anchor=anchorGeometry({point,mapRect,appRect,panelHeight,
       maxWidth:panelWidth,padding:16,offset});
     const width=Math.min(panelWidth,appRect.width-16);
@@ -48,10 +49,10 @@
     return {dx,dy,needsPan:Math.abs(dx)>0.5||Math.abs(dy)>0.5};
   }
   class PinPanelPositioner{
-    constructor({mapAdapter,getElement,document:doc}){
+    constructor({mapAdapter,getElement,document:doc,getPinAnchors=()=>null}){
       if(!mapAdapter||typeof getElement!=="function"||!doc)
         throw new TypeError("Pin panel positioning dependencies required");
-      this.map=mapAdapter;this.el=getElement;this.document=doc;
+      this.map=mapAdapter;this.el=getElement;this.document=doc;this.getPinAnchors=getPinAnchors;
     }
     layout({pin,moving=false}={}){
       const panel=this.el("pinPanel");
@@ -60,14 +61,23 @@
       const tip=this.el("pinDialogTip");
       tip.classList.toggle("hidden",!open);
       if(!open)return false;
-      const cssWidth=Number.parseFloat(
-        this.document.defaultView?.getComputedStyle?.(panel)?.getPropertyValue?.("--p2m-object-dialog-width")
-      )||390;
+      const style=this.document.defaultView?.getComputedStyle?.(panel);
+      const cssWidth=Number.parseFloat(style?.getPropertyValue?.("--p2m-object-dialog-width"))||390;
+      const areaHandleHeight=Number.parseFloat(style?.getPropertyValue?.("--p2m-area-handle-height"));
+      const point=this.map.project({lat:pin.lat,lng:pin.lng});
+      const mapRect=this.map.getContainer().getBoundingClientRect();
+      const anchors=this.getPinAnchors(pin.id);
+      let offset=PIN_INFO_OFFSET;
+      if(anchors&&Number.isFinite(areaHandleHeight)){
+        const pinY=mapRect.top+point.y;
+        const clearance=FEATURE_OFFSET-areaHandleHeight/2;
+        offset=Number.isFinite(anchors.infoTop)?
+          Math.max(PIN_INFO_OFFSET,pinY-anchors.infoTop+clearance):
+          pinY-anchors.markerTop+clearance;
+      }
       const positions=anchorGeometry({
-        maxWidth:cssWidth,
-        point:this.map.project({lat:pin.lat,lng:pin.lng}),
+        maxWidth:cssWidth,point,offset,mapRect,
         appRect:this.el("app").getBoundingClientRect(),
-        mapRect:this.map.getContainer().getBoundingClientRect(),
         panelHeight:panel.offsetHeight
       });
       panel.style.visibility="visible";

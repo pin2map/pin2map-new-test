@@ -19,13 +19,21 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v497 – Mobile Ebenengesten und adaptiver Pin-Dialogabstand
+
+Punkt 07: Eine vertikale Wischgeste auf einer Ebenenzeile scrollt nativ. Erst der aktivierte Ein-Sekunden-Haltegestus übernimmt die Bewegung zum Umsortieren. Der Chromium-Touchtest erreicht die letzte Ebene und prüft das Umsortieren separat. Privat bleibt an erster Stelle. Reale Geräteabnahme steht aus.
+
+Punkt 09: Der Pin-Dialog verwendet ohne obere Informationslabels den kompakten Abstand auf Basis der bestehenden Flächen-Dialoggeometrie. Mit einem oberen Label greift der bisherige größere Abstand. Die Darstellung aktualisiert sich auch im offenen Dialog, wenn sich die Labels ändern. Veröffentlichung und HTTPS-Prüfung dieses Teilstands laufen.
+
+Im Gesamtauftrag stehen die Punkte 01–04, 08, 13 und 14 aus.
+
 ### v496 – Routingdialog und vollständige Flächendarstellung
 
 Punkt 06: Beim Übergang vom ausgeblendeten zum sichtbaren Routingdialog schließt die App eine offene Pin-Auswahl. Die Endpunktauswahl öffnet den ursprünglichen Pin bei einem solchen Übergang nicht erneut. Bei einem bereits sichtbaren Routingdialog sind gezielte Pin-Auswahl und normale Endpunktbedienung weiterhin möglich.
 
 Punkt 12: „Fläche als Ganzes darstellen“ verwendet den verfügbaren Kartenausschnitt, die Grenzen des ausgewählten Objekts und den Maximalzoom der Basis-Kartenart. Die bisherige Begrenzung auf den Ausgangszoom entfällt. Die allgemeine Autozoom-Funktion bleibt unverändert.
 
-Der vollständige Auftrag bleibt offen. Nach Punkten 05, 06, 10, 11 und 12 stehen die Punkte 01–04, 07–09, 13 und 14 aus. Veröffentlichung und HTTPS-Prüfung dieses Teilstands laufen.
+Der vollständige Auftrag bleibt offen. Nach Punkten 05, 06, 10, 11 und 12 stehen die Punkte 01–04, 07–09, 13 und 14 aus. v496 ist veröffentlicht und per HTTPS geprüft. Worker und betroffene Assets stimmen mit Commit `bcfbd9fa` überein. 891 Node-Tests, Modul-, Architektur-, Routing- und Browsergates sind bestanden. Der erste Pages-Lauf scheiterte in einer Markierungssuche-Regression. Der betroffene Test bestand anschließend lokal und im unveränderten vollständigen Wiederholungslauf. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50353432261) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50353432266) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50353432257)
 
 ### v495 – Erster Teilstand der funktionalen und gestalterischen Weiterentwicklung
 

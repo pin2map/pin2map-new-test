@@ -113,7 +113,12 @@
      const line=doc.createElement("div");
      line.className="list-reorder-insert";line.setAttribute("aria-hidden","true");
      const rows=()=>[...list.querySelectorAll(".list-dialog-row[data-item-id]")];
+     // Layer rows allow native vertical scrolling until the hold has activated.
+     const keepDragging=ev=>{
+      if(active&&ev.cancelable&&ev.touches.length===1)ev.preventDefault();
+     };
      const cleanup=()=>{
+      doc.removeEventListener("touchmove",keepDragging);
       if(timeout!==null)win.clearTimeout(timeout);
       doc.removeEventListener("pointermove",move);
       doc.removeEventListener("pointerup",up);
@@ -172,6 +177,8 @@
       targetId=null;line.style.display="none";
      };
      timeout=win.setTimeout(activate,holdMs);
+     if(handle==="row"&&event.pointerType==="touch")
+      doc.addEventListener("touchmove",keepDragging,{passive:false});
      doc.addEventListener("pointermove",move,{passive:false});
      doc.addEventListener("pointerup",up);
      doc.addEventListener("pointercancel",cancel);

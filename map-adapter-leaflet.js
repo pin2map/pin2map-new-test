@@ -684,6 +684,13 @@
         overlay.setIcon(options.icon);
       }
     }
+    getPinDialogAnchors(marker){
+      const shape=marker.getElement()?.querySelector(".pin-marker-shape");
+      const info=this.pinInfoOverlays?.get(marker)?.getElement()?.querySelector(".elevation-label");
+      if(!shape?.getClientRects().length)return null;
+      return {markerTop:shape.getBoundingClientRect().top,
+        infoTop:info?.getClientRects().length?info.getBoundingClientRect().top:null};
+    }
     getMarkerElement(marker) { return marker.getElement(); }
     onMarker(marker,event,callback) {
       const handler=e=>{
