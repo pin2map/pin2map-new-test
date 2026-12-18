@@ -26,10 +26,27 @@ async function verifyLayerTouch(context,page){
  const cdp=await context.newCDPSession(page);
  const touch=(type,point)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:point?[point]:[]});
  await touch("touchStart",{x,y});
+ await page.waitForTimeout(450);
+ assert.equal(await list.evaluate(node=>node.classList.contains("list-reorder-active")),false);
+ await page.waitForFunction(()=>document.getElementById("layersList").classList.contains("list-reorder-active"));
+ const target=await list.getByRole("button",{name:"Touch Ebene 0",exact:true}).boundingBox();
+ const targetY=Math.round(target.y-4);
+ for(let i=1;i<=8;i++)await touch("touchMove",{x,y:Math.round(y+(targetY-y)*i/8)});
+ await list.locator(".list-reorder-insert").waitFor();
+ await touch("touchEnd");
+ await page.waitForFunction(previous=>{
+  const ids=[...document.querySelectorAll("#layersList .list-dialog-row")].map(row=>row.dataset.itemId);
+  return ids.join("|")!==previous.join("|");
+ },before);
+ const reordered=await order();
+ assert.equal(reordered[0],"private");
+ assert.equal(await list.evaluate(node=>node.scrollTop),0);
+
+ await touch("touchStart",{x,y});
  for(let offset=16;offset<=144;offset+=16)await touch("touchMove",{x,y:y-offset});
  await touch("touchEnd");
  await page.waitForFunction(()=>document.getElementById("layersList").scrollTop>0);
- assert.deepEqual(await order(),before,"A swipe must not change the layer order");
+ assert.deepEqual(await order(),reordered,"A swipe must not change the layer order");
  for(let i=0;i<14;i++){
   const remaining=await list.evaluate(node=>node.scrollHeight-node.clientHeight-node.scrollTop);
   if(remaining<=1)break;
@@ -40,19 +57,6 @@ async function verifyLayerTouch(context,page){
  const last=await list.getByRole("button",{name:"Touch Ebene 23",exact:true}).boundingBox();
  assert.ok(last.y>=listBox.y&&last.y+last.height<=listBox.y+listBox.height+1,
   "Repeated swipes must reach the bottom layer");
- await list.evaluate(node=>{node.scrollTop=0;});
- const target=await list.locator(".list-reorder-handle .favorite-name").first().boundingBox();
- await touch("touchStart",{x,y});
- await page.waitForTimeout(450);
- assert.equal(await list.evaluate(node=>node.classList.contains("list-reorder-active")),false);
- await page.waitForFunction(()=>document.getElementById("layersList").classList.contains("list-reorder-active"));
- const targetY=Math.round(target.y+target.height/2);
- for(let i=1;i<=8;i++)await touch("touchMove",{x,y:Math.round(y+(targetY-y)*i/8)});
- await touch("touchEnd");
- const reordered=await order();
- assert.notDeepEqual(reordered,before,"A held layer must reorder");
- assert.equal(reordered[0],"private");
- assert.equal(await list.evaluate(node=>node.scrollTop),0);
  await cdp.detach();
 }
 (async()=>{
