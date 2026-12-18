@@ -297,13 +297,13 @@
   const bulkDeleteDialog = new window.Pin2MapBulkDeleteDialog({
     getElement:$,onConfirm:id=>confirmBulkDeletion(id)
   });
-  const weatherView=new window.Pin2MapPinWeather.View({
-    region:$("pinWeatherBlock"),load:window.Pin2MapOpenMeteoForecast.load,
-    icons:window.Pin2MapIcons
-  });
-  window.Pin2MapPinWeather.renderLegend($("settingsWeatherLegend"));
+  window.Pin2MapPinInfoLabel.renderTemperatureLegend($("settingsWeatherLegend"));
   const pinDetails=new window.Pin2MapPinDetails({
-    weatherView,
+    flushProject:()=>void persistence.flushOnHidden(),
+    rememberExternalReturn:pin=>{
+      const externalPinReturn={id:pin.id,viewport:mapAdapter.getViewport()};
+      history.replaceState({...history.state,externalPinReturn},"");
+    },
     getElement:$,document,
     onNote:(value,noteLinks)=>{
       const p=selectedPin();if(!p)return;
@@ -1657,6 +1657,14 @@
     }
     syncPinInfoDisplay();
     setTileLayer();bind();renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateModeUI();updateLabelButton();
+    const {externalPinReturn:previous,...remaining}=history.state||{};
+    if(previous){
+      history.replaceState(remaining,"");
+      if(state.pins.some(pin=>pin.id===previous.id)){
+        mapAdapter.setView(previous.viewport,{animate:false});
+        selectPin(previous.id);
+      }
+    }
     // Observe only completed initialization: handlers, project and map views are ready.
     document.documentElement.dataset.pin2mapReady="true";
     if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname)))navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});

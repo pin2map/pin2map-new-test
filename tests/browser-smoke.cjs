@@ -41,6 +41,13 @@ async function longPress(page,x,y,ms=725){
   const browser=await chromium.launch({headless:true,...(process.env.PIN2MAP_CHROMIUM_EXECUTABLE?{executablePath:process.env.PIN2MAP_CHROMIUM_EXECUTABLE}:{})});
   const context=await browser.newContext({viewport:{width:1100,height:780},serviceWorkers:"allow"});
   const page=await context.newPage();
+  await page.addInitScript(()=>{
+    Object.defineProperty(window,"Pin2MapLeafletAdapter",{configurable:true,set(Adapter){
+      Object.defineProperty(window,"Pin2MapLeafletAdapter",{value:Adapter,writable:true});
+      const mount=Adapter.mount;
+      Adapter.mount=(...args)=>window.smokeTestMap=mount.apply(Adapter,args);
+    }});
+  });
   const errors=[];
   let stage="browser launch";
   const step=label=>{stage=label;console.log("[browser] "+label);};
@@ -554,9 +561,9 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#deletePin").isVisible(),true);
     assert.equal(await page.locator("#cancelPin").count(),0);
-    const footerIds=["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"];
+    const footerIds=["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"];
     const footerLayout=await page.locator("#pinPanel .pin-actions").evaluate(row=>
-      [...row.querySelectorAll(":scope > button, :scope > .pin-layer-picker > .pin-layer-trigger")].map(b=>({id:b.id,left:b.getBoundingClientRect().left,
+      [...row.querySelectorAll(":scope > button, :scope > a, :scope > .pin-layer-picker > .pin-layer-trigger")].map(b=>({id:b.id,left:b.getBoundingClientRect().left,
         width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));
     assert.deepEqual(footerLayout.map(b=>b.id),footerIds);
     for(const item of footerLayout)assert.ok(Math.abs(item.width-42)<1&&Math.abs(item.height-42)<1,JSON.stringify(item));
@@ -595,51 +602,48 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");
-    const weatherUrl=/open-meteo\.com\/v1\/forecast.*forecast_days=7/;
-    await page.route(weatherUrl,route=>route.fulfill({json:{
-      current:{temperature_2m:-1,apparent_temperature:-5,weather_code:3,wind_speed_10m:8,wind_direction_10m:270,time:"2026-11-27T17:17"},
-      elevation:1721,
-      hourly:{time:["2026-11-27T00:00","2026-11-27T07:00","2026-11-27T13:00","2026-11-27T19:00","2026-11-28T00:00","2026-12-03T00:00"],
-        temperature_2m:[-7,-6,1,-3,-4,3],weather_code:[0,71,3,61,0,0],is_day:[0,0,1,0,0,0],
-        wind_speed_10m:[8,null,10,12,20,5]},
-      daily:{time:Array.from({length:7},(_,i)=>new Date(Date.UTC(2026,10,27+i)).toISOString().slice(0,10)),
-        temperature_2m_min:[-8],temperature_2m_max:[2],precipitation_sum:[2.4,0],wind_gusts_10m_max:[31,40]}
-    }}));
-    assert.equal(await page.locator("#pinWeather").isEnabled(),true);
-    await page.locator("#pinWeather").click();
-    assert.equal(await page.locator("#pinWeatherBlock").isVisible(),true);
-    const forecast=page.locator("#pinWeatherBlock");
-    await forecast.locator("tbody tr").last().waitFor();
-    assert.equal(await forecast.locator("tbody tr").count(),7);
-    assert.equal(await forecast.locator(":scope > .pin-weather-card").count(),2);
-    assert.doesNotMatch(await forecast.locator(".pin-weather-current").textContent(),/Station|1.721/);
-    assert.deepEqual(await forecast.locator("thead th").allTextContents(),["Tag","Min/Max","0:00","7:00","13:00","19:00","mm","km/h"]);
-    const weatherRows=forecast.locator("tbody tr");
-    assert.equal(await weatherRows.first().locator("td:nth-child(2)").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(240, 241, 243)");
-    assert.deepEqual(await weatherRows.first().locator("td").allTextContents(),
-      ["Fr27.11.","2°−8°","−7°","−6°","1°","−3°","2,4","3110"]);
-    assert.deepEqual(await weatherRows.first().locator('td:last-child .pin-weather-pair > *').allTextContents(),["31","10"]);
-    assert.equal(await weatherRows.first().locator('td:nth-child(3) svg[aria-label="Klar"]').count(),1);
-    assert.equal(await weatherRows.last().locator('td:nth-child(3)').textContent(),"3°");
-    assert.equal(await weatherRows.nth(1).locator('td:nth-child(7)').textContent(),"0");
-    const tomorrow=weatherRows.nth(1);
-    const link=tomorrow.locator("a");
-    const storedPosition=await page.evaluate(async()=>{
-      const store=await window.Pin2MapIndexedDBProjectStore.open();
-      try{return (await store.loadProject()).pins[0];}finally{store.close();}
+    const webcamHref=await page.locator("#pinWebcam").getAttribute("href");
+    const weatherHref=await page.locator("#pinWeather").getAttribute("href");
+    const webcam=new URL(webcamHref),weather=new URL(weatherHref);
+    assert.equal(webcam.origin+webcam.pathname,"https://opencam.live/globe");
+    assert.equal(webcam.searchParams.get("zoom"),"11");
+    assert.equal(webcam.searchParams.get("view"),"2d");
+    assert.equal(weather.origin,"https://weather.apple.com");
+    assert.equal(weather.searchParams.get("lat"),webcam.searchParams.get("lat"));
+    assert.equal(weather.searchParams.get("long"),webcam.searchParams.get("lng"));
+    assert.equal(await page.locator("#pinWeather").getAttribute("target"),null);
+    const nameBefore=await page.locator("#pinName").inputValue();
+    const coordsBeforeLink=await page.locator("#pinCoords").textContent();
+    const viewBeforeLink=await page.evaluate(()=>window.smokeTestMap.getViewport());
+    await context.route("https://opencam.live/**",route=>route.fulfill({body:"OpenCam test target"}));
+    const [external]=await Promise.all([context.waitForEvent("page"),page.locator("#pinWebcam").click()]);
+    await external.waitForURL(webcamHref);
+    await external.close();
+    assert.equal(await page.locator("#pinPanel").isVisible(),true);
+    await page.evaluate(async()=>{
+      const store=await Pin2MapIndexedDBProjectStore.open();
+      try{
+        const deadline=performance.now()+5000;
+        while(performance.now()<deadline){
+          const project=await store.loadProject();
+          if(project.pins[0]?.note?.includes("https://example.org/path"))return;
+          await new Promise(resolve=>setTimeout(resolve,30));
+        }
+        throw new Error("Prepared pin note was not saved before external navigation");
+      }finally{store.close();}
     });
-    const {lat,lng}=storedPosition;
-    const href="https://www.windy.com/"+lat.toFixed(5)+"/"+lng.toFixed(5)+"?2026-11-28-12,"+lat.toFixed(5)+","+lng.toFixed(5)+",11";
-    assert.equal(await link.getAttribute("href"),href);
-    assert.equal(await link.locator("time").getAttribute("datetime"),"2026-11-28");
-    await context.route("https://www.windy.com/**",route=>route.fulfill({body:"Windy"}));
-    const [windy]=await Promise.all([context.waitForEvent("page"),tomorrow.locator("td").last().click()]);
-    await windy.waitForURL(href);
-    await windy.close();
-    await context.unroute("https://www.windy.com/**");
-    await page.unroute(weatherUrl);
-    assert.equal(await page.locator("#pinNotesBlock").isHidden(),true);
-    await page.locator("#pinWeather").click();
+    await page.route("https://weather.apple.com/**",route=>route.fulfill({body:"Weather test target"}));
+    await Promise.all([page.waitForURL(weatherHref),page.locator("#pinWeather").click()]);
+    await page.goBack({waitUntil:"domcontentloaded"});
+    await assertReady(page);
+    await page.locator("#pinPanel").waitFor({state:"visible"});
+    assert.equal(await page.locator("#pinName").inputValue(),nameBefore);
+    assert.equal(await page.locator("#pinCoords").textContent(),coordsBeforeLink);
+    const viewAfterLink=await page.evaluate(()=>window.smokeTestMap.getViewport());
+    assert.equal(viewAfterLink.zoom,viewBeforeLink.zoom);
+    assert.ok(Math.abs(viewAfterLink.center.lat-viewBeforeLink.center.lat)<0.00001);
+    assert.ok(Math.abs(viewAfterLink.center.lng-viewBeforeLink.center.lng)<0.00001);
+    assert.match(await page.locator("#pinNotes").textContent(),/https:\/\/example\.org\/path$/);
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await page.locator("#pinCreated").count(),0);
     assert.equal(await page.locator("#pinUpdated").count(),0);

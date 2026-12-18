@@ -8,10 +8,10 @@ const ops=require("../application/pin-operations.js");
 const domain=require("../domain/project-model.js");
 function fixture(){
  const events={},elements={};
- for(const id of ["pinPanel","pinNotesBlock","pinUrlBlock","pinNotes","pinUrl","pinUrlButton","pinUrlSave","pinUrlOpen","pinWikipedia","pinWeather","pinWeatherBlock","pinRouteStart","pinRouteTarget","pinRoutingStartBlock","pinRoutingTargetBlock","pinDetailTitle","pinGpxActions"]){
+ for(const id of ["pinPanel","pinNotesBlock","pinUrlBlock","pinNotes","pinUrl","pinUrlButton","pinUrlSave","pinUrlOpen","pinWikipedia","pinWeather","pinWebcam","pinRouteStart","pinRouteTarget","pinRoutingStartBlock","pinRoutingTargetBlock","pinDetailTitle","pinGpxActions"]){
   const el={value:"",textContent:"",replaceChildren(...nodes){this.textContent=nodes.map(node=>node.textContent).join("");},disabled:false,attrs:{},classes:new Set(id==="pinUrlBlock"?["hidden"]:[]),
    addEventListener(name,handler){(events[id]??={})[name]=handler;},
-   setAttribute(k,v){this.attrs[k]=v;},
+   setAttribute(k,v){this.attrs[k]=v;},hasAttribute(k){return k in this.attrs;},removeAttribute(k){delete this.attrs[k];},
    setCustomValidity(){},reportValidity(){},
    classList:{toggle(name,enabled){if(enabled)this.el.classes.add(name);else this.el.classes.delete(name);},contains(name){return this.el.classes.has(name);}}};
   el.classList.el=el;elements[id]=el;
@@ -20,7 +20,7 @@ function fixture(){
  const controller=new PinDetails({getElement:id=>elements[id],document:{activeElement:null,createTextNode:textContent=>({textContent}),createTreeWalker:()=>({nextNode:()=>null}),createRange:()=>({})},
   onNote:value=>notes.push(value),onWikipedia:()=>wiki++,onLayout:()=>layout++});
  controller.bind();
- const fire=(id,kind="click",value)=>{if(value!==undefined)elements[id][id==="pinNotes"?"textContent":"value"]=value;events[id][kind]({target:elements[id]});};
+ const fire=(id,kind="click",value)=>{if(value!==undefined)elements[id][id==="pinNotes"?"textContent":"value"]=value;events[id][kind]({target:elements[id],currentTarget:elements[id]});};
  return {controller,elements,fire,notes,urls,get wiki(){return wiki},get layout(){return layout}};
 }
 test("notes are edited inline without a replacement textarea or save dialog",()=>{
@@ -57,7 +57,7 @@ test("the pin footer, offline shell and safe iOS font contract exist",()=>{
  assert.match(section,/id="pinGpxExport"[^>]*type="button"/);
  assert.doesNotMatch(html,/id="pinUrl(?:Open|Block|Button)?"/);
  assert.ok(section.includes('id="pinWeather"'));
- assert.match(section,/id="pinWeather"[^>]*aria-pressed="false"/);
+ assert.match(section,/<a id="pinWeather"[^>]*aria-label="Apple Wetter"/);
  assert.match(css,/#pinPanel \.pin-detail-region #pinNotes\{[^}]*height:145px/);
  assert.match(css,/@media\(max-width:700px\)\{\s*#pinPanel \.pin-detail-region #pinNotes\{font-size:16px/);
  assert.ok(css.includes("@media(hover:none) and (pointer:coarse)"),"iPhone landscape must retain 16px notes");
@@ -88,19 +88,12 @@ test("routing Start/Ziel toggles are exclusive, reversible and leave note conten
  assert.equal(f.elements.pinDetailTitle.textContent,"Pin Notizen");
  assert.equal(f.notes.length,0,"Routing toggles never persist or mutate pin notes");
 });
-test("weather and routing modes remain exclusive and pin changes clear routing state",()=>{
- const f=fixture();f.controller.render({id:"p",note:"P",url:""});
+test("external links use the selected pin coordinates without hiding routing or GPX",()=>{
+ const f=fixture();f.controller.render({id:"p",lat:46.0207,lng:7.7491,note:"Notiz"});
  f.fire("pinRouteStart");f.fire("pinWeather");
- assert.equal(f.controller.weatherMode,true);
- assert.equal(f.controller.routingMode,null);
- assert.equal(f.elements.pinRoutingStartBlock.classes.has("hidden"),true);
- assert.equal(f.elements.pinWeatherBlock.classes.has("hidden"),false);
- f.fire("pinRouteTarget");
- assert.equal(f.controller.weatherMode,false);
- assert.equal(f.controller.routingMode,"target");
- assert.equal(f.elements.pinWeatherBlock.classes.has("hidden"),true);
- f.controller.render({id:"other",note:"Other",url:""});
- assert.equal(f.controller.routingMode,null);
- assert.equal(f.elements.pinRouteTarget.attrs["aria-pressed"],"false");
- assert.equal(f.elements.pinNotesBlock.classes.has("hidden"),false);
+ assert.equal(f.elements.pinWeather.attrs.href,"https://weather.apple.com/?lat=46.0207&long=7.7491");
+ assert.equal(f.elements.pinWebcam.attrs.href,"https://opencam.live/globe?lat=46.0207&lng=7.7491&zoom=11&view=2d");
+ assert.equal(f.elements.pinRoutingStartBlock.classes.has("hidden"),false);
+ f.controller.render({id:"p",lat:47,lng:8,note:"Notiz"});
+ assert.equal(f.elements.pinWeather.attrs.href,"https://weather.apple.com/?lat=47&long=8");
 });

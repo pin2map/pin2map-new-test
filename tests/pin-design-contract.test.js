@@ -55,14 +55,14 @@ test("insertion at captured caret and replacement of a selection never appends b
  assert.deepEqual(NoteEditor.insertAtSelection("abc",{start:1,end:1},"17:30"),
   {text:"a17:30bc",caret:6});
 });
-test("optional GPX row and weather view are isolated from persistence",()=>{
+test("optional GPX row and weather link are isolated from persistence",()=>{
  const html=read("index.html"),details=read("ui/pin-details.js"),css=read("styles.css");
  assert.match(html,/id="pinGpxActions" class="pin-gpx-actions hidden"/);
- assert.match(html,/id="pinWeatherBlock" class="pin-weather-content hidden"/);
+ assert.doesNotMatch(html,/id="pinWeatherBlock"/);
  assert.match(html,/id="pinMobileNoteEditor" class="pin-note-editor hidden"/);
  assert.match(html,/id="pinNoteInsertDate"/);
  assert.match(html,/id="pinNoteInsertTime"/);
- assert.match(details,/setWeather\(enabled\)/);
+ assert.match(details,/https:\/\/weather\.apple\.com/);
  assert.match(details,/pin\.gpxKey\|\|pin\.gpxTrackId/);
  assert.match(css,/#pinPanel \.pin-gpx-actions/);
  assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\):not\(#pinNotesExpand\)/);

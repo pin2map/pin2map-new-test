@@ -47,7 +47,7 @@
     core.arrangeFooter(panel.querySelector?.(".pin-actions"),{
      move:this.element("movePin"),layer:this.element("pinLayerPicker"),
      wiki:this.element("pinWikipedia"),
-     meteo:this.element("pinWeather"),ok:this.element("closePin")
+     webcam:this.element("pinWebcam"),meteo:this.element("pinWeather"),ok:this.element("closePin")
     });
     core.mountDeleteSymbol(this.element("deletePin"),"pin",doc,root.Pin2MapIcons);
    }

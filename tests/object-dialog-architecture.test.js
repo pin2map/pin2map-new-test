@@ -50,7 +50,7 @@ test("note editing and deletion use shared controllers",()=>{
 test("single green OK label and four-part footer can be changed in one place",()=>{
  assert.match(core,/const OK_LABEL="OK"/);
  assert.match(core,/static arrangeFooter\(/);
- assert.match(core,/\[layer,move,wiki,meteo,ok\]/);
+ assert.match(core,/\[layer,move,wiki,webcam,meteo,ok\]/);
  assert.match(pin,/core\.configureOk\(this\.element\("closePin"\)\)/);
  assert.match(geometry,/this\.core\.configureOk\(ok\)/);
  assert.match(geometry,/this\.core\.makeNotes\(/);

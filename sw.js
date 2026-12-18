@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v498';
+const CACHE='pin2map-new-v499';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const FALLBACK_TILE_TTL=7*24*60*60*1000; // Provider minimum when response headers are inaccessible.
@@ -125,7 +125,6 @@ const CORE=[
   "./application/license-plate-search.js",
   "./application/search-pin-transfer.js",
   "./adapters/weather/open-meteo-pin-info.js",
-  "./adapters/weather/open-meteo-forecast.js",
   "./adapters/weather/nasa-power-climatology.js",
   "./adapters/weather/nasa-power-precipitation.js",
   "./adapters/weather/monthly-sun-times.js",
@@ -133,7 +132,6 @@ const CORE=[
   "./application/pin-info-service.js",
   "./ui/pin-info-label.js",
   "./ui/pin-info-menu.js",
-  "./ui/pin-weather.js",
   "./ui/list-dialog-core.js",
   "./ui/layer-view.js",
   "./ui/bulk-delete-dialog.js",

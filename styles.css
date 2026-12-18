@@ -376,6 +376,7 @@ body.pin-open .pin-dialog-tip:not(.hidden){display:block}
   stroke-linecap:round;stroke-linejoin:round;
   pointer-events:none
 }
+#pinPanel .pin-actions :is(#pinWebcam,#pinWeather).p2m-icon-control,
 button.p2m-icon-control{
   appearance:none;display:inline-flex;align-items:center;justify-content:center;
   box-sizing:border-box;flex-shrink:0;aspect-ratio:1;
@@ -392,7 +393,8 @@ button.p2m-icon-control{
   button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)){background:#f5f8fa!important}
 }
 button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)){background:#e9eff4!important}
-button.p2m-icon-control:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
+button.p2m-icon-control:focus-visible,
+#pinPanel .pin-actions :is(#pinWebcam,#pinWeather):focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
 button:not(.p2m-icon-control):not(.result):not(.inline-button){
   border-radius:7px;
@@ -594,9 +596,10 @@ body.pin-relocation-picking #map .leaflet-interactive{
   width:var(--p2m-pin-dialog-action-size);min-width:0;
 }
 #pinPanel .pin-layer-native-select{display:none}
-/* All circular buttons in rows 1, 3, 5 and in the URL popup use the exact
+/* All circular buttons in rows 1, 3, 5 and in the footer use the exact
    same diameter. CSS SVG dimensions do not alter 24x24 viewBox geometry. */
-#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinWikipedia,#pinWeather),
+#pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinWikipedia),
+#pinPanel .pin-actions :is(#pinWebcam,#pinWeather),
 #pinPanel .pin-navigation-row button{
   --p2m-button-size:var(--p2m-pin-dialog-action-size);
   box-sizing:border-box!important;display:inline-flex!important;
@@ -636,7 +639,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 #pinPanel #pinWikipedia .pin-wikipedia-logo{
   display:block;width:25px;height:25px;object-fit:contain;
 }
-#pinPanel .pin-actions button .p2m-lucide{width:22px;height:22px}
+#pinPanel .pin-actions :is(button,a) .p2m-lucide{width:22px;height:22px}
 /* Keep the original Lucide weather silhouette legible at the shared 38px size. */
 #pinPanel #pinWeather .p2m-lucide{width:24px;height:24px;stroke-width:2}
 #pinPanel #pinWeather.p2m-icon-control{
@@ -677,16 +680,8 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 #pinPanel .pin-gpx-actions svg{width:16px;height:16px;flex:none}
 #pinPanel .pin-gpx-actions button:disabled{opacity:.85}
-@media(max-width:700px){
-}
-/* Weather replaces the entire navigation-and-notes middle region without
-   shifting the header/footer or changing the dialog's outer height. */
-#pinPanel.pin-weather-mode :is(.pin-navigation-row,.pin-gpx-actions){display:none}
 /* Keep the native fieldset border/legend painting: flex on fieldset itself
    suppresses the upper border to the right of the legend in WebKit/Chromium. */
-#pinPanel.pin-weather-mode .pin-detail-region{
-  height:var(--pin-weather-middle-height);display:block;
-}
 .pin-note-editor.is-tablet-keyboard{padding-bottom:16px}
 /* A keyboard-visible editor may not reserve the iPhone home-indicator area. */
 .pin-note-editor.is-keyboard-visible:not(.is-tablet-keyboard){padding-bottom:4px}
@@ -752,7 +747,8 @@ body.pin-note-editor-open{overflow:hidden}
 /* One dialog-owned mouse hover contract; no sticky hover on touch. The
    explicit selector beats earlier global and component color overrides. */
 @media(hover:hover) and (pointer:fine){
-  #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinWikipedia,#pinWeather,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
+  #pinPanel .pin-actions :is(#pinWebcam,#pinWeather):hover,
+  #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
   #pinPanel .pin-navigation-row .pin-nav-add:hover,
   #pinPanel .pin-navigation-row button:not(:disabled):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)):hover,
   .pin-note-editor .pin-note-editor-actions button:not(:disabled):hover{
@@ -3365,46 +3361,6 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app #nameLabelMenu label:has(input:checked){
   background:#e9f2fa;border-color:#cadced;
 }
-#pinPanel .pin-weather-content{
-  height:100%;overflow:auto;overscroll-behavior:contain;
-}
-.pin-weather-card{
-  background:#eef5fb;border:1px solid #cbd9e6;border-radius:10px;padding:7px;
-  min-width:0;color:#161d24;
-}
-.pin-weather-current{
-  margin-bottom:7px;padding:7px 9px;font-size:clamp(10px,2.8vw,13px);
-}
-.pin-weather-current-line{display:flex;gap:2px 5px;align-items:center;flex-wrap:wrap}
-.pin-weather-current-line > :last-child{margin-inline-start:auto}
-.pin-weather-now{font-size:1.25em;font-weight:750;white-space:nowrap}
-.pin-weather-current svg,.pin-weather-sample svg{width:1.35em;height:1.35em;flex:none}
-.pin-weather-card table{width:100%;table-layout:fixed;border-spacing:0 3px;font-size:clamp(9px,2.8vw,13px)}
-.pin-weather-card th{font-weight:500;color:#40546b;white-space:nowrap}
-.pin-weather-card :is(th,td){padding:4px 0;text-align:center;vertical-align:middle}
-.pin-weather-card th:first-child{width:13%}
-.pin-weather-card th:nth-child(2){width:16%;font-size:.9em}
-.pin-weather-card th:is(:nth-child(7),:last-child){width:11%}
-.pin-weather-card tbody tr{cursor:pointer}
-.pin-weather-card td{background:#fff;font-weight:700}
-.pin-weather-card tr:hover td,.pin-weather-card tr:focus-within td{background:#f2f8ff}
-.pin-weather-card td:first-child{border-radius:7px 0 0 7px}
-.pin-weather-card td:nth-child(2){background:#f0f1f3}
-.pin-weather-card td:nth-child(7){background:#e5f2ff;color:#065fae}
-.pin-weather-card td:last-child{border-radius:0 7px 7px 0}
-.pin-weather-pair{display:grid;gap:2px}
-.pin-weather-pair > span:last-child{font-weight:500}
-.pin-weather-day{display:grid;color:inherit;text-decoration:none}
-.pin-weather-day time{font-weight:500}
-.pin-weather-sample{display:grid;justify-items:center;align-content:center;gap:2px}
-.pin-weather-range{font-weight:700}
-.pin-weather-status{padding:10px}
-.weather-legend{background:#fff;border:1px solid #ccd2dc;border-radius:10px;padding:5px 10px}
-.weather-legend > div{display:flex;gap:8px;justify-content:space-between;padding:7px 0}
-.weather-legend > div + div{border-top:1px solid #dce1e9}
-.weather-legend dt{display:flex;align-items:center;gap:8px;font-weight:700}
-.weather-legend dt span{width:16px;height:13px;background:currentColor;border-radius:3px;flex:none}
-.weather-legend dd{margin:0}
 
 
 #app .transit-leg-row{position:relative}
@@ -3589,3 +3545,12 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #map .p2m-feature-marker > :is(.p2m-area-pin,.p2m-area-name-label,.p2m-river-name-label){
  transform:none;flex:none;
 }
+
+#pinPanel .pin-actions :is(#pinWebcam,#pinWeather){text-decoration:none}
+
+.weather-legend{background:#fff;border:1px solid #ccd2dc;border-radius:10px;padding:5px 10px}
+.weather-legend > div{display:flex;gap:8px;justify-content:space-between;padding:7px 0}
+.weather-legend > div + div{border-top:1px solid #dce1e9}
+.weather-legend dt{display:flex;align-items:center;gap:8px;font-weight:700}
+.weather-legend dt span{width:16px;height:13px;background:currentColor;border-radius:3px;flex:none}
+.weather-legend dd{margin:0}

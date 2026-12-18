@@ -110,9 +110,9 @@
    this.arrangeFooter(footer,actions);
    return footer;
   }
-  static arrangeFooter(footer,{move=null,layer,wiki,meteo=null,ok}){
+  static arrangeFooter(footer,{move=null,layer,wiki,webcam=null,meteo=null,ok}){
    // One footer ordering contract, with two Pin-only extensions.
-   for(const node of [layer,move,wiki,meteo,ok])
+   for(const node of [layer,move,wiki,webcam,meteo,ok])
     if(node)footer.append(node);
   }
   static configureName({legend,input,type,name,categoryId}){

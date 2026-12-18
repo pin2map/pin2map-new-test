@@ -20,7 +20,7 @@ async function metrics(page){
    const b=get(id).getBoundingClientRect();
    return {x:b.left,y:b.top,right:b.right,bottom:b.bottom,width:b.width,height:b.height};
   };
-  const footer=[...get("pinPanel").querySelectorAll(".pin-actions > button, .pin-actions > .pin-layer-picker > button")];
+  const footer=[...get("pinPanel").querySelectorAll(".pin-actions > :is(button,a), .pin-actions > .pin-layer-picker > button")];
   const panel=get("pinPanel"),notes=get("pinNotes");
   const styles=getComputedStyle(panel);
   return {
@@ -151,9 +151,9 @@ async function metrics(page){
       }
       console.log("[visual] PASS repeated iPhone open/close without map ping-pong",viewport.name);
     }
-    assert.equal(m.footerItems.length,5,JSON.stringify(m));
+    assert.equal(m.footerItems.length,6,JSON.stringify(m));
     assert.deepEqual(m.footerItems.map(item=>item.id),
-     ["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"]);
+     ["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"]);
     assert.ok(m.panel.x>=4&&m.panel.right<=viewport.width-4,JSON.stringify(m));
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
@@ -300,35 +300,9 @@ async function metrics(page){
     const routeFooter=await page.locator("#pinPanel .pin-actions").boundingBox();
     assert.ok(Math.abs(routeRegion.height-baselineRegion.height)<=2,"Start pin preserves notes footprint");
     assert.ok(Math.abs(routeFooter.y-baselineFooter.y)<=2,"Start pin preserves footer position");
-    assert.equal(await page.locator("#pinWeather").isEnabled(),true);
-    await page.locator("#pinWeather").click();
-    assert.equal(await page.locator("#pinWeatherBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinWeather").evaluate(el=>getComputedStyle(el).backgroundColor),
-      "rgb(23, 100, 191)","Weather internal view uses the same blue open state");
-    const weatherHeight=await page.locator("#pinWeatherBlock").evaluate(el=>el.getBoundingClientRect().height);
-    assert.ok(weatherHeight>=175,"Weather placeholder uses middle region");
-    assert.equal(await page.locator("#pinPanel .pin-navigation-row").isHidden(),true,
-      "Navigation is hidden ONLY while weather occupies the same middle region");
-    const weatherPanel=await page.locator("#pinPanel").boundingBox();
-    const weatherRegion=await page.locator("#pinPanel .pin-detail-region").boundingBox();
-    assert.ok(Math.abs(weatherRegion.y-navRect.y)<=1,
-      "Weather top border must match the original routing/navigation border");
-    assert.ok(Math.abs(weatherPanel.height-m.panel.height)<=1,
-      "Weather toggle must preserve exact outer dialog height");
-    await page.waitForFunction(()=>document.getElementById("pinPanel").getBoundingClientRect().top>=0,null,{timeout:4000});
-    assert.ok((await page.locator("#pinPanel").boundingBox()).y>=0,"Weather editor stays visible after map pan/layout frame");
-    assert.equal(await page.locator("#pinNotesBlock").isHidden(),true);
-    assert.equal(await page.locator("#pinWeather").getAttribute("aria-pressed"),"true");
-    assert.equal(await page.locator("#pinWeather").evaluate(el=>
-      getComputedStyle(el).backgroundColor),"rgb(23, 100, 191)");
-    await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-weather.png"});
-    await page.locator("#pinWeather").click();
-    const restoredPanel=await page.locator("#pinPanel").boundingBox();
-    assert.ok(Math.abs(restoredPanel.height-m.panel.height)<=1,
-      "Returning from weather must restore original panel height");
-    assert.equal(await page.locator("#pinPanel .pin-navigation-row").isVisible(),true);
+    assert.match(await page.locator("#pinWeather").getAttribute("href"),/^https:\/\/weather\.apple\.com/);
+    assert.match(await page.locator("#pinWebcam").getAttribute("href"),/^https:\/\/opencam\.live/);
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
-    await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-notes.png"});
     const originalPinFrame=await page.locator("#pinPanel").boundingBox();
     await page.locator("#pinLayerTrigger").click();
     await page.locator("#pinLayerMenu").waitFor({state:"visible",timeout:5000});
@@ -499,17 +473,6 @@ async function metrics(page){
    assert.equal(tip.baseHeight,"3px");
    await page.locator("#pinWikipedia").hover();
    await page.screenshot({path:"pin-dialog-visual-artifacts/desktop-v165-notes.png"});
-   await page.locator("#pinWeather").click();
-   const weatherFrame=await page.locator("#pinPanel .pin-detail-region").evaluate(el=>{
-    const c=getComputedStyle(el);return {display:c.display,top:c.borderTopStyle,topWidth:c.borderTopWidth};
-   });
-   assert.equal(weatherFrame.display,"block","Weather fieldset keeps native legend border rendering");
-   assert.equal(weatherFrame.top,"solid");
-   assert.equal(weatherFrame.topWidth,"1px");
-   await page.screenshot({path:"pin-dialog-visual-artifacts/desktop-v165-weather.png"});
-   // Fine-pointer desktop: blue state must override the default red AND
-   // the gray :hover rule throughout the native modal's lifetime.
-   await page.locator("#pinWeather").click();
    await page.locator("#deletePin").click();
    const desktopDelete=await page.locator("#deletePin").evaluate(el=>({
      expanded:el.getAttribute("aria-expanded"),

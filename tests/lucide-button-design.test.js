@@ -143,7 +143,7 @@ test("framed pin editor retains active waypoint routing",()=>{
  assert.match(section,/id="pinRouteTarget"[^>]*data-pin-icon="goal"/);
  assert.ok(!section.includes('id="pinCreated"')&&!section.includes('id="pinUpdated"'));
  assert.doesNotMatch(html,/id="pinUrlBlock"/);
- const ids=["pinLayerTrigger","movePin","pinWikipedia","pinWeather","closePin"];
+ const ids=["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const index=section.indexOf('id="'+id+'"');assert.ok(index>last,id);last=index;}
  for(const name of ["layers","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){

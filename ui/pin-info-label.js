@@ -4,12 +4,27 @@
  */
 (function(root){
   const escapeHtml=value=>String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const temperatureScale=[
+    [-16,"p2m-wx-black","Schwarz","−16 °C und kälter"],[-6,"p2m-wx-darkblue","Königsblau","−15 °C bis −6 °C"],
+    [0,"p2m-wx-cold","Hellblau","−5 °C bis 0 °C"],[12,"p2m-wx-darkgreen","Dunkelgrün","1 °C bis 12 °C"],
+    [18,"p2m-wx-lightgreen","Grün","13 °C bis 18 °C"],[26,"p2m-wx-warm","Sand / Ocker","19 °C bis 26 °C"],
+    [32,"p2m-wx-hot","Rot","27 °C bis 32 °C"],[Infinity,"p2m-wx-veryhot","Violett","33 °C und wärmer"]
+  ];
   function temperatureClass(value){
     if(!Number.isFinite(value))return "";
-    const t=Math.round(value);
-    return t<=-16?"p2m-wx-black":t<=-6?"p2m-wx-darkblue":t<=0?"p2m-wx-cold":
-      t<=12?"p2m-wx-darkgreen":t<=18?"p2m-wx-lightgreen":
-      t<=26?"p2m-wx-warm":t<=32?"p2m-wx-hot":"p2m-wx-veryhot";
+    return temperatureScale.find(([max])=>Math.round(value)<=max)[1];
+  }
+  function renderTemperatureLegend(legend){
+    const doc=legend.ownerDocument;
+    legend.replaceChildren(...temperatureScale.map(([,className,name,range])=>{
+      const row=doc.createElement("div"),title=doc.createElement("dt");
+      const swatch=doc.createElement("span"),description=doc.createElement("dd");
+      swatch.className=className;swatch.setAttribute("aria-hidden","true");
+      title.append(swatch,doc.createTextNode(name));
+      description.textContent=range;
+      row.append(title,description);
+      return row;
+    }));
   }
   const MONTH_NAMES=Object.freeze(["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"]);
   function labelMarkup(data,{getIconSvg=()=>""}={}){
@@ -49,7 +64,7 @@
     const kind=type==="temperature"?" p2m-temperature-label":type==="daily"?" p2m-daily-label":type==="sun"?" p2m-sun-label":type==="precipitation"?" p2m-precipitation-label":"";
     return '<span class="elevation-label'+kind+'">'+content+'</span>';
   }
-  const api=Object.freeze({escapeHtml,temperatureClass,labelMarkup});
+  const api=Object.freeze({escapeHtml,temperatureClass,renderTemperatureLegend,labelMarkup});
   root.Pin2MapPinInfoLabel=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

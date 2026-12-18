@@ -100,7 +100,6 @@
 <script defer src="./application/license-plate-search.js"></script>
 <script defer src="./application/search-pin-transfer.js"></script>
 <script defer src="./adapters/weather/open-meteo-pin-info.js"></script>
-<script defer src="./adapters/weather/open-meteo-forecast.js"></script>
 <script defer src="./adapters/weather/nasa-power-climatology.js"></script>
 <script defer src="./adapters/weather/nasa-power-precipitation.js"></script>
 <script defer src="./adapters/weather/monthly-sun-times.js"></script>
@@ -108,7 +107,6 @@
 <script defer src="./application/pin-info-service.js"></script>
 <script defer src="./ui/pin-info-label.js"></script>
 <script defer src="./ui/pin-info-menu.js"></script>
-<script defer src="./ui/pin-weather.js"></script>
 <script defer src="./ui/list-dialog-core.js"></script>
 <script defer src="./ui/layer-view.js"></script>
 <script defer src="./ui/bulk-delete-dialog.js"></script>
@@ -442,6 +440,7 @@
 <div id="settingsInterfaceContent" role="tabpanel" class="hidden"><label class="checkbox-line" for="showPinHitboxes"><input id="showPinHitboxes" type="checkbox" checked> Gelbe Trefferflächen um Pins anzeigen</label><p class="muted small">Nur die gelbe Test-Markierung wird ein- oder ausgeblendet. Die tatsächliche Tippfläche und der Autozoom bleiben unverändert. Diese Anzeige-Einstellung gilt nur auf diesem Gerät.</p>
 <section class="color-settings-section"><h3>Standard-Farben</h3><p class="small">Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p><div id="standardColorGrid" class="settings-color-grid"></div><button id="resetStandardColors" type="button" class="secondary">Farben zurücksetzen</button></section>
 <section class="color-settings-section"><h3>Signal-Farben</h3><div id="signalColorGrid" class="settings-color-grid"></div></section>
+
 <section class="color-settings-section">
   <h3>Temperatur-Farbskala</h3>
   <dl id="settingsWeatherLegend" class="weather-legend small"></dl>
@@ -489,7 +488,8 @@
       <li><a href="https://www.bahn.de/" target="_blank" rel="noopener">Deutsche Bahn</a> – Übernahme der ÖPNV-Suche in den DB-Fahrplan.</li>
       <li><a href="https://maps.apple.com/" target="_blank" rel="noopener">Apple Karten</a> – externe Kartenansicht und Navigation.</li>
       <li><a href="https://de.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> – Suche nach dem Namen eines Pins oder Gebiets.</li>
-      <li><a href="https://www.windy.com/" target="_blank" rel="noopener">Windy</a> – Wetterkarte für den gewählten Ort.</li>
+      <li><a href="https://opencam.live/" target="_blank" rel="noopener">OpenCam</a> – Webcams in der Umgebung des Pins.</li>
+      <li><a href="https://weather.apple.com/" rel="noopener">Apple Wetter</a> – Wetter am Pin.</li>
     </ul>
   </section>
 </div>
@@ -556,7 +556,6 @@
     <fieldset class="pin-detail-region">
       <legend id="pinDetailTitle">Pin Notizen</legend>
       <div id="pinNotesBlock"><div id="pinNotes" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Notiz eingeben …" aria-label="Notizen zum Pin"></div><button id="pinNotesExpand" type="button" data-pin-icon="square-chevron-right" title="Notizeditor vergrößern" aria-label="Notizeditor vergrößern"></button></div>
-      <div id="pinWeatherBlock" class="pin-weather-content hidden" role="region" aria-label="Wetteransicht"></div>
       <div id="pinRoutingStartBlock" class="pin-routing-placeholder hidden" role="region" aria-label="Routing Start">
         <span data-pin-icon="arrow-up-right" aria-hidden="true"></span>
         <strong>Routing Start</strong><span>Routing-Einstellungen werden später ergänzt.</span>
@@ -570,7 +569,8 @@
       <div id="pinLayerPicker" class="pin-layer-picker"><span id="pinLayerLabel" class="sr-only">Ebene auswählen</span><select id="pinLayer" class="pin-layer-native-select" aria-hidden="true" tabindex="-1"></select><button id="pinLayerTrigger" type="button" class="pin-layer-trigger" aria-labelledby="pinLayerLabel" aria-haspopup="listbox" aria-expanded="false"></button><div id="pinLayerMenu" class="pin-layer-menu hidden" role="listbox" aria-labelledby="pinLayerLabel"></div></div>
       <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
       <button id="pinWikipedia" type="button" title="Wikipedia zum Pin-Namen suchen" aria-label="Wikipedia zum Pin-Namen suchen"><img class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg" alt="" aria-hidden="true"></button>
-      <button id="pinWeather" type="button" data-pin-icon="thermometer-snowflake" title="Wetteransicht" aria-label="Wetteransicht anzeigen" aria-pressed="false"></button>
+      <a id="pinWebcam" data-pin-icon="webcam" title="Webcams – OpenCam" aria-label="Webcams – OpenCam" target="_blank" rel="noopener noreferrer"></a>
+      <a id="pinWeather" data-pin-icon="thermometer-snowflake" title="Apple Wetter" aria-label="Apple Wetter"></a>
       <button id="closePin" type="button" class="pin-ok-button" data-close="pinPanel" title="Dialog schließen" aria-label="Dialog schließen">OK</button>
     </div>
   </section>
