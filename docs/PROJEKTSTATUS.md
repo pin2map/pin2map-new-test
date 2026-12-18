@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-17 (Entwicklung **v498 veröffentlicht und technisch geprüft**, v499 in Prüfung. Reale Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-18 (Entwicklung **v499 veröffentlicht und technisch geprüft**. Reale Geräteprüfung und externer Dienstaufruf stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -19,11 +19,11 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v499 – Externe Pin-Dienste, Veröffentlichung in Prüfung
+### v499 – Externe Pin-Dienste
 
 Die Pin-Fußleiste enthält Ebene, Verschieben, Wikipedia, OpenCam, Apple Wetter und OK. OpenCam erhält die Pin-Koordinaten und startet mit Zoom 11 in 2D. Apple Wetter erhält die aktuellen Koordinaten über einen normalen HTTPS-Link im selben Tab. Ein Rückkehrvermerk für den aktuellen Verlaufseintrag enthält Pin-ID und Kartenansicht. Die interne Siebentagesprognose und Windy entfallen. Die obere Pin-Information verwendet weiter ihre eigenen Wettermodule und dieselbe Temperaturlegende.
 
-Lokaler Chromium-Smoke-Test und direkte Navigationsprüfung in Chromium/WebKit mit abgefangenen Dienstzielen bestanden. Die natürliche App-Übergabe auf realen Apple-Geräten und das echte OpenCam-Ziel bleiben zu prüfen. Der Cloud-Proxy verweigert OpenCam mit HTTP 403 (CONNECT); direkter DNS-Abruf ist in dieser Umgebung ebenfalls unverfügbar. Punkte 02, 08 und 13 des Gesamtauftrags sind offen. Die Prüfung der Anbieterbedingungen für 13 scheitert derzeit bei den offiziellen OSM-Deutschland- und OSMF-Seiten am Cloud-Proxy.
+893 Node-Tests, Modul-, Architektur-, Routing-, Chromium-, WebKit- und vollständige Pages-Gates bestanden. Die HTTPS-Preview liefert Worker v499 und die betroffenen Kern-Assets bytegleich mit Quellcommit `50a70e77` (Workflow-Stand `2c75f775`). Kartenstart und Reload wurden in vier Ansichten geprüft. Chromium und WebKit bestätigten die Rückkehr zum geöffneten Pin mit erhaltener Notiz bei abgefangenem Apple-Wetter-Ziel. Der lokale Chromium-Smoke-Test prüfte auch den OpenCam-Link, Zoom, Kartenmittelpunkt und die unabhängigen Pin-Informationsfunktionen. Der reale OpenCam-Aufruf und die Anbieterbedingungen sind hier nicht verifiziert. Der Cloud-Proxy verweigert OpenCam mit HTTP 403 (CONNECT); direkter DNS-Abruf ist in dieser Umgebung ebenfalls unverfügbar. Die native App-Übergabe auf realen Apple-Geräten steht aus. Punkte 02, 08 und 13 des Gesamtauftrags sind offen. Die offiziellen OSM-Deutschland- und OSMF-Seiten zur Anbieterprüfung für Punkt 13 antworten aus dem Cloud-Netz mit HTTP 403. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50400210053) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50400210130) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50400210223) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50400210093) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50400210050)
 
 ### v498 – Notizlinks und Kartenstatus
 
