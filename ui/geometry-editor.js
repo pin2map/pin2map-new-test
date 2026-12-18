@@ -4,9 +4,10 @@
  */
 (function(root){
   class GeometryEditor{
-    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea}){
+    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,makeTagField=null,renderTagSummary=null}){
       this.doc=doc;this.icons=icons;this.core=root.Pin2MapObjectDialogCore;
       if(!this.core)throw new TypeError("Object dialog core must be loaded");
+      this.makeTagField=makeTagField;this.renderTagSummary=renderTagSummary;
       this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
       this.model=null;this.type=null;this.layers=[];
@@ -98,7 +99,12 @@
       actions=this.core.createFooter(doc,{layer,wiki,ok});
       actions.insertBefore(color,wiki);
       actions.classList.add("geometry-actions");
-      panel.append(header,notes,actions,colorMenu);
+      panel.append(header);
+      if(this.makeTagField){
+        this.tagField=this.makeTagField(panel,()=>this.model);
+        panel.append(this.tagField);
+      }
+      panel.append(notes,actions,colorMenu);
       this.header=header;this.actions=actions;
       this.removeButton=remove;this.layerButton=layer;this.colorButton=color;
       this.nameInput=name;this.notesInput=textarea;this.inlineNotes=parts.editor;
@@ -266,6 +272,7 @@
       this.layerButton?.setAttribute("aria-expanded","false");
       // The shared picker exclusively owns filter DOM, rows and state.
     }
+    renderTags(){if(this.tagField)this.renderTagSummary(this.tagField,this.model?.tagIds);}
     show(type,item,layers,screen,{showFit=true}={}){
       this.close(false);
       this.type=type;this.model=item;this.layers=layers.filter(layer=>layer?.id);
@@ -288,6 +295,7 @@
       this.layerButton.setAttribute("aria-label","Ebene: "+(this.layers.find(l=>l.id===item.layerId)?.name||"Privat"));
       this.nameInput.value=item.name||"";
       this.inlineNotes.setContent(item.note,item.noteLinks);
+      this.renderTags();
       this.panel.classList.remove("hidden");
       this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea||!showFit);
       this.reposition(screen);
@@ -312,8 +320,18 @@
       this.tip.style.left=geometry.tip.left+"px";
       // CSS bottom:-14px attaches the 15px triangle to the LIVE panel edge.
       // Never use a stale offsetHeight from before the final browser layout.
-      if(!this.fitArea.classList.contains("hidden"))
+      if(!this.fitArea.classList.contains("hidden")){
         root.Pin2MapObjectDialogCore.positionBelowAnchor(this.fitArea,screen,rect);
+        const panelRect=this.panel.getBoundingClientRect();
+        const actionRect=this.fitArea.getBoundingClientRect();
+        if(actionRect.top<panelRect.bottom&&actionRect.bottom>panelRect.top&&
+          actionRect.left<panelRect.right&&actionRect.right>panelRect.left){
+          const below=panelRect.bottom+8;
+          const above=panelRect.top-actionRect.height-8;
+          this.fitArea.style.top=(below+actionRect.height<=rect.bottom-8?below:
+            Math.max(rect.top+8,above))+"px";
+        }
+      }
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
     }

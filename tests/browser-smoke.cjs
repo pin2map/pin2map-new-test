@@ -60,7 +60,7 @@ async function longPress(page,x,y,ms=725){
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:30000});
     await assertReady(page);
     await assertCircularControls(page,"initial map");
-    step("properties dialog left-anchored and four tabs with estimated storage/version");
+    step("properties dialog left-anchored with tabs with estimated storage/version");
     await page.locator("#settingsButton").click();
     const settings=await page.evaluate(()=>{
       const button=document.querySelector("#settingsButton").getBoundingClientRect(),
@@ -523,12 +523,13 @@ async function longPress(page,x,y,ms=725){
     step("pin details: start and target activate a fixed auto route panel and roundtrips are supported");
     assert.equal(await page.locator("#pinNotes").count(),1);
     assert.equal(await page.locator("#pinUrlBlock").isHidden(),true);
-    assert.equal(await page.locator("#pinPanel .pin-navigation-buttons button").count(),5);
+    assert.equal(await page.locator("#pinPanel .pin-navigation-buttons button").count(),6);
     assert.equal(await page.locator("#pinNavCopy").isEnabled(),true);
     assert.equal(await page.locator("#pinNavApple").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteStart").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteTarget").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteWaypoint").isEnabled(),true);
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteStart").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();
@@ -536,12 +537,14 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await page.locator("#pinRoutingStartBlock").isHidden(),true);
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteWaypoint").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     await page.locator("#map .pin-icon").first().click();
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#pinRouteWaypoint").getAttribute("aria-pressed"),"false",
       "A start pin is not duplicated as a hard waypoint");
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteTarget").click();
     await page.getByRole("button",{name:"Aktueller Pin als Ziel"}).click();
     await page.locator("#carRoutePanel").waitFor({state:"visible",timeout});
@@ -577,9 +580,11 @@ async function longPress(page,x,y,ms=725){
       assert.equal(hover.background,"rgb(82, 96, 109)","Dark hover background: "+id+" "+JSON.stringify(hover));
       assert.equal(hover.color,"rgb(255, 255, 255)","White icon color: "+id+" "+JSON.stringify(hover));
     }
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinPanel .pin-nav-add").hover({force:true});
     assert.equal(await page.locator("#pinPanel .pin-nav-add").evaluate(el=>getComputedStyle(el).backgroundColor),
       "rgb(82, 96, 109)","Active coordinate button remains legible on hover");
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinName").hover();
     await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile");
     step("desktop note editor opens centered with a larger editing area");

@@ -5,9 +5,9 @@
   class ObjectSearchController{
     constructor({document,getElement,searchDomain,getProject,getSpotlight,
       getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,
-      updateClear}){
+      updateClear,onEnd=()=>{}}){
       Object.assign(this,{doc:document,getElement,searchDomain,getProject,getSpotlight,
-        getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,updateClear});
+        getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,updateClear,onEnd});
       this.view=null;
     }
     input(){return this.getElement("searchInput");}
@@ -77,6 +77,7 @@
     }
     end(){
       this.reset();
+      this.onEnd();
       this.doc.body.classList.remove("object-search-mode");
       this.getMenu()?.setResults([]);
       this.input().blur();

@@ -305,6 +305,31 @@
     getElement:$,onConfirm:id=>confirmBulkDeletion(id)
   });
   window.Pin2MapPinInfoLabel.renderTemperatureLegend($("settingsWeatherLegend"));
+  const projectTags=window.Pin2MapProjectTags;
+  const tagPicker=new window.Pin2MapProjectTagPicker({
+    document,getTags:(project,query)=>projectTags.list(project,query,{count:false}),getProject:()=>state,
+    create:name=>{const tag=projectTags.create(state,uid(),name);save();return tag;},
+    describe:message=>showNotice(message)
+  });
+  let pinTagField=null,searchTagField=null;
+  let tagFilter={tagIds:[],tagOperator:"and"};
+  function makeObjectTagField(id,owner,getObject){
+    return tagPicker.button(id,button=>{
+      const object=getObject();
+      if(!object)return;
+      tagPicker.show({trigger:button,owner,ids:object.tagIds,onChange:ids=>{
+        if(getObject()!==object)return;
+        projectTags.assign(state,object,ids);
+        object.updatedAt=new Date().toISOString();
+        tagPicker.summary(button,object.tagIds);
+        save();renderMarkers();renderGeometry();
+      }});
+    });
+  }
+  function resetTagFilter(){
+    tagFilter={tagIds:[],tagOperator:"and"};
+    if(searchTagField)tagPicker.summary(searchTagField,[]);
+  }
   const pinDetails=new window.Pin2MapPinDetails({
     flushProject:()=>void persistence.flushOnHidden(),
     rememberExternalReturn:pin=>{
@@ -324,6 +349,7 @@
       link.style.display="none";document.body.appendChild(link);link.click();link.remove();
     },
     onRouteAction:async kind=>{
+      pinNavigation.close();
       const pin=selectedPin();if(!pin||!routeSession||!quickRouteDialog)return;
       const navigation=window.Pin2MapQuickMapRoute;
       const endpoint=kind+"Id";
@@ -352,6 +378,7 @@
       }
     },
     onWaypointAction:()=>{
+      pinNavigation.close();
       const pin=selectedPin();if(!pin||!routeSession)return;
       routeSession.waypoint(pin.id);uiState.clearSelection();renderMarkers();renderPinPanel();
     },
@@ -416,6 +443,7 @@
       nameLabelMenu.close();
       basemapMenu.close();
       pinNavigation.close();
+      tagPicker.close();
       noteEditor.close?.();
       pinLayerPicker.setOpen(false);
     },
@@ -915,6 +943,7 @@
   function renderPinPanel(){
     pinSelection.render();
     const pin=selectedPin();
+    if(pinTagField)tagPicker.summary(pinTagField,pin?.tagIds);
     routePanel?.syncPinButtons(pin);
     if(routeEndpointPinId&&pin?.id!==routeEndpointPinId){
       routeEndpointPinId=null;
@@ -1109,7 +1138,7 @@
     return area;
   }
   const objectSearchController=new window.Pin2MapObjectSearchController({
-    document,getElement:$,searchDomain:objectSearch,
+    document,getElement:$,onEnd:resetTagFilter,searchDomain:objectSearch,
     getProject:()=>state,getSpotlight:()=>notesMapView?null:objectSearchSpotlight,
     getMenu:()=>searchTypeMenu,
     render:()=>{renderMarkers();renderGeometry();},
@@ -1154,7 +1183,7 @@
   }
   const runObjectSearch=options=>{
     clearImportSpotlight();
-    objectSearchController.run(options);
+    objectSearchController.run({...options,...tagFilter});
   };
   const endObjectSearch=()=>objectSearchController.end();
   function runSearchMode(mode,options){
@@ -1275,16 +1304,28 @@
       getQueryKind:query=>geographicSearch.classify(query).label,
       onSearch:runObjectSearch,onExit:endObjectSearch,onBeforeOpen:closeAllMapMenus,
       onClearStart:()=>{
-        resetObjectSearch();document.body.classList.remove("object-search-mode");
+        resetTagFilter();resetObjectSearch();document.body.classList.remove("object-search-mode");
       },
       onClearFinish:()=>searchForm.updateClear(),
       onEdit:()=>{
-        resetObjectSearch();document.body.classList.remove("object-search-mode");
+        resetTagFilter();resetObjectSearch();document.body.classList.remove("object-search-mode");
         searchForm.updateClear();
       }
     });
     searchTypeMenu.bind();
+    searchTagField=tagPicker.button("searchTagField",trigger=>tagPicker.show({
+      trigger,owner:$("searchTypeMenu"),ids:tagFilter.tagIds,
+      operator:tagFilter.tagOperator,live:true,onChange:(tagIds,tagOperator)=>{
+        tagFilter={tagIds,tagOperator};
+        tagPicker.summary(searchTagField,tagIds);
+        searchTypeMenu.execute();
+      }
+    }));
+    tagPicker.mountSearchRow(searchTypeMenu.searchPanel,searchTagField);
+    resetTagFilter();
     objectSearchController.bind();
+    pinTagField=makeObjectTagField("pinTagField",$("pinPanel"),selectedPin);
+    $("pinCommandRow").append(pinTagField);
     pinInfoMenu.bind();
     // Launcher capture and same-button toggle semantics live in the UI owner.
     overlayCoordinator.bindMapLaunchers();
@@ -1303,9 +1344,24 @@
       }
     });
     colorSettings.bind();
+    const tagSettings=new window.Pin2MapProjectTagSettings({
+      document,getElement:$,read:query=>projectTags.list(state,query),
+      mutate:(action,value,target)=>{
+        if(action==="create")projectTags.create(state,uid(),value);
+        else if(action==="rename")projectTags.rename(state,value,target);
+        else projectTags.remove(state,value,{targetId:target});
+        const known=new Set((state.tags||[]).map(tag=>tag.id));
+        tagFilter={...tagFilter,tagIds:tagFilter.tagIds.filter(id=>known.has(id))};
+        tagPicker.summary(searchTagField,tagFilter.tagIds);
+        if(objectSearchController.view)runObjectSearch(searchTypeMenu.searchOptions());
+        renderPinPanel();geometryEditor?.renderTags();
+        save();
+      },onError:showNotice
+    });
+    tagSettings.bind();
     const settingsTabs=new window.Pin2MapSettingsTabsController({
       getElement:$,
-      renderColors:()=>colorSettings.render(),
+      renderColors:()=>colorSettings.render(),renderTags:()=>tagSettings.render(),
       versionOf:(controller,MessageChannel,timeout)=>window.Pin2MapPwaRefresh.versionOf(controller,MessageChannel,timeout),
       parseVersion:code=>window.Pin2MapPwaRefresh.parseVersion(code),
       getWorkerController:()=>navigator.serviceWorker?.controller,
@@ -1484,6 +1540,8 @@
     renderRouteGuides();
     geometryEditor=new window.Pin2MapGeometryEditor({
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
+      makeTagField:(panel,getObject)=>makeObjectTagField("geometryTagField",panel,getObject),
+      renderTagSummary:(field,ids)=>tagPicker.summary(field,ids),
       onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:null}),
       onWikipedia:name=>{
         const url="https://de.wikipedia.org/w/index.php?search="+encodeURIComponent(name);

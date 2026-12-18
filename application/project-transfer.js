@@ -5,6 +5,7 @@
 (function(root){
   const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
   const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
+  const tags=root.Pin2MapProjectTags||(typeof require==="function"?require("../domain/project-tags.js"):null);
   const clone=x=>JSON.parse(JSON.stringify(x));
   const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   const string=x=>String(x??"").trim();
@@ -86,6 +87,7 @@
     }
     if(project.favorites!==undefined&&!Array.isArray(project.favorites))
       throw Error("Ungültige Favoriten.");
+    tags.validate(project);
     return project;
   }
   function safeProject(data){
@@ -256,13 +258,14 @@
       const newId=nextId();layerMap.set(layer.id,newId);
       result.layers.push({...layer,id:newId,name});
     }
-    const pinIds=new Map();
+    const pinIds=new Map(),tagMapping=tags.importTags(result,other);
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
       for(const object of (other[kind]||[])){
         const objectId=nextId();
         if(kind==="pins")pinIds.set(object.id,objectId);
-        result[kind].push({...object,id:objectId,layerId:layerMap.get(object.layerId)||"private"});
+        result[kind].push({...object,id:objectId,layerId:layerMap.get(object.layerId)||"private",
+          ...(object.tagIds?{tagIds:[...new Set(object.tagIds.map(id=>tagMapping.get(id)))]}:{})});
       }
     }
     copyRoutingSets(result,other,nextId,layerId=>layerMap.get(layerId)||"private",pinIds);
@@ -297,13 +300,14 @@
     const layerId=uniqueId();
     const [privateLayer]=result.layers.splice(result.layers.findIndex(layer=>layer.id==="private"),1);
     result.layers.unshift(privateLayer,{id:layerId,name,color:"#326cc2",visible:true});
-    const pinIds=new Map();
+    const pinIds=new Map(),tagMapping=tags.importTags(result,other);
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
       for(const obj of other[kind]||[]){
         const objectId=uniqueId();
         if(kind==="pins")pinIds.set(obj.id,objectId);
-        result[kind].push({...(ownedIncoming?obj:clone(obj)),id:objectId,layerId});
+        result[kind].push({...(ownedIncoming?obj:clone(obj)),id:objectId,layerId,
+          ...(obj.tagIds?{tagIds:[...new Set(obj.tagIds.map(id=>tagMapping.get(id)))]}:{})});
       }
     }
     copyRoutingSets(result,other,uniqueId,()=>layerId,pinIds);

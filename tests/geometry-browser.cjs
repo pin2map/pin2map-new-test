@@ -212,6 +212,7 @@ const viewports=[
        writeText:async text=>{window.__copiedPinCoords=text;}
      }});
    });
+   await page.locator("#pinRoutingToolsButton").click();
    assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"map-pin-check");
    const initialCopyStyle=await page.locator("#pinNavCopy").evaluate(el=>({
      background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color
@@ -247,22 +248,17 @@ const viewports=[
    }));
    assert.deepEqual(resetCopyStyle,{...initialCopyStyle,label:"Pin-Koordinaten kopieren"},
      "After copy confirmation, touch and desktop MUST restore the original saturated blue: "+view.name);
-   await page.locator("#pinNavApple").click();
-   await page.locator("#pinAppleMenu").waitFor({state:"visible"});
-   const applePosition=await page.evaluate(()=>{
-     const button=document.querySelector("#pinNavApple").getBoundingClientRect();
-     const menu=document.querySelector("#pinAppleMenu").getBoundingClientRect();
-     return {bottom:button.bottom,top:menu.top,height:menu.height,viewport:innerHeight};
-   });
-   assert.ok(applePosition.top>=applePosition.bottom||
-     applePosition.bottom+applePosition.height+7>applePosition.viewport-10,
-     "Apple menu must appear directly below the button whenever it fits");
+   const routingTools=await page.locator("#pinRoutingTools").boundingBox();
+   const notesRegion=await page.locator(".pin-detail-region").boundingBox();
+   const footer=await page.locator("#pinPanel .pin-actions").boundingBox();
+   assert.ok(routingTools.y>=notesRegion.y-2&&routingTools.y+routingTools.height<=footer.y,
+     "Routing tools overlay the notes while keeping the footer accessible");
    await context.route("https://maps.apple.com/**",route=>route.fulfill({status:204}));
    for(const [mode,mapType] of [["driving","m"],["satellite","k"]]){
-    if(mode==="satellite")await page.locator("#pinNavApple").click();
+    if(mode==="satellite")await page.locator("#pinRoutingToolsButton").click();
     const [request]=await Promise.all([
      page.waitForRequest(request=>request.isNavigationRequest()&&request.url().startsWith("https://maps.apple.com/")),
-     page.locator('#pinAppleMenu [data-apple-mode="'+mode+'"]').click()
+     page.locator(mode==="driving"?"#pinNavApple":"#pinNavSatellite").click()
     ]);
     const params=new URL(request.url()).searchParams;
     assert.equal(request.frame(),page.mainFrame());

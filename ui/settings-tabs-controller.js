@@ -5,14 +5,15 @@
 (function(root){
   class SettingsTabsController{
     constructor({getElement,renderColors,versionOf,parseVersion,getWorkerController,
-      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},locale="de-DE"}){
+      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},renderTags=null,locale="de-DE"}){
       const ports=[getElement,renderColors,versionOf,parseVersion,getWorkerController,
         getMessageChannel,fetchWorker,inspectStorage,resetStorage,confirmReset,reload];
       if(!doc||ports.some(fn=>typeof fn!=="function"))
         throw new TypeError("Settings tabs ports required");
       Object.assign(this,{getElement,renderColors,versionOf,parseVersion,getWorkerController,
-        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,locale});
+        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,locale});
       this.tabs=["General","Interface","Services","Routing","Obsidian"];
+      if(renderTags)this.tabs.push("Tags");
       this.handlers=[];this.bound=false;this.storageUpdate=0;
     }
     async updateVersion(){
@@ -80,6 +81,7 @@
         this.getElement("settings"+tab+"Tab").tabIndex=selected?0:-1;
       }
       if(key==="Interface")this.renderColors();
+      if(key==="Tags")this.renderTags();
       if(key==="General"){void this.updateVersion();void this.updateStorage();}
     }
     bind(){

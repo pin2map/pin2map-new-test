@@ -1,7 +1,7 @@
 "use strict";
 /* Local synchronization preparation. Inputs are project records and injected IDs. */
 (function(root){
-  const collections=Object.freeze(["layers","pins","areas","rivers","favorites","routingSets"]);
+  const collections=Object.freeze(["layers","pins","areas","rivers","favorites","routingSets","tags"]);
 
   function migrateFavoriteIds(project,createId){
     const favorites=project.favorites||[];

@@ -111,11 +111,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     if(active)assert.equal(style.ink,ink,id+" icon");
    }
    const choiceDialog=page.locator("#quickMapRouteTarget");
+   async function openRoutingTools(){
+    if(!await page.locator("#pinRoutingTools").isVisible())
+      await page.locator("#pinRoutingToolsButton").click();
+   }
    async function setRole(id){
     const button=page.locator("#"+id);
     const remove=await button.getAttribute("aria-pressed")==="true";
     const original=await page.locator("#pinName").inputValue();
     const routeWasOpen=await page.locator("#carRoutePanel").isVisible();
+    await openRoutingTools();
     await button.click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true,id+" hides Pin dialog");
     if(id==="pinRouteWaypoint")return;
@@ -136,6 +141,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     await page.locator("#closePin").click();
    }
    await openPin(0,"Stuttgart");
+   await openRoutingTools();
    await page.locator("#pinRouteStart").click();
    await choiceDialog.getByRole("heading",{name:"Start",exact:true}).waitFor();
    assert.equal(await page.locator("#quickMapRouteLocation").isHidden(),true);
@@ -149,6 +155,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
    await page.evaluate(()=>window.testRouteGps=true);
+   await openRoutingTools();
    await page.locator("#pinRouteTarget").click();
    await choiceDialog.getByRole("heading",{name:"Ziel",exact:true}).waitFor();
    await choiceDialog.getByRole("button",{name:"Aktueller Standort"}).click();
@@ -156,6 +163,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
    assert.equal(await markerAt(1).locator('[data-route-role="target"]').count(),1);
    assert.equal(await page.locator("#map .pin-icon").count(),3,"GPS reuses the nearby saved pin");
+   await openRoutingTools();
    await page.locator("#pinRouteStart").click();
    await page.keyboard.press("Escape");
    await page.locator("#pinPanel").waitFor();

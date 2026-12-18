@@ -158,10 +158,10 @@ async function metrics(page){
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
     assert.equal(await page.locator(".pin-meta-row").count(),0,"No visible timestamp row");
-    const navRect=await page.locator("#pinPanel .pin-navigation-row").boundingBox();
+    const navRect=await page.locator("#pinCommandRow").boundingBox();
     const nameRect=await page.locator("#pinPanel .pin-editor-head").boundingBox();
     assert.ok(navRect.y-nameRect.y-nameRect.height>=10,"Navigation must breathe above");
-    assert.equal(m.routingCount,5,"Two external and three routing controls must be visible");
+    assert.equal(m.routingCount,6,"The routing subdialog contains three external and three routing controls");
     assert.equal(m.routingDisabled,false,"All three routing controls are now available");
     assert.equal(await page.locator("#pinRouteStart").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteTarget").isEnabled(),true);
@@ -171,7 +171,10 @@ async function metrics(page){
     assert.ok(m.footer.y>m.details.y,"Footer must follow detail");
     assert.ok(Math.abs(m.noteHeight-145)<=1,JSON.stringify(m));
     assert.ok(Math.abs(m.delete.width-viewport.button)<=1&&Math.abs(m.delete.height-viewport.button)<=1,"Delete must match footer action diameter");
-    for(const [index,b] of m.routingButtons.entries())assert.ok(b.disabled===false&&Math.abs(b.width-viewport.button)<=1&&Math.abs(b.height-viewport.button)<=1,"Routing button size and activation "+JSON.stringify(b));
+    await page.locator("#pinRoutingToolsButton").click();
+    const routing=await metrics(page);
+    for(const b of routing.routingButtons)assert.ok(b.disabled===false&&Math.abs(b.width-viewport.button)<=1&&Math.abs(b.height-viewport.button)<=1,"Routing button size and activation "+JSON.stringify(b));
+    await page.locator("#pinRoutingToolsButton").click();
     assert.ok(m.markerCount>=2,"Other pins remain rendered while dialog is open");
     const sectors=await page.locator(".pin-status-segments").evaluateAll(nodes=>
       nodes.map(n=>["note","url","gpx"].map(t=>
@@ -287,6 +290,7 @@ async function metrics(page){
     // The fixed bottom route panel opens only after both endpoints exist.
     const baselineRegion=await page.locator("#pinPanel .pin-detail-region").boundingBox();
     const baselineFooter=await page.locator("#pinPanel .pin-actions").boundingBox();
+    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteStart").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();

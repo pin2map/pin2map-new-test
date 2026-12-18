@@ -8,19 +8,10 @@
     throw new TypeError("Pin navigation ports required");
    this.doc=doc;this.el=getElement;this.icons=icons;this.getPin=getPin;
    this.writeText=writeText;this.openExternal=openExternal;this.onNotice=onNotice;this.makeUrl=makeUrl;
-   this.button=this.el("pinNavCopy");this.apple=this.el("pinNavApple");
+   this.button=this.el("pinNavCopy");
+   this.trigger=this.el("pinRoutingToolsButton");
+   this.menu=this.el("pinRoutingTools");
    this.copyToken=0;this.open=false;
-   this.menu=doc.createElement("div");
-   this.menu.id="pinAppleMenu";this.menu.className="pin-apple-menu hidden";
-   this.menu.setAttribute("role","menu");this.menu.setAttribute("aria-label","Apple Karten");
-   for(const [mode,label] of [["driving","Fahren"],["satellite","Satellit"]]){
-    const action=doc.createElement("button");action.type="button";
-    action.className="pin-apple-choice";action.textContent=label;
-    action.setAttribute("role","menuitem");action.dataset.appleMode=mode;
-    action.addEventListener("click",()=>this.choose(mode));
-    this.menu.append(action);
-   }
-   doc.body.append(this.menu);
   }
   // Single visual-state owner: one glyph, accessibility label and CSS class
   // for mouse, touch, desktop and PWA. No viewport/hover-specific JS branches.
@@ -58,23 +49,20 @@
   }
   position(){
    if(!this.open)return;
-   const rect=this.apple.getBoundingClientRect(),viewport=this.doc.defaultView;
-   const w=viewport.innerWidth,h=viewport.innerHeight;
-   const width=Math.min(180,Math.max(120,w-20)),height=this.menu.offsetHeight||94;
-   const left=Math.max(10,Math.min(rect.left,w-width-10));
-   const below=rect.bottom+7;
-   const top=below+height<=h-10?below:Math.max(10,rect.top-height-7);
-   Object.assign(this.menu.style,{left:left+"px",top:top+"px",width:width+"px"});
+   const panel=this.el("pinPanel"),notes=panel.querySelector(".pin-detail-region");
+   const footer=panel.querySelector(".pin-actions");
+   this.menu.style.top=notes.offsetTop+"px";
+   this.menu.style.maxHeight=Math.max(110,footer.offsetTop-notes.offsetTop-4)+"px";
   }
   close(){
    this.open=false;this.menu.classList.add("hidden");
-   this.apple.setAttribute("aria-expanded","false");
+   this.trigger.setAttribute("aria-expanded","false");
   }
   toggle(){
    if(!this.getPin())return;
    if(this.open){this.close();return;}
    this.open=true;this.menu.classList.remove("hidden");
-   this.apple.setAttribute("aria-expanded","true");
+   this.trigger.setAttribute("aria-expanded","true");
    this.position();
   }
   choose(mode){
@@ -87,12 +75,14 @@
   }
   bind(){
    this.button.addEventListener("click",()=>{void this.copy();});
-   this.apple.addEventListener("click",()=>this.toggle());
+   this.trigger.addEventListener("click",()=>this.toggle());
+   this.el("pinNavApple").addEventListener("click",()=>this.choose("driving"));
+   this.el("pinNavSatellite").addEventListener("click",()=>this.choose("satellite"));
    this.doc.addEventListener("pointerdown",event=>{
-    if(this.open&&!this.apple.contains(event.target)&&!this.menu.contains(event.target))this.close();
+    if(this.open&&!this.trigger.contains(event.target)&&!this.menu.contains(event.target))this.close();
    });
    this.doc.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&this.open){event.preventDefault();this.close();this.apple.focus();}
+    if(event.key==="Escape"&&this.open){event.preventDefault();this.close();this.trigger.focus();}
    });
    this.doc.defaultView?.addEventListener?.("resize",()=>this.position());
   }

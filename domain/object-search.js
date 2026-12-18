@@ -2,6 +2,7 @@
 /* Pure stored object search, independent of layer visibility and map rendering. */
 (function(root){
  const links=root.Pin2MapNoteLinks||(typeof require==="function"?require("./note-links.js"):null);
+ const tags=()=>root.Pin2MapProjectTags||(typeof require==="function"?require("./project-tags.js"):null);
  const filter=()=>root.Pin2MapPinFilter||
   (typeof require==="function"?require("./pin-filter.js"):null);
  const text=v=>String(v??"").normalize("NFKC").toLocaleLowerCase("de");
@@ -61,10 +62,10 @@
  }
  // v295: object scope and AND-combined property filters. Empty query is allowed.
  function searchExpanded(project,{query="",kind="all",track=false,link=false,note=false,
-   includeHidden=false}={}){
+   includeHidden=false,tagIds=[],tagOperator="and"}={}){
   if(!TYPES.includes(kind))throw new TypeError("Unknown object search type");
   const needle=text(String(query).trim());
-  if(!needle&&!track&&!link&&!note)return [];
+  if(!needle&&!track&&!link&&!note&&!tagIds.length)return [];
   const layers=new Map((project?.layers||[]).map(layer=>[layer.id,layer]));
   const {showsObject}=filter();
   const hits=[],seen=new Set();
@@ -81,6 +82,7 @@
     if(!includeHidden&&layer?.visible!==true)continue;
     const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):collection;
     if(!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
+    if(tagIds.length&&!tags().matches(object,tagIds,tagOperator))continue;
     const gpx=object.gpxAttachment||{};
     const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);

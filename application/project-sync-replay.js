@@ -79,6 +79,7 @@
       }
 
       for (const [collection, items] of records) {
+        if (collection === "tags" && !items.size && next.tags === undefined) continue;
         next[collection] = orders.has(collection) ? applyOrder(items, orders.get(collection)) : [...items.values()];
       }
       validateActiveRoute(next);
