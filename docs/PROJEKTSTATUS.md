@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-18 (Entwicklung **v499 veröffentlicht und technisch geprüft**. Reale Geräteprüfung und externer Dienstaufruf stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-18 (Entwicklung **v500 veröffentlicht und technisch geprüft**. Reale Geräteprüfung, die Tag-Synchronisation und die Anbieterprüfung stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,14 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v500 – Duplikatprüfung und dauerhafte Markierungssuche
+
+Bei der Übernahme eines temporären Suchobjekts prüft die App vorhandene OSM-Identitäten, geometrisch gleiche Flächen und Linien sowie Pins bis einschließlich fünf Meter Abstand. Bei einem Treffer kann man das vorhandene Objekt verwenden, ausdrücklich ein Duplikat anlegen oder abbrechen. Überlappungen, ähnliche Formen und fehlende gemeinsame Identitäten reichen bei abweichenden Geometrien für die Gruppierung nicht aus. Ein ausgeblendetes Objekt kann für die aktuelle Sitzung gezielt sichtbar gemacht werden. Die manuell gestartete Markierungssuche bleibt über 15 Sekunden hinaus aktiv und endet mit Escape oder dem roten Schließen-Symbol.
+
+896 Node-Tests und die vollständigen Pages-, Routing-, Modular-Core-, Architektur- und WebKit-Gates sind bestanden. Die HTTPS-Preview liefert Worker `pin2map-preview-v500` und die relevanten Assets bytegleich mit Commit `abb84f83`. Die HTTPS-Smoke-Tests bestanden in vier Ansichten. Der Pages-Lauf prüfte die Duplikatübernahme in Chromium und WebKit nach Veröffentlichung. Physische Geräte stehen zur Abnahme aus. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50409130666) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50409130693) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50409130672) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50409130698) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50409130740)
+
+Die Standardkarte verwendet den offiziellen OSM-Kachelhost, sichtbare Attribution und sendete im Chromium-Test den Preview-Origin als Referer. Der Worker lädt keine Kacheln vor und verwendet bei nicht auslesbaren Cache-Headern eine Sieben-Tage-Frist. Die Cachegröße ist bisher unbegrenzt. Cache-Lesefehler und die Verwendung veralteter Kacheln nach `must-revalidate` bedürfen weiterer Prüfung. Die Internationale Karte verwendet Esri. OSM-Deutschland, Esri und die OpenTopoMap-Anbieterbedingungen waren aus dem Cloud-Netz mit HTTP 403 (CONNECT) gesperrt. Eine OpenTopoMap-Beispielkachel wurde erfolgreich geladen. Die nachgewiesene Lizenz der Karte allein klärt die Nutzungsbedingungen des öffentlichen Kacheldienstes nicht. [OSMF Tile Usage Policy](https://github.com/openstreetmap/owg-website/blob/main/policies/tiles.md) · [OpenTopoMap](https://github.com/der-stefan/OpenTopoMap)
 
 ### v499 – Externe Pin-Dienste
 
