@@ -586,6 +586,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/topographic-tile-browser.cjs
+      - name: Verify duplicate confirmation and selective visibility in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/object-duplicates-browser.cjs
+
       - name: Verify published map-tap area hierarchy in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/

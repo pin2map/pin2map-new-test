@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v499';
+const CACHE='pin2map-new-v500';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const FALLBACK_TILE_TTL=7*24*60*60*1000; // Provider minimum when response headers are inaccessible.
@@ -95,6 +95,7 @@ const CORE=[
   "./application/project-transfer-session.js",
   "./application/pin-entry-coordinator.js",
   "./application/geometry-mutation-session.js",
+  "./domain/object-duplicates.js",
   "./application/object-creation-service.js",
   "./application/gpx-attachment-export.js",
   "./application/layer-palette.js",
@@ -181,6 +182,7 @@ const CORE=[
   "./ui/object-search-controller.js",
   "./ui/geometry-search-controller.js",
   "./ui/object-acceptance-controller.js",
+  "./ui/object-duplicate-dialog.js",
   "./ui/pin-overlap-zoom.js",
   "./ui/feature-overlap-zoom.js",
    "./ui/color-settings-view.js",

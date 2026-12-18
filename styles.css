@@ -3554,3 +3554,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .weather-legend dt{display:flex;align-items:center;gap:8px;font-weight:700}
 .weather-legend dt span{width:16px;height:13px;background:currentColor;border-radius:3px;flex:none}
 .weather-legend dd{margin:0}
+
+
+#objectDuplicateDialog{width:min(420px,calc(100vw - 24px))}
+#objectDuplicateDialog form{display:grid;gap:8px}
+#objectDuplicateChoice{min-width:0;width:100%;font-size:16px}
+#objectDuplicateDialog .dialog-actions{flex-wrap:wrap}

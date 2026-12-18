@@ -5,10 +5,10 @@
   class ObjectAcceptanceController{
     constructor({service,getProject,getLayer,privateId,clearPrevious,clearSelection,
       onSetGpsPin,onCurrentPin,onFlash,onMapPoint,onMapGeometry,
-      onSave,onRender,onNotice,onPersist}){
+      onSave,onRender,onNotice,onPersist,onCreated=()=>{}}){
       Object.assign(this,{service,getProject,getLayer,privateId,clearPrevious,
         clearSelection,onSetGpsPin,onCurrentPin,onFlash,onMapPoint,onMapGeometry,
-        onSave,onRender,onNotice,onPersist});
+        onSave,onRender,onNotice,onPersist,onCreated});
     }
     accept(source,layerId=this.privateId){
       if(!source)return null;
@@ -34,6 +34,7 @@
         this.onFlash(created.kind==="lake"?"lakes":"areas",created.id);
         if(!entry.preserveViewport)this.onMapGeometry(created);
       }
+      this.onCreated(created,entry);
       this.onSave();
       this.onRender();
       if(!layer.visible)this.onNotice("Objekt in ausgeblendeter Ebene "+layer.name+" gespeichert");

@@ -2,9 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const Controller=require("../ui/object-search-controller.js");
 function setup(){
- const timers=new Map();let sequence=0;
- const schedule=(callback,delay)=>{const id=++sequence;timers.set(id,{callback,delay});return id;};
- const cancelSchedule=id=>timers.delete(id);
+ let keydown,dialogs=[];
  const classes=new Set(),logs=[],input={value:"saale",blur:()=>logs.push("blur")};
  const menu={searchMode:true,setResults:results=>logs.push(["results",results.length]),
    exitSearchMode:()=>{menu.searchMode=false;logs.push("exitSearchMode");}};
@@ -14,7 +12,8 @@ function setup(){
  const spotlight={setActive:value=>logs.push(["spotlight",value]),
    schedule:()=>logs.push("schedule")};
  const controller=new Controller({
-   document:{body:{classList:{
+   document:{addEventListener:(type,fn)=>{if(type==="keydown")keydown=fn;},
+     querySelectorAll:()=>dialogs,body:{classList:{
      add:cls=>classes.add(cls),remove:cls=>classes.delete(cls),
      toggle:(cls,yes)=>yes?classes.add(cls):classes.delete(cls)
    }}},
@@ -25,13 +24,15 @@ function setup(){
        .map(x=>({id:x.id,type:"pins",object:x}));
    }},
    getProject:()=>project,getSpotlight:()=>spotlight,
-   getMenu:()=>menu,schedule,cancelSchedule,
+   getMenu:()=>menu,
    render:()=>logs.push("render"),
    onFit:selected=>logs.push(["fit",selected.pins.map(p=>p.id),selected.layers.every(x=>x.visible)]),
    cancelPlace:()=>logs.push("cancelPlace"),cancelGeometry:()=>logs.push("cancelGeometry"),
    hidePlaceResults:()=>logs.push("hide"),updateClear:()=>logs.push("clear")
  });
- return {controller,project,classes,logs,input,menu,timers};
+ controller.bind();
+ const escape=()=>keydown({key:"Escape",preventDefault:()=>logs.push("preventDefault"),stopImmediatePropagation(){}});
+ return {controller,project,classes,logs,input,menu,escape,setDialogs:value=>dialogs=value};
 }
 test("search owns current result identity and refreshes without moving map",()=>{
  const {controller,project,logs,classes}=setup();
@@ -72,47 +73,28 @@ test("reset is inert without active search and preserves camera",()=>{
  assert.equal(logs.filter(x=>x==="render").length,2);
 });
 
-test("saved-marker search expires after fifteen seconds and keeps the search input",()=>{
- const {controller,project,classes,logs,input,menu,timers}=setup();
+test("marker search remains active until manual dismissal and preserves the query text",()=>{
+ const {controller,project,classes,input,menu,escape,logs}=setup();
  project.pins.push({id:"a",name:"Saale",layerId:"shown"});
  controller.run({kind:"pins"});
- assert.equal(timers.size,1);
- const [timerId,timer]=[...timers.entries()][0];
- assert.equal(timer.delay,15000);
+ controller.refresh();
  assert.ok(classes.has("object-search-active"));
- timers.delete(timerId);timer.callback();
+ assert.equal(controller.view.ids.size,1);
+ escape();
  assert.equal(controller.view,null);
  assert.equal(menu.searchMode,false);
  assert.equal(input.value,"saale");
- assert.equal(timers.size,0);
- assert.ok(!classes.has("object-search-active"));
  assert.ok(!classes.has("object-search-mode"));
- assert.ok(logs.includes("exitSearchMode"));
- assert.deepEqual(logs.at(-1),["results",0]);
+ assert.ok(logs.some(entry=>Array.isArray(entry)&&entry[0]==="results"&&entry[1]===0));
 });
-test("new search renews expiration and prior callback cannot cancel it",()=>{
- const {controller,timers,menu}=setup();
+
+test("Escape in an open dialog does not dismiss the active marker search",()=>{
+ const {controller,escape,setDialogs}=setup();
  controller.run({});
- const [id,initial]=[...timers.entries()][0];
- controller.run({kind:"pins"});
- assert.equal(timers.size,1);
- assert.ok(!timers.has(id));
- const [activeId,active]=[...timers.entries()][0];
- assert.equal(active.delay,15000);
- // A canceled timeout must not be delivered by the scheduler.
- assert.ok(![...timers.values()].includes(initial));
- timers.delete(activeId);active.callback();
+ setDialogs([{getClientRects:()=>[{}]}]);
+ escape();
+ assert.ok(controller.view);
+ setDialogs([]);
+ escape();
  assert.equal(controller.view,null);
- assert.equal(menu.searchMode,false);
-});
-test("manual dismissal cancels timeout without clearing the normal input",()=>{
- const {controller,input,timers}=setup();
- controller.run({});
- assert.equal(timers.size,1);
- controller.end();
- assert.equal(timers.size,0);
- assert.equal(input.value,"saale");
- controller.run({});
- controller.reset();
- assert.equal(timers.size,0);
 });

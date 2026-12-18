@@ -46,6 +46,10 @@
   const uiState = new window.Pin2MapUIState();
   let gestures,pinOverlapZoom,featureOverlapZoom,favoritesPanel;
   let temporarySearchEntry=null;
+  const revealedObjects=new Set();
+  const duplicateDialog=new window.Pin2MapObjectDuplicateDialog({
+    dialog:$("objectDuplicateDialog"),select:$("objectDuplicateChoice")
+  });
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
   let routeEndpointPinId=null;
@@ -112,6 +116,7 @@
     getElement:$,document,
     onVisibility:(id,visible)=>{
       clearSearchObject();
+      revealedObjects.clear();
       filterOps.setLayerVisible(state,id,visible);
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
       fitVisibleProject.fit({project:state,pinFilter,currentFilter:currentPinFilter,
@@ -120,6 +125,7 @@
     onObjectVisibility:(id,mode)=>{
       const layer=layerById(id);
       if(!layer)return;
+      revealedObjects.clear();
       if(mode==="all")delete layer.objectVisibility;
       else layer.objectVisibility=mode;
       if(mode==="areas"||mode==="waters"){
@@ -181,6 +187,7 @@
       objectSearchController.view.query.trim():window.Pin2MapLayerCreation.suggestedName(),
     onVisibilityCycle:visibleById=>{
       clearSearchObject();
+      revealedObjects.clear();
       for(const [id,visible] of Object.entries(visibleById))
         filterOps.setLayerVisible(state,id,visible);
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
@@ -381,6 +388,7 @@
     },
     onShowLayer:()=>{
       const p=selectedPin();if(!p)return;
+      revealedObjects.clear();
       filterOps.setLayerVisible(state,p.layerId,true);
       save();renderLayers();renderMarkers();renderPinPanel();
     }
@@ -730,6 +738,7 @@
   let mapObjectMode="all";
   const objectPresentation=new window.Pin2MapProjectObjectPresentation({
     getProject:()=>state,getNoteMapView:()=>notesMapView,getMapObjectMode:()=>mapObjectMode,
+    getRevealedIds:()=>revealedObjects,
     getSearchView:()=>objectSearchController.view,
     getPinFilter:project=>pinFilter.visiblePins(project.pins,project.layers,currentPinFilter),
     getSelectedPinId:()=>uiState.selectedPinId,
@@ -952,11 +961,57 @@
     pinOperations:pinOps,projectFeatures,
     validatePosition:projectModel.position,cleanText,newId:uid
   });
+  function revealIfHidden(type,object){
+    const layer=state.layers.find(item=>item.id===object.layerId);
+    if(!layer)return;
+    const visibilityType=type==="lakes"||type==="rivers"?"waters":type;
+    const key=type+":"+object.id,view=objectSearchController.view;
+    if(!layer.visible||!pinFilter.showsObject(layer,visibilityType)||
+      mapObjectMode!=="all"&&mapObjectMode!==type||view?.onlyHits&&!view.ids.has(key))
+      revealedObjects.add(key);
+  }
+
+  async function acceptTemporaryObject(entry,layerId){
+    if(temporarySearchEntry!==entry||!layerById(layerId))return;
+    const matches=window.Pin2MapObjectDuplicates.matches(state,entry);
+    if(matches.length){
+      for(const {type,object} of matches)revealIfHidden(type,object);
+      renderMarkers();renderGeometry();
+      const choice=await duplicateDialog.choose(matches,layerById);
+      if(!choice||temporarySearchEntry!==entry||!layerById(layerId))return;
+      if(choice!=="new"){
+        clearObjectPreview();
+        const {type,object}=choice;
+        if(type==="pins")selectPin(object.id);
+        else{
+          const editorType=type==="rivers"?"river":"area";
+          const position=noteGeometryTarget(editorType,object.id)?.position;
+          if(position)openGeometryEditor(editorType,object,position);
+          else{
+            mapAdapter.fitGeometry(object);
+            const target=noteGeometryTarget(editorType,object.id)?.position||mapAdapter.getViewport().center;
+            openGeometryEditor(editorType,object,target);
+          }
+        }
+        return;
+      }
+    }
+    if(objectAcceptance.accept(entry,layerId)){
+      const order=[layerId,...readTemporaryLayerOrder().filter(id=>id!==layerId)].slice(0,100);
+      try{appStorage.writePreference("pin2map-temporary-layer-order-v1",JSON.stringify(order));}catch{}
+    }
+  }
+
   const objectAcceptance=new window.Pin2MapObjectAcceptanceController({
     service:objectCreation,getProject:()=>state,getLayer:layerById,privateId:PRIVATE_ID,
     clearPrevious:()=>clearObjectPreview(),
     clearSelection:()=>{uiState.clearSelection();geometryEditor?.close(false);renderPinPanel();},
     onSetGpsPin:id=>{pendingNewGpsPinId=id;},
+    onCreated:(object,entry)=>{
+      if(entry.kind==="point")revealIfHidden("pins",object);
+      else if(entry.kind==="river")revealIfHidden("rivers",object);
+      else revealIfHidden(object.kind==="lake"?"lakes":"areas",object);
+    },
     onCurrentPin:entry=>enrichPinAddress(pinOps.findPin(state,entry.savedId),entry),
     onFlash:(type,id)=>flashNewObject(type,id),
     onMapPoint:point=>mapAdapter.setView({
@@ -1029,6 +1084,7 @@
     mapAdapter.setTemporaryPlateLabelsVisible(state.labelsVisible!==false&&state.labelTypes?.[type]!==false);
   }
   function clearSearchObject(){
+    duplicateDialog.close();
     cancelGeometrySearch();
     geographicSearch.cancel();
     gpsLocation?.close();
@@ -1184,6 +1240,7 @@
     getElement:$,document,
     onLabelCycle:()=>nameLabelMenu.cycle(),
     onObjectMode:mode=>{
+      if(mapObjectMode!=="all"&&mapObjectMode!==mode)revealedObjects.clear();
       mapObjectMode=mode;
       if(mode!=="all")pinGpxActions.hide();
       renderMarkers();renderGeometry();
@@ -1227,6 +1284,7 @@
       }
     });
     searchTypeMenu.bind();
+    objectSearchController.bind();
     pinInfoMenu.bind();
     // Launcher capture and same-button toggle semantics live in the UI owner.
     overlayCoordinator.bindMapLaunchers();
@@ -1525,16 +1583,11 @@
       getLayers:()=>state.layers,privateId:PRIVATE_ID,
       getLayerOrder:()=>readTemporaryLayerOrder(),
       onVisibility:(id,visible)=>{
+        revealedObjects.clear();
         filterOps.setLayerVisible(state,id,visible);
         save();renderLayers();renderMarkers();renderGeometry();
       },
-      onAccept:(entry,layerId)=>{
-        if(temporarySearchEntry!==entry||!layerById(layerId))return;
-        if(objectAcceptance.accept(entry,layerId)){
-          const order=[layerId,...readTemporaryLayerOrder().filter(id=>id!==layerId)].slice(0,100);
-          try{appStorage.writePreference("pin2map-temporary-layer-order-v1",JSON.stringify(order));}catch{}
-        }
-      }
+      onAccept:(entry,layerId)=>void acceptTemporaryObject(entry,layerId)
     });
     platePanel.bind();
     gestures=window.Pin2MapMapGestureController({

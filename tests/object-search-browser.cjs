@@ -289,13 +289,13 @@ async function shareReleaseAssets(context){
     await page.locator('.search-type-choice[data-search-type="objects"]').click();
     await hidden.check();
     await page.keyboard.press("Escape");
-    assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("object-search-mode")),true);
+    assert.equal(await page.locator("body").evaluate(el=>el.classList.contains("object-search-mode")),false);
     assert.equal(await page.locator("#searchInput").inputValue(),"Karlsruhe","Escape keeps query");
     await page.locator("#searchInput").click();
     await page.locator("#settingsButton").click();
     assert.equal(await page.locator("#searchTypeMenu").isHidden(),true,"opening settings closes search chooser");
     assert.equal(await page.locator("#settingsPanel").isVisible(),true,"newly opened dialog remains visible");
-    // A previous search must never prevent opening and using Pin's layer and URL dialogs.
+    // A previous search must never prevent opening and using the pin dialog and its layer selector.
     await page.reload({waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
     await page.locator("#searchInput").fill("Karlsruhe");
@@ -493,21 +493,21 @@ async function shareReleaseAssets(context){
    assert.ok(Math.abs(surface.mapTop)<1,"iPad map reaches upper edge: "+JSON.stringify(surface));
    assert.ok(surface.bodyScroll<=surface.viewport+2,"iPad outer document must not overscroll: "+JSON.stringify(surface));
    assert.equal(surface.topbarBackdrop,"none","iPad search capsule must not blur the map");
-   // Browser proof: expiry ends the entire object-search mode, not only its CSS tint.
+   // Browser proof: a search stays live past the previous 15-second deadline.
    await page.clock.install();
    await page.locator("#searchInput").click();
    await page.locator("#searchInput").fill("Test");
    await page.locator('.search-type-choice[data-search-type="objects"]').click();
    assert.equal(await page.locator(".object-search-options:visible").count(),1);
-   await page.clock.fastForward(14500);
+   await page.clock.fastForward(16000);
    assert.equal(await page.locator(".object-search-options:visible").count(),1);
-   await page.clock.fastForward(550);
+   await page.keyboard.press("Escape");
    assert.equal(await page.locator(".object-search-options:visible").count(),0);
    assert.equal(await page.locator("#searchInput").inputValue(),"Test");
    assert.equal(await page.locator("#objectSearchCount").textContent(),"0 Pins · 0 Flächen · 0 Gewässer");
    assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-mode")),false);
    assert.equal(await page.evaluate(()=>document.body.classList.contains("object-search-active")),false);
-   console.log("PASS iPad touch viewport: no top-edge scroll wash, full map and 15-second search end with retained input");
+   console.log("PASS iPad touch viewport: no top-edge scroll wash, full map and manual search dismissal with retained input");
   }finally{await tablet.close();}
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

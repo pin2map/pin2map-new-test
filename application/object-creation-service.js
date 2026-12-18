@@ -4,6 +4,12 @@
 (function(root){
   function createObjectCreationService({pinOperations,projectFeatures,validatePosition,
     cleanText,newId,now=()=>new Date().toISOString()}){
+    const duplicates=root.Pin2MapObjectDuplicates||(typeof require==="function"?require("../domain/object-duplicates.js"):null);
+    function recordSource(object,entry){
+      const identity=duplicates.sourceId(entry);
+      if(identity)[object.osmType,object.osmId]=identity.split(":");
+      return object;
+    }
     function create(project,entry,layerId){
       if(!entry)return null;
       if(entry.kind==="point"){
@@ -15,15 +21,15 @@
         },{validatePosition,cleanText});
       }
       if(entry.kind==="river"){
-        return projectFeatures.createRiver(project,{
+        return recordSource(projectFeatures.createRiver(project,{
           id:newId(),name:entry.label,chains:entry.chains,createdAt:now()
-        },layerId);
+        },layerId),entry);
       }
       if(entry.geojson){
-        return projectFeatures.createArea(project,{
+        return recordSource(projectFeatures.createArea(project,{
           id:newId(),name:entry.label,kind:entry.featureKind||"area",
           geometry:entry.geojson,categoryId:entry.categoryId,createdAt:now()
-        },layerId);
+        },layerId),entry);
       }
       return null;
     }

@@ -70,6 +70,7 @@
 <script defer src="./application/project-transfer-session.js"></script>
 <script defer src="./application/pin-entry-coordinator.js"></script>
 <script defer src="./application/geometry-mutation-session.js"></script>
+<script defer src="./domain/object-duplicates.js"></script>
 <script defer src="./application/object-creation-service.js"></script>
 <script defer src="./application/gpx-attachment-export.js"></script>
 <script defer src="./application/layer-palette.js"></script>
@@ -155,6 +156,7 @@
 <script defer src="./ui/object-search-controller.js"></script>
 <script defer src="./ui/geometry-search-controller.js"></script>
 <script defer src="./ui/object-acceptance-controller.js"></script>
+<script defer src="./ui/object-duplicate-dialog.js"></script>
 <script defer src="./ui/pin-overlap-zoom.js"></script>
 <script defer src="./ui/feature-overlap-zoom.js"></script>
  <script defer src="./ui/color-settings-view.js"></script>
@@ -665,6 +667,19 @@
     <button id="syncStopAutoSend" type="button" class="secondary">Beenden</button>
   </aside>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
+  <dialog id="objectDuplicateDialog" aria-labelledby="objectDuplicateTitle">
+    <form method="dialog">
+      <h2 id="objectDuplicateTitle">Ähnliches Objekt vorhanden</h2>
+      <p>Das vorhandene Objekt wird auf der Karte sichtbar gemacht.</p>
+      <label for="objectDuplicateChoice">Vorhandenes Objekt</label>
+      <select id="objectDuplicateChoice"></select>
+      <div class="dialog-actions">
+        <button value="cancel" class="secondary" autofocus>Abbrechen</button>
+        <button value="new" class="secondary">Trotzdem neu anlegen</button>
+        <button value="existing">Vorhandenes verwenden</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" class="danger">Löschen</button><button value="cancel" class="secondary">Abbrechen</button></div></form></dialog>
 </div>
 <footer class="sr-only">pin2map NEW Basisversion</footer>

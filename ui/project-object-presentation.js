@@ -7,7 +7,7 @@
   class ProjectObjectPresentation{
     constructor({getProject,getSearchView,getPinFilter,getSelectedPinId,
       getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null,getMapObjectMode=()=>"all"}){
+      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null,getMapObjectMode=()=>"all",getRevealedIds=()=>new Set()}){
       const callbacks=[getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,getMarkerView,getPinInfoMarkup,
         onAreaLabel,onRiverLine,getAreaOverlapHandler];
@@ -16,15 +16,17 @@
         throw new TypeError("Project object presentation ports required");
       Object.assign(this,{getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView,getMapObjectMode});
+        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView,getMapObjectMode,getRevealedIds});
     }
     renderGeometry(){
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
       const project=this.getProject(),view=this.getSearchView(),mode=this.getMapObjectMode();
       const visit=this.getNoteMapView();
       const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
+      const revealed=this.getRevealedIds();
       const isMatch=(type,id,layerId)=>{
         const layer=layers.get(layerId);
+        if(layer&&revealed.has(type+":"+id))return true;
         if(mode!=="all"&&(mode!==type||!layer?.visible))return false;
         if(!filter.showsObject(layer,type==="areas"?"areas":"waters"))return false;
         return view?.onlyHits?view.ids.has(type+":"+id):
@@ -62,6 +64,16 @@
           if(match.type!=="pins"||seen.has(match.id)||!filter.showsObject(layer,"pins")||
             mode!=="all"&&(mode!=="pins"||!layer?.visible))continue;
           visible.push(match.object);seen.add(match.id);
+        }
+      }
+      const revealed=this.getRevealedIds();
+      if(revealed.size){
+        const layers=new Set(project.layers.map(layer=>layer.id));
+        for(const pin of project.pins){
+          if(!seen.has(pin.id)&&layers.has(pin.layerId)&&revealed.has("pins:"+pin.id)){
+            visible.push(pin);
+            seen.add(pin.id);
+          }
         }
       }
       const visit=this.getNoteMapView();

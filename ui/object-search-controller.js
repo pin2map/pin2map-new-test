@@ -5,16 +5,14 @@
   class ObjectSearchController{
     constructor({document,getElement,searchDomain,getProject,getSpotlight,
       getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,
-      updateClear,schedule=(fn,ms)=>setTimeout(fn,ms),cancelSchedule=handle=>clearTimeout(handle)}){
+      updateClear}){
       Object.assign(this,{doc:document,getElement,searchDomain,getProject,getSpotlight,
         getMenu,render,onFit,cancelPlace,cancelGeometry,hidePlaceResults,updateClear});
       this.view=null;
-      this.schedule=schedule;this.cancelSchedule=cancelSchedule;this.expiryTimer=null;
     }
     input(){return this.getElement("searchInput");}
     spotlight(){return this.getSpotlight();}
     reset(){
-      this.clearExpiry();
       if(!this.view)return;
       this.view=null;
       this.doc.body.classList.remove("object-search-active");
@@ -22,18 +20,18 @@
       this.spotlight()?.setActive(false);
       // Preserve the exact camera position.
     }
-    clearExpiry(){
-      if(this.expiryTimer!==null){this.cancelSchedule(this.expiryTimer);this.expiryTimer=null;}
-    }
-    armExpiry(){
-      this.clearExpiry();
-      this.expiryTimer=this.schedule(()=>{
-        this.expiryTimer=null;
-        if(!this.view)return;
-        this.end();
+    bind(){
+      this.doc.addEventListener("keydown",event=>{
+        if(event.key!=="Escape"||event.isComposing||!this.view)return;
+        // A visible object editor or modal owns Escape while it is open.
+        const modal=this.doc.querySelectorAll('dialog[open], [role="dialog"][aria-modal="true"]:not(.hidden)');
+        if(event.target?.closest?.('[role="dialog"]:not(.hidden)')||
+          [...modal].some(dialog=>dialog.getClientRects().length))return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
         this.getMenu()?.exitSearchMode();
-        this.getMenu()?.setResults([]);
-      },15000);
+        this.end();
+      },true);
     }
     refresh(){
       const view=this.view;
@@ -76,11 +74,11 @@
       this.render();
       this.spotlight()?.setActive(matches.length>0&&!this.view.onlyHits);
       if(!displayOnlyChanged)this.fit(matches);
-      this.armExpiry();
     }
     end(){
       this.reset();
       this.doc.body.classList.remove("object-search-mode");
+      this.getMenu()?.setResults([]);
       this.input().blur();
       this.updateClear();this.hidePlaceResults();
     }

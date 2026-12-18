@@ -179,7 +179,7 @@
         const resolved=riverGeometry.resolve(source.data,source.match);
         const name=resolved.name||placeNames.title(result);
         const qualifier=source.match.osmType==="way"?" (Abschnitt)":resolved.incomplete?" (unvollständig)":"";
-        showObjectPreview({kind:"river",label:name+qualifier,chains:resolved.chains});
+        showObjectPreview({kind:"river",label:name+qualifier,chains:resolved.chains,osmType:source.match.osmType,osmId:source.match.id});
       }catch(error){
         if(run===featureRun)searchView.message("Fluss konnte nicht geladen werden: "+error.message);
       }finally{if(run===featureRun){featureController=null;setSearchBusy(false);}}
@@ -189,6 +189,7 @@
     const name=placeNames.localizedName(source.namedetails)||nameOverride||placeNames.title(source)||"Fläche";
     return showObjectPreview({kind:"area",featureKind:kind,
       label:name,geojson:source.geojson,preserveViewport,categoryId,
+      osmType:source.osm_type,osmId:source.osm_id,
       anchorPoint:preserveViewport?areaHierarchyPoint:null});
   }
   async function findAreaAt(point){

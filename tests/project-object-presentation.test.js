@@ -7,14 +7,14 @@ function fixture(){
     areas:[{id:"area",layerId:"private",kind:"area"},{id:"lake",layerId:"hidden",kind:"lake"}],
     rivers:[{id:"river",layerId:"hidden"}],labelsVisible:true};
   let view=null,selected="a",temporary=null,flash=new Set(["pins:a","lakes:lake","rivers:river"]);
-  const calls=[],viewCalls=[],geometryCalls=[],clicks=[];
+  const calls=[],viewCalls=[],geometryCalls=[],clicks=[],revealed=new Set();
   let markerView={render:args=>viewCalls.push(args)};
   const pinInfoService={
     setVisiblePins:pins=>calls.push(["visible",pins.map(p=>p.id)]),
     label:pin=>pin?.id==="temporary"?{text:"weather"}:null
   };
   const instance=new Presentation({
-    getProject:()=>project,getSearchView:()=>view,
+    getProject:()=>project,getSearchView:()=>view,getRevealedIds:()=>revealed,
     getPinFilter:p=>p.pins.filter(pin=>p.layers.find(l=>l.id===pin.layerId)?.visible),
     getSelectedPinId:()=>selected,getTemporaryInfoPin:()=>temporary,getFlashIds:()=>flash,
     mapPort:{
@@ -27,7 +27,7 @@ function fixture(){
     onRiverLine:(river,point)=>clicks.push(["river",river.id,point]),
     getAreaOverlapHandler:()=>((type,id)=>{clicks.push(["overlap",type,id]);return id==="area";})
   });
-  return {instance,project,calls,viewCalls,geometryCalls,clicks,
+  return {instance,project,calls,viewCalls,geometryCalls,clicks,revealed,
     setView:value=>view=value,setTemporary:value=>temporary=value,
     setMarkerView:value=>markerView=value,setFlash:value=>flash=value,
     setSelected:value=>selected=value};
@@ -107,4 +107,25 @@ test("offline shell includes presentation module before app composition",()=>{
   assert.ok(html.indexOf('src="./ui/project-object-presentation.js"')<
     html.indexOf('src="./app.js"'));
   assert.match(sw,/"\.\/ui\/project-object-presentation\.js"/);
+});
+
+test("selective reveals leave hidden layers and the active only-hits filter intact",()=>{
+  const x=fixture();
+  const view={onlyHits:true,ids:new Set(["areas:area"]),matches:[]};
+  x.setView(view);
+  const original=structuredClone(x.project);
+  for(const key of ["pins:b","lakes:lake","rivers:river"])x.revealed.add(key);
+  x.instance.renderMarkers();
+  x.instance.renderGeometry();
+  assert.deepEqual(x.viewCalls.at(-1).pins.map(pin=>pin.id),["b"]);
+  assert.deepEqual(x.geometryCalls.at(-1).areas.map(area=>area.id),["area","lake"]);
+  assert.deepEqual(x.geometryCalls.at(-1).rivers.map(river=>river.id),["river"]);
+  assert.deepEqual(x.project,original);
+  x.revealed.clear();
+  x.instance.renderMarkers();
+  x.instance.renderGeometry();
+  assert.equal(x.viewCalls.at(-1).pins.length,0);
+  assert.deepEqual(x.geometryCalls.at(-1).areas.map(area=>area.id),["area"]);
+  assert.equal(x.geometryCalls.at(-1).rivers.length,0);
+  assert.equal(view.onlyHits,true);
 });
