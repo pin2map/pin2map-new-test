@@ -49,7 +49,8 @@ test("six background sources live only in the Leaflet adapter",()=>{
   }
   assert.equal(x.removed.length,5);
   x.adapter.setBasemap("osm-de");
-  assert.match(x.adapter.basemapLayer.options.attribution,/FOSSGIS/);
+  for(const entry of [/FOSSGIS/,/opendatacommons.org/,/creativecommons.org/,/openstreetmap.org\/fixthemap/])
+    assert.match(x.adapter.basemapLayer.options.attribution,entry);
   assert.throws(()=>x.adapter.setBasemap("invalid"),/Unknown basemap/);
 });
 test("historical Esri hillshade compositing, draw order, and clean off/on transitions",()=>{

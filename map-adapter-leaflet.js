@@ -198,7 +198,11 @@
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
         "osm-de":{url:"https://tile.openstreetmap.de/{z}/{x}/{y}.png",maxZoom:19,crossOrigin:false,
-          attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://openstreetmap.de/germanstyle/">OSM Deutsch</a> / <a href="https://fossgis.de/">FOSSGIS</a>'},
+          attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '+
+            '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>) · '+
+            '<a href="https://openstreetmap.de/germanstyle/">OSM Deutsch</a> / <a href="https://fossgis.de/">FOSSGIS</a> '+
+            '(<a href="https://creativecommons.org/licenses/by-sa/2.0/">CC BY-SA</a>) · '+
+            '<a href="https://www.openstreetmap.org/fixthemap">Fehler melden</a>'},
         topo:{url:"https://a.tile.opentopomap.org/{z}/{x}/{y}.png",maxZoom:17,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://opentopomap.org/">OpenTopoMap</a>'},
         international:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",maxZoom:19,attribution:"Tiles &copy; Esri"},
