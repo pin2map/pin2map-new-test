@@ -67,7 +67,7 @@
       this.listen(this.button,"click",()=>this.toggle());
       this.options().forEach(button=>this.listen(button,"click",()=>{
         const value=button.dataset.basemap;
-        if(!["street","topo","international","satellite","humanitarian"].includes(value))return;
+        if(!["street","osm-de","topo","international","satellite","humanitarian"].includes(value))return;
         this.onSelect(value);
         this.close();
         this.button.focus();

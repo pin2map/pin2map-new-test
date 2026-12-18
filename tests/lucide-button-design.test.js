@@ -249,7 +249,7 @@ test("settings and Layers flank search above while map picker stays bottom-right
   const menu=html.match(/<section id="basemapMenu"[\s\S]*?<\/section>/)?.[0]||"";
   assert.ok(!menu.includes('class="basemap-menu-title"'));
   assert.deepEqual([...menu.matchAll(/data-basemap="([^"]+)"/g)].map(match=>match[1]),
-    ["street","international","humanitarian","topo","satellite"]);
+    ["street","osm-de","international","humanitarian","topo","satellite"]);
   assert.ok(!menu.includes("basemap-satellite-divider"));
   assert.ok(menu.indexOf('data-basemap="satellite"')<menu.indexOf('id="satelliteBrightness"'));
   assert.ok(menu.indexOf('id="satelliteBrightness"')<menu.indexOf('id="esriReliefToggle"'));

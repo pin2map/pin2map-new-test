@@ -30,11 +30,12 @@ function mount(){
     {window});
   return {adapter:new window.Pin2MapLeafletAdapter(map),records,removed,panes};
 }
-test("five historical background sources live only in the Leaflet adapter",()=>{
+test("six background sources live only in the Leaflet adapter",()=>{
   const x=mount();
   const cases=[
     ["international","World_Street_Map",19],
     ["street","tile.openstreetmap.org",19],
+    ["osm-de","tile.openstreetmap.de",19],
     ["topo","a.tile.opentopomap.org",17],
     ["satellite","World_Imagery",19],
     ["humanitarian","tile.openstreetmap.fr/hot",19]
@@ -46,7 +47,9 @@ test("five historical background sources live only in the Leaflet adapter",()=>{
     assert.equal(x.adapter.basemapLayer.options.maxZoom,maxZoom);
     assert.ok(x.adapter.basemapLayer.options.attribution);
   }
-  assert.equal(x.removed.length,4);
+  assert.equal(x.removed.length,5);
+  x.adapter.setBasemap("osm-de");
+  assert.match(x.adapter.basemapLayer.options.attribution,/FOSSGIS/);
   assert.throws(()=>x.adapter.setBasemap("invalid"),/Unknown basemap/);
 });
 test("historical Esri hillshade compositing, draw order, and clean off/on transitions",()=>{
@@ -74,11 +77,11 @@ test("historical Esri hillshade compositing, draw order, and clean off/on transi
   assert.equal(x.adapter.reliefOverlay,null);
   assert.equal(x.adapter.basemapLayer.style.filter,undefined);
 });
-test("UI exposes all five choices and an independently persisted overlay setting",()=>{
+test("UI exposes all six choices and an independently persisted overlay setting",()=>{
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
   const domain=fs.readFileSync(path.join(__dirname,"../domain/project-model.js"),"utf8");
-  for(const id of ["international","street","topo","satellite","humanitarian"])
+  for(const id of ["international","street","osm-de","topo","satellite","humanitarian"])
     assert.match(html,new RegExp('data-basemap="'+id+'"'));
   assert.match(html,/id="esriReliefToggle"/);
   assert.match(app,/onReliefChange:enabled/);

@@ -197,6 +197,8 @@
       const sources={
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
+        "osm-de":{url:"https://tile.openstreetmap.de/{z}/{x}/{y}.png",maxZoom:19,crossOrigin:false,
+          attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://openstreetmap.de/germanstyle/">OSM Deutsch</a> / <a href="https://fossgis.de/">FOSSGIS</a>'},
         topo:{url:"https://a.tile.opentopomap.org/{z}/{x}/{y}.png",maxZoom:17,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://opentopomap.org/">OpenTopoMap</a>'},
         international:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",maxZoom:19,attribution:"Tiles &copy; Esri"},
@@ -211,7 +213,7 @@
       if(this.satelliteReferenceOverlays){for(const layer of this.satelliteReferenceOverlays)this.map.removeLayer(layer);this.satelliteReferenceOverlays=null;}
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
       this.activeBasemap=id;
-      const tileOptions={maxZoom:source.maxZoom,crossOrigin:true,attribution:source.attribution};
+      const tileOptions={maxZoom:source.maxZoom,crossOrigin:source.crossOrigin??true,attribution:source.attribution};
       if(esriRelief&&id!=="satellite"){
         const name="p2mEsriReliefPane";
         const pane=this.map.getPane(name)||this.map.createPane(name);

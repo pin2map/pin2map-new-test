@@ -284,7 +284,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await picker.evaluate(el=>getComputedStyle(el).color),"rgb(255, 255, 255)");
     assert.equal(await menu.locator(".basemap-menu-title").count(),0);
     assert.deepEqual(await menu.locator("[data-basemap]").evaluateAll(nodes=>nodes.map(n=>n.dataset.basemap)),
-      ["street","international","humanitarian","topo","satellite"]);
+      ["street","osm-de","international","humanitarian","topo","satellite"]);
     assert.equal(await street.textContent(),"Standard");
     assert.equal(await menu.locator("hr.basemap-satellite-divider").count(),0);
     assert.equal(await menu.locator("#satelliteInspect").isDisabled(),true);
@@ -355,6 +355,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#basemapMenu").isHidden(),true);
     step("legacy map catalog: International, Satellite, Humanitarian and optional Esri hillshade");
     const sources=[
+      ["osm-de","tile.openstreetmap.de"],
       ["international","World_Street_Map"],
       ["satellite","World_Imagery"],
       ["humanitarian","tile.openstreetmap.fr/hot"]

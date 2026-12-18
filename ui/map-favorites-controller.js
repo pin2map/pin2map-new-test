@@ -71,7 +71,7 @@
       const viewport=this.favorites.apply(project,index);
       if(!viewport)return;
       const favorite=project.favorites[index];
-      if(favorite?.basemap&&["street","topo","international","satellite","humanitarian"].includes(favorite.basemap)
+      if(favorite?.basemap&&["street","osm-de","topo","international","satellite","humanitarian"].includes(favorite.basemap)
         &&project.basemap!==favorite.basemap){
         this.onStopSatellite();project.basemap=favorite.basemap;this.onSetBasemap();
       }

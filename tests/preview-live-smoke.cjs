@@ -124,7 +124,7 @@ if(!/^https:\/\//.test(base))throw Error("Set PIN2MAP_LIVE_PREVIEW");
         const mapMenu=page.locator("#basemapMenu");
         const ordered=await mapMenu.locator("[data-basemap]").evaluateAll(items=>
           items.map(item=>item.dataset.basemap));
-        assert.deepEqual(ordered,["street","international","humanitarian","topo","satellite"]);
+        assert.deepEqual(ordered,["street","osm-de","international","humanitarian","topo","satellite"]);
         assert.equal(await mapMenu.locator(".basemap-menu-title").count(),0);
         assert.equal(await mapMenu.locator('[data-basemap="street"]').textContent(),"Standard");
         assert.equal(await mapMenu.locator("hr.basemap-satellite-divider").count(),0);

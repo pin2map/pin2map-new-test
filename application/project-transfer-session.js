@@ -16,7 +16,7 @@
           ?this.transfer.merge(previous,incoming)
           :this.transfer.safeProject(incoming);
       const next={...this.defaults(),...candidate};
-      if(!["street","international","humanitarian","topo","satellite"].includes(next.basemap))
+      if(!["street","osm-de","international","humanitarian","topo","satellite"].includes(next.basemap))
         next.basemap=previous.basemap;
       this.repairPrivate(next);
       if(choice==="obsidian")next.layers.find(layer=>layer.id==="private").visible=true;

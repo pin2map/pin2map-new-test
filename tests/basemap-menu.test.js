@@ -121,7 +121,7 @@ test("satellite menu markup has requested order, Lucide icons and neutral fallba
   const model=require("../domain/project-model.js");
   const section=html.slice(html.indexOf('id="basemapMenu"'),html.indexOf('id="searchResults"'));
   const choices=[...section.matchAll(/data-basemap="([^"]+)"/g)].map(match=>match[1]);
-  assert.deepEqual(choices,["street","international","humanitarian","topo","satellite"]);
+  assert.deepEqual(choices,["street","osm-de","international","humanitarian","topo","satellite"]);
   assert.match(section,/data-basemap="street"[^>]*><span data-pin-icon="map"><\/span>Standard<\/button>/);
   assert.doesNotMatch(section,/class="basemap-menu-title"/);
   assert.doesNotMatch(section,/basemap-satellite-divider/);
