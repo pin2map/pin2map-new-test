@@ -164,6 +164,7 @@
       const p=this.map.project(latLng(position),zoom);
       return {x:p.x,y:p.y};
     }
+    stopPan(){this.map.stop();}
     panBy(position,options={}) {
       const p=xy(position);
       this.map.panBy([p.x,p.y],options);

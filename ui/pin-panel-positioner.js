@@ -115,6 +115,9 @@
         tipRect:this.el("pinDialogTip").getBoundingClientRect()
       });
       if(!adjustment.needsPan)return false;
+      // A focused marker can start a Leaflet pan just before opening.
+      // Stop it before the immediate correction so it cannot overwrite it.
+      this.map.stopPan?.();
       // Match the existing map-adapter panBy sign convention exactly.
       this.map.panBy({x:-adjustment.dx,y:-adjustment.dy},{animate:false});
       this.layout({pin,moving});
