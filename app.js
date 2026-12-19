@@ -274,10 +274,17 @@
     provider:new window.Pin2MapEsriImageryMetadata({fetchImpl:(...args)=>fetch(...args)}),
     onNotice:message=>showNotice(message)
   });
+  const osmDeutschAvailable=()=>{
+    if(navigator.standalone)return false;
+    return !["standalone","minimal-ui","fullscreen"].some(mode=>
+      window.matchMedia("(display-mode: "+mode+")").matches)&&
+      !window.matchMedia("(display-mode: window-controls-overlay)").matches;
+  };
   const basemapMenu = new window.Pin2MapBasemapMenu({
     getElement:$,document,
     onOpening:()=>{pinInfoMenu.close();nameLabelMenu.close();uiShell.closePanels();searchView.hide();},
     onSelect:value=>{
+      if(value==="osm-de"&&!osmDeutschAvailable())return;
       if(state.basemap!==value){satelliteInspector.stop();state.basemap=value;setTileLayer();save();}
     },
     onRoadsChange:enabled=>{
@@ -754,12 +761,15 @@
     }
   });
   function setTileLayer() {
-    mapAdapter.setBasemap(state.basemap,{
+    const osmDeutschOnline=osmDeutschAvailable();
+    const basemap=state.basemap==="osm-de"&&!osmDeutschOnline?"street":state.basemap;
+    document.querySelector('#basemapMenu [data-basemap="osm-de"]')?.classList.toggle("hidden",!osmDeutschOnline);
+    mapAdapter.setBasemap(basemap,{
       esriRelief:!!state.esriRelief,
       satelliteBrightness:state.satelliteBrightness,
       satelliteRoads:!!state.satelliteRoads
     });
-    basemapMenu.render(state.basemap,!!state.esriRelief,{
+    basemapMenu.render(basemap,!!state.esriRelief,{
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads
     });
   }

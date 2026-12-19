@@ -197,7 +197,7 @@
       const sources={
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
-        "osm-de":{url:"https://tile.openstreetmap.de/{z}/{x}/{y}.png",maxZoom:19,crossOrigin:false,
+        "osm-de":{url:"https://tile.openstreetmap.de/{z}/{x}/{y}.png",maxZoom:19,crossOrigin:false,referrerPolicy:"strict-origin-when-cross-origin",
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> '+
             '(<a href="https://opendatacommons.org/licenses/odbl/index.html">ODbL</a>) · '+
             '<a href="https://openstreetmap.de/germanstyle/">OSM Deutsch</a> / <a href="https://fossgis.de/">FOSSGIS</a> '+
@@ -218,6 +218,7 @@
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
       this.activeBasemap=id;
       const tileOptions={maxZoom:source.maxZoom,crossOrigin:source.crossOrigin??true,attribution:source.attribution};
+      if(source.referrerPolicy)tileOptions.referrerPolicy=source.referrerPolicy;
       if(esriRelief&&id!=="satellite"){
         const name="p2mEsriReliefPane";
         const pane=this.map.getPane(name)||this.map.createPane(name);
