@@ -3683,7 +3683,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  --dialog-button-text:#26394c;
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
- button:not(:where(.p2m-icon-control,.geometry-round,.close,.danger,.pin-ok-button,.project-tag-object,
+ button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,
  .temporary-layer-eye,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
 #app :is(.dialog-button,#pinMobileNoteEditor:not(.is-desktop) #pinNoteEditorDone):not(.dialog-confirm){
@@ -3695,7 +3695,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  font-weight:700;
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
- button:not(:where(.p2m-icon-control,.geometry-round,.close,.pin-ok-button,.temporary-layer-eye)){
+ button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.pin-ok-button,.temporary-layer-eye)){
  white-space:normal;
  overflow-wrap:anywhere;
  text-overflow:clip;

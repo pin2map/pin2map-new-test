@@ -85,9 +85,18 @@ async function metrics(page){
       }finally{store.close();}
     });
     await page.reload({waitUntil:"domcontentloaded"});
-    await page.waitForFunction(()=>!!window.L&&!!document.querySelector(".leaflet-container"));
-    const at={x:Math.floor(viewport.width/2),y:Math.floor(viewport.height*.7)};
-    await page.mouse.click(at.x,at.y);
+    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+    const at=await page.evaluate(()=>{
+      for(const row of [.7,.62,.56])for(const column of [.5,.36,.64]){
+        const x=Math.floor(innerWidth*column),y=Math.floor(innerHeight*row);
+        const hit=document.elementFromPoint(x,y);
+        if(hit?.closest("#map")&&!hit.closest(".leaflet-marker-icon,.leaflet-tooltip,.leaflet-interactive,.leaflet-control"))
+          return {x,y};
+      }
+      return null;
+    });
+    assert.ok(at,"Choose an unobstructed map point for the fixture");
+    await page.touchscreen.tap(at.x,at.y);
     await page.locator("#mapActionChooser").waitFor({state:"visible",timeout:15000});
     await page.locator('#mapActionChooser button[aria-label="Pin setzen"]').click();
     await page.locator(".p2m-temporary-pin").tap();

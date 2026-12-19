@@ -635,6 +635,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
      }finally{store.close();}
     },{id,after});
    }
+   assert.equal(await page.locator("#carRoutePanel").isHidden(),true,"Clicking outside dismisses the route panel");
+   await page.locator("#routePanelToggle").click();
    const measureTransitControls=()=>page.locator("#carRoutePanel").evaluate(panel=>{
     const rect=node=>node.getBoundingClientRect();
     const bounds=rect(panel);
@@ -924,6 +926,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    if(!(await chooser.isVisible()))await mapSurface.click({position:{x:100,y:120}});
    await chooser.getByRole("button",{name:"Richtungsflagge setzen"}).click();
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
+   assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
+   await page.locator("#routePanelToggle").click();
    await options.first().click();
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),0);
    await options.nth(1).click();
