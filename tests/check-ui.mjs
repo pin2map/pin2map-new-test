@@ -126,7 +126,8 @@ check(map.includes("onMapClick(callback,") &&
 check(!/\bL\.(?:marker|polyline|divIcon)\(/.test(app),
   "application never creates raw Leaflet overlays");
 const historyUi=read("ui/map-view-history-controller.js");
-check(app.includes("mapAdapter.setBasemap(state.basemap,{") &&
+check(app.includes("mapAdapter.setBasemap(basemap,{") &&
+  app.includes('state.basemap==="osm-de"&&!osmDeutschOnline?"street":state.basemap') &&
   app.includes("esriRelief:!!state.esriRelief") &&
   app.includes("satelliteBrightness:state.satelliteBrightness") &&
   map.includes("setSatelliteAppearance(") &&
