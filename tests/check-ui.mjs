@@ -152,7 +152,7 @@ check(sw.includes("https://unpkg.com/leaflet@1.9.4/dist/leaflet.js") &&
   "Leaflet runtime is precached");
 check(sw.includes("function tileFreshUntil(") &&
   sw.includes("if(entry?.fresh)return entry.response") &&
-  sw.includes("return entry?.response || Response.error()"),
+  sw.includes("?cached:Response.error()"),
   "viewed tiles are fresh-first and still available offline");
 check(!sw.includes("prefetchTiles("),
   "tile prefetch and bulk downloads remain disabled");

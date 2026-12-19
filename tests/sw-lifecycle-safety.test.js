@@ -109,3 +109,13 @@ test("concurrent viewed tile writes bound the cache and remove old metadata",asy
  assert.ok(await tiles.match(url(513)));
  assert.ok(await meta.match(metadata(513)));
 });
+
+test("offline does not reuse an expired tile that requires revalidation",async()=>{
+ const h=harness({offline:true});
+ const url="https://tile.openstreetmap.org/1/1/1.png";
+ await h.cache("pin2map-viewed-osm-tiles-v1").put(url,new Response("expired",{
+  headers:{"Cache-Control":"max-age=0, must-revalidate"}
+ }));
+ const result=await h.dispatch("fetch",new Request(url));
+ assert.equal(result.type,"error");
+});

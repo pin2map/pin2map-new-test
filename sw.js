@@ -248,8 +248,8 @@ function tileFreshUntil(response,now){
   const headers=response.headers;
   const control=(headers.get('Cache-Control')||'').toLowerCase();
   if(/(?:^|,)\s*no-store(?:,|$)/.test(control))return null; // Do not store.
-  if(/(?:^|,)\s*(no-cache|must-revalidate)(?:,|$)/.test(control))return now;
-  const maxAge=control.match(/(?:^|,)\s*(?:s-maxage|max-age)\s*=\s*(\d+)/);
+  if(/(?:^|,)\s*no-cache(?:,|$)/.test(control))return now;
+  const maxAge=control.match(/(?:^|,)\s*max-age\s*=\s*(\d+)/);
   const dateMs=Date.parse(headers.get('Date')||'');
   const ageSeconds=Number(headers.get('Age')||0);
   const elapsed=Number.isFinite(dateMs)?Math.max(0,now-dateMs):0;
@@ -401,8 +401,11 @@ self.addEventListener('fetch',event=>{
         }
         return response;
       }catch(error){
-        // Offline: return the same previously viewed tile, even if expired.
-        return entry?.response || Response.error();
+        // Offline reuse remains available unless the provider requires validation.
+        const cached=entry?.response;
+        const control=cached?.headers.get('Cache-Control')||'';
+        return cached&&!/(?:^|,)\s*(no-cache|must-revalidate|no-store)\b/i.test(control)
+          ?cached:Response.error();
       }
     })());
     return;
