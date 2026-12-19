@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### Lokale Prüfung – Begrenzung des bestehenden Standard-Kachelcaches
+
+Der Standard-Cache hält höchstens 512 zuvor tatsächlich angezeigte Kacheln. CacheStorage-Kacheln und zugehörige Metadaten werden gemeinsam in Einfügereihenfolge entfernt. Schreibvorgänge sind serialisiert. Online-Kacheln bleiben bei Speicherfehlern abrufbar. Lesbare Cache-Vorgaben für zwingende Revalidierung gelten auch beim Netzfehler. Der Cache enthält weiterhin ausschließlich den vorhandenen OSM-Standard-Endpunkt. Für OSM Deutsch greift bei regulärer Online-Einbindung der HTTP-Cache des Browsers. Es gibt keine Downloads für die spätere Offline-Nutzung. Die lokalen Worker- und HTTP-Frischetests sind bestanden.
+
 ### v500 – Duplikatprüfung und dauerhafte Markierungssuche
 
 Bei der Übernahme eines temporären Suchobjekts prüft die App vorhandene OSM-Identitäten, geometrisch gleiche Flächen und Linien sowie Pins bis einschließlich fünf Meter Abstand. Bei einem Treffer kann man das vorhandene Objekt verwenden, ausdrücklich ein Duplikat anlegen oder abbrechen. Überlappungen, ähnliche Formen und fehlende gemeinsame Identitäten reichen bei abweichenden Geometrien für die Gruppierung nicht aus. Ein ausgeblendetes Objekt kann für die aktuelle Sitzung gezielt sichtbar gemacht werden. Die manuell gestartete Markierungssuche bleibt über 15 Sekunden hinaus aktiv und endet mit Escape oder dem roten Schließen-Symbol.
