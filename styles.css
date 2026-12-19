@@ -3608,3 +3608,34 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #pinPanel .pin-routing-action{display:flex;align-items:center;gap:4px;min-width:0}
 #pinPanel .pin-routing-action label{font-size:12px;line-height:1.1;cursor:pointer}
 #geometryEditor .project-tag-trigger{margin:3px 0 7px}
+
+.project-tag-object{position:relative;background:#f7f8fa;border-color:#c3cdd8;padding-top:8px}
+.project-tag-object .project-tag-title{
+ position:absolute;top:-8px;left:12px;padding:0 4px;background:#f5f6f8;color:#687787;font-size:11px;
+}
+.project-tag-object .project-tag-summary{display:flex;align-items:center;gap:4px;font-size:12px}
+.project-tag-chip{
+ flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;
+ border:1px solid #aac3df;border-radius:5px;background:#dceafd;color:#203e61;padding:2px 5px;
+}
+.project-tag-object[aria-expanded="true"] .project-tag-title{background:#f5f6f8;color:#687787}
+.project-tag-dialog{
+ box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
+ padding:14px;background:#fff;color:#233c58;
+}
+.project-tag-dialog[open]{display:flex;flex-direction:column;overflow:auto}
+.project-tag-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.project-tag-dialog h2{margin:0;font-size:17px}
+.project-tag-dialog .close{flex:none}
+.project-tag-dialog .project-tag-picker{
+ position:static;box-shadow:none;border:0;border-radius:0;padding:0;overflow:visible;
+}
+.project-tag-dialog .project-tag-list{max-height:min(48dvh,360px)}
+.project-tag-dialog .project-tag-row{min-height:32px;font-size:13px}
+.project-tag-dialog .project-tag-controls button,.project-tag-create button{font-size:13px}
+.project-tag-create{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.project-tag-create input{flex:1}
+.project-tag-error:empty{display:none}
+.project-tag-error{flex-basis:100%;font-size:13px;color:#a21d32}
+.project-tag-settings-row button{font-size:12px}
+.project-tag-settings-row button:disabled{cursor:default}

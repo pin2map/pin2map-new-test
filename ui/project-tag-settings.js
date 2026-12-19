@@ -46,8 +46,12 @@
         name.setAttribute("aria-label","Schlagwort "+tag.name+" umbenennen");
         const count=this.doc.createElement("span");count.textContent=String(tag.count);
         count.setAttribute("aria-label",tag.count+" zugeordnete Objekte");
-        const save=this.doc.createElement("button");save.type="submit";save.textContent="OK";
-        row.addEventListener("submit",event=>{event.preventDefault();this.change("rename",tag.id,name.value);});
+        const save=this.doc.createElement("button");save.type="submit";save.textContent="Speichern";
+        save.setAttribute("aria-label","Neuen Namen für "+tag.name+" speichern");
+        const changed=()=>name.value.trim()!==tag.name&&name.value.trim()!=="";
+        save.disabled=true;
+        name.addEventListener("input",()=>{save.disabled=!changed();});
+        row.addEventListener("submit",event=>{event.preventDefault();if(changed())this.change("rename",tag.id,name.value);});
         const remove=this.doc.createElement("button");remove.type="button";remove.textContent="Löschen";
         remove.setAttribute("aria-label",tag.name+" löschen");
         remove.addEventListener("click",()=>this.change("remove",[tag.id]));

@@ -315,8 +315,7 @@
   const projectTags=window.Pin2MapProjectTags;
   const tagPicker=new window.Pin2MapProjectTagPicker({
     document,getTags:(project,query)=>projectTags.list(project,query,{count:false}),getProject:()=>state,
-    create:name=>{const tag=projectTags.create(state,uid(),name);save();return tag;},
-    describe:message=>showNotice(message)
+    create:name=>{const tag=projectTags.create(state,uid(),name);save();return tag;}
   });
   let pinTagField=null,searchTagField=null;
   let tagFilter={tagIds:[],tagOperator:"and"};
@@ -327,7 +326,6 @@
       tagPicker.show({trigger:button,owner,ids:object.tagIds,onChange:ids=>{
         if(getObject()!==object)return;
         projectTags.assign(state,object,ids);
-        object.updatedAt=new Date().toISOString();
         tagPicker.summary(button,object.tagIds);
         save();renderMarkers();renderGeometry();
       }});

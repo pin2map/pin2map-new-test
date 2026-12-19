@@ -50,9 +50,8 @@
   position(){
    if(!this.open)return;
    const panel=this.el("pinPanel"),notes=panel.querySelector(".pin-detail-region");
-   const footer=panel.querySelector(".pin-actions");
    this.menu.style.top=notes.offsetTop+"px";
-   this.menu.style.maxHeight=Math.max(110,footer.offsetTop-notes.offsetTop-4)+"px";
+   this.menu.style.maxHeight=Math.max(110,panel.clientHeight-notes.offsetTop-8)+"px";
   }
   close(){
    this.open=false;this.menu.classList.add("hidden");

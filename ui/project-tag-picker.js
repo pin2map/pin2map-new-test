@@ -2,9 +2,8 @@
 
 (function(root){
   class ProjectTagPicker{
-    constructor({document:doc,getTags,getProject,create,describe=()=>{}}){
+    constructor({document:doc,getTags,getProject,create}){
       this.doc=doc;this.getTags=getTags;this.getProject=getProject;this.create=create;
-      this.describe=describe;
       const make=(tag,attrs={})=>Object.assign(doc.createElement(tag),attrs);
       this.make=make;
       this.panel=make("section",{className:"project-tag-picker hidden"});
@@ -27,13 +26,28 @@
       this.list.setAttribute("role","group");
       this.list.setAttribute("aria-label","Verfügbare Schlagwörter");
       this.createButton=make("button",{type:"button",textContent:"Schlagwort anlegen"});
+      this.createForm=make("form",{className:"project-tag-create hidden"});
+      this.newTag=make("input",{type:"text",placeholder:"Name des Schlagworts",maxLength:120,required:true});
+      this.newTag.setAttribute("aria-label","Name des neuen Schlagworts");
+      const error=make("div",{className:"project-tag-error"});
+      error.setAttribute("role","alert");
+      this.createForm.append(this.newTag,make("button",{type:"submit",textContent:"Anlegen"}),error);
       this.createButton.addEventListener("click",()=>{
+        this.newTag.value=this.search.value.trim();
+        error.textContent="";
+        this.createForm.classList.remove("hidden");
+        this.newTag.focus();
+      });
+      this.createForm.addEventListener("submit",event=>{
+        event.preventDefault();
         try{
-          const tag=this.create(this.search.value);
+          const tag=this.create(this.newTag.value);
           this.selected.add(tag.id);
           this.search.value="";
+          this.createForm.classList.add("hidden");
           this.change();
-        }catch(error){this.describe(error.message);}
+          this.createButton.focus();
+        }catch(failure){error.textContent=failure.message;}
       });
       const done=make("button",{type:"button",textContent:"Fertig"});
       done.addEventListener("click",()=>{
@@ -43,11 +57,23 @@
       });
       const actions=make("footer",{className:"project-tag-controls"});
       actions.append(this.createButton,done);
-      this.panel.append(this.search,this.filterControls,this.chosen,this.list,actions);
+      this.panel.append(this.search,this.filterControls,this.chosen,this.list,this.createForm,actions);
+      this.dialog=make("dialog",{className:"project-tag-dialog"});
+      this.dialog.setAttribute("aria-labelledby","projectTagDialogTitle");
+      const header=make("header");
+      const title=make("h2",{id:"projectTagDialogTitle",textContent:"Schlagwörter auswählen"});
+      this.dismiss=make("button",{type:"button",className:"close",textContent:"×"});
+      this.dismiss.setAttribute("aria-label","Schließen");
+      this.dismiss.setAttribute("autofocus","");
+      this.dismiss.addEventListener("click",()=>this.close(true));
+      header.append(title,this.dismiss);
+      this.dialog.append(header);
+      this.dialog.addEventListener("cancel",event=>{event.preventDefault();this.close(true);});
+      doc.body.append(this.dialog);
       this.panel.addEventListener("pointerdown",event=>event.stopPropagation());
       doc.body.append(this.panel);
       doc.addEventListener("pointerdown",event=>{
-        if(this.session&&!this.session.trigger.contains(event.target)&&!this.panel.contains(event.target))this.close();
+        if(this.session?.live&&!this.session.trigger.contains(event.target)&&!this.panel.contains(event.target))this.close();
       });
       doc.addEventListener("keydown",event=>{
         if(!this.session||event.key!=="Escape")return;
@@ -80,9 +106,16 @@
     summary(trigger,ids){
       const names=this.getTags(this.getProject()).filter(tag=>ids?.includes(tag.id)).map(tag=>tag.name);
       const summary=trigger.querySelector(".project-tag-summary");
-      summary.textContent=names.length?names.slice(0,2).join(", "):trigger.id==="searchTagField"?"Auswählen":"Auswählen oder hinzufügen";
-      const remainder=Math.max(0,names.length-2);
-      trigger.dataset.more=remainder?"+"+remainder:"";
+      const live=trigger.id==="searchTagField";
+      trigger.classList.toggle("project-tag-object",!live);
+      if(live){
+        summary.textContent=names.length?names.slice(0,2).join(", "):"Auswählen";
+        trigger.dataset.more=names.length>2?"+"+(names.length-2):"";
+      }else{
+        summary.replaceChildren(...names.map(name=>this.make("span",{className:"project-tag-chip",textContent:name})));
+        if(!names.length)summary.textContent="Auswählen";
+        trigger.setAttribute("aria-label",names.length?"Schlagwörter: "+names.join(", "):"Schlagwörter auswählen");
+      }
     }
 
     show({trigger,owner,ids=[],operator="and",live=false,onChange}){
@@ -95,9 +128,20 @@
       trigger.setAttribute("aria-expanded","true");
       this.filterControls.classList.toggle("hidden",!live);
       this.createButton.classList.toggle("hidden",live);
+      this.chosen.classList.toggle("hidden",!live);
+      this.createForm.classList.add("hidden");
+      if(!live){
+        this.panel.removeAttribute("role");
+        this.dialog.append(this.panel);
+        this.panel.removeAttribute("style");
+      }else{
+        this.panel.setAttribute("role","dialog");
+        this.doc.body.append(this.panel);
+      }
       this.panel.classList.remove("hidden");
       this.render();
-      this.position();
+      if(live)this.position();
+      else this.dialog.showModal();
     }
 
     render(){
@@ -115,10 +159,11 @@
       };
       this.list.replaceChildren(...this.getTags(project,this.search.value).map(createRow));
       this.renderChosen(project);
-      this.createButton.disabled=!this.search.value.trim();
+
     }
 
     renderChosen(project){
+      if(!this.session.live)return;
       this.chosen.replaceChildren(...this.getTags(project).filter(tag=>this.selected.has(tag.id)).map(tag=>{
         const button=this.make("button",{type:"button",textContent:tag.name+" ×"});
         button.setAttribute("aria-label",tag.name+" entfernen");
@@ -134,8 +179,8 @@
     }
 
     position(){
-      if(!this.session)return;
-      const {trigger,owner,live}=this.session;
+      if(!this.session?.live)return;
+      const {trigger,owner}=this.session;
       if(!trigger.getClientRects().length){this.close();return;}
       const rect=owner.getBoundingClientRect(),anchor=trigger.getBoundingClientRect();
       const win=this.doc.defaultView,vv=win.visualViewport;
@@ -143,7 +188,7 @@
       const viewBottom=viewTop+(vv?.height||win.innerHeight)-8;
       const viewRight=viewLeft+(vv?.width||win.innerWidth)-8;
       const width=Math.min(rect.width,viewRight-viewLeft-8);
-      const bottom=live?viewBottom:Math.min(rect.bottom-8,viewBottom);
+      const bottom=viewBottom;
       let top=Math.max(viewTop+8,anchor.bottom+5);
       if(bottom-top<180)top=Math.max(viewTop+8,bottom-220);
       Object.assign(this.panel.style,{
@@ -158,6 +203,7 @@
       this.session=null;
       trigger.setAttribute("aria-expanded","false");
       this.panel.classList.add("hidden");
+      if(this.dialog.open)this.dialog.close();
       if(focus&&trigger.getClientRects().length)trigger.focus({preventScroll:true});
     }
   }
