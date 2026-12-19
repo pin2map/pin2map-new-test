@@ -49,7 +49,17 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    return route.fulfill({json:[{osm_type:"relation",osm_id:112,name:"Nationalpark",type:"national_park",
     geojson:{type:"Polygon",coordinates:[[[6,47],[11,47],[11,51],[6,51],[6,47]]]}}]});
   });
-  await page.goto(base,{waitUntil:"domcontentloaded"});
+  let response=await page.goto(base,{waitUntil:"domcontentloaded"});
+  if(!await page.locator("#app").count()){
+   // A proxy error document can complete navigation without loading any app
+   // assets. Retry that transport failure once using the same build and path.
+   console.warn("Area hierarchy received a non-app document",response?.status(),browser.browserType().name());
+   const retry=new URL(base);
+   retry.searchParams.set("__p2m_area_start_retry",String(Date.now()));
+   response=await page.goto(retry.href,{waitUntil:"domcontentloaded"});
+  }
+  assert.equal(response?.ok(),true,"Preview document must return successful HTTP status");
+  assert.equal(await page.locator("#app").count(),1,"Preview document must contain the application");
   try{
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   }catch(error){
