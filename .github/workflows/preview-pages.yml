@@ -591,6 +591,11 @@ jobs:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/object-duplicates-browser.cjs
 
+      - name: Verify local project tags in published Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/project-tags-browser.cjs
+
       - name: Verify published map-tap area hierarchy in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/

@@ -31,7 +31,8 @@ async function verifyWebKitOffline(browser, published) {
     const cache = await caches.open(name);
     return (await cache.keys()).map(request => request.url);
   });
-  assert.equal(urls.length, 13);
+  assert.equal(urls.length, 14);
+  assert.ok(urls.includes(new URL("project-tags.js", base).href));
   urls.push(new URL("sw.js", base).href);
   const responses = new Map(await Promise.all(urls.map(async url => {
     const response = await fetch(url);

@@ -1,9 +1,9 @@
 "use strict";
 
 const prefix = "pin2map-device-sync-pilot-";
-const cacheName = prefix + "v7";
+const cacheName = prefix + "v8";
 const shell = ["./", "./styles.css", "./icon.png", "./manifest.webmanifest", "./project-change-journal.js",
-  "./project-model.js", "./pin-operations.js", "./project-transfer.js", "./sync-pilot-gpx.js", "./supabase-pilot.js", "./session.js", "./store.js", "./ui.js"];
+  "./project-model.js", "./project-tags.js", "./pin-operations.js", "./project-transfer.js", "./sync-pilot-gpx.js", "./supabase-pilot.js", "./session.js", "./store.js", "./ui.js"];
 const assets = new Set(shell.map(path => new URL(path, self.registration.scope).href));
 
 self.addEventListener("install", event => {

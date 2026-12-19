@@ -19,8 +19,17 @@
     return { ...project, pins: [{ ...pin, name: "Testpin", id: pinId(code) }] };
   }
 
+  function legacyProject(project = {}) {
+    const { tags, ...legacy } = project;
+    for (const collection of ["pins", "areas", "rivers"]) {
+      if (!legacy[collection]) continue;
+      legacy[collection] = legacy[collection].map(({ tagIds, ...record }) => record);
+    }
+    return legacy;
+  }
+
   function pending(before, after, id = root.crypto.randomUUID()) {
-    return { id, version: 1, operations: changes(before ?? {}, after) };
+    return { id, version: 1, operations: changes(legacyProject(before ?? {}), legacyProject(after)) };
   }
 
   function createState() {
