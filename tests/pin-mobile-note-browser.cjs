@@ -41,6 +41,10 @@ async function verify(engine){
     });
     await page.locator("#pinNoteEditorMode").tap();
     assert.equal(await field.getAttribute("contenteditable"),"true");
+    assert.deepEqual(await field.evaluate(node=>{
+      const style=getComputedStyle(node);
+      return {border:style.borderTopColor,outline:style.outlineColor};
+    }),{border:"rgb(201, 32, 43)",outline:"rgb(201, 32, 43)"});
     assert.equal(await page.evaluate(()=>document.getSelection().toString()),"Kontakt");
     assert.equal(await page.locator("#pinNoteInsertDate").isVisible(),true);
     await expanded.getByRole("button",{name:"Link",exact:true}).tap();

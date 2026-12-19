@@ -3663,12 +3663,14 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .project-tag-dialog .project-tag-controls button:last-child{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
 #pinNoteEditorMode{
  display:flex;align-items:center;gap:7px;min-width:0;padding:0;
- background:none;color:inherit;border:0;border-radius:0;font:inherit;text-align:left
+ background:none;color:inherit;border:0;border-radius:0;font:inherit;text-align:left;
+ user-select:none;-webkit-tap-highlight-color:transparent
 }
 #pinNoteEditorModeIcon{display:flex;color:#18713b}
 #pinNoteEditorModeIcon svg{width:20px;height:20px}
 .pin-note-editor.is-note-writing #pinNoteEditorModeIcon{color:#c9202b}
 .pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
+.pin-note-editor.is-note-writing > .note-link-field:focus{outline:1px solid #c9202b;outline-offset:0}
 .pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
 .pin-note-editor.is-desktop #pinNoteEditorMode{cursor:default}
 
