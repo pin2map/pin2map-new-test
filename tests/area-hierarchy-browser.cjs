@@ -18,6 +18,15 @@ function deferred(){
 
 async function scenario(browser,{first,select=false,cancel=false,pin=false}){
  const page=await browser.newPage({...(pin?devices["iPhone 13"]:{viewport:{width:980,height:850}}),ignoreHTTPSErrors:true,serviceWorkers:"block"});
+ const startupFailures=[];
+ page.on("pageerror",error=>startupFailures.push(String(error)));
+ page.on("requestfailed",request=>{
+  if(request.resourceType()==="script")startupFailures.push(new URL(request.url()).pathname+" "+request.failure()?.errorText);
+ });
+ page.on("response",response=>{
+  if(response.request().resourceType()==="script"&&response.status()>=400)
+   startupFailures.push(new URL(response.url()).pathname+" HTTP "+response.status());
+ });
  const pending=[deferred(),deferred()],requested=[deferred(),deferred()],settled=[deferred(),deferred()];
  const lookups=[],camera=[];
  try{
@@ -41,7 +50,19 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
     geojson:{type:"Polygon",coordinates:[[[6,47],[11,47],[11,51],[6,51],[6,47]]]}}]});
   });
   await page.goto(base,{waitUntil:"domcontentloaded"});
-  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  try{
+   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  }catch(error){
+   const startup=await page.evaluate(()=>({
+    leaflet:typeof window.L,mapReady:Boolean(document.querySelector("#map.leaflet-container")),
+    egressNotice:document.getElementById("notice")?.textContent,
+    retried:new URL(location.href).searchParams.has("__p2m_recover")
+   }));
+   console.error("Area hierarchy startup",JSON.stringify({
+    engine:browser.browserType().name(),first,select,cancel,pin,startup,startupFailures
+   }));
+   throw error;
+  }
   // Exercise an overflowing real list independently of runner viewport decor.
   if(!pin)await page.addStyleTag({content:"#searchResults .results-items{max-height:152px}"});
   await page.evaluate(()=>{
