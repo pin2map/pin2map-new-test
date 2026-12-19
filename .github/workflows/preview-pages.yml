@@ -77,8 +77,25 @@ jobs:
             --referer 'https://pin2map.github.io/' \
             --dump-header /tmp/p2m-osm-de-headers --output /tmp/p2m-osm-de-tile \
             'https://tile.openstreetmap.de/4/8/5.png'
-          python3 -c 'from pathlib import Path; assert Path("/tmp/p2m-osm-de-tile").read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))'
-          grep -i '^expires:' /tmp/p2m-osm-de-headers
+          python3 - <<'PY'
+          from datetime import datetime, timezone
+          from email.parser import Parser
+          from email.utils import parsedate_to_datetime
+          from pathlib import Path
+          import re
+
+          assert Path("/tmp/p2m-osm-de-tile").read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))
+          response = Path("/tmp/p2m-osm-de-headers").read_text().strip().split("\n\n")[-1]
+          headers = Parser().parsestr(response.split("\n", 1)[1])
+          directives = headers.get("Cache-Control", "")
+          assert not re.search(r"(?:^|,)\s*(?:no-store|no-cache)\b", directives, re.I)
+          max_age = re.search(r"(?:^|,)\s*max-age\s*=\s*(\d+)", directives, re.I)
+          expires = headers.get("Expires")
+          freshness = (int(max_age[1]) if max_age else
+              (parsedate_to_datetime(expires) - datetime.now(timezone.utc)).total_seconds() if expires else 0)
+          assert freshness > 0 if expires else freshness >= 7 * 24 * 60 * 60, "Response does not support required browser caching"
+          print("Live FOSSGIS raster and browser cache headers confirmed")
+          PY
 
       - name: Verify OpenTopoMap tile fallback in Chromium and WebKit
         env:
