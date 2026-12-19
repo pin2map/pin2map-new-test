@@ -10,13 +10,18 @@
  const variantDistance=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
  const fmtTime=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return (h?h+" h ":"")+ (m%60)+" min";};
  class CarRoutePanel {
-  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen}){
+  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors}){
    if(!doc||!getElement||!icons)throw new TypeError("Route panel UI dependencies required");
-   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen});
+   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors});
    this.snapshot=null;this.visible=true;
   }
   bind(){
    this.transitPanel?.bind();
+   const pinLauncher=this.el("pinRoutingToolsButton");
+   if(pinLauncher&&this.pinRoleColors){
+    pinLauncher.style.setProperty("--pin-route-start",this.pinRoleColors.start);
+    pinLauncher.style.setProperty("--pin-route-target",this.pinRoleColors.target);
+   }
    this.el("routeEnd").addEventListener("click",async()=>{
     const choice=await this.confirmEnd(this.snapshot);
     if(choice)this.onEnd(choice);

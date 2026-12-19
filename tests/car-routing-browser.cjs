@@ -181,7 +181,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const launcher=page.locator("#pinRoutingToolsButton");
    await openRoutingTools();
    await launcher.click();
-   assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundColor),"rgb(238, 69, 69)");
+   const pinRoleColor=await rolePins("start").locator("svg > path").first().evaluate(path=>getComputedStyle(path).fill);
+   assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundColor),pinRoleColor);
    await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
@@ -386,6 +387,12 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    // The route panel can cover the endpoint. Collapse it through its own control.
    await page.locator("#routePanelToggle").click();
    await openPin(0,"Stuttgart");
+   const roundtripColors=await rolePins("roundtrip").locator("svg > path[fill]:not([fill=none])").evaluateAll(paths=>
+    paths.slice(0,2).reverse().map(path=>getComputedStyle(path).fill));
+   const splitBackground=await launcher.evaluate(button=>getComputedStyle(button).backgroundImage);
+   assert.equal(splitBackground,"linear-gradient(90deg, "+roundtripColors[0]+" 50%, "+roundtripColors[1]+" 50%)");
+   await openRoutingTools();
+   assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundImage),"none");
    await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
    await assertButton("pinRouteTarget",true,"rgb(54, 163, 86)","rgb(255, 255, 255)");
    await setRole("pinRouteStart");

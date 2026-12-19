@@ -188,7 +188,7 @@
       this.visiblePinList=[];
     }
   }
-  const api=Object.freeze({escapeHtml,statusFlags,routeRoles,appearance,guideAppearance,layout,PinMarkerView});
+  const api=Object.freeze({escapeHtml,statusFlags,ROUTE_COLORS,routeRoles,appearance,guideAppearance,layout,PinMarkerView});
   root.Pin2MapPinMarkerView=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

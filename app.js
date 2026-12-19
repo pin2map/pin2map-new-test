@@ -1480,6 +1480,7 @@
       onActiveProfile:profile=>routeSession.setActiveProfile(profile),
       onVariantSelect:index=>routeSession.selectVariant(index),
       variantColors:window.Pin2MapCarRouteMapView.VARIANT_COLORS,
+      pinRoleColors:window.Pin2MapPinMarkerView.ROUTE_COLORS,
       onAssignLayer:anchor=>{
         const route=routeSession.snapshot();
         if(route.loading||!route.legs.some(leg=>leg.geometry)){

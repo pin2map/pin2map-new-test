@@ -3718,11 +3718,11 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #pinPanel .pin-routing-tools .pin-navigation-external .pin-navigation-buttons{gap:clamp(7px,2vw,14px)}
 #pinPanel .pin-navigation-external .pin-navigation-buttons button{padding:5px 3px}
 #pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="start"]{
- --p2m-button-bg:#ee4545;--p2m-button-ink:#fff;
+ --p2m-button-bg:var(--pin-route-start);--p2m-button-ink:#fff;
 }
 #pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="target"]{
- --p2m-button-bg:#36a356;--p2m-button-ink:#fff;
+ --p2m-button-bg:var(--pin-route-target);--p2m-button-ink:#fff;
 }
 #pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="both"]{
- --p2m-button-bg:linear-gradient(90deg,#ee4545 50%,#36a356 50%);--p2m-button-ink:#fff;
+ --p2m-button-bg:linear-gradient(90deg,var(--pin-route-start) 50%,var(--pin-route-target) 50%);--p2m-button-ink:#fff;
 }
