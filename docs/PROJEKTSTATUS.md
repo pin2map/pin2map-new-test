@@ -19,7 +19,7 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v508 – Dialoge, Pin-Notizen und GPS-Sofortnavigation
+### v509 – Dialoge, Pin-Notizen und GPS-Sofortnavigation
 
 Mobile Pin-Notizen nutzen rechts im Titel „Ändern“ oder „Fertig“ zum Moduswechsel und unten rechts „Schließen“. Ein gemeinsamer Umbruchpfad verarbeitet die Eingabetaste auch direkt hinter einem automatisch erkannten Link. Rechteckige Dialogaktionen orientieren sich an „Datum“. Vorhandene Schließen-Aktionen im Dialogkopf verwenden das graue X.
 

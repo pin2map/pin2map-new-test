@@ -2170,6 +2170,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-wiki .pin-wikipedia-logo{width:25px;height:25px}
 #app .geometry-editor .geometry-head legend{font-size:11px;font-weight:700;color:#6a7785}
 
+#notesMapReturn{
+ position:fixed;z-index:1599;transform:translateX(-50%);
+ max-width:calc(100vw - 16px);width:max-content;
+}
+#notesMapReturnButton{width:100%;padding:8px 14px;box-shadow:0 4px 14px #132e4d32}
+
 #app .object-editor-tip{
  position:absolute;top:auto;bottom:-14px;z-index:1599;pointer-events:none;
  width:0;height:0;transform:translateX(-50%);
@@ -3682,7 +3688,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  --dialog-button-border:#bdcbd9;
  --dialog-button-text:#26394c;
 }
-:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
+:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,
  .temporary-layer-eye,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
@@ -3694,7 +3700,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  color:var(--dialog-button-text);
  font-weight:700;
 }
-:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
+:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.pin-ok-button,.temporary-layer-eye)){
  white-space:normal;
  overflow-wrap:anywhere;

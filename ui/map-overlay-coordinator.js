@@ -129,7 +129,7 @@
         const panels="#pinPanel,#geometryEditor,#settingsPanel,#layersPanel,#pinMobileNoteEditor";
         if(!dialog&&target.closest?.("#app")&&
           !(this.launcherSelector&&target.closest(this.launcherSelector))&&!target.closest(
-          panels+",#map,#favoritesPanel,#pinLayerMenu,#searchForm,#searchResults,dialog[open]")&&
+          panels+",#map,#favoritesPanel,#pinLayerMenu,#notesMapReturn,#searchForm,#searchResults,dialog[open]")&&
           ["pinPanel","geometryEditor","settingsPanel","layersPanel"].some(id=>
             this.element(id)?.classList.contains("hidden")===false)){
           this.closeMapMenus();

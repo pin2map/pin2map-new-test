@@ -293,7 +293,7 @@ Die **normale** Kartenbutton-Fläche ist mittelviolett `#8052B8` mit weißem Kar
 
 **Objektsuche „Markierungen Suchen“:** Nach jedem aktiven Suchlauf beginnt eine neue 20.000-ms-Frist. Nach Fristablauf werden die Hervorhebung und Spotlight-Maske entfernt, der Objekt-Suchmodus verlassen, die ursprüngliche Kartenanzeige wiederhergestellt, der Suchtext geleert und die Trefferzahl zurückgesetzt. Neusuchen/Filteränderungen starten die volle Frist erneut. Manuelles Beenden hebt den Timer auf. Kein Hintergrund-Timer darf später eine bereits abgeschlossene Suche erneut beenden. Dies betrifft nicht die ÖPNV-Routensuche oder die Ortssuche und speichert keine Änderungen an Projektobjekten.
 
-## v508 – Schaltflächen und Schließen von Dialogen
+## v509 – Schaltflächen und Schließen von Dialogen
 
 Rechteckige Dialogaktionen orientieren sich an „Datum“ im erweiterten Notizeditor. Die gemeinsamen CSS-Variablen legen Mindesthöhe, hellgrauen Hintergrund, feine Kontur und dunkle, fette Beschriftung fest. Bei wenig Platz kann die Beschriftung umbrechen. Vereinbarte Aktionsfarben und Zustandsanzeigen behalten ihre Bedeutung. Bestehende Schließen-Aktionen im Dialogkopf verwenden ein graues X mit transparentem Hintergrund. „Fertig“, „Schließen“ und „Beenden“ stehen rechts, wenn sie den Dialog beenden.
 
