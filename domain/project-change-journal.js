@@ -64,7 +64,17 @@
     return operations;
   }
 
-  const api=Object.freeze({collections,equal,migrateFavoriteIds,changes});
+  function legacyProject(project = {}){
+    const {tags,...legacy}=project;
+    for(const collection of ["pins","areas","rivers"]){
+      if(!legacy[collection])continue;
+      legacy[collection]=legacy[collection].map(({tagIds,...record})=>record);
+    }
+    return legacy;
+  }
+
+  const legacyChanges=(before,after)=>changes(legacyProject(before),legacyProject(after));
+  const api=Object.freeze({collections,equal,migrateFavoriteIds,changes,legacyChanges});
   root.Pin2MapProjectChangeJournal=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

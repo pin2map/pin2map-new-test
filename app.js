@@ -677,7 +677,7 @@
           if(!previous)state.pins.push(pin);
           else{
             const index=state.pins.findIndex(local=>local.id===id);
-            if(index!==-1)state.pins[index]=pin;
+            if(index!==-1)state.pins[index]={...pin,...(state.pins[index].tagIds?{tagIds:state.pins[index].tagIds}:{})};
           }
         }
         renderLayers();

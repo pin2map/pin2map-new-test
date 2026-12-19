@@ -2,7 +2,7 @@
 
 (function(root) {
   const commonJS = typeof module !== "undefined" && module.exports;
-  const { collections, changes, equal } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
+  const { collections, legacyChanges, equal } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
   const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
   const { prepareAttachment, restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
   const ordered = new Set(["layers", "favorites"]);
@@ -89,9 +89,22 @@
     return { project: cursor ? next : undefined, checkpoint: { cursor, versions } };
   }
 
+  function restoreLocalTags(project, local) {
+    if (!local?.tags) return project;
+    const merged = { ...project, tags: local.tags };
+    for (const collection of ["pins", "areas", "rivers"]) {
+      const byId = new Map((local[collection] ?? []).map(item => [item.id, item.tagIds]));
+      merged[collection] = project[collection].map(item => {
+        const tagIds = byId.get(item.id);
+        return tagIds ? { ...item, tagIds } : item;
+      });
+    }
+    return safeProject(merged);
+  }
+
   async function prepareSend({ store, projectId, createId = () => root.crypto.randomUUID() }) {
     return store.stageSyncSend(projectId, (before, project, checkpoint) => {
-      const operations = changes(before, project).map(operation => {
+      const operations = legacyChanges(before, project).map(operation => {
         if (operation.type === "upsert" && operation.collection === "pins" &&
             operation.value.gpxAttachment &&
             (!operation.value.gpxAttachment.sourceGpx || typeof operation.value.gpxAttachment.filename !== "string")) {
@@ -183,7 +196,7 @@
       const { project: server, checkpoint } = confirmed;
       const reviewedOperations = pending.operations.map(({ expectedVersion, ...operation }) => operation);
       await store.resolveSyncPinConflict(projectId, pending.id, checkpoint, base.localRevision, current => {
-        const localChanges = JSON.parse(JSON.stringify(changes(base.baseProject, current)));
+        const localChanges = JSON.parse(JSON.stringify(legacyChanges(base.baseProject, current)));
         if (!equal(localChanges, reviewedOperations)) throw changed();
         const project = { ...current, activeRouting: server.activeRouting };
         for (const collection of collections) project[collection] = server[collection];
@@ -194,10 +207,10 @@
           project[collection] = [...items.values()];
         }
         validateActiveRoute(project);
-        const checked = safeProject(project);
+        const checked = restoreLocalTags(safeProject(project), current);
         return {
           project: checked,
-          baseProject: changes(server, checked).length ? server : undefined,
+          baseProject: legacyChanges(server, checked).length ? server : undefined,
           draft: serverDeleted ? {
             [entry.collection === "areas" ? "area" : "pin"]: current[entry.collection].find(item => item.id === entry.id)
           } : undefined
@@ -231,13 +244,13 @@
       project: base.baseProject, checkpoint: base.checkpoint, batches: [accepted], readGpx, parseAttachment
     });
     await store.acknowledgeSyncSend(projectId, pending.id, confirmed,
-      (before, project) => changes(before, project).length > 0);
+      (before, project) => legacyChanges(before, project).length > 0);
     return confirmed.checkpoint;
   }
 
   function automaticPinChanges(before, after) {
     if (!before) return [];
-    const operations = changes(before, after);
+    const operations = legacyChanges(before, after);
     const previous = new Map(before.pins.map(pin => [pin.id, pin]));
     const moved = (old, pin) => old.lat !== pin.lat || old.lng !== pin.lng;
     const otherFields = ({ name, updatedAt, lat, lng, ...fields }, positionChanged) => {
@@ -270,7 +283,7 @@
     if (Array.isArray(batches) && batches.length === 0) return null;
     const next = await replay({ project: base.project, checkpoint: base.checkpoint, batches, readGpx, parseAttachment });
     const counts = Object.freeze(Object.fromEntries(collections.map(collection => [
-      collection, next.project[collection].length
+      collection, (next.project[collection] ?? []).length
     ])));
     return Object.freeze({
       projectId,
@@ -279,8 +292,9 @@
       replacesLocalProject: base.replacing,
       pinChanges: Object.freeze(automaticPinChanges(base.project, next.project).map(Object.freeze)),
       async confirm(target = store) {
-        await target.saveSyncReceive(projectId, base, next);
-        return next;
+        const local = { ...next, project: restoreLocalTags(next.project, base.project) };
+        await target.saveSyncReceive(projectId, base, local);
+        return local;
       }
     });
   }

@@ -2,7 +2,7 @@
 
 (function(root) {
   const { publishGpxBatch, restoreGpxProject, applyGpxChange } = root.Pin2MapSyncPilotGpx;
-  const { changes } = root.Pin2MapProjectChangeJournal;
+  const { legacyChanges } = root.Pin2MapProjectChangeJournal;
   const { gpxRead, safeProject } = root.Pin2MapProjectTransfer;
   const codePattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
   const pinId = code => "pilot-" + code;
@@ -19,17 +19,8 @@
     return { ...project, pins: [{ ...pin, name: "Testpin", id: pinId(code) }] };
   }
 
-  function legacyProject(project = {}) {
-    const { tags, ...legacy } = project;
-    for (const collection of ["pins", "areas", "rivers"]) {
-      if (!legacy[collection]) continue;
-      legacy[collection] = legacy[collection].map(({ tagIds, ...record }) => record);
-    }
-    return legacy;
-  }
-
   function pending(before, after, id = root.crypto.randomUUID()) {
-    return { id, version: 1, operations: changes(legacyProject(before ?? {}), legacyProject(after)) };
+    return { id, version: 1, operations: legacyChanges(before ?? {}, after) };
   }
 
   function createState() {

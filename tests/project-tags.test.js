@@ -77,3 +77,35 @@ test("sync replay validates tag and object references on the complete batch",asy
   await assert.rejects(replay({project:before,checkpoint:{cursor:1,versions:{}},
     batches:[{cursor:2,operations:operations.filter(op=>op.collection!=="tags")}]}),/Schlagwortzuordnung/);
 });
+
+test("pilot sends ordinary object edits without tag operations and preserves tags when receiving",async()=>{
+  const {prepareSend,prepareReceive}=require("../application/project-sync-replay.js");
+  const baseline=fixture();
+  const local=structuredClone(baseline);
+  tags.create(local,"a","Hessen");
+  tags.assign(local,local.pins[0],["a"]);
+  const stage=(before,after)=>prepareSend({
+    store:{stageSyncSend:(_id,prepare)=>prepare(before,after,{versions:{}})},
+    projectId:"test",createId:()=>"batch"
+  });
+  assert.equal(await stage(baseline,local),undefined);
+  const renamed=structuredClone(local);
+  renamed.pins[0].name="Umbenannt";
+  const {operations}=await stage(baseline,renamed);
+  assert.equal(operations.length,1);
+  assert.equal(operations[0].value.name,"Umbenannt");
+  assert.equal(Object.hasOwn(operations[0].value,"tagIds"),false);
+  let saved;
+  const receive=await prepareReceive({
+    store:{
+      loadSyncReceiveBase:()=>({project:local,checkpoint:{cursor:1,versions:{}}}),
+      saveSyncReceive:(_id,_base,result)=>{saved=result.project;}
+    },
+    projectId:"test",
+    read:()=>[{cursor:2,operations}]
+  });
+  await receive.confirm();
+  assert.equal(saved.pins[0].name,"Umbenannt");
+  assert.deepEqual(saved.pins[0].tagIds,["a"]);
+  assert.deepEqual(saved.tags,local.tags);
+});

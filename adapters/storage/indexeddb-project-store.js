@@ -171,6 +171,7 @@
             if(!receipt.baseProject)throw new Error("Confirmed sync base is unavailable");
             batch=prepare(receipt.baseProject,local.result,receipt.checkpoint);
             if(batch)records.put({...receipt,pending:batch},SYNC_RECEIPT);
+            else records.put({projectId,checkpoint:receipt.checkpoint,revision:revision.result},SYNC_RECEIPT);
           }catch(error){abort(error);}
         };
       });
