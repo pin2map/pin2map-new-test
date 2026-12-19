@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-19 (Entwicklung **v507 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-19 (Entwicklung **v509 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -26,6 +26,12 @@ Mobile Pin-Notizen nutzen rechts im Titel „Ändern“ oder „Fertig“ zum Mo
 Löschen ist bei Pins, Flächen, Seen und Flüssen die linke Fußleistenaktion. Die Bestätigung lässt Titel und Fußleiste zugänglich. Im Pin-Kopf steht „Pin verschieben“, im Geometriekopf „Objekt als Ganzes zeigen“. Die Haupt-Routenplanung schließt konkurrierende Dialoge. Die Start- und Zielauswahl im Pin kehrt zum Routing-Unterdialog zurück. Der Routing-Auslöser zeigt die Rolle des Pins im geschlossenen Zustand.
 
 Ein temporärer GPS-Pin bietet „Sofortnavigation“ zu einem gespeicherten Ziel. Dabei ist die bereits ermittelte Position der Startpunkt. Die Sofortnavigation über einen Kartenklick bietet weiterhin den aktuellen Standort als Ziel an, sobald er verfügbar ist.
+
+906 Node-Tests, Modulprüfungen, Architektur-Gate, Chromium, das eigenständige WebKit-Gate und der Routing-Lauf auf dem Quellstand `fd0980f2beafc102cf82caa2b8714263179d09bb` bestanden. Im ersten Routing-Lauf traf eine Prüfung rund um die minutengenaue ÖPNV-Zeit auf den Minutenwechsel. Der Wiederholungslauf bestand mit identischem Quellstand. Die Routing-Schaltfläche und die Karten-Pins verwenden dieselben Start- und Zielfarben. Im Browser-Test werden die Farben direkt miteinander verglichen.
+
+Die kanonische HTTPS-Preview liefert Worker `pin2map-preview-v509` und 15 bytegleiche geänderte Assets. Die mobile Notizbedienung und die Sofortnavigation vom GPS-Pin zu einem gespeicherten Ziel wurden unter derselben URL in Chromium und WebKit geprüft. Der Navigationstest verwendet feste GPS-Koordinaten und eine kontrollierte Routing-Antwort. Der vollständige Pages-Lauf bestand nach Wiederholungen der WebKit-Nachprüfung für HTTP 429 beim Laden der Flächenhierarchie und einen sporadischen Fehler beim historischen Paralleltest. Die Abnahme auf physischen Geräten steht aus.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50548520979/attempts/3) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50548520973) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50548520960) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50548520978) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50548520957/attempts/2)
 
 ### v507 – Routing im Pin-Dialog, mobile Notizen und Fluss-Autozoom
 
