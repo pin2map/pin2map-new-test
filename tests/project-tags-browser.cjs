@@ -37,6 +37,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       await page.locator("#pinTagField").click();
       const picker=page.locator(".project-tag-picker");
       assert.equal(await page.locator(".project-tag-dialog:modal").count(),1);
+      assert.equal(await page.locator("#closePin").evaluate(button=>{
+        button.focus();
+        return document.activeElement===button;
+      }),false,"The Pin footer is inert during tag selection");
       assert.equal(await picker.locator(".project-tag-chosen").isVisible(),false);
       const rows=await picker.locator(".project-tag-list").evaluate(list=>{
         const bounds=list.getBoundingClientRect();

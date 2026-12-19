@@ -250,9 +250,14 @@ const viewports=[
      "After copy confirmation, touch and desktop MUST restore the original saturated blue: "+view.name);
    const routingTools=await page.locator("#pinRoutingTools").boundingBox();
    const notesRegion=await page.locator(".pin-detail-region").boundingBox();
-   const footer=await page.locator("#pinPanel .pin-actions").boundingBox();
-   assert.ok(routingTools.y>=notesRegion.y-2&&routingTools.y+routingTools.height<=footer.y,
-     "Routing tools overlay the notes while keeping the footer accessible");
+   const pinDialog=await page.locator("#pinPanel").boundingBox();
+   assert.ok(routingTools.y>=notesRegion.y-2&&
+     routingTools.y+routingTools.height<=pinDialog.y+pinDialog.height-6,
+     "Routing tools overlay the notes and end inside the Pin dialog");
+   assert.equal(await page.locator("#pinRoutingTools").evaluate(menu=>
+     [...menu.querySelectorAll(".pin-routing-action")].every(action=>
+       action.getBoundingClientRect().bottom<=menu.getBoundingClientRect().bottom)),true,
+     "Each routing action is fully visible");
    await context.route("https://maps.apple.com/**",route=>route.fulfill({status:204}));
    for(const [mode,mapType] of [["driving","m"],["satellite","k"]]){
     if(mode==="satellite")await page.locator("#pinRoutingToolsButton").click();
