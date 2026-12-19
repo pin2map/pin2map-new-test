@@ -383,16 +383,16 @@ button.p2m-icon-control{
   width:var(--p2m-button-size);height:var(--p2m-button-size);
   min-width:var(--p2m-button-size);min-height:var(--p2m-button-size);
   max-width:var(--p2m-button-size);max-height:var(--p2m-button-size);
-  padding:0;border-radius:50%!important;
+  padding:0;border-radius:var(--p2m-button-radius,50%)!important;
   border:1px solid var(--p2m-button-border)!important;
   background:var(--p2m-button-bg)!important;color:var(--p2m-button-ink)!important;
   box-shadow:var(--p2m-button-shadow);line-height:1
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)){background:#e9eff4!important}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
 #pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
@@ -452,6 +452,15 @@ button.close.p2m-icon-control,button.layer-delete.p2m-icon-control{
   width:32px!important;height:32px!important;
   min-width:32px!important;min-height:32px!important;
   padding:0!important;font-size:inherit!important;
+}
+button.close.p2m-icon-control,button.close{
+ --p2m-button-bg:transparent;
+ --p2m-button-ink:#61738b;
+ --p2m-button-border:transparent;
+ --p2m-button-shadow:none;
+ --p2m-button-radius:4px;
+ flex-basis:32px;
+ border:0;background:transparent;color:#61738b;box-shadow:none;
 }
 button.layer-delete.p2m-icon-control{color:#ad3540!important}
 #moveBar button.p2m-icon-control{
@@ -1417,7 +1426,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #map .p2m-satellite-selection-icon svg{width:24px;height:24px;filter:drop-shadow(0 1px 1px #fff)}
 #app .satellite-info-panel{position:absolute;z-index:1280;top:calc(85px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(380px,calc(100% - 24px));max-height:min(46dvh,340px);overflow-y:auto;background:rgba(255,255,255,.97);border:1px solid #b7c5d4;border-radius:12px;padding:12px;box-shadow:0 6px 20px #172b4940;color:#253a4b;font-size:12px}
 #app .satellite-info-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
-#app #satelliteInfoClose{display:grid;place-items:center;background:#f1f3f6;border:1px solid #b7c5d4;color:#253a4b;width:30px;height:30px;padding:4px}
+#app #satelliteInfoClose{display:grid;place-items:center}
 #app .satellite-info-row{display:grid;grid-template-columns:minmax(90px,36%) minmax(0,1fr);gap:8px;padding:5px 0;border-bottom:1px solid #edf1f5;overflow-wrap:anywhere}
 #app .satellite-info-panel small{display:block;margin-top:8px;color:#617287}
 @media(max-width:630px){#app .satellite-info-panel{top:calc(70px + env(safe-area-inset-top,0px));max-height:40dvh}}
@@ -1450,8 +1459,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
    Keep the original pin-name header visible; unlike bulk deletion it
    must never become an unrelated screen-centred confirmation. */
 #deleteDialog{
-  /* Nonmodal so the visible #deletePin in the header can toggle it off.
-     Keep the confirmation above the pin panel, with identical geometry. */
+  /* The nonmodal confirmation leaves both the title and footer accessible. */
   position:fixed;z-index:1350;inset:auto;box-sizing:border-box;max-width:none;max-height:none;
   margin:0;padding:20px 18px;overflow:auto;
   /* Exactly the same opaque shared surface as #pinPanel, including on iOS. */
@@ -1539,7 +1547,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 /* v170 favorites panel owns its own controls; never inherit round map-button
    dimensions for textual actions. Scroll and confirmations stay inside panel. */
 #app .favorites-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:16px}
-#app .favorites-head button{display:inline-flex;align-items:center;justify-content:center;
+#app .favorites-head button:not(.close){display:inline-flex;align-items:center;justify-content:center;
   box-sizing:border-box;width:35px;height:35px;min-width:35px;max-width:35px;
   min-height:35px;max-height:35px;flex:0 0 35px;border-radius:50%;
   border:1px solid #b7c5d4;background:#fff;color:#243b54}
@@ -1654,12 +1662,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 /* Dynamic Lucide mounting adds p2m-icon-control to row buttons. Its shared
    background has !important; use the canonical token, not a competing paint. */
-#app #favoritesPanel button.p2m-icon-control{
+#app #favoritesPanel button.p2m-icon-control:not(.close){
   --p2m-button-bg:var(--p2m-favorites-light);
   --p2m-button-border:var(--p2m-favorites-border);
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
   background:var(--p2m-favorites-light)!important;
 }
 #app #favoritesPanel button,
@@ -1729,16 +1737,16 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #favoritesPanel .favorite-row{border-color:#dacf79}
 #app #favoritesPanel .favorite-confirm{background:#f9eea3}
 #app #favoritesPanel .favorite-confirm-danger{background:#f7cdcb}
-#app #favoritesPanel button.p2m-icon-control{
+#app #favoritesPanel button.p2m-icon-control:not(.close){
   --p2m-button-bg:#fff;
   --p2m-button-border:#c9cbd0;
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
   background:#fff!important;
 }
 #app #favoritesPanel .favorite-row .favorite-icon,
-#app #favoritesPanel .favorites-head button,
+#app #favoritesPanel .favorites-head button:not(.close),
 #app #favoritesPanel .favorite-row .favorite-remove,
 #app #favoritesPanel #favoritesSearchClear,
 #app #favoritesPanel #favoritesSearchClear:disabled{
@@ -2161,16 +2169,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .geometry-editor .geometry-wiki .pin-wikipedia-logo{width:25px;height:25px}
 #app .geometry-editor .geometry-head legend{font-size:11px;font-weight:700;color:#6a7785}
-
-#app .geometry-fit-area{
- position:fixed;z-index:1599;transform:translateX(-50%);
- max-width:calc(100vw - 16px);width:max-content;
-}
-#app .geometry-fit-area button{
- width:100%;min-height:42px;padding:8px 14px;
- border:1px solid #aebed0;border-radius:10px;background:#fff;color:#243b54;
- font-size:14px;font-weight:700;box-shadow:0 4px 14px #132e4d32;
-}
 
 #app .object-editor-tip{
  position:absolute;top:auto;bottom:-14px;z-index:1599;pointer-events:none;
@@ -3650,7 +3648,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #pinPanel .pin-navigation-external .pin-navigation-buttons button{
  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
  min-width:0;width:auto;height:auto;min-height:44px;padding:4px;line-height:1.15;
- border:1px solid #aebfce;border-radius:6px;background:#edf2f7;color:#233c58;font-size:11px
+ border-radius:7px;font-size:11px
 }
 #pinPanel .pin-navigation-external .pin-navigation-buttons svg{width:17px;height:17px;display:block}
 #pinPanel .pin-routing-tools .pin-navigation-routing .pin-navigation-buttons{
@@ -3661,28 +3659,64 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  min-height:36px;padding:9px 12px;border:1px solid #bdcbd9;border-radius:7px;font-size:14px;font-weight:700
 }
 .project-tag-dialog .project-tag-controls button:last-child{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
-#pinNoteEditorMode{
- display:flex;align-items:center;gap:7px;min-width:0;padding:0;
- background:none;color:inherit;border:0;border-radius:0;font:inherit;text-align:left;
- user-select:none;-webkit-tap-highlight-color:transparent
-}
-#pinNoteEditorModeIcon{display:flex;color:#18713b}
-#pinNoteEditorModeIcon svg{width:20px;height:20px}
-.pin-note-editor.is-note-writing #pinNoteEditorModeIcon{color:#c9202b}
 .pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
 .pin-note-editor.is-note-writing > .note-link-field:focus{outline:1px solid #c9202b;outline-offset:0}
 .pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
-.pin-note-editor.is-desktop #pinNoteEditorMode{cursor:default}
 
-#pinPanel .pin-navigation-external #pinNavCopy{background:#1679e5;color:#fff}
+
 #pinPanel .pin-navigation-external #pinNavCopy.is-copied{background:#52606d;color:#fff}
 #pinPanel .pin-navigation-external .pin-navigation-buttons span.p2m-icon-control{
  width:17px;height:17px;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none
 }
 
-#pinNoteEditorMode:disabled{opacity:1;cursor:default}
+
 #quickMapRouteTarget.choose-route-target #quickMapRouteTargetTitle svg{transform:rotate(180deg)}
 
 @media (hover:hover) and (pointer:fine){
- #pinPanel .pin-navigation-external #pinNavCopy:hover{background:#52606d;color:#fff}
+  #pinPanel .pin-navigation-external #pinNavCopy:hover{background:#52606d;color:#fff}
+}
+
+:root{
+ --dialog-button-height:36px;
+ --dialog-button-background:#edf1f5;
+ --dialog-button-border:#bdcbd9;
+ --dialog-button-text:#26394c;
+}
+:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
+ button:not(:where(.p2m-icon-control,.geometry-round,.close,.danger,.pin-ok-button,.project-tag-object,
+ .temporary-layer-eye,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
+ #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
+#app :is(.dialog-button,#pinMobileNoteEditor:not(.is-desktop) #pinNoteEditorDone):not(.dialog-confirm){
+ box-sizing:border-box;
+ min-block-size:var(--dialog-button-height);
+ border:1px solid var(--dialog-button-border);
+ background:var(--dialog-button-background);
+ color:var(--dialog-button-text);
+ font-weight:700;
+}
+:is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor)
+ button:not(:where(.p2m-icon-control,.geometry-round,.close,.pin-ok-button,.temporary-layer-eye)){
+ white-space:normal;
+ overflow-wrap:anywhere;
+ text-overflow:clip;
+}
+.dialog-dismiss{margin-inline-start:auto}
+.pin-note-editor-header{justify-content:space-between;gap:12px}
+#pinNoteEditorMode{flex:none;padding:6px 12px}
+#pinNoteEditorMode.dialog-confirm{background:#c9eecb;color:#245b30;border:1px solid #a6ceaa}
+#plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
+#pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
+#pinPanel .pin-routing-tools .pin-navigation-group{
+ flex:1 0 auto;display:grid;align-content:center;margin:0;padding:8px;
+}
+#pinPanel .pin-routing-tools .pin-navigation-external .pin-navigation-buttons{gap:clamp(7px,2vw,14px)}
+#pinPanel .pin-navigation-external .pin-navigation-buttons button{padding:5px 3px}
+#pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="start"]{
+ --p2m-button-bg:#ee4545;--p2m-button-ink:#fff;
+}
+#pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="target"]{
+ --p2m-button-bg:#36a356;--p2m-button-ink:#fff;
+}
+#pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="both"]{
+ --p2m-button-bg:linear-gradient(90deg,#ee4545 50%,#36a356 50%);--p2m-button-ink:#fff;
 }

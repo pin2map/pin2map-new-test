@@ -8,7 +8,7 @@ const {chromium}=require("playwright");
 const fs=require("node:fs");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 async function fitSelectedArea(page,geometry){
- const action=page.getByRole("button",{name:"Fläche als Ganzes darstellen"});
+ const action=page.getByRole("button",{name:"Objekt als Ganzes zeigen"});
  await action.waitFor({state:"visible"});
  await page.evaluate(geometry=>{
   const original=L.Map.prototype.fitBounds;
@@ -191,6 +191,12 @@ const viewports=[
    await page.locator("#searchInput").fill("bodensee");
    await page.keyboard.press("Tab");
    await page.keyboard.press("l");
+   await page.locator(".p2m-temporary-pin").click();
+   await page.locator("#plateAreaConfirm").getByRole("button",{name:"Sofortnavigation",exact:true}).click();
+   const gpsRoute=page.getByRole("dialog",{name:"Sofortnavigation nach:"});
+   await gpsRoute.waitFor();
+   assert.equal(await gpsRoute.getByRole("button",{name:"Aktueller Standort",includeHidden:true}).isHidden(),true);
+   await gpsRoute.getByRole("button",{name:"Sofortnavigation nach: schließen"}).click();
    await adoptTemporaryObject(".p2m-temporary-pin","pins","GPS - ");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
@@ -217,7 +223,7 @@ const viewports=[
    const initialCopyStyle=await page.locator("#pinNavCopy").evaluate(el=>({
      background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color
    }));
-   assert.deepEqual(initialCopyStyle,{background:"rgb(22, 121, 229)",color:"rgb(255, 255, 255)"});
+   assert.deepEqual(initialCopyStyle,{background:"rgb(237, 241, 245)",color:"rgb(38, 57, 76)"});
    await page.locator("#pinNavCopy").click();
    await page.waitForFunction(()=>window.__copiedPinCoords==="47.650100, 9.180200");
    await page.waitForFunction(()=>document.querySelector("#pinNavCopy")?.classList.contains("is-copied"));
@@ -247,7 +253,7 @@ const viewports=[
      label:el.getAttribute("aria-label")
    }));
    assert.deepEqual(resetCopyStyle,{...initialCopyStyle,label:"Pin-Koordinaten kopieren"},
-     "After copy confirmation, touch and desktop MUST restore the original saturated blue: "+view.name);
+     "After copy confirmation, touch and desktop MUST restore the standard button appearance: "+view.name);
    const routingTools=await page.locator("#pinRoutingTools").boundingBox();
    const notesRegion=await page.locator("#pinPanel .pin-editor-head").boundingBox();
    const pinDialog=await page.locator("#pinPanel").boundingBox();
@@ -530,7 +536,7 @@ const viewports=[
    await page.locator('#map .p2m-area-name-wrap[aria-label="Testfläche"] .p2m-area-pin:visible').click();
    await page.locator("#geometryEditor").waitFor({state:"visible",timeout:10000});
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
-   assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),4);
+   assert.equal(await page.locator("#geometryEditor .geometry-actions button").count(),5);
    assert.equal(await page.locator("#geometryEditor .geometry-actions .geometry-color").count(),1);
    // Color and layer badges must have identical relative box geometry, as
    // required by the existing central UI control contract.
@@ -934,11 +940,11 @@ const viewports=[
    assert.equal(await page.locator("#geometrySearchBusy").isHidden(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-notes").isVisible(),true);
    assert.equal(await page.locator("#geometryEditor .geometry-link").count(),0);
-   assert.equal(await page.locator("#geometryEditor .geometry-actions button:not(.hidden)").count(),4);
+   assert.equal(await page.locator("#geometryEditor .geometry-actions button:not(.hidden)").count(),5);
    const riverActionOrder=await page.locator("#geometryEditor .geometry-actions button:not(.hidden)")
      .evaluateAll(buttons=>buttons.map(b=>b.getAttribute("aria-label")));
-   assert.deepEqual(riverActionOrder,["Ebene: Privat","Objektfarbe auswählen","Wikipedia","Dialog schließen"],
-     "River editor must have individual color at the second footer position");
+   assert.deepEqual(riverActionOrder,["Fluss löschen","Ebene: Privat","Objektfarbe auswählen","Wikipedia","Dialog schließen"],
+     "River footer contains delete, layer, individual color, Wikipedia and OK in order");
    // Geometry-specific layer popup must work even after search flows.
    await page.locator("#geometryEditor .geometry-layer").click();
    await page.locator("#geometryLayerMenu").waitFor({state:"visible"});

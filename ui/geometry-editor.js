@@ -63,7 +63,15 @@
       const name=doc.createElement("input");name.id="geometryName";
       name.type="text";name.maxLength=120;name.setAttribute("aria-label","Objektname");
       name.addEventListener("change",()=>this.update({name:name.value}));
-      field.append(legend,name);header.append(remove,field);
+      const fit=this.makeButton("scan-square","Objekt als Ganzes zeigen",()=>{
+        this.flush();
+        const item=this.model;
+        this.close();
+        if(item)this.onFitArea?.(item);
+      },"geometry-fit");
+      fit.id="geometryFitArea";
+      this.fitArea=fit;
+      field.append(legend,name);header.append(field,fit);
       const parts=this.core.makeNotes(doc,{
         type:"area",icons:this.icons,onChange:(note,noteLinks)=>this.update({note,noteLinks})
       });
@@ -96,7 +104,7 @@
       const wiki=this.makeButton("wikipedia","Wikipedia",()=>this.onWikipedia(this.model?.name||""),"geometry-wiki");
       const ok=this.makeButton(null,this.core.okLabel,()=>{this.flush();this.close();},"geometry-ok");
       this.core.configureOk(ok);
-      actions=this.core.createFooter(doc,{layer,wiki,ok});
+      actions=this.core.createFooter(doc,{remove,layer,wiki,ok});
       actions.insertBefore(color,wiki);
       actions.classList.add("geometry-actions");
       panel.append(header);
@@ -114,20 +122,7 @@
       const tip=doc.createElement("div");
       tip.className="object-editor-tip hidden";tip.setAttribute("aria-hidden","true");
       panel.append(tip);
-      const fitArea=doc.createElement("button");
-      fitArea.type="button";fitArea.id="geometryFitArea";
-      fitArea.textContent="Fläche als Ganzes darstellen";
-      fitArea.addEventListener("click",event=>{
-        event.stopPropagation();
-        this.flush();
-        const item=this.model;
-        this.close();
-        if(item)this.onFitArea(item);
-      });
-      const fitAction=doc.createElement("div");
-      fitAction.className="geometry-fit-area hidden";
-      fitAction.append(fitArea);
-      this.doc.getElementById("app").append(panel,fitAction);this.tip=tip;this.fitArea=fitAction;
+      this.doc.getElementById("app").append(panel);this.tip=tip;
       // Popup outside-click, Escape and focus are owned by the common
       // Shared layer picker owns the viewport layout.
       this.doc.addEventListener("keydown",e=>{
@@ -279,7 +274,6 @@
       this.panel.classList.remove("is-river");
       // All three geometry types keep the identical shared header, notes
       // and footer; the Pin's Navi/Routing/Meteo/Move are explicit extensions.
-      this.header.prepend(this.removeButton);
       this.panel.setAttribute("aria-label",type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
       const kind=item.kind==="lake"?"lake":type==="river"?"river":"area";
       this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name,categoryId:item.categoryId});
@@ -297,7 +291,7 @@
       this.inlineNotes.setContent(item.note,item.noteLinks);
       this.renderTags();
       this.panel.classList.remove("hidden");
-      this.fitArea.classList.toggle("hidden",type!=="area"||!this.onFitArea||!showFit);
+      this.fitArea.classList.toggle("hidden",!this.onFitArea||!showFit);
       this.reposition(screen);
       this.removeButton.classList.remove("river-remove");
     }
@@ -320,18 +314,6 @@
       this.tip.style.left=geometry.tip.left+"px";
       // CSS bottom:-14px attaches the 15px triangle to the LIVE panel edge.
       // Never use a stale offsetHeight from before the final browser layout.
-      if(!this.fitArea.classList.contains("hidden")){
-        root.Pin2MapObjectDialogCore.positionBelowAnchor(this.fitArea,screen,rect);
-        const panelRect=this.panel.getBoundingClientRect();
-        const actionRect=this.fitArea.getBoundingClientRect();
-        if(actionRect.top<panelRect.bottom&&actionRect.bottom>panelRect.top&&
-          actionRect.left<panelRect.right&&actionRect.right>panelRect.left){
-          const below=panelRect.bottom+8;
-          const above=panelRect.top-actionRect.height-8;
-          this.fitArea.style.top=(below+actionRect.height<=rect.bottom-8?below:
-            Math.max(rect.top+8,above))+"px";
-        }
-      }
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
     }

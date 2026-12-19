@@ -49,7 +49,7 @@
           this.createButton.focus();
         }catch(failure){error.textContent=failure.message;}
       });
-      const done=make("button",{type:"button",textContent:"Fertig"});
+      const done=make("button",{type:"button",className:"dialog-dismiss",textContent:"Fertig"});
       done.addEventListener("click",()=>{
         const session=this.session,ids=[...this.selected];
         this.close(true);

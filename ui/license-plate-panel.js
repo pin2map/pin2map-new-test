@@ -2,11 +2,11 @@
 /* Shared transient object confirmation. Never owns stored data or Leaflet. */
 (function(root){
  class LicensePlatePanel{
-  constructor({document:doc,getElement,icons,mapPort,getLayers,privateId,getLayerOrder,onVisibility,onAccept}){
+  constructor({document:doc,getElement,icons,mapPort,getLayers,privateId,getLayerOrder,onVisibility,onAccept,onQuickRoute}){
    if(!doc||!icons||typeof icons.svg!=="function"||!mapPort||typeof getElement!=="function"||typeof onAccept!=="function")
      throw new TypeError("License plate prompt ports required");
    this.doc=doc;this.el=getElement;this.icons=icons;this.mapPort=mapPort;this.onAccept=onAccept;
-   Object.assign(this,{getLayers,privateId,getLayerOrder,onVisibility});
+   Object.assign(this,{getLayers,privateId,getLayerOrder,onVisibility,onQuickRoute});
    this.box=getElement("plateAreaConfirm");this.entry=null;
   }
   bind(){
@@ -31,7 +31,17 @@
    search.append(this.icons.svg("layers",this.doc),this.input);
    this.list=this.doc.createElement("div");
    this.list.className="temporary-layer-list";
-   this.box.append(wiki,heading,search,this.list);
+   this.quickRoute=this.doc.createElement("button");
+   this.quickRoute.type="button";
+   this.quickRoute.className="dialog-button dialog-dismiss";
+   this.quickRoute.textContent="Sofortnavigation";
+   this.quickRoute.addEventListener("click",()=>{
+     const point=this.entry?.point;
+     if(!point)return;
+     this.close();
+     this.onQuickRoute?.(point);
+   });
+   this.box.append(wiki,heading,search,this.list,this.quickRoute);
    this.doc.addEventListener("keydown",event=>{
      if(event.key==="Escape"&&!this.box.classList.contains("hidden")){
        event.preventDefault();this.close();
@@ -88,6 +98,7 @@
    this.input.value="";
    this.renderLayers();
    this.entry=entry;this.positionOnMap=position;
+   this.quickRoute.hidden=entry.kind!=="point"||entry.source!=="gps"||!this.onQuickRoute;
    this.box.classList.remove("hidden");this.position();
   }
   position(){

@@ -36,6 +36,11 @@
    this.el("routeOptimize").addEventListener("click",()=>this.chooseWaypoints("optimal"));
    this.el("routeApple").addEventListener("click",()=>this.onApple());
    this.el("routeSetLayer").addEventListener("click",event=>this.onAssignLayer(event.currentTarget.getBoundingClientRect()));
+   this.doc.addEventListener("click",event=>{
+    if(this.isOpen()&&!event.target.closest?.("#carRoutePanel,#routeToggleHolder,dialog[open],#temporaryLayerPicker")){
+     this.setVisible(false);
+    }
+   },true);
    this.el("routeHide").addEventListener("click",()=>this.setVisible(false));
    this.el("routePanelToggle").addEventListener("click",()=>this.setVisible(!this.visible));
    for(const [id,name] of Object.entries(fixedMenus))
@@ -118,8 +123,11 @@
   }
   syncPinButtons(pin){
    if(!pin)return;
-   for(const [id,active]of [["pinRouteStart",pin.id===this.snapshot?.startId],
-      ["pinRouteTarget",pin.id===this.snapshot?.targetId],
+   const start=pin.id===this.snapshot?.startId,target=pin.id===this.snapshot?.targetId;
+   const launcher=this.el("pinRoutingToolsButton");
+   if(launcher)launcher.dataset.routeRole=start?(target?"both":"start"):(target?"target":"");
+   for(const [id,active]of [["pinRouteStart",start],
+      ["pinRouteTarget",target],
       ["pinRouteWaypoint",this.snapshot?.waypointIds.includes(pin.id)]]){
      const b=this.el(id);if(!b)continue;
      if(id==="pinRouteWaypoint")b.disabled=this.snapshot?.mode==="transit";

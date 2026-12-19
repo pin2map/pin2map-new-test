@@ -349,6 +349,7 @@
     onRouteAction:kind=>{
       const pin=selectedPin();if(!pin||!routeSession)return;
       routeEndpointPinId=pin.id;
+      if(!routeSession.snapshot().ready)routePanel.setVisible(true);
       routeSession.endpoint(kind,pin.id);
     },
     onChooseEndpoint:async kind=>{
@@ -366,6 +367,7 @@
       if(!other)return;
       if(selectedPin()?.id!==pin.id)selectPin(pin.id);
       routeEndpointPinId=pin.id;
+      routePanel.setVisible(false);
       routeSession.endpoints(kind==="start"?other.id:pin.id,kind==="start"?pin.id:other.id);
       if(!pinNavigation.open)pinNavigation.toggle();
     },
@@ -1523,7 +1525,13 @@
         if(route.waypointIds.length)showNotice("Apple Karten übernimmt hier nur Start und Ziel, keine Zwischenziele.");
         window.open(window.Pin2MapAppleMapsLinks.routeUrl(start,target),"_blank","noopener,noreferrer");
       },
-      onOpen:()=>{if(selectedPin()&&routeEndpointPinId!==selectedPin().id)selectPin(null);},
+      onOpen:()=>{
+        routeEndpointPinId=null;
+        closeAllMapMenus();
+        for(const dialog of document.querySelectorAll("dialog[open]")){
+          if(dialog.dispatchEvent(new Event("cancel",{cancelable:true})))dialog.close("cancel");
+        }
+      },
       onLayoutChange:()=>routeMapView.scheduleFit(),onShowNotice:showNotice
     });
     routeSession=new window.Pin2MapCarRouteSession.CarRouteSession({
@@ -1579,7 +1587,7 @@
       searchPins:window.Pin2MapObjectSearch.matchNavigationPins
     });
     const quickMapRoute=new window.Pin2MapQuickMapRoute({
-      chooseTarget:(pins,position)=>quickRouteDialog.choose(pins,position),
+      chooseTarget:(pins,position,options)=>quickRouteDialog.choose(pins,position,options),
       locate:()=>gpsLocation.currentPosition(),listPins:()=>state.pins,
       createMapPin:point=>addPin(point.lat,point.lng,"","map"),
       createGpsPin:point=>gpsLocation.save(point),
@@ -1645,6 +1653,7 @@
         filterOps.setLayerVisible(state,id,visible);
         save();renderLayers();renderMarkers();renderGeometry();
       },
+      onQuickRoute:point=>void quickMapRoute.run(point,{gpsStart:true}),
       onAccept:(entry,layerId)=>void acceptTemporaryObject(entry,layerId)
     });
     platePanel.bind();

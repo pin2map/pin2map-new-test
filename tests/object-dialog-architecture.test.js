@@ -47,10 +47,10 @@ test("note editing and deletion use shared controllers",()=>{
  assert.match(geometry,/this\.deleteController=new Controller\(/);
  assert.doesNotMatch(geometry,/geometry-confirm-remove/);
 });
-test("single green OK label and four-part footer can be changed in one place",()=>{
+test("single green OK label and shared footer can be changed in one place",()=>{
  assert.match(core,/const OK_LABEL="OK"/);
  assert.match(core,/static arrangeFooter\(/);
- assert.match(core,/\[layer,move,routing,wiki,meteo,ok\]/);
+ assert.match(core,/\[remove,layer,routing,wiki,meteo,ok\]/);
  assert.match(pin,/core\.configureOk\(this\.element\("closePin"\)\)/);
  assert.match(geometry,/this\.core\.configureOk\(ok\)/);
  assert.match(geometry,/this\.core\.makeNotes\(/);

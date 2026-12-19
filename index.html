@@ -220,7 +220,7 @@
       <span class="car-route-heading"><span id="routeModeIcon" data-pin-icon="car" aria-hidden="true"></span><strong id="routeSummary" role="status">Route</strong></span>
       <button id="transitDb" class="car-route-round" type="button" aria-label="Bei der Bahn suchen">DB</button>
       <button id="routeSetLayer" class="car-route-round" type="button" data-pin-icon="save" aria-label="Route als GPX-Pfad speichern" title="Route als GPX-Pfad speichern"></button>
-      <button id="routeHide" class="car-route-round" type="button" data-pin-icon="minus" aria-label="Routingdialog ausblenden" title="Routingdialog ausblenden"></button>
+      <button id="routeHide" class="close" type="button" data-pin-icon="x" aria-label="Routingdialog ausblenden" title="Routingdialog ausblenden"></button>
     </div>
     <div class="car-route-row car-route-primary">
       <fieldset class="car-route-group car-route-transport"><legend>Routing</legend><div class="car-route-modes">
@@ -294,7 +294,7 @@
 
   <button id="favoritesButton" type="button" data-pin-icon="star" class="favorites-map-button" title="Kartenfavoriten" aria-label="Kartenfavoriten öffnen" aria-controls="favoritesPanel" aria-expanded="false" aria-pressed="false"></button>
   <aside id="favoritesPanel" class="favorites-panel hidden" role="dialog" aria-label="Kartenfavoriten">
-    <div class="favorites-head"><span class="favorites-head-star" data-pin-icon="star" role="img" aria-label="Favoriten"></span><input id="favoritesSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Favoriten suchen" aria-label="Favoriten nach Namen durchsuchen" aria-controls="favoritesList"><button id="favoritesSearchClear" type="button" data-pin-icon="funnel-x" aria-label="Favoritensuche zurücksetzen" title="Favoritensuche zurücksetzen" disabled></button><button id="favoritesClose" type="button" data-pin-icon="x" aria-label="Favoriten schließen"></button></div>
+    <div class="favorites-head"><span class="favorites-head-star" data-pin-icon="star" role="img" aria-label="Favoriten"></span><input id="favoritesSearch" type="search" autocomplete="off" spellcheck="false" placeholder="Favoriten suchen" aria-label="Favoriten nach Namen durchsuchen" aria-controls="favoritesList"><button id="favoritesSearchClear" type="button" data-pin-icon="funnel-x" aria-label="Favoritensuche zurücksetzen" title="Favoritensuche zurücksetzen" disabled></button><button id="favoritesClose" class="close" type="button" data-pin-icon="x" aria-label="Favoriten schließen"></button></div>
     <div id="favoritesList" class="favorites-list"></div>
     <div class="favorites-footer">
       <button id="favoritesAdd" type="button" class="favorites-add" aria-label="Aktuelle Kartenansicht als neuen Favoriten hinzufügen">Ansicht hinzufügen</button>
@@ -421,7 +421,7 @@
   <aside id="satelliteInfoPanel" class="satellite-info-panel hidden" aria-label="Bildinformationen" role="region"><div class="satellite-info-head"><strong>Esri-Bildinformationen</strong><button type="button" id="satelliteInfoClose" data-pin-icon="x" aria-label="Bildinformationen schließen"></button></div><div id="satelliteInfoFields" aria-live="polite"></div><small>Für den ausgewählten Kartenpunkt und Maßstab. Bildquellen können je nach Zoom variieren.</small></aside>
   <div id="searchResults" class="search-results hidden" role="status" aria-live="polite"></div>
   <aside id="layersPanel" class="favorites-panel list-dialog-panel layers-panel hidden" role="dialog" aria-label="Ebenen">
-    <div class="favorites-head"><span class="favorites-head-star" data-pin-icon="layers" aria-label="Ebenen"></span><input id="layersSearch" type="search" autocomplete="off" placeholder="Ebenen suchen" aria-label="Ebenen filtern"><button id="layersSearchClear" type="button" data-pin-icon="funnel-x" aria-label="Ebenenfilter zurücksetzen" disabled></button><button id="layersClose" type="button" data-pin-icon="x" aria-label="Ebenen schließen"></button></div>
+    <div class="favorites-head"><span class="favorites-head-star" data-pin-icon="layers" aria-label="Ebenen"></span><input id="layersSearch" type="search" autocomplete="off" placeholder="Ebenen suchen" aria-label="Ebenen filtern"><button id="layersSearchClear" type="button" data-pin-icon="funnel-x" aria-label="Ebenenfilter zurücksetzen" disabled></button><button id="layersClose" class="close" type="button" data-pin-icon="x" aria-label="Ebenen schließen"></button></div>
     <div id="layersHelpers" class="layer-helpers" role="group" aria-label="Ebenen-Hilfsfunktionen">
       <button id="layersVisibilityCycle" type="button" data-pin-icon="eye" aria-label="Sichtbarkeit invertieren" title="Sichtbarkeit invertieren"></button>
       <button id="layersUnite" type="button" disabled data-pin-icon="squares-unite" aria-label="Ebenen zusammenführen" title="Ebenen zusammenführen"></button>
@@ -539,12 +539,12 @@
       <button type="button" id="pinNotesExportCopy">Kopieren</button>
       <button type="button" id="pinNotesExportSave">Speichern</button>
       <button type="button" id="pinNotesExportObsidian"><img src="./assets/obsidian.svg" alt="">Obsidian</button>
-      <button type="button" id="pinNotesExportDone">Fertig</button>
+      <button type="button" id="pinNotesExportDone" class="dialog-dismiss">Fertig</button>
     </footer>
   </dialog>
   <section id="pinPanel" class="pin-panel hidden" aria-label="Pin-Dialog">
     <div class="pin-editor-head">
-      <button id="deletePin" type="button" class="danger" data-pin-icon="map-pin-off" title="Pin entfernen" aria-label="Pin entfernen" aria-haspopup="dialog" aria-controls="deleteDialog" aria-expanded="false"></button>
+      <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
       <fieldset class="pin-name-field"><legend>Pin Name</legend>
         <input id="pinName" type="text" maxlength="120" placeholder="Name (optional)" aria-label="Pin Name">
       </fieldset>
@@ -591,8 +591,8 @@
       </div>
     </fieldset>
     <div class="pin-actions">
+      <button id="deletePin" type="button" class="danger" data-pin-icon="map-pin-off" title="Pin entfernen" aria-label="Pin entfernen" aria-haspopup="dialog" aria-controls="deleteDialog" aria-expanded="false"></button>
       <div id="pinLayerPicker" class="pin-layer-picker"><span id="pinLayerLabel" class="sr-only">Ebene auswählen</span><select id="pinLayer" class="pin-layer-native-select" aria-hidden="true" tabindex="-1"></select><button id="pinLayerTrigger" type="button" class="pin-layer-trigger" aria-labelledby="pinLayerLabel" aria-haspopup="listbox" aria-expanded="false"></button><div id="pinLayerMenu" class="pin-layer-menu hidden" role="listbox" aria-labelledby="pinLayerLabel"></div></div>
-      <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
       <button id="pinRoutingToolsButton" type="button" data-pin-icon="route-arrow-right" aria-label="Routing" title="Routing" aria-expanded="false" aria-controls="pinRoutingTools"></button>
       <button id="pinWikipedia" type="button" title="Wikipedia zum Pin-Namen suchen" aria-label="Wikipedia zum Pin-Namen suchen"><img class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg" alt="" aria-hidden="true"></button>
       <a id="pinWeather" data-pin-icon="thermometer-snowflake" title="Apple Wetter" aria-label="Apple Wetter"></a>
@@ -600,20 +600,20 @@
     </div>
   </section>
   <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Pin Notizen">
-    <header class="pin-note-editor-header"><button id="pinNoteEditorMode" type="button"><span id="pinNoteEditorModeIcon"></span><strong id="pinNoteEditorTitle">Pin Notizen</strong></button></header>
+    <header class="pin-note-editor-header"><strong id="pinNoteEditorTitle">Pin Notizen</strong><button id="pinNoteEditorMode" class="dialog-button" type="button">Ändern</button></header>
     <div id="pinNoteEditorText" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Pin-Notizen bearbeiten" data-placeholder="Notiz eingeben …"></div>
     <footer class="pin-note-editor-actions">
       <button id="pinNoteInsertDate" type="button">Datum</button>
       <button id="pinNoteInsertTime" type="button">Zeit</button>
       <span class="pin-note-editor-spacer"></span>
-      <button id="pinNoteEditorDone" type="button">Fertig</button>
+      <button id="pinNoteEditorDone" class="dialog-dismiss" type="button">Schließen</button>
     </footer>
   </section>
   <div id="pinDialogTip" class="pin-dialog-tip hidden" aria-hidden="true"></div>
   <div id="moveBar" class="move-bar hidden" role="group" aria-label="Neue Pin-Position bestätigen"><span id="moveText">Neue Position</span><button id="confirmMove" data-pin-icon="check" type="button" disabled aria-label="Neue Position übernehmen" title="Neue Position übernehmen">✓</button><button id="cancelMove" data-pin-icon="x" type="button" aria-label="Verschieben abbrechen" title="Verschieben abbrechen">×</button></div>
   <dialog id="quickMapRouteTarget" aria-labelledby="quickMapRouteTargetTitle">
     <form method="dialog" class="panel-head">
-      <h2 id="quickMapRouteTargetTitle" tabindex="-1" autofocus><span data-pin-icon="route-arrow-right" aria-hidden="true"></span><span id="quickMapRouteTitleText">Sofortnavigation</span></h2>
+      <h2 id="quickMapRouteTargetTitle" tabindex="-1" autofocus><span data-pin-icon="route-arrow-right" aria-hidden="true"></span><span id="quickMapRouteTitleText">Sofortnavigation nach:</span></h2>
       <button class="close" data-pin-icon="x" aria-label="Sofortnavigation schließen">×</button>
     </form>
     <button id="quickMapRouteCurrentPin" type="button" class="secondary" hidden></button>
@@ -674,8 +674,8 @@
     </div>
     <div class="dialog-actions">
       <button id="syncReceiveRestore" type="button" class="secondary">Lokale Sicherung wiederherstellen</button>
-      <button id="syncReceiveCancel" type="button" class="secondary">Schließen</button>
       <button id="syncReceiveConfirm" type="button" hidden>Projekt übernehmen</button>
+      <button id="syncReceiveCancel" type="button" class="secondary dialog-dismiss">Schließen</button>
     </div>
   </dialog>
   <dialog id="bulkDialog"><form method="dialog"><h2 id="bulkTitle"></h2><p id="bulkDescription"></p><div class="dialog-actions"><button value="cancel" class="secondary">Abbrechen</button><button value="confirm" class="danger">Löschen</button></div></form></dialog>
@@ -687,7 +687,7 @@
   <aside id="syncAutoSendNotice" hidden aria-label="Automatische Testsynchronisierung">
     <span id="syncAutoSendStatus" role="status"></span>
     <button id="syncReviewAutoReceive" type="button" class="secondary" hidden>Serverstand ansehen</button>
-    <button id="syncStopAutoSend" type="button" class="secondary">Beenden</button>
+    <button id="syncStopAutoSend" type="button" class="secondary dialog-dismiss">Beenden</button>
   </aside>
   <div id="notice" class="notice hidden" role="status" aria-live="polite"></div>
   <dialog id="objectDuplicateDialog" aria-labelledby="objectDuplicateTitle">

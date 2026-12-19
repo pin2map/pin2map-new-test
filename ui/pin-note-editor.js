@@ -73,6 +73,10 @@
       const field=this.el("pinNoteEditorText"),doc=this.document;
       field.addEventListener("input",event=>{if(!event.isComposing)this.readInput();});
       field.addEventListener("compositionend",()=>this.readInput());
+      field.addEventListener("keydown",event=>{
+        if(event.key!=="Enter"||event.isComposing||field.contentEditable==="false")return;
+        event.preventDefault();this.captureSelection();this.insertText("\n");
+      });
       field.addEventListener("beforeinput",event=>{
         if(!["insertParagraph","insertLineBreak"].includes(event.inputType)||!event.cancelable)return;
         event.preventDefault();this.captureSelection();this.insertText("\n");
@@ -152,6 +156,11 @@
         nodes.push(link);offset=end;
       }
       nodes.push(doc.createTextNode(this.note.slice(offset)));
+      if(this.note.endsWith("\n")){
+        const lineAnchor=doc.createElement("br");
+        lineAnchor.setAttribute("data-note-end","");
+        nodes.push(lineAnchor);
+      }
       field.replaceChildren(...nodes);
       if(caret===null)return;
       this.restoreSelection({start:caret,end:caret});
@@ -180,9 +189,10 @@
       field.contentEditable=String(writing);
       field.setAttribute("aria-readonly",String(!writing));
       this.modeButton?.setAttribute("aria-pressed",String(writing));
-      this.modeButton?.setAttribute("aria-label",writing?"Pin-Notizen: Lesemodus öffnen":"Pin-Notizen: Schreibmodus öffnen");
-      const icon=this.mobileReadingMode&&this.el("pinNoteEditorModeIcon");
-      if(icon)icon.replaceChildren(...this.desktop?[]:[root.Pin2MapIcons.svg(writing?"pencil-line":"eye",this.document)]);
+      if(this.modeButton){
+        this.modeButton.textContent=writing?"Fertig":"Ändern";
+        this.modeButton.classList.toggle("dialog-confirm",writing);
+      }
       if(writing&&focus)field.focus({preventScroll:true});
       if(!writing&&this.document.activeElement===field)field.blur();
       if(focus)this.restoreSelection(selection);
@@ -198,7 +208,7 @@
       const field=this.el("pinNoteEditorText");
       this.captureSelection();
       const edit={note:this.note,noteLinks:this.noteLinks};
-      const value=field.querySelector?.("br,div,p")?field.innerText:field.textContent;
+      const value=field.querySelector?.("br:not([data-note-end]),div,p")?field.innerText:field.textContent;
       root.Pin2MapNoteLinks.updateNote(edit,{note:value});
       this.saveEdit(edit,this.selection.end);
     }
@@ -299,7 +309,8 @@
       this.setLinkMode(false);
       const editor=this.el("pinMobileNoteEditor");
       this.desktop=Boolean(desktop);
-      if(this.modeButton)this.modeButton.disabled=this.desktop;
+      if(this.modeButton)this.modeButton.hidden=this.desktop;
+      this.el("pinNoteEditorDone").textContent=this.desktop?"Fertig":"Schließen";
       editor.classList.toggle("is-desktop",this.desktop);
       editor.classList.remove("hidden");
       this.document.body.classList.add("pin-note-editor-open");

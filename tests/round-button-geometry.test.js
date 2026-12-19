@@ -10,7 +10,7 @@ test("all circular icon controls share an unsquashable square geometry contract"
     "width:var(--p2m-button-size)","height:var(--p2m-button-size)",
     "min-width:var(--p2m-button-size)","min-height:var(--p2m-button-size)",
     "max-width:var(--p2m-button-size)","max-height:var(--p2m-button-size)",
-    "border-radius:50%"
+    "border-radius:var(--p2m-button-radius,50%)"
   ])assert.ok(block.includes(property),"missing common circle invariant: "+property);
   const row=css.match(/#app \.favorite-row \.favorite-icon\{([^}]+)\}/)?.[1];
   assert.ok(row);

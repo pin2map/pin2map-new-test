@@ -22,10 +22,12 @@
    if(!panel?.getBoundingClientRect||!head?.getBoundingClientRect)return;
    const bounds=panel.getBoundingClientRect();
    const top=head.getBoundingClientRect().bottom+7;
+   const footer=panel.querySelector(".object-editor-actions");
+   const bottom=footer?.getBoundingClientRect().top??bounds.bottom;
    this.dialog.style.left=bounds.left+"px";
    this.dialog.style.top=top+"px";
    this.dialog.style.width=bounds.width+"px";
-   this.dialog.style.height=Math.max(110,bounds.bottom-top)+"px";
+   this.dialog.style.height=Math.max(0,bottom-top)+"px";
   }
   bind(){
    if(this.listeners.length)return;

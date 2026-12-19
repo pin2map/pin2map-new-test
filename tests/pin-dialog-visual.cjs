@@ -153,7 +153,7 @@ async function metrics(page){
     }
     assert.equal(m.footerItems.length,6,JSON.stringify(m));
     assert.deepEqual(m.footerItems.map(item=>item.id),
-     ["pinLayerTrigger","movePin","pinRoutingToolsButton","pinWikipedia","pinWeather","closePin"]);
+     ["deletePin","pinLayerTrigger","pinRoutingToolsButton","pinWikipedia","pinWeather","closePin"]);
     assert.ok(m.panel.x>=4&&m.panel.right<=viewport.width-4,JSON.stringify(m));
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
@@ -270,7 +270,7 @@ async function metrics(page){
     assert.equal(colorContract.root,"#f7f8fa","Exact palette color, no second guessed delete gray");
     assert.equal(colorContract.dialogBackdrop,"rgba(0, 0, 0, 0)","Delete backdrop cannot tint panel surface");
     await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-delete.png"});
-    // On/off contract: the original visible header trigger must be tappable
+    // On/off contract: the footer trigger must be tappable
     // while the confirmation is open (not inert behind a modal top layer).
     assert.equal(await page.locator("#deleteDialog").evaluate(el=>el.matches(":modal")),false);
     await page.locator("#deletePin").click();

@@ -38,7 +38,7 @@ async function check(engine){
    try{return (await store.loadProject())?.pins||[];}finally{store.close();}
   });
   const chooser=page.locator("#mapActionChooser");
-  const dialog=page.getByRole("dialog",{name:"Sofortnavigation"});
+  const dialog=page.getByRole("dialog",{name:"Sofortnavigation nach:"});
   const location=dialog.getByRole("button",{name:"Aktueller Standort"});
   const search=dialog.getByRole("searchbox",{name:"Ziel-Pin suchen"});
   const choices=dialog.locator("#quickMapRoutePins button");
@@ -71,7 +71,7 @@ async function check(engine){
   await page.evaluate(()=>{window.testGps.denied=false;});
   await open();
   await location.waitFor();
-  await dialog.getByRole("button",{name:"Sofortnavigation schließen"}).click();
+  await dialog.getByRole("button",{name:"Sofortnavigation nach: schließen"}).click();
   assert.equal((await readPins()).length,0);
   await open();
   await location.click();

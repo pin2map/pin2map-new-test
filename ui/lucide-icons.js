@@ -693,7 +693,7 @@
   }
   function svg(name,doc=root.document){
     if(name==="pin-relocate")return relocationSvg(doc);
-    const shape=SHAPES[name];
+    const shape=SHAPES[name==="scan-square"?"scan":name];
     if(!shape)throw new RangeError("Unknown Lucide icon: "+name);
     const out=doc.createElementNS(NS,"svg");
     for(const [k,v] of Object.entries({

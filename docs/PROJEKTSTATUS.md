@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v508 – Dialoge, Pin-Notizen und GPS-Sofortnavigation
+
+Mobile Pin-Notizen nutzen rechts im Titel „Ändern“ oder „Fertig“ zum Moduswechsel und unten rechts „Schließen“. Ein gemeinsamer Umbruchpfad verarbeitet die Eingabetaste auch direkt hinter einem automatisch erkannten Link. Rechteckige Dialogaktionen orientieren sich an „Datum“. Vorhandene Schließen-Aktionen im Dialogkopf verwenden das graue X.
+
+Löschen ist bei Pins, Flächen, Seen und Flüssen die linke Fußleistenaktion. Die Bestätigung lässt Titel und Fußleiste zugänglich. Im Pin-Kopf steht „Pin verschieben“, im Geometriekopf „Objekt als Ganzes zeigen“. Die Haupt-Routenplanung schließt konkurrierende Dialoge. Die Start- und Zielauswahl im Pin kehrt zum Routing-Unterdialog zurück. Der Routing-Auslöser zeigt die Rolle des Pins im geschlossenen Zustand.
+
+Ein temporärer GPS-Pin bietet „Sofortnavigation“ zu einem gespeicherten Ziel. Dabei ist die bereits ermittelte Position der Startpunkt. Die Sofortnavigation über einen Kartenklick bietet weiterhin den aktuellen Standort als Ziel an, sobald er verfügbar ist.
+
 ### v507 – Routing im Pin-Dialog, mobile Notizen und Fluss-Autozoom
 
 Der Routing-Unterdialog nutzt die Fläche der Ebenenzuweisung. Drei rechteckige Aktionen für externe Navigation stehen über den fünf runden pin2map-Routingaktionen. Die äußeren Buttons setzen oder entfernen den aktuellen Pin direkt als Start oder Ziel. Die beiden inneren Endpunktauswahlen ergänzen den aktuellen Pin als Gegenpunkt und kehren in den geöffneten Routing-Unterdialog zurück. „Start 2“ verwendet das Lucide-Symbol `route-arrow-right` in normaler Ausrichtung. „Ziel 2“ dreht dasselbe Symbol um 180 Grad. Webcam-Aufrufe entfallen. Routing und Wikipedia befinden sich unten, die Schlagwörter beanspruchen die volle Dialogbreite. „Fertig“ in der Schlagwortauswahl hat die Größe und das Grün des Notizeditors.

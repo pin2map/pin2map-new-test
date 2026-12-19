@@ -64,7 +64,7 @@
     }
     bindMapLaunchers(){
       if(this.launcherBinding)return;
-      const selector=[
+      const selector=this.launcherSelector=[
         "#favoritesButton","#layersButton","#settingsButton","#transferButton","#basemapButton",
         "#pinInfoButton","#searchTypeButton","#refreshButton",
         "#labelsToggle","#mapObjectFilter",".pin-zoom-buttons button"
@@ -122,6 +122,19 @@
         // Only a gesture that began on an existing backdrop may dismiss it.
         // On iPad the launcher opens the fixed surface before click bubbles.
         pressedBackdrop=dialog&&isOutside(dialog,event)?dialog:null;
+        // The map gesture controller handles the map itself, including drag
+        // and touch suppression. Header and surrounding app surfaces also
+        // dismiss a panel, while its related menus retain the owning dialog.
+        const target=event.target;
+        const panels="#pinPanel,#geometryEditor,#settingsPanel,#layersPanel,#pinMobileNoteEditor";
+        if(!dialog&&target.closest?.("#app")&&
+          !(this.launcherSelector&&target.closest(this.launcherSelector))&&!target.closest(
+          panels+",#map,#favoritesPanel,#pinLayerMenu,#searchForm,#searchResults,dialog[open]")&&
+          ["pinPanel","geometryEditor","settingsPanel","layersPanel"].some(id=>
+            this.element(id)?.classList.contains("hidden")===false)){
+          this.closeMapMenus();
+        }
+
         if(this.searchView.isVisible()&&!event.target.closest("#searchResults, #searchForm")){
           this.searchView.hide();
           this.onCancelGeometrySearch();

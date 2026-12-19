@@ -40,10 +40,10 @@
    }
    this.list.scrollTop=0;
   }
-  choose(pins,position,{kind,currentPinId,canRemove=false,otherEndpoint=false}={}){
+  choose(pins,position,{kind,currentPinId,canRemove=false,otherEndpoint=false,allowLocation=true}={}){
    if(this.dialog.open)return Promise.resolve(null);
    const endpoint=kind==="start"?"Start":"Ziel";
-   const title=kind?endpoint+(otherEndpoint?" festlegen":""):"Sofortnavigation";
+   const title=kind?endpoint+(otherEndpoint?" festlegen":""):"Sofortnavigation nach:";
    this.title.textContent=title;
    this.dialog.classList.toggle("choose-route-target",otherEndpoint&&kind==="target");
    this.closeButton.setAttribute("aria-label",title+" schließen");
@@ -76,7 +76,7 @@
      resolve(selection);
     },{once:true});
     this.dialog.showModal();
-    position.then(point=>{if(open&&this.dialog.open)this.location.hidden=!point;});
+    if(allowLocation)position.then(point=>{if(open&&this.dialog.open)this.location.hidden=!point;});
    });
   }
  }

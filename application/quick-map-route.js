@@ -20,16 +20,16 @@
    }
    return target;
   }
-  async run(point){
+  async run(point,{gpsStart=false}={}){
    if(this.running)return;
    this.running=true;
    try{
-    const position=this.locate();
+    const position=gpsStart?Promise.resolve(null):this.locate();
     const recent=QuickMapRoute.recentPins(this.listPins());
-    const choice=await this.chooseTarget(recent,position);
+    const choice=await this.chooseTarget(recent,position,{allowLocation:!gpsStart});
     if(!choice)return;
     let gps=null,target=null;
-    if(choice.useLocation){
+    if(choice.useLocation&&!gpsStart){
      gps=await position;
      if(!gps)return;
      target=QuickMapRoute.nearbyPin(this.listPins(),gps);
@@ -37,7 +37,7 @@
      target=this.listPins().find(pin=>pin.id===choice.pinId);
      if(!target)return;
     }
-    const start=this.createMapPin(point);
+    const start=gpsStart?this.createGpsPin(point):this.createMapPin(point);
     if(!start)return;
     target??=this.createGpsPin(gps);
     if(target)await this.startFast(start.id,target.id);

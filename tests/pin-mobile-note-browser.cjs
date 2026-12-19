@@ -56,6 +56,15 @@ async function verify(engine){
     await field.getByRole("link",{name:"Kontakt",exact:true}).waitFor();
     assert.equal(await field.getByRole("link",{name:"Kontakt",exact:true}).getAttribute("href"),
       "obsidian://open?vault=Notizen");
+    await field.fill("http://example.org");
+    await field.getByRole("link",{name:"http://example.org",exact:true}).waitFor();
+    await field.press("Enter");
+    await page.keyboard.insertText("Neue Zeile");
+    assert.equal(await field.textContent(),"http://example.org\nNeue Zeile");
+    await page.getByRole("button",{name:"Fertig",exact:true}).tap();
+    assert.equal(await field.getAttribute("contenteditable"),"false");
+    assert.equal(await expanded.getByRole("button",{name:"Schließen",exact:true}).isVisible(),true);
+    await expanded.getByRole("button",{name:"Ändern",exact:true}).tap();
     await field.fill("");
     await page.locator("#pinNoteEditorDone").tap();
     await inline.tap();

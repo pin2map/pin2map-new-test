@@ -123,8 +123,13 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
      assert.equal(await page.locator("#pinPanel").isHidden(),true);
      return;
     }
-    assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
-    await page.locator("#closePin").click();
+    if(await page.locator("#carRoutePanel").isVisible()){
+     assert.equal(await page.locator("#pinPanel").isHidden(),true,
+       "Opening the main route panel dismisses the Pin dialog and its tools");
+    }else{
+     assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
+     await page.locator("#closePin").click();
+    }
    }
    await openPin(0,"Stuttgart");
    await openRoutingTools();
@@ -173,6 +178,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
+   const launcher=page.locator("#pinRoutingToolsButton");
+   await openRoutingTools();
+   await launcher.click();
+   assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundColor),"rgb(238, 69, 69)");
    await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
@@ -398,7 +407,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#routePanelToggle").isVisible(),false);
    await setRole("pinRouteTarget");
    await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===3);
-   await page.locator("#routePanelToggle").click();
+   assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
+   assert.equal(await page.locator("#pinPanel").isHidden(),true);
    page.once("dialog",dialog=>dialog.accept());
    await page.locator("#routeEnd").click();
    assert.deepEqual(await page.locator("#map .pin-icon .pin-marker").evaluateAll(nodes=>nodes.map(n=>n.innerHTML)),normalPins);

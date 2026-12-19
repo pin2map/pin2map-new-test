@@ -45,7 +45,7 @@
      input:this.element("pinNotes"),type:"pin"
     });
     core.arrangeFooter(panel.querySelector?.(".pin-actions"),{
-     move:this.element("movePin"),layer:this.element("pinLayerPicker"),
+     remove:this.element("deletePin"),layer:this.element("pinLayerPicker"),
      wiki:this.element("pinWikipedia"),
      routing:this.element("pinRoutingToolsButton"),meteo:this.element("pinWeather"),ok:this.element("closePin")
     });

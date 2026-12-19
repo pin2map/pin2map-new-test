@@ -15,7 +15,7 @@ function setup({pins=[],location=gps,choice={useLocation:true}}={}){
   createGpsPin:point=>{events.push(["gps",point]);return {id:"newGps"};},
   startFast:(...ids)=>events.push(ids),onError:assert.fail
  });
- return {events,run:()=>route.run(clicked)};
+ return {events,run:options=>route.run(clicked,options)};
 }
 test("closing the target dialog leaves the pins and route untouched",async()=>{
  const {run,events}=setup({choice:null});
@@ -52,6 +52,15 @@ test("a searched pin can be selected even while GPS is available",async()=>{
  const {run,events}=setup({pins:[pin("saved",250)],choice:{pinId:"saved"}});
  await run();
  assert.deepEqual(events,["locate",["saved"],["map",clicked],["start","saved"]]);
+});
+test("temporary GPS start uses the supplied fix without geolocation and only saves after selection",async()=>{
+ const saved=pin("saved",250);
+ const selected=setup({pins:[saved],choice:{pinId:saved.id}});
+ await selected.run({gpsStart:true});
+ assert.deepEqual(selected.events,[["saved"],["gps",clicked],["newGps","saved"]]);
+ const canceled=setup({pins:[saved],choice:null});
+ await canceled.run({gpsStart:true});
+ assert.deepEqual(canceled.events,[["saved"]]);
 });
 test("automatic routing sends one fast car request from map pin to GPS pin even after another mode",async()=>{
  const requests=[];
