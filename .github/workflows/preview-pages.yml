@@ -65,6 +65,21 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/universal-geographic-search-browser.cjs
+      - name: Verify German raster selection in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/osm-de-basemap-browser.cjs
+      - name: Confirm one live German raster tile before initial publication
+        run: |
+          if ! grep -q "pin2map-new-v502'" sw.js; then exit 0; fi
+          curl --fail --silent --show-error --max-time 15 \
+            --user-agent 'pin2map NEW Preview (freddy.fleischer@gmx.de)' \
+            --referer 'https://pin2map.github.io/' \
+            --dump-header /tmp/p2m-osm-de-headers --output /tmp/p2m-osm-de-tile \
+            'https://tile.openstreetmap.de/4/8/5.png'
+          python3 -c 'from pathlib import Path; assert Path("/tmp/p2m-osm-de-tile").read_bytes().startswith(bytes.fromhex("89504e470d0a1a0a"))'
+          grep -i '^expires:' /tmp/p2m-osm-de-headers
+
       - name: Verify OpenTopoMap tile fallback in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
@@ -590,6 +605,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/object-duplicates-browser.cjs
+
+      - name: Verify published German raster selection in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/osm-de-basemap-browser.cjs
 
       - name: Verify local project tags in published Chromium and WebKit
         env:
