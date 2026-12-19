@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const path=require("node:path");
 const vm=require("node:vm");
 const source=fs.readFileSync(path.join(__dirname,"..","sw.js"),"utf8");
-function harness({offline=false,failAsset=null}={}){
+function harness({offline=false,failAsset=null,failCache=null}={}){
  const handlers={},stores=new Map(),fetched=[];
  let skipped=0,claimed=0;
  const origin="https://example.test",scope=origin+"/preview/";
@@ -16,12 +16,13 @@ function harness({offline=false,failAsset=null}={}){
    stores.set(name,{entries,
     async match(request){return entries.get(key(request));},
     async put(request,response){entries.set(key(request),response.clone());},
+    async keys(){return [...entries.keys()].map(url=>new Request(url));},
     async delete(request){return entries.delete(key(request));}
    });
   }
   return stores.get(name);
  };
- const caches={open:async name=>cache(name),keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)};
+ const caches={open:async name=>{if(name===failCache)throw Error("cache unavailable");return cache(name);},keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name)};
  const worker={location:{origin},registration:{scope},
   addEventListener(type,fn){handlers[type]=fn;},
   async skipWaiting(){skipped++;},clients:{async claim(){claimed++;}}
@@ -82,4 +83,29 @@ test("offline app-shell request reuses canonical cached script",async()=>{
  await h.cache(workerVersion).put(url,new Response("saved app"));
  const result=await h.dispatch("fetch",new Request(url));
  assert.equal(await result.text(),"saved app");
+});
+
+test("online tiles load when CacheStorage is unavailable and OSM Deutsch bypasses the custom cache",async()=>{
+ const h=harness({failCache:"pin2map-viewed-osm-tiles-v1"});
+ const url="https://tile.openstreetmap.org/1/1/1.png";
+ assert.equal(await (await h.dispatch("fetch",new Request(url))).text(),"asset:"+url);
+ assert.equal(h.dispatch("fetch",new Request("https://tile.openstreetmap.de/1/1/1.png")),undefined);
+});
+test("concurrent viewed tile writes bound the cache and remove old metadata",async()=>{
+ const h=harness();
+ const tiles=h.cache("pin2map-viewed-osm-tiles-v1");
+ const meta=h.cache("pin2map-viewed-osm-tile-metadata-v1");
+ const url=index=>"https://tile.openstreetmap.org/10/"+index+"/1.png";
+ const metadata=index=>"./__tile-cache-metadata?"+new URLSearchParams({tile:url(index)});
+ for(let index=0;index<512;index++){
+  await tiles.put(url(index),new Response(null));
+  await meta.put(metadata(index),new Response(null));
+ }
+ await Promise.all([512,513].map(index=>h.dispatch("fetch",new Request(url(index)))));
+ assert.equal(tiles.entries.size,512);
+ assert.equal(meta.entries.size,512);
+ assert.equal(await tiles.match(url(0)),undefined);
+ assert.equal(await meta.match(metadata(1)),undefined);
+ assert.ok(await tiles.match(url(513)));
+ assert.ok(await meta.match(metadata(513)));
 });

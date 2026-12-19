@@ -3,6 +3,7 @@
 const CACHE='pin2map-new-v501';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
+const MAX_VIEWED_TILES=512;
 const FALLBACK_TILE_TTL=7*24*60*60*1000; // Provider minimum when response headers are inaccessible.
 const CORE=[
   "./",
@@ -291,6 +292,11 @@ async function rememberViewedTile(request,response){
   }
   const tiles=await caches.open(TILE_CACHE);
   const meta=await caches.open(TILE_META_CACHE);
+  // CacheStorage lists keys in insertion order. Remove the oldest entries
+  // before reserving space for this tile, with matching metadata cleanup.
+  const keys=(await tiles.keys()).filter(key=>key.url!==request.url);
+  await Promise.all(keys.slice(0,Math.max(0,keys.length-MAX_VIEWED_TILES+1)).map(key=>
+    Promise.all([tiles.delete(key),meta.delete(tileMetadataKey(key))])));
   // Store the response body first; an absent metadata entry is always stale.
   await tiles.put(request,response.clone());
   await meta.put(tileMetadataKey(request),
@@ -301,6 +307,7 @@ async function rememberViewedTile(request,response){
 
 let tileGeneration=0,tileReset=null;
 const tileWrites=new Set();
+let tileWriteTail=Promise.resolve();
 function resetViewedTiles(){
   if(!tileReset){
     tileGeneration++;
@@ -380,12 +387,13 @@ self.addEventListener('fetch',event=>{
   if(isOsmTile(url)){
     const generation=tileGeneration;
     event.respondWith((async()=>{
-      const entry=await previouslyViewedTile(request);
+      const entry=await previouslyViewedTile(request).catch(()=>null);
       if(entry?.fresh)return entry.response;
       try{
         const response=await fetch(request); // default HTTP cache and conditional validation.
         if((response.ok||response.type==='opaque')&&generation===tileGeneration&&!tileReset){
-          const write=rememberViewedTile(request,response);
+          const write=tileWriteTail.then(()=>rememberViewedTile(request,response));
+          tileWriteTail=write.catch(()=>{});
           tileWrites.add(write);
           try{await write;}catch(e){
             // Quota errors must not block normal live map display.
