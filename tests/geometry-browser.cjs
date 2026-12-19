@@ -899,15 +899,20 @@ const viewports=[
      null,{timeout:5000});
    await page.evaluate(()=>{
      const fit=L.Map.prototype.fitBounds;
+     window.testRiverFitCount=0;
+     let riverBounds;
      L.Map.prototype.fitBounds=function(bounds,options){
-       L.Map.prototype.fitBounds=fit;
+       riverBounds??=bounds;
        const result=fit.call(this,bounds,options);
-       window.testRiverFits=this.getBounds().contains(bounds);
+       if(riverBounds.equals(bounds)&&this.getBounds().contains(bounds))window.testRiverFitCount++;
+       if(window.testRiverFitCount===2)L.Map.prototype.fitBounds=fit;
        return result;
      };
    });
    await page.locator("#searchResults .result-river-search button").click();
-   await page.waitForFunction(()=>window.testRiverFits===true);
+   await page.waitForFunction(()=>window.testRiverFitCount===1);
+   await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
+   await page.waitForFunction(()=>window.testRiverFitCount===2);
    await adoptTemporaryObject(".p2m-plate-area-handle","rivers","Testfluss");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();

@@ -898,6 +898,12 @@
   const keepSelectedAbovePanel = ()=>mapOverlayLayout.keepVisibleAtOpen();
   function fitAllPins(){
     flushHistoryRecord();
+    const river=temporarySearchEntry?.kind==="river"?temporarySearchEntry:
+      geometryEditor?.type==="river"?geometryEditor.model:null;
+    if(river){
+      mapAdapter.fitGeometry(river,{maxZoom:null});
+      return;
+    }
     if(routeMapView?.fit())return;
     if(objectSearchController.view){
       fitObjectSearchMatches(objectSearchController.view.matches);
