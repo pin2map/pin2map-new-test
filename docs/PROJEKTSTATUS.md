@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-19 (Entwicklung **v502 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-19 (Entwicklung **v504 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v504 – Schlagwortdialog und Routing-Unterdialog
+
+Objekt-Schlagwörter erscheinen als einzelne Chips im beschrifteten Feld. Die Auswahl öffnet einen eigenständigen modalen Dialog. Anlegen funktioniert bei leerem Suchfeld über ein eigenes Namensfeld, Duplikatfehler erscheinen im Dialog und Escape verwirft die Auswahl. Die Pin-Aktionsleiste ist während der Auswahl gesperrt. In der Schlagwortverwaltung speichert „Speichern“ den geänderten Namen der jeweiligen Zeile. Der Routing-Unterdialog reicht bis kurz vor den unteren Rand des Pin-Dialogs. Die Routing-Aktionen bleiben vollständig sichtbar, auch wenn der Unterdialog die Pin-Aktionsleiste überdeckt. Start und Ziel sind mit „Routing-Start festlegen“ und „Routing-Ziel festlegen“ beschriftet.
+
+Der v502-Negativtest bestätigte die deaktivierte Schaltfläche und den Wartecursor bei leerer Suche. Die bestehende Routing-Prüfung erwartete in v503 eine freie Pin-Aktionsleiste. Die Nutzerpräzisierung erlaubt deren Überdeckung. Die aktualisierte Prüfung belegt den Dialogrand und die vollständige Sichtbarkeit der Routing-Aktionen. 904 Node-Tests, Modular Core, Architektur, Routing, eigenständiges WebKit-Gate und der vollständige Pages-Prüflauf bestanden. Auf der HTTPS-Preview prüften Chromium und WebKit zusätzlich die Schlagwortanlage und die Routing-Aktionen bei 320 und 390 CSS-Pixeln. Worker v504 und die relevanten Assets entsprechen Commit `886ed4ab`. Physische Geräte wurden nicht geprüft. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50472246932) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50472246967) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50472246942) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50472246962) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50472246960)
 
 ### v502 – Begrenzung des bestehenden Standard-Kachelcaches
 
