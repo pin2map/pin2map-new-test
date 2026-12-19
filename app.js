@@ -274,17 +274,10 @@
     provider:new window.Pin2MapEsriImageryMetadata({fetchImpl:(...args)=>fetch(...args)}),
     onNotice:message=>showNotice(message)
   });
-  const osmDeutschAvailable=()=>{
-    if(navigator.standalone)return false;
-    return !["standalone","minimal-ui","fullscreen"].some(mode=>
-      window.matchMedia("(display-mode: "+mode+")").matches)&&
-      !window.matchMedia("(display-mode: window-controls-overlay)").matches;
-  };
   const basemapMenu = new window.Pin2MapBasemapMenu({
     getElement:$,document,
     onOpening:()=>{pinInfoMenu.close();nameLabelMenu.close();uiShell.closePanels();searchView.hide();},
     onSelect:value=>{
-      if(value==="osm-de"&&!osmDeutschAvailable())return;
       if(state.basemap!==value){satelliteInspector.stop();state.basemap=value;setTileLayer();save();}
     },
     onRoadsChange:enabled=>{
@@ -353,34 +346,28 @@
       link.href=url;link.target="_blank";link.rel="noopener noreferrer";
       link.style.display="none";document.body.appendChild(link);link.click();link.remove();
     },
-    onRouteAction:async kind=>{
-      pinNavigation.close();
+    onRouteAction:kind=>{
+      const pin=selectedPin();if(!pin||!routeSession)return;
+      routeEndpointPinId=pin.id;
+      routeSession.endpoint(kind,pin.id);
+    },
+    onChooseEndpoint:async kind=>{
       const pin=selectedPin();if(!pin||!routeSession||!quickRouteDialog)return;
       const navigation=window.Pin2MapQuickMapRoute;
-      const endpoint=kind+"Id";
       const position=gpsLocation.currentPosition();
-      const routeWasOpen=routePanel.isOpen();
-      selectPin(null);
-      try{
-        const choice=await quickRouteDialog.choose(navigation.recentPins(state.pins),position,{
-          kind,currentPinId:pin.id,canRemove:routeSession.plan[endpoint]===pin.id
-        });
-        if(choice?.removeEndpoint&&routeSession.plan[endpoint]===pin.id){
-          routeSession.endpoint(kind,pin.id);
-        }else if(choice?.useLocation){
-          const point=await position;
-          if(!point)return;
-          const target=navigation.nearbyPin(state.pins,point)||gpsLocation.save(point);
-          if(target)routeSession.endpoint(kind,target.id,{toggle:false});
-        }else if(choice?.pinId&&pinOps.findPin(state,choice.pinId)){
-          routeSession.endpoint(kind,choice.pinId,{toggle:false});
-        }
-      }finally{
-        if((routeWasOpen||!routePanel.isOpen())&&pinOps.findPin(state,pin.id)){
-          routeEndpointPinId=pin.id;
-          selectPin(pin.id);
-        }
+      const choice=await quickRouteDialog.choose(navigation.recentPins(state.pins.filter(item=>item.id!==pin.id)),
+        position,{kind,otherEndpoint:true});
+      if(!choice||selectedPin()?.id!==pin.id)return;
+      let other=choice.pinId&&pinOps.findPin(state,choice.pinId);
+      if(choice.useLocation){
+        const point=await position;if(!point||selectedPin()?.id!==pin.id)return;
+        other=navigation.nearbyPin(state.pins.filter(item=>item.id!==pin.id),point)||gpsLocation.save(point);
       }
+      if(!other)return;
+      if(selectedPin()?.id!==pin.id)selectPin(pin.id);
+      routeEndpointPinId=pin.id;
+      routeSession.endpoints(kind==="start"?other.id:pin.id,kind==="start"?pin.id:other.id);
+      if(!pinNavigation.open)pinNavigation.toggle();
     },
     onWaypointAction:()=>{
       pinNavigation.close();
@@ -400,7 +387,7 @@
     makeUrl:(mode,pin)=>window.Pin2MapAppleMapsLinks.url(mode,pin)
   });
   const noteEditor=new window.Pin2MapPinNoteEditor({
-    getElement:$,document,
+    getElement:$,document,mobileReadingMode:true,
     onChange:(value,noteLinks)=>{
       const pin=selectedPin();
       if(pin){pinOps.updateDetails(state,pin.id,{note:value,noteLinks});pinDetails.renderNote(pin);save();renderMarkers();}
@@ -759,15 +746,12 @@
     }
   });
   function setTileLayer() {
-    const osmDeutschOnline=osmDeutschAvailable();
-    const basemap=state.basemap==="osm-de"&&!osmDeutschOnline?"street":state.basemap;
-    document.querySelector('#basemapMenu [data-basemap="osm-de"]')?.classList.toggle("hidden",!osmDeutschOnline);
-    mapAdapter.setBasemap(basemap,{
+    mapAdapter.setBasemap(state.basemap,{
       esriRelief:!!state.esriRelief,
       satelliteBrightness:state.satelliteBrightness,
       satelliteRoads:!!state.satelliteRoads
     });
-    basemapMenu.render(basemap,!!state.esriRelief,{
+    basemapMenu.render(state.basemap,!!state.esriRelief,{
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads
     });
   }
@@ -1126,9 +1110,11 @@
     geographicSearch.cancel();
     gpsLocation?.close();
     if(!temporarySearchEntry)return;
+    const wasRiver=temporarySearchEntry.kind==="river";
     temporarySearchEntry=null;
     platePanel?.close();
     mapAdapter?.clearTemporaryPlateArea();
+    if(wasRiver)routeMapView?.resumeFit();
   }
   function clearObjectPreview(){
     temporaryMove.cancel();
@@ -1395,7 +1381,7 @@
       getName:()=>selectedPin()?.name||"",
       getNote:()=>selectedPin()?.note||"",
       getNoteLinks:()=>selectedPin()?.noteLinks,
-      directTouchFocus:standaloneIpad,
+      tapToExpandOnMobile:true,
       matchMedia:query=>window.matchMedia(query)
     });
     mapInteraction.bindPinMoveButtons();
@@ -1452,7 +1438,7 @@
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
       mapPort:mapAdapter,
       scheduleFrame:callback=>requestAnimationFrame(callback),
-      canAutoFit:()=>!routeEndpointPinId,
+      canAutoFit:()=>!routeEndpointPinId&&temporarySearchEntry?.kind!=="river",
       getLayout:()=>({
         map:$("map").getBoundingClientRect(),
         obstacles:[...document.querySelectorAll(".topbar,#app > button,#routePanelToggle,#carRoutePanel,#map .leaflet-control")]
@@ -1531,7 +1517,7 @@
         if(route.waypointIds.length)showNotice("Apple Karten übernimmt hier nur Start und Ziel, keine Zwischenziele.");
         window.open(window.Pin2MapAppleMapsLinks.routeUrl(start,target),"_blank","noopener,noreferrer");
       },
-      onOpen:()=>{if(selectedPin())selectPin(null);},
+      onOpen:()=>{if(selectedPin()&&routeEndpointPinId!==selectedPin().id)selectPin(null);},
       onLayoutChange:()=>routeMapView.scheduleFit(),onShowNotice:showNotice
     });
     routeSession=new window.Pin2MapCarRouteSession.CarRouteSession({

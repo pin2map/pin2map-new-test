@@ -445,7 +445,10 @@
       };
       this.temporaryPlateArea={group,reposition,labelMarker:marker};
       this.map.on("moveend zoomend resize",reposition);
-      if(!entry.preserveViewport)this.map.fitBounds(bounds,{padding:[40,40],maxZoom:11,animate:false});
+      if(!entry.preserveViewport)this.map.fitBounds(bounds,{
+        paddingTopLeft:[45,90],paddingBottomRight:[45,55],
+        maxZoom:this.basemapLayer?.options.maxZoom,animate:false
+      });
       reposition();
     }
     // Compatibility port: a GPS location is now ALWAYS a full pink

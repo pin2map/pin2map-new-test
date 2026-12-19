@@ -17,7 +17,7 @@
   // for mouse, touch, desktop and PWA. No viewport/hover-specific JS branches.
   setCopyState(copied){
    this.button.classList.toggle("is-copied",copied);
-   this.icons.mount(this.button,copied?"clipboard-check":"map-pin-check");
+   this.icons.mount(this.button.querySelector?.(".pin-nav-icon")||this.button,copied?"clipboard-check":"map-pin-check");
    const label=copied?"Koordinaten kopiert":"Pin-Koordinaten kopieren";
    this.button.setAttribute("aria-label",label);
    this.button.title=label;
@@ -49,9 +49,19 @@
   }
   position(){
    if(!this.open)return;
-   const panel=this.el("pinPanel"),notes=panel.querySelector(".pin-detail-region");
-   this.menu.style.top=notes.offsetTop+"px";
-   this.menu.style.maxHeight=Math.max(110,panel.clientHeight-notes.offsetTop-8)+"px";
+   const panel=this.el("pinPanel");
+   const bounds=panel.getBoundingClientRect();
+   const win=this.doc.defaultView,vv=win.visualViewport;
+   const box=root.Pin2MapObjectDialogCore.layerMenuLayout({
+    panel:bounds,trigger:this.trigger.getBoundingClientRect(),
+    viewport:{left:vv?.offsetLeft||0,top:vv?.offsetTop||0,
+     width:vv?.width||win.innerWidth,height:vv?.height||win.innerHeight},
+    contained:true,visibleRows:20,
+    header:panel.querySelector(".pin-editor-head").getBoundingClientRect(),
+    footer:panel.querySelector(".pin-actions").getBoundingClientRect()
+   });
+   Object.assign(this.menu.style,{left:(box.left-bounds.left)+"px",
+    top:(box.top-bounds.top)+"px",width:box.width+"px",height:box.height+"px"});
   }
   close(){
    this.open=false;this.menu.classList.add("hidden");
@@ -78,10 +88,10 @@
    this.el("pinNavApple").addEventListener("click",()=>this.choose("driving"));
    this.el("pinNavSatellite").addEventListener("click",()=>this.choose("satellite"));
    this.doc.addEventListener("pointerdown",event=>{
-    if(this.open&&!this.trigger.contains(event.target)&&!this.menu.contains(event.target))this.close();
+    if(this.open&&!this.el("quickMapRouteTarget").open&&!this.trigger.contains(event.target)&&!this.menu.contains(event.target))this.close();
    });
    this.doc.addEventListener("keydown",event=>{
-    if(event.key==="Escape"&&this.open){event.preventDefault();this.close();this.trigger.focus();}
+    if(event.key==="Escape"&&this.open&&!this.el("quickMapRouteTarget").open){event.preventDefault();this.close();this.trigger.focus();}
    });
    this.doc.defaultView?.addEventListener?.("resize",()=>this.position());
   }

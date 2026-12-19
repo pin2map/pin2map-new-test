@@ -3,10 +3,11 @@
 (function(root){
   const NOTE_LINKS_CLIPBOARD="application/x-pin2map-note-links";
   class PinNoteEditor{
-    constructor({getElement,document:doc,onChange,onClose,inline=false}){
+    constructor({getElement,document:doc,onChange,onClose,inline=false,mobileReadingMode=false}){
       if(typeof getElement!=="function"||!doc||typeof onChange!=="function"||typeof onClose!=="function")
         throw new TypeError("Note editor ports required");
       this.el=getElement;this.document=doc;this.onChange=onChange;this.onClose=onClose;
+      this.mobileReadingMode=mobileReadingMode;
       this.open=false;this.selection={start:0,end:0};this.desktop=false;
       this.note="";this.noteLinks=[];
       if(inline)return;
@@ -37,6 +38,17 @@
       this.el("pinNoteInsertDate").addEventListener("click",()=>this.insert("date"));
       this.el("pinNoteInsertTime").addEventListener("click",()=>this.insert("time"));
       this.el("pinNoteEditorDone").addEventListener("click",()=>this.close());
+      this.modeButton=this.el("pinNoteEditorMode");
+      if(this.mobileReadingMode&&this.modeButton){
+        this.modeButton.addEventListener("pointerdown",event=>{
+          this.captureSelection();event.preventDefault();
+        });
+        this.modeButton.addEventListener("click",()=>{
+          if(this.desktop)return;
+          this.captureSelection();
+          this.setWriting(this.reading);
+        });
+      }
       this.document.addEventListener("pointerdown",event=>{
         if(this.open&&!this.el("pinMobileNoteEditor").contains(event.target))this.close();
       });
@@ -78,11 +90,11 @@
           event.clipboardData.setData("text/plain",note);
           if(ranges.length)event.clipboardData.setData(NOTE_LINKS_CLIPBOARD,JSON.stringify({note,ranges}));
           event.preventDefault();
-          if(type==="cut")this.insertText("");
+          if(type==="cut"&&field.contentEditable!=="false")this.insertText("");
         });
       }
       field.addEventListener("paste",event=>{
-        if(!event.clipboardData)return;
+        if(!event.clipboardData||field.contentEditable==="false")return;
         event.preventDefault();this.captureSelection();
         const text=event.clipboardData.getData("text/plain");
         let copy;
@@ -91,7 +103,7 @@
       });
       field.addEventListener("drop",event=>event.preventDefault());
       field.addEventListener("pointerdown",event=>{
-        if(event.target.closest?.("a")&&this.selection.start===this.selection.end)
+        if(event.pointerType==="mouse"&&event.target.closest?.("a")&&this.selection.start===this.selection.end)
           event.preventDefault();
       });
       field.addEventListener("click",event=>{
@@ -142,15 +154,41 @@
       nodes.push(doc.createTextNode(this.note.slice(offset)));
       field.replaceChildren(...nodes);
       if(caret===null)return;
-      const walker=doc.createTreeWalker(field,4);
+      this.restoreSelection({start:caret,end:caret});
+    }
+    restoreSelection({start,end}){
+      const field=this.el("pinNoteEditorText"),doc=this.document;
+      const selection=doc.getSelection?.();
+      if(!selection)return;
+      const locate=offset=>{
+        const walker=doc.createTreeWalker(field,4);
+        let node=walker.nextNode();
+        while(node&&offset>node.length){offset-=node.length;node=walker.nextNode();}
+        return node?[node,offset]:[field,field.childNodes?.length??0];
+      };
       const range=doc.createRange();
-      let node=walker.nextNode();
-      while(node&&caret>node.length){caret-=node.length;node=walker.nextNode();}
-      if(!node)return;
-      range.setStart(node,caret);range.collapse(true);
-      doc.getSelection().removeAllRanges();doc.getSelection().addRange(range);
+      range.setStart(...locate(start));range.setEnd(...locate(end));
+      selection.removeAllRanges();selection.addRange(range);
       this.captureSelection();
     }
+    setWriting(writing,{focus=true}={}){
+      const field=this.el("pinNoteEditorText"),node=this.el("pinMobileNoteEditor");
+      const selection={...this.selection},scroll=field.scrollTop;
+      this.reading=!writing;
+      node.classList.toggle("is-note-reading",this.reading);
+      node.classList.toggle("is-note-writing",writing&&!this.desktop&&this.mobileReadingMode);
+      field.contentEditable=String(writing);
+      field.setAttribute("aria-readonly",String(!writing));
+      this.modeButton?.setAttribute("aria-pressed",String(writing));
+      this.modeButton?.setAttribute("aria-label",writing?"Pin-Notizen: Lesemodus öffnen":"Pin-Notizen: Schreibmodus öffnen");
+      const icon=this.mobileReadingMode&&this.el("pinNoteEditorModeIcon");
+      if(icon)icon.replaceChildren(...this.desktop?[]:[root.Pin2MapIcons.svg(writing?"pencil-line":"eye",this.document)]);
+      if(writing&&focus)field.focus({preventScroll:true});
+      if(!writing&&this.document.activeElement===field)field.blur();
+      if(focus)this.restoreSelection(selection);
+      field.scrollTop=scroll;
+    }
+
     saveEdit(edit,caret){
       this.note=edit.note;this.noteLinks=edit.noteLinks;
       this.render(caret);
@@ -225,7 +263,8 @@
         if(url)save(url,label);
       });
       dialog.addEventListener("close",()=>dialog.remove(),{once:true});
-      dialog.append(form);this.el("pinMobileNoteEditor").append(dialog);dialog.showModal();
+      dialog.append(form);this.el("pinMobileNoteEditor").append(dialog);
+      controls.href.autofocus=true;dialog.showModal();controls.href.focus();
     }
     insert(kind){
       const now=new Date();
@@ -260,13 +299,17 @@
       this.setLinkMode(false);
       const editor=this.el("pinMobileNoteEditor");
       this.desktop=Boolean(desktop);
+      if(this.modeButton)this.modeButton.disabled=this.desktop;
       editor.classList.toggle("is-desktop",this.desktop);
       editor.classList.remove("hidden");
       this.document.body.classList.add("pin-note-editor-open");
       this.open=true;
       this.layoutViewport();
-      field.focus();
-      this.render();
+      const writing=this.desktop||!this.mobileReadingMode||!this.note.trim().length;
+      this.selection={start:this.note.length,end:this.note.length};
+      this.render(null);
+      field.scrollTop=0;
+      this.setWriting(writing,{focus:writing});
     }
     close(){
       if(!this.open)return;

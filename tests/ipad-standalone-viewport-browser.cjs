@@ -117,7 +117,9 @@ async function check(browser,type){
   await setHeight(1180);
   await inlineNote.tap();
   await editor.waitFor();
-  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
+  assert.equal(await externalNote.getAttribute("contenteditable"),"false");
+  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),false);
+  assert.equal(await page.locator("#pinNoteInsertDate").isHidden(),true);
   await page.locator("#pinNoteEditorDone").tap();
   await editor.waitFor({state:"hidden"});
   await page.locator("#notesMapReturnButton").tap();

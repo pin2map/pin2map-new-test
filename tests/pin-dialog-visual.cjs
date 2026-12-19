@@ -40,7 +40,7 @@ async function metrics(page){
    };}),
    weatherOpacity:getComputedStyle(get("pinWeather")).opacity,
    delete:rect("deletePin"),
-   routingButtons:[...get("pinPanel").querySelectorAll(".pin-navigation-buttons button")].map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,disabled:b.disabled};}),
+   routingButtons:[...get("pinPanel").querySelectorAll(".pin-navigation-routing button")].map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,disabled:b.disabled};}),
    markerCount:document.querySelectorAll(".pin-marker").length,
    visibleLabels:[...document.querySelectorAll("#map .leaflet-tooltip")].filter(e=>getComputedStyle(e).display!=="none"&&getComputedStyle(e).visibility!=="hidden").length,
    viewport:{width:innerWidth,height:innerHeight},
@@ -153,7 +153,7 @@ async function metrics(page){
     }
     assert.equal(m.footerItems.length,6,JSON.stringify(m));
     assert.deepEqual(m.footerItems.map(item=>item.id),
-     ["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"]);
+     ["pinLayerTrigger","movePin","pinRoutingToolsButton","pinWikipedia","pinWeather","closePin"]);
     assert.ok(m.panel.x>=4&&m.panel.right<=viewport.width-4,JSON.stringify(m));
     assert.ok(m.panel.y>=4&&m.panel.bottom<=viewport.height-4,JSON.stringify(m));
     assert.ok(m.scrollHeight<=m.clientHeight+2,"Nested pin dialog scroll: "+JSON.stringify(m));
@@ -161,7 +161,7 @@ async function metrics(page){
     const navRect=await page.locator("#pinCommandRow").boundingBox();
     const nameRect=await page.locator("#pinPanel .pin-editor-head").boundingBox();
     assert.ok(navRect.y-nameRect.y-nameRect.height>=10,"Navigation must breathe above");
-    assert.equal(m.routingCount,6,"The routing subdialog contains three external and three routing controls");
+    assert.equal(m.routingCount,8,"The routing subdialog contains three external and five routing controls");
     assert.equal(m.routingDisabled,false,"All three routing controls are now available");
     assert.equal(await page.locator("#pinRouteStart").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteTarget").isEnabled(),true);
@@ -292,8 +292,7 @@ async function metrics(page){
     const baselineFooter=await page.locator("#pinPanel .pin-actions").boundingBox();
     await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteStart").click();
-    assert.equal(await page.locator("#pinPanel").isHidden(),true);
-    await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();
+    assert.equal(await page.locator("#quickMapRouteTarget").isHidden(),true);
     await page.locator("#pinPanel").waitFor({state:"visible"});
     assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
@@ -305,7 +304,7 @@ async function metrics(page){
     assert.ok(Math.abs(routeRegion.height-baselineRegion.height)<=2,"Start pin preserves notes footprint");
     assert.ok(Math.abs(routeFooter.y-baselineFooter.y)<=2,"Start pin preserves footer position");
     assert.match(await page.locator("#pinWeather").getAttribute("href"),/^https:\/\/weather\.apple\.com/);
-    assert.match(await page.locator("#pinWebcam").getAttribute("href"),/^https:\/\/opencam\.live/);
+    assert.equal(await page.locator("#pinWebcam").count(),0);
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     const originalPinFrame=await page.locator("#pinPanel").boundingBox();
     await page.locator("#pinLayerTrigger").click();

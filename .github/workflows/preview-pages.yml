@@ -628,6 +628,11 @@ jobs:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/osm-de-basemap-browser.cjs
 
+      - name: Verify mobile pin note modes in published Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/pin-mobile-note-browser.cjs
+
       - name: Verify local project tags in published Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/

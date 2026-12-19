@@ -136,14 +136,14 @@ test("framed pin editor retains active waypoint routing",()=>{
  assert.doesNotMatch(section,/id="cancelPin"/);
  for(const title of ["Pin Name","Navi extern","pin2map Routing","Pin Notizen"])
    assert.ok(section.includes("<legend"+(title==="Pin Notizen"?" id=\"pinDetailTitle\"":"")+">"+title+"</legend>"),"Frame legend: "+title);
- const placeholder=section.match(/<div class="pin-navigation-row"[\s\S]*?<\/div>\s*<\/fieldset>\s*<\/div>/)?.[0]||"";
+ const placeholder=section.split('id="pinRoutingTools"')[1].split('id="pinGpxActions"')[0];
  assert.equal((placeholder.match(/ disabled/g)||[]).length,0);
  assert.match(placeholder,/id="pinRouteWaypoint"[^>]*aria-pressed="false"/);
  assert.match(section,/id="pinRouteStart"[^>]*aria-pressed="false"/);
  assert.match(section,/id="pinRouteTarget"[^>]*data-pin-icon="goal"/);
  assert.ok(!section.includes('id="pinCreated"')&&!section.includes('id="pinUpdated"'));
  assert.doesNotMatch(html,/id="pinUrlBlock"/);
- const ids=["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"];
+ const ids=["pinLayerTrigger","movePin","pinRoutingToolsButton","pinWikipedia","pinWeather","closePin"];
  let last=-1;
  for(const id of ids){const index=section.indexOf('id="'+id+'"');assert.ok(index>last,id);last=index;}
  for(const name of ["layers","link-2","save-check","external-link","thermometer-snowflake","arrow-up-right","goal","apple-brand"]){
@@ -151,7 +151,7 @@ test("framed pin editor retains active waypoint routing",()=>{
  }
  // The wanted link-2 is the horizontal three-part glyph, not diagonal Link.
  assert.equal(Icons.svg("link-2",documentStub()).children.length,3);
- assert.ok(section.includes('id="pinNavApple" class="pin-nav-apple" data-pin-icon="apple-brand"'));
+ assert.ok(/id="pinNavApple"[^>]*><span data-pin-icon="apple-brand"/.test(section));
  assert.ok(section.includes('class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg"'));
  assert.doesNotMatch(section,/|ⓦ/,"No private-use or nonportable circled font glyphs");
 

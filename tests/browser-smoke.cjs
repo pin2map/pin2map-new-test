@@ -524,7 +524,7 @@ async function longPress(page,x,y,ms=725){
     step("pin details: start and target activate a fixed auto route panel and roundtrips are supported");
     assert.equal(await page.locator("#pinNotes").count(),1);
     assert.equal(await page.locator("#pinUrlBlock").isHidden(),true);
-    assert.equal(await page.locator("#pinPanel .pin-navigation-buttons button").count(),6);
+    assert.equal(await page.locator("#pinPanel .pin-navigation-buttons button").count(),8);
     assert.equal(await page.locator("#pinNavCopy").isEnabled(),true);
     assert.equal(await page.locator("#pinNavApple").isEnabled(),true);
     assert.equal(await page.locator("#pinRouteStart").isEnabled(),true);
@@ -532,13 +532,11 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinRouteWaypoint").isEnabled(),true);
     await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteStart").click();
-    assert.equal(await page.locator("#pinPanel").isHidden(),true);
-    await page.getByRole("button",{name:"Aktueller Pin als Start"}).click();
+    assert.equal(await page.locator("#quickMapRouteTarget").isHidden(),true);
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await page.locator("#pinRoutingStartBlock").isHidden(),true);
-    await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteWaypoint").click();
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
     await page.locator("#map .pin-icon").first().click();
@@ -547,7 +545,9 @@ async function longPress(page,x,y,ms=725){
       "A start pin is not duplicated as a hard waypoint");
     await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinRouteTarget").click();
-    await page.getByRole("button",{name:"Aktueller Pin als Ziel"}).click();
+    assert.equal(await page.locator("#quickMapRouteTarget").isHidden(),true);
+    assert.equal(await page.locator("#pinRouteTarget").getAttribute("aria-pressed"),"true");
+    await page.locator("#closePin").click();
     await page.locator("#carRoutePanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
     assert.equal(await page.locator("#pinPanel").isHidden(),true);
@@ -565,7 +565,7 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinPanel").waitFor({state:"visible",timeout});
     assert.equal(await page.locator("#deletePin").isVisible(),true);
     assert.equal(await page.locator("#cancelPin").count(),0);
-    const footerIds=["pinLayerTrigger","movePin","pinWikipedia","pinWebcam","pinWeather","closePin"];
+    const footerIds=["pinLayerTrigger","movePin","pinRoutingToolsButton","pinWikipedia","pinWeather","closePin"];
     const footerLayout=await page.locator("#pinPanel .pin-actions").evaluate(row=>
       [...row.querySelectorAll(":scope > button, :scope > a, :scope > .pin-layer-picker > .pin-layer-trigger")].map(b=>({id:b.id,left:b.getBoundingClientRect().left,
         width:b.getBoundingClientRect().width,height:b.getBoundingClientRect().height})));
@@ -608,24 +608,15 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");
-    const webcamHref=await page.locator("#pinWebcam").getAttribute("href");
+    assert.equal(await page.locator("#pinWebcam").count(),0);
     const weatherHref=await page.locator("#pinWeather").getAttribute("href");
-    const webcam=new URL(webcamHref),weather=new URL(weatherHref);
-    assert.equal(webcam.origin+webcam.pathname,"https://opencam.live/globe");
-    assert.equal(webcam.searchParams.get("zoom"),"11");
-    assert.equal(webcam.searchParams.get("view"),"2d");
+    const weather=new URL(weatherHref);
     assert.equal(weather.origin,"https://weather.apple.com");
-    assert.equal(weather.searchParams.get("lat"),webcam.searchParams.get("lat"));
-    assert.equal(weather.searchParams.get("long"),webcam.searchParams.get("lng"));
+    assert.ok(weather.searchParams.has("lat")&&weather.searchParams.has("long"));
     assert.equal(await page.locator("#pinWeather").getAttribute("target"),null);
     const nameBefore=await page.locator("#pinName").inputValue();
     const coordsBeforeLink=await page.locator("#pinCoords").textContent();
     const viewBeforeLink=await page.evaluate(()=>window.smokeTestMap.getViewport());
-    await context.route("https://opencam.live/**",route=>route.fulfill({body:"OpenCam test target"}));
-    const [external]=await Promise.all([context.waitForEvent("page"),page.locator("#pinWebcam").click()]);
-    await external.waitForURL(webcamHref);
-    await external.close();
-    assert.equal(await page.locator("#pinPanel").isVisible(),true);
     await page.evaluate(async()=>{
       const store=await Pin2MapIndexedDBProjectStore.open();
       try{

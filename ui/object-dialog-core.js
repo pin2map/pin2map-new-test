@@ -80,7 +80,7 @@
    const labels={pin:"Pin Notizen",area:"Flächen Notizen",lake:"See Notizen",river:"Fluss Notizen"};
    legend.textContent=labels[type]||"Notizen";
   }
-  static bindNoteLaunch({textarea,expand,editor,getName,getNote,getNoteLinks=()=>[],closeTransient=()=>{},matchMedia,directTouchFocus=false}){
+  static bindNoteLaunch({textarea,expand,editor,getName,getNote,getNoteLinks=()=>[],closeTransient=()=>{},matchMedia,directTouchFocus=false,tapToExpandOnMobile=false}){
    if(!textarea||!expand||!editor||!getName||!getNote)
     throw new TypeError("Shared note-editor launch ports required");
    const open=desktop=>{
@@ -88,7 +88,39 @@
     closeTransient();
     editor.show({name:getName(),note:getNote(),noteLinks:getNoteLinks(),desktop});
    };
-   expand.addEventListener("click",()=>open(true));
+   const mobile=()=>Boolean(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches);
+   expand.addEventListener("click",()=>open(tapToExpandOnMobile?!mobile():true));
+   if(tapToExpandOnMobile){
+    const sync=()=>textarea.setAttribute("contenteditable",String(!mobile()));
+    sync();
+    textarea.ownerDocument.defaultView?.addEventListener("resize",sync);
+    let tap=null;
+    textarea.addEventListener("touchstart",event=>{
+     const point=event.touches[0];
+     tap=mobile()&&event.touches.length===1&&!event.target.closest?.("a")
+      ?{x:point.clientX,y:point.clientY,scroll:textarea.scrollTop,time:Date.now()}:null;
+    },{passive:true});
+    textarea.addEventListener("touchcancel",()=>{tap=null;});
+    textarea.addEventListener("touchmove",event=>{
+     const point=event.touches[0];
+     if(tap&&(event.touches.length!==1||Math.hypot(point.clientX-tap.x,point.clientY-tap.y)>8))tap=null;
+    },{passive:true});
+    textarea.addEventListener("touchend",event=>{
+     const start=tap;
+     tap=null;
+     const point=event.changedTouches[0];
+     if(!start||event.touches.length||!point||textarea.scrollTop!==start.scroll||
+       Date.now()-start.time>500||Math.hypot(point.clientX-start.x,point.clientY-start.y)>8)return;
+     // WebKit can suppress the click on static text. Open on touch release
+     // after excluding scroll gestures and leaving links to their own handler.
+     if(event.cancelable)event.preventDefault();
+     open(false);
+    },{passive:false});
+    textarea.addEventListener("click",event=>{
+     if(!event.defaultPrevented&&!event.target.closest?.("a")&&mobile())open(false);
+    });
+    return;
+   }
    if(directTouchFocus){
     textarea.addEventListener("touchstart",event=>{
      if(event.target.closest?.("a")||!event.cancelable||!matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches)return;
@@ -110,9 +142,9 @@
    this.arrangeFooter(footer,actions);
    return footer;
   }
-  static arrangeFooter(footer,{move=null,layer,wiki,webcam=null,meteo=null,ok}){
+  static arrangeFooter(footer,{move=null,layer,wiki,routing=null,meteo=null,ok}){
    // One footer ordering contract, with two Pin-only extensions.
-   for(const node of [layer,move,wiki,webcam,meteo,ok])
+   for(const node of [layer,move,routing,wiki,meteo,ok])
     if(node)footer.append(node);
   }
   static configureName({legend,input,type,name,categoryId}){

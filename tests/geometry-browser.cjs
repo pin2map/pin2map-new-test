@@ -213,7 +213,7 @@ const viewports=[
      }});
    });
    await page.locator("#pinRoutingToolsButton").click();
-   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"map-pin-check");
+   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"map-pin-check");
    const initialCopyStyle=await page.locator("#pinNavCopy").evaluate(el=>({
      background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color
    }));
@@ -221,7 +221,7 @@ const viewports=[
    await page.locator("#pinNavCopy").click();
    await page.waitForFunction(()=>window.__copiedPinCoords==="47.650100, 9.180200");
    await page.waitForFunction(()=>document.querySelector("#pinNavCopy")?.classList.contains("is-copied"));
-   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"clipboard-check");
+   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"clipboard-check");
    // Desktop hover and iPhone touch were previously different even though
    // both were the SAME confirmed-copy state. Use real computed pixels.
    const confirmed=await page.locator("#pinNavCopy").evaluate(button=>({
@@ -235,7 +235,7 @@ const viewports=[
      label:"Koordinaten kopiert",confirmed:true
    },"Desktop and touch must share the confirmed-copy appearance: "+view.name);
    await page.waitForTimeout(1150);
-   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"map-pin-check");
+   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"map-pin-check");
    assert.equal(await page.locator("#pinNavCopy").evaluate(el=>el.classList.contains("is-copied")),false);
    // Regression: iPhone Safari kept the generic :hover tint after the timer,
    // even though the icon and is-copied class had reset correctly.
@@ -249,13 +249,13 @@ const viewports=[
    assert.deepEqual(resetCopyStyle,{...initialCopyStyle,label:"Pin-Koordinaten kopieren"},
      "After copy confirmation, touch and desktop MUST restore the original saturated blue: "+view.name);
    const routingTools=await page.locator("#pinRoutingTools").boundingBox();
-   const notesRegion=await page.locator(".pin-detail-region").boundingBox();
+   const notesRegion=await page.locator("#pinPanel .pin-editor-head").boundingBox();
    const pinDialog=await page.locator("#pinPanel").boundingBox();
-   assert.ok(routingTools.y>=notesRegion.y-2&&
+   assert.ok(routingTools.y>=notesRegion.y+notesRegion.height&&
      routingTools.y+routingTools.height<=pinDialog.y+pinDialog.height-6,
      "Routing tools overlay the notes and end inside the Pin dialog");
    assert.equal(await page.locator("#pinRoutingTools").evaluate(menu=>
-     [...menu.querySelectorAll(".pin-routing-action")].every(action=>
+     [...menu.querySelectorAll(".pin-navigation-buttons button")].every(action=>
        action.getBoundingClientRect().bottom<=menu.getBoundingClientRect().bottom)),true,
      "Each routing action is fully visible");
    await context.route("https://maps.apple.com/**",route=>route.fulfill({status:204}));
@@ -897,7 +897,17 @@ const viewports=[
    await page.waitForFunction(()=>document.querySelector("#riverSearchBusy")&&
      !document.querySelector("#riverSearchBusy").classList.contains("hidden"),
      null,{timeout:5000});
+   await page.evaluate(()=>{
+     const fit=L.Map.prototype.fitBounds;
+     L.Map.prototype.fitBounds=function(bounds,options){
+       L.Map.prototype.fitBounds=fit;
+       const result=fit.call(this,bounds,options);
+       window.testRiverFits=this.getBounds().contains(bounds);
+       return result;
+     };
+   });
    await page.locator("#searchResults .result-river-search button").click();
+   await page.waitForFunction(()=>window.testRiverFits===true);
    await adoptTemporaryObject(".p2m-plate-area-handle","rivers","Testfluss");
    await page.waitForFunction(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();

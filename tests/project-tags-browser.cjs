@@ -26,10 +26,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
       const routing=page.locator("#pinRoutingTools");
       assert.equal(await page.locator("#pinNavSatellite").isVisible(),true);
-      assert.equal(await routing.getByRole("button",{name:"Routing-Start festlegen"}).count(),1);
+      assert.equal(await routing.getByRole("button",{name:"Aktueller Pin als Start"}).count(),1);
       const geometry=await routing.evaluate(menu=>{
         const bounds=menu.getBoundingClientRect();
-        const actions=[...menu.querySelectorAll(".pin-routing-action")].map(row=>row.getBoundingClientRect());
+        const actions=[...menu.querySelectorAll(".pin-navigation-buttons button")].map(row=>row.getBoundingClientRect());
         return {height:bounds.height,fullyVisible:actions.every(row=>row.bottom<=bounds.bottom)};
       });
       assert.ok(geometry.fullyVisible,JSON.stringify(geometry));

@@ -116,63 +116,58 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
       await page.locator("#pinRoutingToolsButton").click();
    }
    async function setRole(id){
-    const button=page.locator("#"+id);
-    const remove=await button.getAttribute("aria-pressed")==="true";
-    const original=await page.locator("#pinName").inputValue();
-    const routeWasOpen=await page.locator("#carRoutePanel").isVisible();
     await openRoutingTools();
-    await button.click();
-    assert.equal(await page.locator("#pinPanel").isHidden(),true,id+" hides Pin dialog");
-    if(id==="pinRouteWaypoint")return;
-    const endpoint=id==="pinRouteStart"?"Start":"Ziel";
-    await choiceDialog.waitFor();
-    assert.equal(await choiceDialog.getByRole("heading").textContent(),endpoint);
-    await choiceDialog.getByRole("button",{name:remove?endpoint+" entfernen":"Aktueller Pin als "+endpoint}).click();
-    await choiceDialog.waitFor({state:"hidden"});
-    if(!routeWasOpen)await page.waitForFunction(()=>
-     ["pinPanel","carRoutePanel"].some(id=>!document.getElementById(id).classList.contains("hidden")));
-    if(!routeWasOpen&&await page.locator("#carRoutePanel").isVisible()){
+    await page.locator("#"+id).click();
+    assert.equal(await choiceDialog.isVisible(),false,id+" acts directly");
+    if(id==="pinRouteWaypoint"){
      assert.equal(await page.locator("#pinPanel").isHidden(),true);
      return;
     }
-    await page.locator("#pinPanel").waitFor();
-    assert.equal(await page.locator("#pinName").inputValue(),original);
-    // The following legacy assertions begin with a fresh marker click.
+    assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
     await page.locator("#closePin").click();
    }
    await openPin(0,"Stuttgart");
    await openRoutingTools();
-   await page.locator("#pinRouteStart").click();
-   await choiceDialog.getByRole("heading",{name:"Start",exact:true}).waitFor();
+   await page.locator("#pinRouteChooseStart").click();
+   await choiceDialog.getByRole("heading",{name:"Start festlegen",exact:true}).waitFor();
+   assert.equal(await page.locator("#quickMapRouteCurrentPin").isHidden(),true);
+   assert.equal(await page.locator("#quickMapRouteRemoveEndpoint").isHidden(),true);
    assert.equal(await page.locator("#quickMapRouteLocation").isHidden(),true);
    await choiceDialog.getByRole("searchbox",{name:"Start-Pin suchen"}).fill("Donautest");
    await choiceDialog.getByRole("button",{name:"Ulm",exact:true}).click();
-   await page.locator("#pinPanel").waitFor();
+   await choiceDialog.waitFor({state:"hidden"});
+   assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
    assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
+   assert.equal(await page.locator("#pinRouteTarget").getAttribute("aria-pressed"),"true");
    assert.equal(await markerAt(1).locator('[data-route-role="start"]').count(),1);
-   await page.locator("#closePin").click();
+   await setRole("pinRouteTarget");
    await openPin(1,"Ulm");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
    await page.evaluate(()=>window.testRouteGps=true);
    await openRoutingTools();
-   await page.locator("#pinRouteTarget").click();
-   await choiceDialog.getByRole("heading",{name:"Ziel",exact:true}).waitFor();
+   assert.equal(await page.locator("#pinRouteChooseStart svg").evaluate(icon=>getComputedStyle(icon).transform),"none");
+   assert.equal(await page.locator("#pinRouteChooseTarget svg").evaluate(icon=>getComputedStyle(icon).transform),"matrix(-1, 0, 0, -1, 0, 0)");
+   await page.locator("#pinRouteChooseTarget").click();
+   await choiceDialog.getByRole("heading",{name:"Ziel festlegen",exact:true}).waitFor();
    await choiceDialog.getByRole("button",{name:"Aktueller Standort"}).click();
-   await page.locator("#pinPanel").waitFor();
+   await choiceDialog.waitFor({state:"hidden"});
+   await page.waitForFunction(()=>document.querySelector("#pinRouteStart").getAttribute("aria-pressed")==="true");
+   assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
    assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
    assert.equal(await markerAt(1).locator('[data-route-role="target"]').count(),1);
    assert.equal(await page.locator("#map .pin-icon").count(),3,"GPS reuses the nearby saved pin");
-   await openRoutingTools();
-   await page.locator("#pinRouteStart").click();
+   await page.locator("#pinRouteChooseStart").click();
+   await choiceDialog.waitFor();
    await page.keyboard.press("Escape");
-   await page.locator("#pinPanel").waitFor();
+   await choiceDialog.waitFor({state:"hidden"});
    assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
-   assert.equal(await rolePins("start").count(),0);
-   await page.locator("#closePin").click();
+   assert.equal(await page.locator("#pinRouteStart").getAttribute("aria-pressed"),"true");
+   await setRole("pinRouteStart");
    await openPin(1,"Ulm");
    await setRole("pinRouteTarget");
    await page.evaluate(()=>window.testRouteGps=false);
+   const requestsAfterEndpointChoices=routeRequests.length;
    await openPin(0,"Stuttgart");
    await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
    await setRole("pinRouteStart");
@@ -241,7 +236,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#routePanelToggle").click();
    await assertRouteFits();
    await assertRolePins();
-   assert.equal(routeRequests.length,2,"Real provider adapter must request each hard pin leg");
+   assert.equal(routeRequests.length-requestsAfterEndpointChoices,2,"Real provider adapter must request each hard pin leg");
    assert.match(await page.locator("#routeSummary").textContent(),/48 km/);
    assert.match(await page.locator("#routeSummary").textContent(),/1 h/);
    assert.equal(await page.locator("#map .p2m-route-time").count(),2);

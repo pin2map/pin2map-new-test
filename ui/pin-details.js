@@ -3,12 +3,12 @@
  * project mutation, persistence and navigation are injected by app.js. */
 (function(root){
  class PinDetails{
-  constructor({getElement,document:doc,onNote,onWikipedia,onLayout,flushProject=()=>{},rememberExternalReturn=()=>{},onRouteAction=null,onWaypointAction=null}){
+  constructor({getElement,document:doc,onNote,onWikipedia,onLayout,flushProject=()=>{},rememberExternalReturn=()=>{},onRouteAction=null,onChooseEndpoint=null,onWaypointAction=null}){
    if([getElement,onNote,onWikipedia,onLayout].some(v=>typeof v!=="function")||!doc)
     throw new TypeError("Pin detail ports required");
    this.el=getElement;this.document=doc;this.onNote=onNote;
    this.flushProject=flushProject;
-   this.rememberExternalReturn=rememberExternalReturn;this.onWikipedia=onWikipedia;this.onLayout=onLayout;this.onRouteAction=onRouteAction;this.onWaypointAction=onWaypointAction;
+   this.rememberExternalReturn=rememberExternalReturn;this.onWikipedia=onWikipedia;this.onLayout=onLayout;this.onRouteAction=onRouteAction;this.onChooseEndpoint=onChooseEndpoint;this.onWaypointAction=onWaypointAction;
    this.pinId=null;
    this.routingMode=null;
   }
@@ -25,14 +25,9 @@
    }
    const {lat,lng}=pin;
    const coordinates=Number.isFinite(lat)&&Number.isFinite(lng);
-   for(const [id,url] of [
-    ["pinWebcam","https://opencam.live/globe?lat="+lat+"&lng="+lng+"&zoom=11&view=2d"],
-    ["pinWeather","https://weather.apple.com/?lat="+lat+"&long="+lng]
-   ]){
-    const link=this.el(id);
-    if(coordinates)link.setAttribute("href",url);
-    else link.removeAttribute("href");
-   }
+   const weather=this.el("pinWeather");
+   if(coordinates)weather.setAttribute("href","https://weather.apple.com/?lat="+lat+"&long="+lng);
+   else weather.removeAttribute("href");
    // GPX UI is future-only until a concrete persisted track association exists.
    const hasGpx=Boolean(pin.gpxAttachment?.chains?.length||pin.gpxKey||pin.gpxTrackId||pin.gpxFileId||pin.gpxRef);
    this.el("pinGpxActions")?.classList.toggle("hidden",!hasGpx);
@@ -79,6 +74,10 @@
     if(this.onRouteAction){this.setRouting(null);this.onRouteAction("target");}
      else this.setRouting(this.routingMode==="target"?null:"target");
    });
+   if(this.onChooseEndpoint){
+    this.el("pinRouteChooseStart").addEventListener("click",()=>this.onChooseEndpoint("start"));
+    this.el("pinRouteChooseTarget").addEventListener("click",()=>this.onChooseEndpoint("target"));
+   }
    if(this.onWaypointAction)this.el("pinRouteWaypoint").addEventListener("click",()=>{this.onWaypointAction();});
    // GPX transport controls remain future-only.
   }

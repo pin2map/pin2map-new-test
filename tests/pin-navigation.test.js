@@ -34,12 +34,12 @@ test("Pin copy and confirmation use exact bundled canonical Lucide glyphs",()=>{
  assert.equal(p.children[2].attributes.d,"m16 18 2 2 4-4");
  assert.equal(c.children[2].attributes.d,"m9 14 2 2 4-4");
  const html=read("index.html"),sw=read("sw.js"),ui=read("ui/pin-navigation.js");
- assert.match(html,/id="pinNavCopy"[^>]*data-pin-icon="map-pin-check"/);
- assert.match(html,/id="pinNavApple"[^>]*data-pin-icon="apple-brand"/);
+ assert.match(html,/id="pinNavCopy"[^>]*><span[^>]*data-pin-icon="map-pin-check"/);
+ assert.match(html,/id="pinNavApple"[^>]*><span[^>]*data-pin-icon="apple-brand"/);
  assert.match(ui,/setTimeout\(\(\)=>\{/);
  assert.match(ui,/\},1000\)/);
  assert.match(ui,/this\.writeText\(coordinates\)/);
- assert.match(ui,/this\.icons\.mount\(this\.button,copied\?"clipboard-check":"map-pin-check"\)/);
+ assert.match(ui,/this\.icons\.mount\([^\n]*copied\?"clipboard-check":"map-pin-check"\)/);
  assert.match(ui,/this\.button\.classList\.toggle\("is-copied",copied\)/);
  const css=read("styles.css");
  assert.match(css,/#pinPanel \.pin-nav-add\.p2m-icon-control\.is-copied\{/);
@@ -51,7 +51,7 @@ test("Pin copy and confirmation use exact bundled canonical Lucide glyphs",()=>{
 });
 test("External navigation and active start, target and waypoint buttons coexist",()=>{
  const html=read("index.html"),section=html.split('<section id="pinPanel"')[1].split("</section>")[0];
- const row=section.split('<div class="pin-navigation-row"')[1].split('<div id="pinGpxActions"')[0];
+ const row=section.split('id="pinRoutingTools"')[1].split('<div id="pinGpxActions"')[0];
  assert.ok(row.includes('id="pinNavCopy"')&&row.includes('id="pinNavApple"'));
  assert.equal((row.match(/ disabled/g)||[]).length,0);
  assert.match(row,/id="pinRouteWaypoint"[^>]*aria-pressed="false"/);

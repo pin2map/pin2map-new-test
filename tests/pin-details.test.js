@@ -47,7 +47,7 @@ test("the pin footer, offline shell and safe iOS font contract exist",()=>{
  const html=read("index.html"),sw=read("sw.js"),css=read("styles.css");
  const section=html.split('<section id="pinPanel"')[1].split("</section>")[0];
  assert.ok(section.includes('id="pinNotes"'));
- assert.ok(section.includes('class="pin-navigation-row"'));
+ assert.ok(section.includes('id="pinRoutingTools"'));
  assert.equal((section.match(/ disabled/g)||[]).length,0,
    "All three pin routing actions must be enabled");
  assert.match(section,/id="pinRouteWaypoint"[^>]*aria-pressed="false"/);
@@ -92,7 +92,6 @@ test("external links use the selected pin coordinates without hiding routing or 
  const f=fixture();f.controller.render({id:"p",lat:46.0207,lng:7.7491,note:"Notiz"});
  f.fire("pinRouteStart");f.fire("pinWeather");
  assert.equal(f.elements.pinWeather.attrs.href,"https://weather.apple.com/?lat=46.0207&long=7.7491");
- assert.equal(f.elements.pinWebcam.attrs.href,"https://opencam.live/globe?lat=46.0207&lng=7.7491&zoom=11&view=2d");
  assert.equal(f.elements.pinRoutingStartBlock.classes.has("hidden"),false);
  f.controller.render({id:"p",lat:47,lng:8,note:"Notiz"});
  assert.equal(f.elements.pinWeather.attrs.href,"https://weather.apple.com/?lat=47&long=8");

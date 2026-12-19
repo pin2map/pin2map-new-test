@@ -3,7 +3,10 @@
 (function(root){
   function normalizeHref(value){
     try{
-      const url=new URL(String(value??"").trim());
+      const input=String(value??"").trim();
+      const address=/^www\./i.test(input)?"https://"+input:
+        /^[^\s@/:]+@[^\s@]+\.[^\s@]+$/.test(input)?"mailto:"+input:input;
+      const url=new URL(address);
       const blocked=["javascript:","data:","vbscript:","file:","blob:","about:"];
       return blocked.includes(url.protocol)?null:url.href;
     }catch{return null;}
@@ -31,7 +34,7 @@
     const explicit=normalizeRanges(note,ranges);
     const links=explicit.filter(range=>range.href);
     let next=0;
-    for(const match of note.matchAll(/\bhttps?:\/\/[^\s<>"'\u0000-\u001f]+/gi)){
+    for(const match of note.matchAll(/\b(?:https?:\/\/|www\.)[^\s<>"'\u0000-\u001f]+|[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/giu)){
       const start=match.index;
       let label=match[0].replace(/[.,!?;:]+$/u,"");
       for(const [open,close] of [["(",")"],["[","]"],["{","}"]]){

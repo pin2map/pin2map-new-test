@@ -40,17 +40,18 @@
    }
    this.list.scrollTop=0;
   }
-  choose(pins,position,{kind,currentPinId,canRemove=false}={}){
+  choose(pins,position,{kind,currentPinId,canRemove=false,otherEndpoint=false}={}){
    if(this.dialog.open)return Promise.resolve(null);
    const endpoint=kind==="start"?"Start":"Ziel";
-   const title=kind?endpoint:"Sofortnavigation";
+   const title=kind?endpoint+(otherEndpoint?" festlegen":""):"Sofortnavigation";
    this.title.textContent=title;
+   this.dialog.classList.toggle("choose-route-target",otherEndpoint&&kind==="target");
    this.closeButton.setAttribute("aria-label",title+" schließen");
    this.searchLabel.textContent=endpoint+"-Pin suchen";
    this.list.setAttribute("aria-label",endpoint+"-Pins");
-   this.currentPin.hidden=!kind;
+   this.currentPin.hidden=!kind||otherEndpoint;
    this.currentPin.textContent="Aktueller Pin als "+endpoint;
-   this.removeEndpoint.hidden=!canRemove;
+   this.removeEndpoint.hidden=!canRemove||otherEndpoint;
    this.removeEndpoint.textContent=endpoint+" entfernen";
    this.search.value="";
    this.location.hidden=true;

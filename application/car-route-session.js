@@ -420,6 +420,12 @@
    this.allVisibleActive=false;
    void this.recalculate();
   }
+  endpoints(start,target){
+   this.plan.setEndpoint("start",start);
+   this.plan.setEndpoint("target",target);
+   this.allVisibleActive=false;
+   void this.recalculate();
+  }
   waypoint(id){if(this.mode==="transit")return;if(this.plan.removeWaypoint(id)||this.plan.addWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}else this.publish();}
   removeWaypoint(id){if(this.plan.removeWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}}
   addVisible(ids){const n=this.plan.addVisible(ids);if(n)void this.recalculate();return n;}

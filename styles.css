@@ -376,7 +376,7 @@ body.pin-open .pin-dialog-tip:not(.hidden){display:block}
   stroke-linecap:round;stroke-linejoin:round;
   pointer-events:none
 }
-#pinPanel .pin-actions :is(#pinWebcam,#pinWeather).p2m-icon-control,
+#pinPanel .pin-actions #pinWeather.p2m-icon-control,
 button.p2m-icon-control{
   appearance:none;display:inline-flex;align-items:center;justify-content:center;
   box-sizing:border-box;flex-shrink:0;aspect-ratio:1;
@@ -394,7 +394,7 @@ button.p2m-icon-control{
 }
 button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
-#pinPanel .pin-actions :is(#pinWebcam,#pinWeather):focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
+#pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
 button:not(.p2m-icon-control):not(.result):not(.inline-button){
   border-radius:7px;
@@ -599,7 +599,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 /* All circular buttons in rows 1, 3, 5 and in the footer use the exact
    same diameter. CSS SVG dimensions do not alter 24x24 viewBox geometry. */
 #pinPanel button:is(#deletePin,#movePin,#closePin,#showPinLayer,#pinLayerTrigger,#pinWikipedia),
-#pinPanel .pin-actions :is(#pinWebcam,#pinWeather),
+#pinPanel .pin-actions #pinWeather,
 #pinPanel .pin-navigation-row button{
   --p2m-button-size:var(--p2m-pin-dialog-action-size);
   box-sizing:border-box!important;display:inline-flex!important;
@@ -747,7 +747,7 @@ body.pin-note-editor-open{overflow:hidden}
 /* One dialog-owned mouse hover contract; no sticky hover on touch. The
    explicit selector beats earlier global and component color overrides. */
 @media(hover:hover) and (pointer:fine){
-  #pinPanel .pin-actions :is(#pinWebcam,#pinWeather):hover,
+  #pinPanel .pin-actions #pinWeather:hover,
   #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
   #pinPanel .pin-navigation-row .pin-nav-add:hover,
   #pinPanel .pin-navigation-row button:not(:disabled):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)):hover,
@@ -3546,7 +3546,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  transform:none;flex:none;
 }
 
-#pinPanel .pin-actions :is(#pinWebcam,#pinWeather){text-decoration:none}
+#pinPanel .pin-actions #pinWeather{text-decoration:none}
 
 .weather-legend{background:#fff;border:1px solid #ccd2dc;border-radius:10px;padding:5px 10px}
 .weather-legend > div{display:flex;gap:8px;justify-content:space-between;padding:7px 0}
@@ -3640,3 +3640,47 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .project-tag-error{flex-basis:100%;font-size:13px;color:#a21d32}
 .project-tag-settings-row button{font-size:12px}
 .project-tag-settings-row button:disabled{cursor:default}
+
+#pinPanel .pin-command-row{grid-template-columns:minmax(0,1fr)}
+#pinPanel .pin-routing-tools{box-sizing:border-box;right:auto}
+#pinPanel .pin-routing-tools .pin-navigation-group{margin:8px 0;padding:4px 6px 6px}
+#pinPanel .pin-routing-tools .pin-navigation-external .pin-navigation-buttons{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px
+}
+#pinPanel .pin-navigation-external .pin-navigation-buttons button{
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
+ min-width:0;width:auto;height:auto;min-height:44px;padding:4px;line-height:1.15;
+ border:1px solid #aebfce;border-radius:6px;background:#edf2f7;color:#233c58;font-size:11px
+}
+#pinPanel .pin-navigation-external .pin-navigation-buttons svg{width:17px;height:17px;display:block}
+#pinPanel .pin-routing-tools .pin-navigation-routing .pin-navigation-buttons{
+ display:flex;justify-content:space-between;gap:4px
+}
+#pinRouteChooseTarget svg{transform:rotate(180deg)}
+.project-tag-dialog .project-tag-controls button{
+ min-height:36px;padding:9px 12px;border:1px solid #bdcbd9;border-radius:7px;font-size:14px;font-weight:700
+}
+.project-tag-dialog .project-tag-controls button:last-child{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
+#pinNoteEditorMode{
+ display:flex;align-items:center;gap:7px;min-width:0;padding:0;
+ background:none;color:inherit;border:0;border-radius:0;font:inherit;text-align:left
+}
+#pinNoteEditorModeIcon{display:flex;color:#18713b}
+#pinNoteEditorModeIcon svg{width:20px;height:20px}
+.pin-note-editor.is-note-writing #pinNoteEditorModeIcon{color:#c9202b}
+.pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
+.pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
+.pin-note-editor.is-desktop #pinNoteEditorMode{cursor:default}
+
+#pinPanel .pin-navigation-external #pinNavCopy{background:#1679e5;color:#fff}
+#pinPanel .pin-navigation-external #pinNavCopy.is-copied{background:#52606d;color:#fff}
+#pinPanel .pin-navigation-external .pin-navigation-buttons span.p2m-icon-control{
+ width:17px;height:17px;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none
+}
+
+#pinNoteEditorMode:disabled{opacity:1;cursor:default}
+#quickMapRouteTarget.choose-route-target #quickMapRouteTargetTitle svg{transform:rotate(180deg)}
+
+@media (hover:hover) and (pointer:fine){
+ #pinPanel .pin-navigation-external #pinNavCopy:hover{background:#52606d;color:#fff}
+}

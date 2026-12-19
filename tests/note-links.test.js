@@ -80,3 +80,13 @@ test("linked pin, lake and river notes remain paired through object updates, bac
   for(const collection of ["pins","areas","rivers"])
     assert.deepEqual(synced.project[collection],project[collection]);
 });
+
+test("notes recognize HTTP, www and email and support explicit app URLs",()=>{
+  const text="http://example.org/a, www.example.net. und fred@example.com!";
+  assert.deepEqual(getLinks(text,[]).map(link=>link.href),[
+    "http://example.org/a","https://www.example.net/","mailto:fred@example.com"
+  ]);
+  assert.equal(normalizeHref("obsidian://open?vault=Privat"),"obsidian://open?vault=Privat");
+  assert.equal(normalizeHref("mailto:fred@example.com"),"mailto:fred@example.com");
+  assert.equal(normalizeHref("javascript:alert(1)"),null);
+});

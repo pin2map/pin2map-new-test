@@ -496,7 +496,6 @@
       <li><a href="https://www.bahn.de/" target="_blank" rel="noopener">Deutsche Bahn</a> – Übernahme der ÖPNV-Suche in den DB-Fahrplan.</li>
       <li><a href="https://maps.apple.com/" target="_blank" rel="noopener">Apple Karten</a> – externe Kartenansicht und Navigation.</li>
       <li><a href="https://de.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> – Suche nach dem Namen eines Pins oder Gebiets.</li>
-      <li><a href="https://opencam.live/" target="_blank" rel="noopener">OpenCam</a> – Webcams in der Umgebung des Pins.</li>
       <li><a href="https://weather.apple.com/" rel="noopener">Apple Wetter</a> – Wetter am Pin.</li>
     </ul>
   </section>
@@ -554,26 +553,25 @@
     <p id="pinCoords" class="sr-only" aria-live="off"></p>
     <p id="pinHiddenInfo" class="muted small hidden">Dieser Pin liegt in einer ausgeblendeten Ebene. <button id="showPinLayer" type="button" data-pin-icon="eye" title="Ebene einblenden" aria-label="Ebene einblenden"></button></p>
     <div id="pinCommandRow" class="pin-command-row" aria-label="Routing und Schlagwörter">
-      <button id="pinRoutingToolsButton" type="button" data-pin-icon="route-arrow-right" aria-label="Routing" title="Routing" aria-expanded="false" aria-controls="pinRoutingTools"></button>
     </div>
     <div id="pinRoutingTools" class="pin-routing-tools hidden" role="dialog" aria-label="Routing">
       <strong>Routing</strong>
-      <div class="pin-navigation-row" aria-label="Navigation und Routing">
       <fieldset class="pin-navigation-group pin-navigation-external"><legend>Navi extern</legend>
         <div class="pin-navigation-buttons">
-          <div class="pin-routing-action"><button type="button" id="pinNavCopy" class="pin-nav-add" data-pin-icon="map-pin-check" title="Pin-Koordinaten kopieren" aria-label="Pin-Koordinaten kopieren"></button><label for="pinNavCopy">Koordinaten kopieren</label></div>
-          <div class="pin-routing-action"><button type="button" id="pinNavApple" class="pin-nav-apple" data-pin-icon="apple-brand" title="Navigieren mit Apple" aria-label="Navigieren mit Apple"></button><label for="pinNavApple">Navigieren mit Apple</label></div>
-          <div class="pin-routing-action"><button type="button" id="pinNavSatellite" class="pin-nav-apple" data-pin-icon="apple-brand" title="Apple Satellit" aria-label="Apple Satellit"></button><label for="pinNavSatellite">Apple Satellit</label></div>
+          <button type="button" class="pin-nav-add" id="pinNavCopy"><span class="pin-nav-icon" data-pin-icon="map-pin-check"></span><span>Koordinaten kopieren</span></button>
+          <button type="button" id="pinNavApple"><span data-pin-icon="apple-brand"></span><span>Navigieren mit Apple</span></button>
+          <button type="button" id="pinNavSatellite"><span data-pin-icon="apple-brand"></span><span>Apple Satellit</span></button>
         </div>
       </fieldset>
       <fieldset class="pin-navigation-group pin-navigation-routing"><legend>pin2map Routing</legend>
         <div class="pin-navigation-buttons">
-          <div class="pin-routing-action"><button type="button" id="pinRouteStart" class="pin-nav-start" data-pin-icon="arrow-up-right" title="Routing-Start festlegen" aria-label="Routing-Start festlegen" aria-controls="pinRoutingStartBlock" aria-pressed="false"></button><label for="pinRouteStart">Routing-Start festlegen</label></div>
-          <div class="pin-routing-action"><button type="button" id="pinRouteWaypoint" class="pin-nav-waypoint" data-pin-icon="plus" title="Als Zwischenziel hinzufügen" aria-label="Als Zwischenziel hinzufügen" aria-pressed="false"></button><label for="pinRouteWaypoint">Pin als Zwischenziel</label></div>
-          <div class="pin-routing-action"><button type="button" id="pinRouteTarget" class="pin-nav-target" data-pin-icon="goal" title="Routing-Ziel festlegen" aria-label="Routing-Ziel festlegen" aria-controls="pinRoutingTargetBlock" aria-pressed="false"></button><label for="pinRouteTarget">Routing-Ziel festlegen</label></div>
+          <button type="button" id="pinRouteStart" class="pin-nav-start" data-pin-icon="arrow-up-right" title="Aktueller Pin als Start" aria-label="Aktueller Pin als Start" aria-pressed="false"></button>
+          <button type="button" id="pinRouteChooseStart" data-pin-icon="route-arrow-right" title="Anderen Start wählen" aria-label="Anderen Start wählen" aria-haspopup="dialog"></button>
+          <button type="button" id="pinRouteWaypoint" class="pin-nav-waypoint" data-pin-icon="plus" title="Als Zwischenziel hinzufügen" aria-label="Als Zwischenziel hinzufügen" aria-pressed="false"></button>
+          <button type="button" id="pinRouteChooseTarget" data-pin-icon="route-arrow-right" title="Anderes Ziel wählen" aria-label="Anderes Ziel wählen" aria-haspopup="dialog"></button>
+          <button type="button" id="pinRouteTarget" class="pin-nav-target" data-pin-icon="goal" title="Aktueller Pin als Ziel" aria-label="Aktueller Pin als Ziel" aria-pressed="false"></button>
         </div>
       </fieldset>
-      </div>
     </div>
     <div id="pinGpxActions" class="pin-gpx-actions hidden" role="group" aria-label="GPX-Track">
       <button id="pinGpxRoute" type="button" aria-pressed="false">Route</button>
@@ -595,14 +593,14 @@
     <div class="pin-actions">
       <div id="pinLayerPicker" class="pin-layer-picker"><span id="pinLayerLabel" class="sr-only">Ebene auswählen</span><select id="pinLayer" class="pin-layer-native-select" aria-hidden="true" tabindex="-1"></select><button id="pinLayerTrigger" type="button" class="pin-layer-trigger" aria-labelledby="pinLayerLabel" aria-haspopup="listbox" aria-expanded="false"></button><div id="pinLayerMenu" class="pin-layer-menu hidden" role="listbox" aria-labelledby="pinLayerLabel"></div></div>
       <button id="movePin" type="button" class="secondary" data-pin-icon="pin-relocate" title="Pin verschieben" aria-label="Pin verschieben"></button>
+      <button id="pinRoutingToolsButton" type="button" data-pin-icon="route-arrow-right" aria-label="Routing" title="Routing" aria-expanded="false" aria-controls="pinRoutingTools"></button>
       <button id="pinWikipedia" type="button" title="Wikipedia zum Pin-Namen suchen" aria-label="Wikipedia zum Pin-Namen suchen"><img class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg" alt="" aria-hidden="true"></button>
-      <a id="pinWebcam" data-pin-icon="webcam" title="Webcams – OpenCam" aria-label="Webcams – OpenCam" target="_blank" rel="noopener noreferrer"></a>
       <a id="pinWeather" data-pin-icon="thermometer-snowflake" title="Apple Wetter" aria-label="Apple Wetter"></a>
       <button id="closePin" type="button" class="pin-ok-button" data-close="pinPanel" title="Dialog schließen" aria-label="Dialog schließen">OK</button>
     </div>
   </section>
   <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Pin Notizen">
-    <header class="pin-note-editor-header"><strong id="pinNoteEditorTitle">Pin Notizen</strong></header>
+    <header class="pin-note-editor-header"><button id="pinNoteEditorMode" type="button"><span id="pinNoteEditorModeIcon"></span><strong id="pinNoteEditorTitle">Pin Notizen</strong></button></header>
     <div id="pinNoteEditorText" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Pin-Notizen bearbeiten" data-placeholder="Notiz eingeben …"></div>
     <footer class="pin-note-editor-actions">
       <button id="pinNoteInsertDate" type="button">Datum</button>
