@@ -136,6 +136,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await choiceDialog.getByRole("searchbox",{name:"Start-Pin suchen"}).fill("Donautest");
    await choiceDialog.getByRole("button",{name:"Ulm",exact:true}).click();
    await choiceDialog.waitFor({state:"hidden"});
+   await page.waitForFunction(()=>document.querySelector("#pinRouteTarget").getAttribute("aria-pressed")==="true");
    assert.equal(await page.locator("#pinRoutingTools").isVisible(),true);
    assert.equal(await page.locator("#pinName").inputValue(),"Stuttgart");
    assert.equal(await page.locator("#pinRouteTarget").getAttribute("aria-pressed"),"true");
