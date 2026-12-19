@@ -39,6 +39,17 @@ async function verify(engine){
     await page.waitForFunction(host=>[...document.images].some(
       img=>img.src.startsWith(host)&&img.naturalWidth===256),tileHost);
     assert.equal(await german.getAttribute("aria-pressed"),"true");
+    assert.equal(await page.locator('#settingsServicesContent a[href^="mailto:"]').count(),1);
+    let installedTileRequests=0;
+    await page.route(tileHost+"**",route=>{installedTileRequests++;return route.abort();});
+    await page.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.waitForFunction(()=>[...document.images].some(
+      img=>img.src.startsWith("https://tile.openstreetmap.org/")));
+    await page.locator("#basemapButton").click();
+    assert.equal(await german.isHidden(),true);
+    assert.equal(installedTileRequests,0);
+
   }finally{await browser.close();}
 }
 (async()=>{
