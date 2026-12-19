@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-19 (Entwicklung **v504 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-19 (Entwicklung **v507 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v507 – Routing im Pin-Dialog, mobile Notizen und Fluss-Autozoom
+
+Der Routing-Unterdialog nutzt die Fläche der Ebenenzuweisung. Drei rechteckige Aktionen für externe Navigation stehen über den fünf runden pin2map-Routingaktionen. Die äußeren Buttons setzen oder entfernen den aktuellen Pin direkt als Start oder Ziel. Die beiden inneren Endpunktauswahlen ergänzen den aktuellen Pin als Gegenpunkt und kehren in den geöffneten Routing-Unterdialog zurück. „Start 2“ verwendet das Lucide-Symbol `route-arrow-right` in normaler Ausrichtung. „Ziel 2“ dreht dasselbe Symbol um 180 Grad. Webcam-Aufrufe entfallen. Routing und Wikipedia befinden sich unten, die Schlagwörter beanspruchen die volle Dialogbreite. „Fertig“ in der Schlagwortauswahl hat die Größe und das Grün des Notizeditors.
+
+In mobilen Pin-Notizen öffnen Links direkt. Ein Tipp auf übrigen Text öffnet den erweiterten Editor, Scrollgesten bleiben möglich. Vorhandener Text startet im Lesemodus, eine leere Notiz im Schreibmodus. Der Titel schaltet den Modus um und erhält Auswahl und Scrollposition. Der Schreibrahmen bleibt auch bei fokussiertem Textfeld signalrot. Die URL-Maske fokussiert die Internetadresse. HTTP(S), `www.` und E-Mail-Adressen werden automatisch erkannt. Explizite externe Protokolle wie `mailto:` und `obsidian:` bleiben möglich. Aktive Skript- und Daten-URLs werden abgewiesen.
+
+Der geladene Flussverlauf passt bei der Anzeige und beim manuellen Autozoom in den Kartenausschnitt. OSM Deutsch ist nach Nutzerbestätigung auch in der installierten PWA auswählbar und nutzt den HTTP-Cache des Browsers.
+
+905 Node-Tests, Modular Core, Architektur, Routing, das eigenständige WebKit-Gate und der vollständige Pages-Prüflauf bestanden. Chromium und WebKit bestätigten die neue mobile Notizbedienung auf der HTTPS-Preview. Die Chromium-Geometrieprüfung bestätigte die Flussausdehnung auch beim manuellen Autozoom. Worker und geprüfte Module entsprechen dem isolierten Build aus Commit `2ce188ca`. Die erste Modular-Core-Ausführung erreichte beim Öffnen des Kartenaktionsdialogs das Zeitlimit. Der unveränderte Folgelauf bestand. Nach Zeitlimits bei der Worker-Installation und beim WebKit-Start des Flächenhierarchie-Tests wurde die Startdiagnose ergänzt. Erhält der Test ein Dokument ohne App, lädt er die gleiche Preview einmal erneut und prüft anschließend alle bisherigen Anforderungen. Der separate HTTPS-Lauf sowie der Test mit simulierter HTTP-502-Fehlerseite bestanden in beiden Browsern. Ein separater Chromium-Lauf bestätigte die Aktivierung mit 218 App-Shell-Einträgen. Physische Geräte wurden nicht geprüft. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/50534457123) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/50531179455) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/50534457212) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/50531179383) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/50531179395)
 
 ### v504 – Schlagwortdialog und Routing-Unterdialog
 
