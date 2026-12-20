@@ -387,11 +387,28 @@ if(!/^https:\/\//.test(base))throw Error("Set PIN2MAP_LIVE_PREVIEW");
         await page.locator("#layersButton").click();
         assert.equal(await page.locator("#layersPanel").isVisible(),false);
 
-        const sw=await page.evaluate(async()=>{
-          const registration=await navigator.serviceWorker.ready;
-          return !!registration.active;
-        });
-        assert.equal(sw,true);
+        // An interrupted install can leave serviceWorker.ready pending forever.
+        // Retry only that startup, then require an active worker in the same scope.
+        const waitForWorker=timeout=>page.waitForFunction(async scope=>{
+          const registration=await navigator.serviceWorker.getRegistration(scope);
+          return registration?.scope===scope&&registration.active?.state==="activated";
+        },base,{timeout,polling:250});
+        try{
+          await waitForWorker(25000);
+        }catch(error){
+          if(error.name!=="TimeoutError")throw error;
+          const state=await page.evaluate(async scope=>{
+            const registration=await navigator.serviceWorker.getRegistration(scope);
+            return {
+              installing:registration?.installing?.state,
+              waiting:registration?.waiting?.state,
+              active:registration?.active?.state
+            };
+          },base);
+          console.warn("Preview worker activation is pending",name,state);
+          await page.reload({waitUntil:"domcontentloaded",timeout:35000});
+          await waitForWorker(40000);
+        }
         await page.reload({waitUntil:"domcontentloaded"});
         await page.waitForFunction(()=>Boolean(window.L)&&
           document.querySelector("#map.leaflet-container")&&
