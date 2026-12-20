@@ -30,7 +30,19 @@
   }
   bind(){
    const scroller=this.el("routeScroll");
-   scroller.addEventListener("scroll",()=>this.syncSticky());
+   scroller.addEventListener("scroll",()=>{
+    this.syncSticky();
+    this.positionTransferChoices();
+   });
+   this.doc.defaultView.addEventListener("resize",()=>this.positionTransferChoices());
+   this.doc.addEventListener("pointerdown",event=>{
+    if(this.transferMenu&&!this.transferMenu.contains(event.target))this.transferMenu.open=false;
+   });
+   this.doc.addEventListener("keydown",event=>{
+    if(event.key!=="Escape"||!this.transferMenu?.open)return;
+    this.transferMenu.open=false;
+    this.transferMenu.querySelector("summary").focus();
+   });
    this.el("transitStickyButton").addEventListener("click",()=>scroller.scrollTo({top:0,behavior:"instant"}));
    const nativeTime=this.el("transitClock"),desktopTime=this.el("transitClockDesktop");
    const dayInput=this.el("transitDate"),modeInput=this.el("transitWhen");
@@ -86,6 +98,18 @@
     nativeTime.value=value;desktopTime.value=value;
     this.el("transitClockLabel").textContent=value;
    });
+   this.el("transitNow").addEventListener("click",()=>{
+    const now=Date.now(),when=modeInput.value;
+    this.onQuery({time:now,when,arriveBy:when==="arrive"});
+    // The edit fields render from the query. Animate the two labels so
+    // repeated presses restart the feedback without leaving a timer behind.
+    for(const input of [dayInput,nativeTime]){
+     const field=input.parentElement;
+     field.getAnimations().forEach(animation=>animation.cancel());
+     field.animate([{backgroundColor:"var(--p2m-confirm-background)"},{backgroundColor:"var(--p2m-confirm-background)"},{backgroundColor:"#fff"}],
+      {duration:1050});
+    }
+   });
    this.el("transitSearch").addEventListener("click",()=>{
     if(this.doc.activeElement===desktopTime)desktopTime.blur();
     update();this.onSearch();
@@ -109,6 +133,16 @@
      this.el("transitDate").value+"T"+this.el("transitClock").value,transit.query.arriveBy);
     if(url)this.open(url);
    });
+  }
+  positionTransferChoices(){
+   const menu=this.transferMenu;
+   if(!menu?.open||!menu.isConnected)return;
+   const scroller=this.el("routeScroll").getBoundingClientRect();
+   const anchor=menu.querySelector("summary").getBoundingClientRect();
+   if(anchor.bottom<=scroller.top||anchor.top>=scroller.bottom){menu.open=false;return;}
+   const choices=menu.querySelector(".transit-transfer-choices");
+   choices.style.left=Math.max(scroller.left+4,anchor.left-6-choices.offsetWidth)+"px";
+   choices.style.top=Math.max(scroller.top+4,Math.min(anchor.top,scroller.bottom-choices.offsetHeight-4))+"px";
   }
   renderColors(){
    const signals=this.getSignals();
@@ -263,6 +297,18 @@
      trigger.setAttribute("aria-label",actionLabel);trigger.title=actionLabel;
      trigger.append(this.icons.svg(backwards?"chevrons-left":"chevrons-right",this.doc));menu.append(trigger);
      const choices=this.doc.createElement("div");choices.className="transit-transfer-choices";
+     choices.setAttribute("popover","manual");
+     menu.addEventListener("toggle",()=>{
+      if(menu.open&&menu.isConnected){
+       if(this.transferMenu&&this.transferMenu!==menu)this.transferMenu.open=false;
+       this.transferMenu=menu;
+       choices.showPopover();
+       this.positionTransferChoices();
+      }else{
+       if(choices.matches(":popover-open"))choices.hidePopover();
+       if(this.transferMenu===menu)this.transferMenu=null;
+      }
+     });
      for(const delay of [5,10,15,20,30,45,60,90]){
       const action=text("transit-transfer-delay",(backwards?"−":"+")+delay+" min","button");
       action.type="button";action.disabled=continuing;
@@ -278,6 +324,7 @@
     }
     return items;
    });
+   this.transferMenu=null;
    list.replaceChildren(...rows);
    if(focused!=null)list.querySelector('.transit-leg[data-leg="'+focused+'"]')?.focus({preventScroll:true});
   }

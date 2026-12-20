@@ -52,7 +52,6 @@
   });
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
-  let routeEndpointPinId=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
   let pendingNewGpsPinId=null,temporaryInfoPin=null;
@@ -348,9 +347,8 @@
     },
     onRouteAction:kind=>{
       const pin=selectedPin();if(!pin||!routeSession)return;
-      routeEndpointPinId=pin.id;
-      if(!routeSession.snapshot().ready)routePanel.setVisible(true);
       routeSession.endpoint(kind,pin.id);
+      showCompletedRoute();
     },
     onChooseEndpoint:async kind=>{
       const pin=selectedPin();if(!pin||!routeSession||!quickRouteDialog)return;
@@ -365,11 +363,8 @@
         other=navigation.nearbyPin(state.pins.filter(item=>item.id!==pin.id),point)||gpsLocation.save(point);
       }
       if(!other)return;
-      if(selectedPin()?.id!==pin.id)selectPin(pin.id);
-      routeEndpointPinId=pin.id;
-      routePanel.setVisible(false);
       routeSession.endpoints(kind==="start"?other.id:pin.id,kind==="start"?pin.id:other.id);
-      if(!pinNavigation.open)pinNavigation.toggle();
+      showCompletedRoute();
     },
     onWaypointAction:()=>{
       pinNavigation.close();
@@ -945,12 +940,14 @@
     const pin=selectedPin();
     if(pinTagField)tagPicker.summary(pinTagField,pin?.tagIds);
     routePanel?.syncPinButtons(pin);
-    if(routeEndpointPinId&&pin?.id!==routeEndpointPinId){
-      routeEndpointPinId=null;
-      routeMapView?.resumeFit();
-    }
+    if(!pin)routeMapView?.resumeFit();
   }
   function selectPin(id){pinSelection.select(id);}
+  function showCompletedRoute(){
+    if(!routeSession.snapshot().ready)return;
+    if(routePanel.isOpen()&&selectedPin())closeAllMapMenus();
+    routePanel.setVisible(true);
+  }
   function handleMarkerTap(id){pinSelection.handleMarkerTap(id);}
   function updateModeUI() {
     const picking=(uiState.moveMode||temporaryMove.isActive())&&!moveView.current();
@@ -1446,7 +1443,7 @@
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
       mapPort:mapAdapter,
       scheduleFrame:callback=>requestAnimationFrame(callback),
-      canAutoFit:()=>!routeEndpointPinId&&temporarySearchEntry?.kind!=="river",
+      canAutoFit:()=>!selectedPin()&&temporarySearchEntry?.kind!=="river",
       getLayout:()=>({
         map:$("map").getBoundingClientRect(),
         obstacles:[...document.querySelectorAll(".topbar,#app > button,#routePanelToggle,#carRoutePanel,#map .leaflet-control")]
@@ -1476,7 +1473,7 @@
       transitPanel,
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onLegSelect:index=>{routeMapView.fit(index);routeMapView.flash(index);},
-      onMode:mode=>routeSession.setMode(mode),
+      onMode:mode=>routeSession.setMode(mode,{departNow:mode==="transit"}),
       onActiveProfile:profile=>routeSession.setActiveProfile(profile),
       onVariantSelect:index=>routeSession.selectVariant(index),
       variantColors:window.Pin2MapCarRouteMapView.VARIANT_COLORS,
@@ -1527,7 +1524,6 @@
         window.open(window.Pin2MapAppleMapsLinks.routeUrl(start,target),"_blank","noopener,noreferrer");
       },
       onOpen:()=>{
-        routeEndpointPinId=null;
         closeAllMapMenus();
         for(const dialog of document.querySelectorAll("dialog[open]")){
           if(dialog.dispatchEvent(new Event("cancel",{cancelable:true})))dialog.close("cancel");

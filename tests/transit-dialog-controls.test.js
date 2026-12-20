@@ -1,10 +1,10 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..",file),"utf8");
-test("Transit controls use date, clock, departure/arrival, and explicit search in that order",()=>{
+test("Transit controls use date, clock, now, departure/arrival, and explicit search in that order",()=>{
  const html=source("index.html");
  const section=html.slice(html.indexOf('<div class="transit-controls">'),html.indexOf('<div id="transitSearchActivity"'));
- const ids=["transitDate","transitClock","transitWhen","transitSearch"];
+ const ids=["transitDate","transitClock","transitNow","transitWhen","transitSearch"];
  const positions=ids.map(id=>section.indexOf('id="'+id+'"'));
  assert.ok(positions.every(x=>x>=0));
  assert.deepEqual(positions,[...positions].sort((a,b)=>a-b));
@@ -46,5 +46,5 @@ test("iPad touch viewport inherits fixed document and disabled top-edge blur",()
 });
 test("departure or arrival mode leaves more visible space before magnifier",()=>{
  const css=source("styles.css");
- assert.match(css,/grid-template-columns:minmax\(0,1\.05fr\) minmax\(0,\.83fr\) minmax\(0,1\.05fr\) calc\(var\(--route-control-size\) \+ 10px\)/);
+ assert.match(css,/grid-template-columns:minmax\(0,1\.15fr\) minmax\(0,\.72fr\) var\(--route-control-size\) minmax\(0,1fr\) calc\(var\(--route-control-size\) \+ 10px\)/);
 });

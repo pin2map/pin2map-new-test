@@ -115,10 +115,14 @@
    Object.assign(this,saved);
    this.publish();
   }
-  setMode(mode){
+  setMode(mode,{departNow=false}={}){
    if(!["car","bicycle","pedestrian","transit"].includes(mode)||mode===this.mode)return;
    this.rememberView();
    this.mode=mode;
+   if(mode==="transit"&&departNow){
+    this.transitQuery={time:Date.now(),arriveBy:false,when:"depart"};
+    return this.startTransitSearch();
+   }
    return this.restoreView();
   }
   snapshotForJournal(){
@@ -418,13 +422,13 @@
    else if(this.plan[kind+"Id"]===id)return;
    else this.plan.setEndpoint(kind,id);
    this.allVisibleActive=false;
-   void this.recalculate();
+   void this.recalculate({startTransit:this.mode==="transit"});
   }
   endpoints(start,target){
    this.plan.setEndpoint("start",start);
    this.plan.setEndpoint("target",target);
    this.allVisibleActive=false;
-   void this.recalculate();
+   void this.recalculate({startTransit:this.mode==="transit"});
   }
   waypoint(id){if(this.mode==="transit")return;if(this.plan.removeWaypoint(id)||this.plan.addWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}else this.publish();}
   removeWaypoint(id){if(this.plan.removeWaypoint(id)){this.allVisibleActive=false;void this.recalculate();}}

@@ -969,3 +969,11 @@ Die Live-Abfrage zur S6 um 22:32 Uhr am 30.11.2026 belegte einen falsch verortet
 Die Start- und Zielschaltflächen öffnen den eigenständigen Dialog der Sofortnavigation mit dem Titel „Start“ oder „Ziel“. Zuerst steht „Aktueller Pin als Start“ beziehungsweise „Aktueller Pin als Ziel“. Bei gültiger GPS-Position folgt „Aktueller Standort“. Danach folgen die passende Suchbeschriftung, das Suchfeld und die Liste. Wie bei der Sofortnavigation findet die Suche Namen, Adressen und Notizen. Die Standortauswahl verwendet einen gespeicherten Pin innerhalb von 20 m oder legt über den GPS-Erstellungsweg einen Pin an.
 
 Nach der Auswahl oder nach Abbruch erscheint der ursprüngliche Pin-Dialog wieder, sofern der Pin weiterhin existiert. Die automatische Einpassung der Route wartet, bis der wieder geöffnete Pin-Dialog geschlossen wird. Eine erneute ausdrückliche Auswahl setzt denselben Endpunkt weiterhin. Ist der ursprüngliche Pin bereits dieser Endpunkt, erhält der Dialog unter der Liste eine separate Aktion „Start entfernen“ beziehungsweise „Ziel entfernen“. Die übrigen Routing-Einstellungen und der jeweils andere Endpunkt bleiben erhalten.
+
+### v510 – Routenvorschau und ÖPNV-Bedienung (20.12.2026)
+
+Sobald Start und Ziel gesetzt sind, öffnet sich die Haupt-Routenplanung, der Pin-Dialog schließt und die Karte passt die berechnete Route vollständig ein. Das gilt auch bei Auswahl des jeweils anderen Endpunkts aus dem Pin-Dialog. Beim Abbrechen bleibt der Pin-Dialog offen.
+
+Der Wechsel zu ÖPNV startet bei vorhandenen Endpunkten unmittelbar eine Abfahrtssuche zum aktuellen Zeitpunkt. Zwischen Uhrzeit und Abfahrt/Ankunft steht „Jetzt“ mit dem Symbol `calendar-clock`. Ein Klick setzt das lokale Datum und die lokale Uhrzeit und bestätigt beide Felder mit dem gemeinsamen Hellgrün. Die Eingabe allein löst keine weitere Suche aus. Die Lupe hat die Größe der übrigen runden Routing-Aktionen.
+
+Die zwei Zeilen jeder ÖPNV-Etappe sind jeweils mittig ausgerichtet. Das Menü für Zeitänderungen öffnet links am Chevron und hält die acht einzeiligen Optionen in zwei Spalten im sichtbaren Bereich.

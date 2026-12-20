@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v510 – Routenabschluss und ÖPNV-Dialog
+
+Beim Setzen beider Endpunkte öffnet sich die Haupt-Routenplanung, schließt den Pin-Dialog und passt den berechneten Verlauf vollständig in die Karte ein. Beim Wechsel zu ÖPNV startet die Abfahrtssuche sofort. „Jetzt“ stellt Datum und Uhrzeit ein und bestätigt beide Felder hellgrün. Die Etappenzeilen sind zentriert und die Zeitoptionen stehen einzeilig in einem zweispaltigen Menü links am Chevron.
+
 ### v509 – Dialoge, Pin-Notizen und GPS-Sofortnavigation
 
 Mobile Pin-Notizen nutzen rechts im Titel „Ändern“ oder „Fertig“ zum Moduswechsel und unten rechts „Schließen“. Ein gemeinsamer Umbruchpfad verarbeitet die Eingabetaste auch direkt hinter einem automatisch erkannten Link. Rechteckige Dialogaktionen orientieren sich an „Datum“. Vorhandene Schließen-Aktionen im Dialogkopf verwenden das graue X.

@@ -16,7 +16,7 @@ test("delete action remains available and the footer OK is size-token driven",()
   const del=rule("#pinPanel #deletePin.p2m-icon-control");
   const ok=rule("#pinPanel .pin-actions #closePin.pin-ok-button");
   assert.ok(del.includes("--p2m-button-bg:#bc2837;--p2m-button-ink:#fff"));
-  assert.ok(ok.includes("background:#c9eecb!important;color:#245b30!important"));
+  assert.ok(ok.includes("background:var(--p2m-confirm-background)!important;color:#245b30!important"));
   const html=fs.readFileSync(path.join(__dirname,"..","index.html"),"utf8");
   assert.ok(!html.includes('id="pinCreated"')&&!html.includes('id="pinUpdated"'));
   assert.ok(html.includes('id="deletePin"'));

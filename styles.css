@@ -656,7 +656,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   opacity:1;cursor:pointer;
 }
 #pinPanel .pin-actions #closePin.pin-ok-button{
-  background:#c9eecb!important;color:#245b30!important;
+  background:var(--p2m-confirm-background)!important;color:#245b30!important;
   border:1px solid #a6ceaa!important;font-size:14px!important;font-weight:750!important;
   box-shadow:var(--p2m-button-shadow);
 }
@@ -749,7 +749,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   background:#edf1f5;color:#26394c;font-weight:700;font-size:14px;
 }
 .pin-note-editor-actions button:last-child{
-  background:#c9eecb;color:#245b30;border-color:#a6ceaa;
+  background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa;
 }
 .pin-note-editor-spacer{flex:1}
 body.pin-note-editor-open{overflow:hidden}
@@ -1915,7 +1915,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-round svg{width:22px;height:22px}
 #app .geometry-editor .geometry-remove{background:#bc2837;border-color:#a81f2e;color:#fff}
 #app .geometry-editor .geometry-remove svg{stroke:#fff}
-#app .geometry-editor .geometry-ok{background:#c9eecb;border-color:#a6ceaa;color:#245b30}
+#app .geometry-editor .geometry-ok{background:var(--p2m-confirm-background);border-color:#a6ceaa;color:#245b30}
 #app .geometry-editor .geometry-round[aria-expanded="true"]{
   background:#1764bf;border-color:#1764bf;color:white;
 }
@@ -2092,7 +2092,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #geometryLayerMenu .pin-layer-filter-clear svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-empty{margin:6px;padding:8px;color:#61748a}
 #geometryMobileNoteEditor #geometryNoteEditorText{box-sizing:border-box;flex:1;min-height:70px;width:100%;padding:12px;border:1px solid #c7cfd9;border-radius:11px;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui}
-#geometryMobileNoteEditor #geometryNoteEditorDone{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
+#geometryMobileNoteEditor #geometryNoteEditorDone{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
 
 /* The destructive area action uses the same region asset as search, visibly crossed out. */
 #app .geometry-editor .geometry-remove{position:relative}
@@ -2101,10 +2101,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 
 /* Shared object-dialog owner: all four variants receive the same core controls. */
 .object-editor .object-editor-actions .object-dialog-ok{
-  border-radius:50%;background:#c9eecb;color:#245b30;
+  border-radius:50%;background:var(--p2m-confirm-background);color:#245b30;
   border:1px solid #a6ceaa;font-weight:750;
 }
-#app .geometry-editor .geometry-ok.object-dialog-ok{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
+#app .geometry-editor .geometry-ok.object-dialog-ok{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
 #app .geometry-editor .geometry-ok.object-dialog-ok svg{display:none}
 #app .geometry-editor .geometry-ok.object-dialog-ok{font-size:14px}
 .object-delete-art{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px}
@@ -3249,7 +3249,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-route-active .car-route-primary{grid-template-columns:calc(50% + 7px) minmax(0,1fr);align-items:center;position:relative}
 #app .transit-route-active .car-route-transport{grid-column:1;grid-row:1}
 #app .transit-route-active .transit-controls{
- display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.83fr) minmax(0,1.05fr) calc(var(--route-control-size) + 10px);
+ display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.72fr) var(--route-control-size) minmax(0,1fr) calc(var(--route-control-size) + 10px);
  gap:5px;align-items:center
 }
 #app .transit-route-active .car-route-secondary-row,
@@ -3269,7 +3269,12 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-select>span{position:absolute;right:5px;pointer-events:none}
 #app .transit-select .p2m-lucide{height:12px;width:12px}
 #app .transit-controls .transit-field{padding-inline:2px;font-size:clamp(10px,2.8vw,13px)}
-#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d;margin-left:10px}
+#app .transit-route-active #transitSearch{--p2m-button-ink:#b8182d;--p2m-button-border:#b8182d;margin-left:10px;min-block-size:var(--route-control-size)}
+#carRoutePanel #transitNow.dialog-button{
+ --dialog-button-height:var(--route-control-size);
+ display:grid;place-items:center;height:var(--route-control-size);padding:0;
+}
+#transitNow svg{width:18px;height:18px}
 #app .transit-mode-picker .car-route-transport{grid-column:1/-1;z-index:3;background:#fff}
 #app .transit-route-active #routeSummary{font-size:clamp(10px,3vw,13px)}
 #app .transit-route-active .car-route-head{gap:5px}
@@ -3287,8 +3292,8 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-route-active .transit-leg{
  display:grid;grid-template-columns:1.75em minmax(4.9em,max-content) 1.25em minmax(0,1fr);
  grid-template-areas:"number depart origin origin" ". timing icon title";
- grid-template-rows:minmax(25px,auto) auto;
- gap:3px 7px;padding:7px 2px;align-items:start
+ grid-template-rows:25px auto;
+ gap:3px 7px;padding:7px 2px;align-items:center
 }
 #app .transit-leg-number{grid-area:number;border:1px solid var(--leg-color);color:var(--leg-color);
  border-radius:50%;width:1.65em;height:1.65em;display:grid;place-items:center;line-height:1;font-weight:750}
@@ -3378,11 +3383,15 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .transit-transfer-trigger::-webkit-details-marker{display:none}
 #app .transit-transfer-trigger svg{width:16px;height:16px}
 #app .transit-transfer-choices{
- position:absolute;z-index:6;right:0;top:32px;display:grid;grid-template-columns:1fr 1fr;gap:4px;
+ position:fixed;inset:auto;margin:0;width:max-content;height:max-content;
+ grid-template-columns:repeat(2,max-content);grid-auto-rows:var(--dialog-button-height);gap:4px;align-content:start;
  padding:5px;border:1px solid #b9cfe7;border-radius:7px;background:#fff;box-shadow:var(--shadow)
 }
-#app .transit-transfer-menu:not([open]) .transit-transfer-choices{display:none}
-#app .transit-transfer-delay,#app .transit-comparison button{
+#app .transit-transfer-choices:popover-open{display:grid}
+#carRoutePanel .transit-transfer-choices .transit-transfer-delay{
+ white-space:nowrap;overflow-wrap:normal;padding:5px 9px;
+}
+#app .transit-comparison button{
  white-space:nowrap;padding:5px 7px;border:1px solid #c6d4e4;border-radius:5px;
  color:#204567;background:#f0f6ff;font:inherit
 }
@@ -3664,7 +3673,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .project-tag-dialog .project-tag-controls button{
  min-height:36px;padding:9px 12px;border:1px solid #bdcbd9;border-radius:7px;font-size:14px;font-weight:700
 }
-.project-tag-dialog .project-tag-controls button:last-child{background:#c9eecb;color:#245b30;border-color:#a6ceaa}
+.project-tag-dialog .project-tag-controls button:last-child{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
 .pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
 .pin-note-editor.is-note-writing > .note-link-field:focus{outline:1px solid #c9202b;outline-offset:0}
 .pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
@@ -3683,6 +3692,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 
 :root{
+ --p2m-confirm-background:#c9eecb;
  --dialog-button-height:36px;
  --dialog-button-background:#edf1f5;
  --dialog-button-border:#bdcbd9;
@@ -3709,7 +3719,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .dialog-dismiss{margin-inline-start:auto}
 .pin-note-editor-header{justify-content:space-between;gap:12px}
 #pinNoteEditorMode{flex:none;padding:6px 12px}
-#pinNoteEditorMode.dialog-confirm{background:#c9eecb;color:#245b30;border:1px solid #a6ceaa}
+#pinNoteEditorMode.dialog-confirm{background:var(--p2m-confirm-background);color:#245b30;border:1px solid #a6ceaa}
 #plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
 #pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
 #pinPanel .pin-routing-tools .pin-navigation-group{
