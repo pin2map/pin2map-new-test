@@ -19,7 +19,7 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v510 – Routenabschluss und ÖPNV-Dialog
+### v511 – Routenabschluss und ÖPNV-Dialog
 
 Beim Setzen beider Endpunkte öffnet sich die Haupt-Routenplanung, schließt den Pin-Dialog und passt den berechneten Verlauf vollständig in die Karte ein. Beim Wechsel zu ÖPNV startet die Abfahrtssuche sofort. „Jetzt“ stellt Datum und Uhrzeit ein und bestätigt beide Felder hellgrün. Die Etappenzeilen sind zentriert und die Zeitoptionen stehen einzeilig in einem zweispaltigen Menü links am Chevron.
 

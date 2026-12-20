@@ -798,6 +798,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const confirmed=await page.locator(".transit-field").evaluateAll(fields=>
     fields.slice(0,2).map(field=>getComputedStyle(field).backgroundColor));
    assert.deepEqual(confirmed,["rgb(201, 238, 203)","rgb(201, 238, 203)"]);
+   if(await page.locator("#transitClockDesktop").isVisible()){
+    assert.equal(await page.locator("#transitClockDesktop").evaluate(input=>getComputedStyle(input).backgroundColor),
+     "rgba(0, 0, 0, 0)","The desktop clock input must let the green field background show through");
+   }
    const requestedMinute=await page.evaluate(()=>new Date(document.querySelector("#transitDate").value+
     "T"+document.querySelector("#transitClock").value).getTime());
    await searchButton.click();

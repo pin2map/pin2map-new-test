@@ -3310,7 +3310,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app #transitClockDesktop{display:none}
 @media(pointer:fine){
  #app #transitClockDesktop{display:block;opacity:1;text-align:center;box-sizing:border-box;border:0;
- border-radius:inherit;background:#fff;color:inherit;font:inherit;cursor:text;padding:0}
+ border-radius:inherit;background:transparent;color:inherit;font:inherit;cursor:text;padding:0}
  #app #transitClock,#app #transitClockLabel{display:none}
 }
 #app .transit-leg-critical,#app .transit-leg-critical .transit-leg-duration,

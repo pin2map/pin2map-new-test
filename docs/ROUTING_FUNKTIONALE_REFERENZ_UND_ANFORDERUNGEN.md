@@ -970,7 +970,7 @@ Die Start- und Zielschaltflächen öffnen den eigenständigen Dialog der Sofortn
 
 Nach der Auswahl oder nach Abbruch erscheint der ursprüngliche Pin-Dialog wieder, sofern der Pin weiterhin existiert. Die automatische Einpassung der Route wartet, bis der wieder geöffnete Pin-Dialog geschlossen wird. Eine erneute ausdrückliche Auswahl setzt denselben Endpunkt weiterhin. Ist der ursprüngliche Pin bereits dieser Endpunkt, erhält der Dialog unter der Liste eine separate Aktion „Start entfernen“ beziehungsweise „Ziel entfernen“. Die übrigen Routing-Einstellungen und der jeweils andere Endpunkt bleiben erhalten.
 
-### v510 – Routenvorschau und ÖPNV-Bedienung (20.12.2026)
+### v511 – Routenvorschau und ÖPNV-Bedienung (20.12.2026)
 
 Sobald Start und Ziel gesetzt sind, öffnet sich die Haupt-Routenplanung, der Pin-Dialog schließt und die Karte passt die berechnete Route vollständig ein. Das gilt auch bei Auswahl des jeweils anderen Endpunkts aus dem Pin-Dialog. Beim Abbrechen bleibt der Pin-Dialog offen.
 
