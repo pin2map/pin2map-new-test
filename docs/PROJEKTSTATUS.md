@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-20 (Entwicklung **v511 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-23 (Entwicklung **v512 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -22,6 +22,12 @@
 ### v512 – ÖPNV-Reisebegleitung und Pin-Sichtbarkeit beim Routing
 
 Die Kurzleiste zeigt die laut Fahrplan nächste Etappe und zählt bis zu ihrem Beginn herunter. Beim Zeitwechsel folgen Markierung und Karte der nächsten Etappe. Die manuelle Etappenwahl steuert Liste und Karte. Der erste Kartentipp außerhalb des Routing-Dialogs schließt ihn. Die neue gerätebezogene Routing-Einstellung blendet bei aktiver Route die übrigen Projekt-Pins aus.
+
+907 Node-Tests, Modulprüfungen, Architektur, Modular Core, Routing und das eigenständige WebKit-Gate bestanden. Chromium und WebKit prüften den Zeitwechsel mit kontrollierter Browseruhr, die manuelle Wahl, den Countdown, die Ansicht nach Ankunft, die Pin-Sichtbarkeit sowie den ersten Kartentipp zum Schließen der Routenplanung. Die automatische Markierung und Kartenhervorhebung folgen dem Wechsel der nächsten Etappe.
+
+Der vollständige Pages-Lauf einschließlich WebKit-Nachprüfung bestand. Auf der kanonischen HTTPS-Preview wurden HTML, der ausgelieferte Worker und zehn bytegleiche Anwendungsdateien geprüft. Chromium und WebKit meldeten `pin2map-preview-v512` als aktiven Worker. Die Abnahme auf physischen Geräten steht aus. Anwendungsstand `d44bbc6d5c1d8989258ea02cb2bfcb2f4a7165a8`.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51315925815) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51315925407) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51315925481) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51315925417) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51315925843)
 
 ### v511 – Routenabschluss und ÖPNV-Dialog
 
