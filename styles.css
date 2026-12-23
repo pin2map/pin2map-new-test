@@ -3337,11 +3337,16 @@ body.pin-open #app #routeToggleHolder{display:none}
   display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:2px 4px;
   border:0;background:none;color:inherit;font:600 12px/1.3 system-ui;text-align:left;
 }
-#app #transitStickyButton svg{width:23px;height:23px;flex:none}
-#app .transit-sticky-journey{min-width:0;display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:9px}
-#app .transit-sticky-journey strong{font-weight:800;font-variant-numeric:tabular-nums}
-#app .transit-sticky-journey > span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#app #transitStickyDay{align-self:center;white-space:nowrap;margin-right:6px;font-weight:750}
+#app #transitStickyLegNumber,#app #transitStickyCountdown{
+ white-space:nowrap;font-weight:800;font-variant-numeric:tabular-nums;
+}
+#app #transitStickyLegDetails{flex:1;min-width:0}
+#app #transitStickyLegDetails>span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#app #transitStickyLegSecond svg{display:inline-block;width:1em;height:1em;margin-inline:4px;vertical-align:-.15em}
+#app #transitStickyCountdown{font-size:clamp(14px,4vw,20px)}
+#app #transitStickyPast{white-space:nowrap;font-weight:800}
+#app #carRoutePanel.transit-following #routeScroll>:not(#routeLegs){display:none}
+#app #settingsRoutingContent #settingsHideRoutingPins{width:auto}
 
 
 #app #nameLabelMenu.basemap-menu{

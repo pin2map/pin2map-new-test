@@ -725,6 +725,9 @@
     createLine(positions,options={}) {
       return window.L.polyline(positions.map(p=>{const v=latLng(p);return [v.lat,v.lng];}),options).addTo(this.map);
     }
+    clearRouteLineFlash(line){
+      line.getElement()?.classList.remove("p2m-route-leg-flash");
+    }
     flashRouteLine(line){
       const element=line.getElement();
       if(!element)return;

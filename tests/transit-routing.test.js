@@ -1,6 +1,6 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict");
-const {assess,dbUrl}=require("../domain/transit-journey.js");
+const {assess,dbUrl,upcomingLeg}=require("../domain/transit-journey.js");
 const Search=require("../application/transit-route-search.js");
 const Provider=require("../adapters/routing/transit-routing-provider.js");
 const instant=Date.parse("2026-11-25T10:00:00Z");
@@ -285,4 +285,15 @@ test("no suitable journey is shown when Transitous expands beyond either search 
   const result=await search.search({waypoints:[{},{}],query:{time:instant,arriveBy},signal:new AbortController().signal});
   assert.deepEqual(result.journeys,[]);
  }
+});
+
+test("journey status uses the next scheduled leg and formats the countdown",()=>{
+ const minute=60000,journey={legs:[{start:0},{start:10*minute},{start:23*minute}],end:30*minute};
+ for(const [seconds,expected] of [
+  [23,"23 Sek."],[79,"1 Min. 19 Sek."],[120,"2 Min."],[1080,"18 Min."],
+  [3120,"52 Min."],[5580,"1:33 h"],[80040,"22:14 h"],[86400,"24:00 h"],[86401,"> 24 h"]
+ ])assert.deepEqual(upcomingLeg(journey,-seconds*1000),{status:"upcoming",index:0,countdown:expected});
+ assert.deepEqual(upcomingLeg(journey,4*minute),{status:"upcoming",index:1,countdown:"6 Min."});
+ assert.deepEqual(upcomingLeg(journey,24*minute),{status:"underway",index:2,countdown:"Unterwegs"});
+ assert.deepEqual(upcomingLeg(journey,30*minute),{status:"past"});
 });

@@ -977,3 +977,9 @@ Sobald Start und Ziel gesetzt sind, öffnet sich die Haupt-Routenplanung, der Pi
 Der Wechsel zu ÖPNV startet bei vorhandenen Endpunkten unmittelbar eine Abfahrtssuche zum aktuellen Zeitpunkt. Zwischen Uhrzeit und Abfahrt/Ankunft steht „Jetzt“ mit dem Symbol `calendar-clock`. Ein Klick setzt das lokale Datum und die lokale Uhrzeit und bestätigt beide Felder mit dem gemeinsamen Hellgrün. Die Eingabe allein löst keine weitere Suche aus. Die Lupe hat die Größe der übrigen runden Routing-Aktionen.
 
 Die zwei Zeilen jeder ÖPNV-Etappe sind jeweils mittig ausgerichtet. Das Menü für Zeitänderungen öffnet links am Chevron und hält die acht einzeiligen Optionen in zwei Spalten im sichtbaren Bereich.
+
+### v512 – Reisebegleitung im ÖPNV und übersichtliche Routenkarte
+
+Ein Tipp auf eine ÖPNV-Etappe öffnet die farbige Kurzleiste mit der ersten Listenetappe unmittelbar darunter. Die Leiste zeigt die nach Zeitplan nächste Etappe mit Nummer, Gesamtzahl, zwei Etappenzeilen und Countdown. Beim zeitbedingten Wechsel werden die Etappe in der Liste markiert und ihr Verlauf auf der Karte angezeigt. Die manuelle Auswahl steuert weiterhin die Liste und Karte. Während der bereits begonnenen letzten Etappe steht „Unterwegs“, ab der Ankunft „Reise liegt in der Vergangenheit“. Ein Tipp auf die Leiste beendet die Begleitansicht und scrollt zum Dialogkopf.
+
+Ein Kartentipp außerhalb des Routing-Dialogs schließt ihn. Das Karten-Tipp-Menü reagiert erst auf einen weiteren Tipp. Die gerätebezogene Checkbox „Beim Routing andere Pins ausblenden“ zeigt bei aktiver Route nur die beteiligten Projekt-Pins. Die Auswahl der Zwischenziele und die gespeicherten Pins und Ebenen werden durch die Darstellungseinstellung nicht geändert.

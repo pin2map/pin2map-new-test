@@ -40,7 +40,7 @@
    this.getLayout=getLayout;this.scheduleFrame=scheduleFrame;this.coordinates=[];this.geometries=[];
    this.map.onViewportResize?.(()=>this.scheduleFit());
   }
-  clear(){this.lines=[];for(const handle of this.handles)this.map.removeOverlay(handle);this.handles=[];}
+  clear(){this.lines=[];this.flashedLines=[];for(const handle of this.handles)this.map.removeOverlay(handle);this.handles=[];}
   render(snapshot){
    this.clear();
    this.snapshot=snapshot;
@@ -102,7 +102,11 @@
    this.fitDeferred=false;
    this.scheduleFit();
   }
-  flash(index){for(const line of this.lines?.[index]||[])this.map.flashRouteLine?.(line);}
+  flash(index){
+   for(const line of this.flashedLines||[])this.map.clearRouteLineFlash?.(line);
+   this.flashedLines=this.lines?.[index]||[];
+   for(const line of this.flashedLines)this.map.flashRouteLine?.(line);
+  }
   fit(index=null){
    const leg=this.snapshot?.legs[index];
    const coordinates=index===null?this.coordinates:[...(this.geometries[index]?.coordinates||[]),

@@ -564,7 +564,13 @@
       "application/gpx+xml;charset=utf-8",name),
     onNotice:message=>showNotice(message)
   });
-  const anyMapMenuOpen=()=>overlayCoordinator.isAnyMapMenuOpen();
+  const anyMapMenuOpen=()=>routePanel?.isOpen()||overlayCoordinator.isAnyMapMenuOpen();
+  const dismissMapTap=()=>{
+    if(!anyMapMenuOpen())return false;
+    if(routePanel?.isOpen())routePanel.setVisible(false);
+    closeAllMapMenus();
+    return true;
+  };
   const closeAllMapMenus=()=>overlayCoordinator.closeMapMenus();
   const mapClickCoordinator = new window.Pin2MapMapClickCoordinator({
     isMoveMode:()=>uiState.moveMode||temporaryMove.isActive(),
@@ -578,7 +584,7 @@
     onOrdinaryClick:position=>{
       clearSearchObject();
       if(gestures.consumeDismissedTap())return;
-      if(anyMapMenuOpen()){closeAllMapMenus();return;}
+      if(dismissMapTap())return;
       cancelGeometrySearch();
       const rect=mapAdapter.getContainer().getBoundingClientRect();
       const xy=mapAdapter.project(position);
@@ -761,6 +767,12 @@
     getSelectedPinId:()=>uiState.selectedPinId,
     getTemporaryInfoPin:()=>temporaryInfoPin,
     getFlashIds:activeFlashIds,
+    getRoutingPinIds:()=>{
+      if(!mapViewControls.readHideRoutingPins())return null;
+      const route=routeSession?.snapshot();
+      return route?.ready?
+        new Set(window.Pin2MapPinMarkerView.routeRoles(route).keys()):null;
+    },
     mapPort:{
       renderProjectGeometry:options=>mapAdapter?.renderProjectGeometry?.({...options,
         flashElapsed:key=>recentObjectFlash.elapsed(key)}),
@@ -1462,7 +1474,7 @@
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onQuery:query=>routeSession.setTransitQuery(query),onSearch:()=>routeSession.startTransitSearch(),
       onSelect:index=>routeSession.selectVariant(index),
-      onLegSelect:index=>{routePanel.selectLeg(index);routeMapView.fit(index);routeMapView.flash(index);},
+      onLegSelect:(index,options)=>{routePanel.selectLeg(index,options);routeMapView.fit(index);routeMapView.flash(index);},
       onContinue:(index,options)=>routeSession.continueTransit(index,options),
       onCompare:mode=>routeSession.compareTransit(mode),
       getSignals:()=>palette.colors(state).signals,
@@ -1471,6 +1483,7 @@
     const clearRouteGuides=()=>{state.routeGuides=[];state.routeGuideOptions={};};
     routePanel=new window.Pin2MapCarRoutePanel.CarRoutePanel({
       transitPanel,
+      isMapSurface:target=>$("map").contains(target)&&mapAdapter.isMapSurface(target),
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onLegSelect:index=>{routeMapView.fit(index);routeMapView.flash(index);},
       onMode:mode=>routeSession.setMode(mode,{departNow:mode==="transit"}),
@@ -1505,7 +1518,7 @@
         try{appStorage.writeTimeFactors(JSON.stringify(factors));}catch{}
       },
       onAll:()=>{
-        const pins=markerView.visiblePins().filter(pin=>mapAdapter.containsPoint(pin));
+        const pins=objectPresentation.routingCandidates.filter(pin=>mapAdapter.containsPoint(pin));
         const result=routeSession.toggleVisible(pins.map(pin=>pin.id));
         showNotice(result.active?result.count+" sichtbare Pins als Zwischenziele übernommen.":
           "Direkte Route ohne Zwischenziele.");
@@ -1656,10 +1669,7 @@
     platePanel.bind();
     gestures=window.Pin2MapMapGestureController({
       mapAdapter,
-      onSurfacePointerDown:()=>{
-        if(!anyMapMenuOpen())return false;
-        closeAllMapMenus();return true;
-      },
+      onSurfacePointerDown:dismissMapTap,
       getBasemap:()=>state.basemap,
       isMoveMode:()=>uiState.moveMode||temporaryMove.isActive(),
       isInspectMode:()=>satelliteInspector.isActive(),

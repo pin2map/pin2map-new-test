@@ -7,7 +7,7 @@
   class ProjectObjectPresentation{
     constructor({getProject,getSearchView,getPinFilter,getSelectedPinId,
       getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null,getMapObjectMode=()=>"all",getRevealedIds=()=>new Set()}){
+      getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView=()=>null,getMapObjectMode=()=>"all",getRevealedIds=()=>new Set(),getRoutingPinIds=()=>null}){
       const callbacks=[getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,getMarkerView,getPinInfoMarkup,
         onAreaLabel,onRiverLine,getAreaOverlapHandler];
@@ -16,7 +16,8 @@
         throw new TypeError("Project object presentation ports required");
       Object.assign(this,{getProject,getSearchView,getPinFilter,getSelectedPinId,
         getTemporaryInfoPin,getFlashIds,mapPort,getMarkerView,pinInfoService,
-        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView,getMapObjectMode,getRevealedIds});
+        getPinInfoMarkup,onAreaLabel,onRiverLine,getAreaOverlapHandler,getNoteMapView,getMapObjectMode,getRevealedIds,getRoutingPinIds});
+      this.routingCandidates=[];
     }
     renderGeometry(){
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
@@ -83,6 +84,9 @@
         const pin=project.pins.find(pin=>pin.id===visit.id);
         if(pin&&!seen.has(pin.id))displayed.push(pin);
       }
+      this.routingCandidates=displayed;
+      const routingIds=this.getRoutingPinIds();
+      if(routingIds)displayed=project.pins.filter(pin=>routingIds.has(pin.id));
       const temporary=this.getTemporaryInfoPin();
       this.pinInfoService.setVisiblePins(temporary?[...displayed,temporary.point]:displayed);
       markerView.render({

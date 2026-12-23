@@ -1,9 +1,8 @@
 "use strict";
 (function(root){
- const {dbUrl,walking,readableLocalName}=root.Pin2MapTransitJourney;
+ const {dbUrl,walking,readableLocalName,upcomingLeg}=root.Pin2MapTransitJourney;
  const clock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
  const date=new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"});
- const weekday=new Intl.DateTimeFormat("de-DE",{weekday:"short"});
  const letters=["A","B","C"];
  const days=(from,to)=>Math.round((Date.parse(date.format(to))-Date.parse(date.format(from)))/86400000);
  function time(time,reference){
@@ -31,7 +30,6 @@
   bind(){
    const scroller=this.el("routeScroll");
    scroller.addEventListener("scroll",()=>{
-    this.syncSticky();
     this.positionTransferChoices();
    });
    this.doc.defaultView.addEventListener("resize",()=>this.positionTransferChoices());
@@ -43,7 +41,13 @@
     this.transferMenu.open=false;
     this.transferMenu.querySelector("summary").focus();
    });
-   this.el("transitStickyButton").addEventListener("click",()=>scroller.scrollTo({top:0,behavior:"instant"}));
+   this.el("transitStickyButton").addEventListener("click",()=>{
+    this.hideJourneyStatus();
+    scroller.scrollTop=0;
+   });
+   this.doc.addEventListener("visibilitychange",()=>{
+    if(!this.doc.hidden&&this.statusTimer!==undefined)this.updateJourneyStatus();
+   });
    const nativeTime=this.el("transitClock"),desktopTime=this.el("transitClockDesktop");
    const dayInput=this.el("transitDate"),modeInput=this.el("transitWhen");
    const update=()=>{
@@ -158,22 +162,62 @@
   }
   revealLeg(button){
    const scroller=this.el("routeScroll"),row=button.closest(".transit-leg-row")||button;
-   // The sticky summary can resize the scrollport on the first scroll.
-   for(let attempt=0;attempt<3;attempt++){
-    this.syncSticky();
-    const view=scroller.getBoundingClientRect();
-    const leg=row.getBoundingClientRect();
-    const delta=leg.top<view.top?Math.floor(leg.top-view.top):
-     leg.bottom>view.bottom?Math.ceil(leg.bottom-view.bottom):0;
-    if(!delta)return;
-    scroller.scrollTop+=delta;
-   }
-   this.syncSticky();
+   const view=scroller.getBoundingClientRect(),leg=row.getBoundingClientRect();
+   if(leg.top<view.top)scroller.scrollTop+=Math.floor(leg.top-view.top);
+   else if(leg.bottom>view.bottom)scroller.scrollTop+=Math.ceil(leg.bottom-view.bottom);
   }
-  syncSticky(){
-   const panel=this.el("carRoutePanel"),scroller=this.el("routeScroll"),row=panel.querySelector(".car-route-primary");
-   this.el("transitSticky").classList.toggle("hidden",!panel.classList.contains("transit-route-active")||
-    !this.el("transitStickyDeparture").textContent||row.getBoundingClientRect().bottom>scroller.getBoundingClientRect().top);
+  hideJourneyStatus(){
+   this.el("transitSticky").classList.add("hidden");
+   this.el("carRoutePanel").classList.remove("transit-following");
+   this.lastUpcoming=null;
+   this.statusRow=null;
+   this.syncJourneyTimer();
+  }
+  syncJourneyTimer(){
+   const showing=!this.el("transitSticky").classList.contains("hidden")&&
+    !this.el("carRoutePanel").classList.contains("hidden");
+   if(showing&&this.statusTimer===undefined){
+    this.updateJourneyStatus();
+    this.statusTimer=this.doc.defaultView.setInterval(()=>this.updateJourneyStatus(),1000);
+   }else if(!showing&&this.statusTimer!==undefined){
+    this.doc.defaultView.clearInterval(this.statusTimer);
+    this.statusTimer=undefined;
+   }
+  }
+  updateJourneyStatus(){
+   const next=upcomingLeg(this.journey,Date.now());
+   if(!next)return;
+   const past=next.status==="past";
+   for(const id of ["transitStickyLegNumber","transitStickyLegDetails","transitStickyCountdown"])
+    this.el(id).classList.toggle("hidden",past);
+   this.el("transitStickyPast").classList.toggle("hidden",!past);
+   if(past)return;
+   const row=this.el("routeLegs").querySelector('[data-leg="'+next.index+'"]');
+   if(!row)return;
+   if(row!==this.statusRow){
+    this.statusRow=row;
+    const text=selector=>row.querySelector(selector).textContent;
+    this.el("transitStickyLegNumber").textContent=(next.index+1)+"/"+this.journey.legs.length;
+    this.el("transitStickyLegFirst").textContent=text(".transit-leg-depart")+" · "+text(".transit-leg-from");
+    this.el("transitStickyLegSecond").replaceChildren(
+     text(".transit-leg-duration"),row.querySelector(".transit-leg-icon").cloneNode(true),
+     this.doc.createTextNode(text(".transit-leg-title"))
+    );
+   }
+   this.el("transitStickyCountdown").textContent=next.countdown;
+   const previous=this.lastUpcoming;
+   this.lastUpcoming=next.index;
+   if(previous!==null&&previous!==next.index)this.onLegSelect(next.index);
+  }
+  selectJourneyLeg(index){
+   const opening=this.el("transitSticky").classList.contains("hidden");
+   if(opening){
+    this.el("transitSticky").classList.remove("hidden");
+    this.el("carRoutePanel").classList.add("transit-following");
+    this.syncJourneyTimer();
+   }
+   this.onLegSelect(index,{reveal:!opening});
+   if(opening)this.el("routeScroll").scrollTop=0;
   }
   comparisonControl(comparison){
    const block=this.doc.createElement("div");
@@ -192,23 +236,12 @@
    this.snapshot=snapshot;
    const {query,searched,journeys,progress,comparison,continuing,continuationMessage,continuationIndex}=snapshot.transit;
    const selected=snapshot.transit.active||journeys[snapshot.selectedVariant];
-   const endpoint=(id,stop)=>{
-    const pin=this.getPin(id);
-    const [first,...rest]=(pin?.address||"").split(",").map(part=>part.trim()).filter(Boolean);
-    if(!first)return pin?.name||readableLocalName(stop?.name);
-    const [street,place]=/^\d+[a-z]?$/i.test(first)?rest:[first,...rest];
-    return [place&&!/^\d/.test(place)?place:"",street?.replace(/\s+\d+[a-z]?$/i,"")].filter(Boolean).join(", ");
-   };
-   for(const [key,id,leg,field] of [["Departure",snapshot.startId,selected?.legs[0],"from"],
-    ["Arrival",snapshot.targetId,selected?.legs.at(-1),"to"]]){
-    this.el("transitSticky"+key+"Time").textContent=selected?clock.format(field==="from"?selected.start:selected.end):"";
-    this.el("transitSticky"+key).textContent=selected?endpoint(id,leg?.[field]):"";
+   const sameJourney=selected===this.journey;
+   if(!sameJourney){
+    this.journey=selected;
+    this.hideJourneyStatus();
    }
-   const shortDay=timestamp=>weekday.format(timestamp).replace(/\.$/,"");
-   this.el("transitStickyDay").textContent=selected?
-    shortDay(selected.start)+(days(selected.start,selected.end)?"-"+shortDay(selected.end):""):"";
    this.renderColors();
-   this.syncSticky();
    this.el("transitDate").value=date.format(query.time);
    this.el("transitClock").value=clock.format(query.time);
    this.el("transitDateLabel").textContent=displayDate.format(query.time);
@@ -240,6 +273,7 @@
     button.setAttribute("aria-pressed",String(!button.disabled&&index===snapshot.selectedVariant));
    });
    const list=this.el("routeLegs");
+   const selectedLeg=sameJourney?list.querySelector(".car-route-selected-leg")?.dataset.leg:null;
    const focused=list.contains(this.doc.activeElement)?this.doc.activeElement.dataset.leg:null;
    const firstTransit=snapshot.legs.findIndex(leg=>!walking(leg.mode));
    const rows=snapshot.legs.flatMap((leg,index)=>{
@@ -285,7 +319,7 @@
     button.setAttribute("aria-label",[departure,from,description,length,to].join(", "));
     button.title=[from,description+" · "+length,"Ankunft "+arrival+" · "+to,
      button.title].filter(Boolean).join("\n");
-    button.addEventListener("click",()=>{button.focus({preventScroll:true});this.onLegSelect(index);});
+    button.addEventListener("click",()=>{button.focus({preventScroll:true});this.selectJourneyLeg(index);});
     row.append(button);
     const onward=selected.transfers.find(item=>item.leg.index===index);
     const earlierFeeder=!query.arriveBy&&index===firstTransit;
@@ -326,6 +360,8 @@
    });
    this.transferMenu=null;
    list.replaceChildren(...rows);
+   if(selectedLeg!=null)list.querySelector('.transit-leg[data-leg="'+selectedLeg+'"]')?.classList.add("car-route-selected-leg");
+   if(this.statusTimer!==undefined)this.updateJourneyStatus();
    if(focused!=null)list.querySelector('.transit-leg[data-leg="'+focused+'"]')?.focus({preventScroll:true});
   }
  }

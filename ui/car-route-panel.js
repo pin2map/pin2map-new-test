@@ -10,9 +10,9 @@
  const variantDistance=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
  const fmtTime=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return (h?h+" h ":"")+ (m%60)+" min";};
  class CarRoutePanel {
-  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors}){
+  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface=()=>false}){
    if(!doc||!getElement||!icons)throw new TypeError("Route panel UI dependencies required");
-   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors});
+   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface});
    this.snapshot=null;this.visible=true;
   }
   bind(){
@@ -42,7 +42,7 @@
    this.el("routeApple").addEventListener("click",()=>this.onApple());
    this.el("routeSetLayer").addEventListener("click",event=>this.onAssignLayer(event.currentTarget.getBoundingClientRect()));
    this.doc.addEventListener("click",event=>{
-    if(this.isOpen()&&!event.target.closest?.("#carRoutePanel,#routeToggleHolder,dialog[open],#temporaryLayerPicker")){
+    if(this.isOpen()&&!this.isMapSurface(event.target)&&!event.target.closest?.("#carRoutePanel,#routeToggleHolder,dialog[open],#temporaryLayerPicker")){
      this.setVisible(false);
     }
    },true);
@@ -119,6 +119,7 @@
    const button=this.el("routePanelToggle");
    button.setAttribute("aria-pressed",String(open));
    button.setAttribute("aria-label",this.visible?"Routingdialog ausblenden":"Routingdialog einblenden");
+   this.transitPanel?.syncJourneyTimer();
    if(opening)this.onOpen?.();
   }
   setVisible(shown){
@@ -151,7 +152,10 @@
    const panel=this.el("carRoutePanel"),transit=snapshot?.mode==="transit";
    this.syncVisibility();
    panel.classList.toggle("transit-route-active",transit);
-   if(!transit||!active)panel.classList.remove("transit-mode-picker");
+   if(!transit||!active){
+    panel.classList.remove("transit-mode-picker");
+    this.transitPanel?.hideJourneyStatus();
+   }
    if(!active){this.closeMenus();return;}
    const icon={car:"car",bicycle:"bike",pedestrian:"footprints",transit:"tram-front"}[snapshot.mode]||"car";
    if(this.el("routeModeIcon").dataset.pinIcon!==icon)this.icons.mount(this.el("routeModeIcon"),icon);
@@ -250,13 +254,15 @@
    if(!this.visible)this.setVisible(true);
    this.selectLeg(index);
   }
-  selectLeg(index){
+  selectLeg(index,{reveal=true}={}){
    const list=this.el("routeLegs");
    for(const item of list.querySelectorAll(".car-route-selected-leg"))item.classList.remove("car-route-selected-leg");
    const row=list.querySelector('[data-leg="'+index+'"]');
    if(!row)return;
-   if(row.classList.contains("transit-leg"))this.transitPanel?.revealLeg(row);
-   else row.scrollIntoView?.({block:"nearest"});
+   if(reveal){
+    if(row.classList.contains("transit-leg"))this.transitPanel?.revealLeg(row);
+    else row.scrollIntoView?.({block:"nearest"});
+   }
    row.classList.add("car-route-selected-leg");
   }
  }

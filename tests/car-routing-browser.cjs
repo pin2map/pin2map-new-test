@@ -162,6 +162,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#pinPanel").isHidden(),true);
    await page.locator("#routeLegs .car-route-leg").first().waitFor();
    assert.equal(await markerAt(1).locator('[data-route-role="start"]').count(),1);
+   await page.locator("#settingsButton").click();
+   await page.locator("#settingsRoutingTab").click();
+   const hideRoutingPins=page.getByRole("checkbox",{name:"Beim Routing andere Pins ausblenden"});
+   await hideRoutingPins.check();
+   assert.equal(await page.locator("#map .pin-icon").count(),2);
+   assert.equal(await rolePins("start").count(),1);
+   assert.equal(await rolePins("target").count(),1);
+   await hideRoutingPins.uncheck();
+   assert.equal(await page.locator("#map .pin-icon").count(),3);
+   await page.locator("#settingsButton").click();
    await openPin(0,"Stuttgart");
    await setRole("pinRouteTarget");
    await openPin(1,"Ulm");
@@ -890,25 +900,36 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.waitForFunction(()=>document.querySelectorAll(".transit-leg").length===3);
    const selectedYellow=await options.first().evaluate(button=>getComputedStyle(button).backgroundColor);
    assert.match(selectedYellow,/^rgb(?:\(255, 196, 0\))$|^color\(srgb 1 0\.7686\d* 0\)$/);
-   await page.locator("#routeLegs").evaluate(list=>{
-    const spacer=document.createElement("div");
-    spacer.id="transitTestSpacer";spacer.style.height="300px";list.append(spacer);
-   });
-   await page.locator("#routeScroll").evaluate(panel=>{panel.scrollTop=panel.scrollHeight;});
+   const travelStart=Date.parse(Object.fromEntries(transitCalls.at(-1)).time);
+   await page.evaluate(start=>{
+    window.realTransitNow=Date.now;
+    window.testTravelTime=start-23000;
+    Date.now=()=>window.testTravelTime;
+   },travelStart);
    const sticky=page.locator("#transitStickyButton");
+   await legs.nth(1).click();
    await sticky.waitFor({state:"visible"});
-   assert.equal(await page.locator(".transit-sticky-surface").evaluate(node=>getComputedStyle(node).backgroundColor),
-    await options.first().evaluate(node=>getComputedStyle(node).backgroundColor));
-   const separation=await page.evaluate(()=>document.querySelector("#routeScroll").getBoundingClientRect().top-
-     document.querySelector("#transitSticky").getBoundingClientRect().bottom);
-   assert.ok(separation>=0,"The list viewport must begin below the sticky bar");
-   for(const id of ["transitStickyDeparture","transitStickyArrival"])
-    assert.match(await page.locator("#"+id+"Time").textContent(),/^\d{2}:\d{2}$/);
-   assert.equal(await page.locator("#transitStickyEnd").count(),0);
-   assert.match(await page.locator("#transitStickyDay").textContent(),/^(Mo|Di|Mi|Do|Fr|Sa|So)$/);
+   assert.equal(await page.locator("#transitStickyLegNumber").textContent(),"1/3");
+   assert.equal(await page.locator("#transitStickyCountdown").textContent(),"23 Sek.");
+   assert.equal(await legs.nth(1).evaluate(node=>node.classList.contains("car-route-selected-leg")),true);
+   const listStart=await legs.first().evaluate(leg=>({
+    gap:leg.getBoundingClientRect().top-document.querySelector("#routeScroll").getBoundingClientRect().top,
+    padding:parseFloat(getComputedStyle(leg.closest("#routeLegs")).paddingTop)
+   }));
+   assert.ok(Math.abs(listStart.gap-listStart.padding)<2,JSON.stringify(listStart));
+   assert.equal(await page.locator(".transit-sticky-surface").evaluate(node=>getComputedStyle(node).backgroundColor),selectedYellow);
+   await legs.nth(2).click();
+   assert.equal(await page.locator("#transitStickyLegNumber").textContent(),"1/3");
+   await page.evaluate(start=>{window.testTravelTime=start+4*60000;},travelStart);
+   await page.waitForFunction(()=>document.querySelector("#transitStickyLegNumber").textContent==="2/3"&&
+    document.querySelector(".car-route-selected-leg")?.dataset.leg==="1");
+   assert.equal(await page.locator("#transitStickyCountdown").textContent(),"21 Min.");
+   await page.evaluate(start=>{window.testTravelTime=start+46*60000;},travelStart);
+   await page.getByText("Reise liegt in der Vergangenheit",{exact:true}).waitFor();
    await sticky.click();
+   assert.equal(await sticky.isHidden(),true);
    assert.equal(await page.locator("#routeScroll").evaluate(panel=>panel.scrollTop),0);
-   await page.locator("#transitTestSpacer").evaluate(element=>element.remove());
+   await page.evaluate(()=>{Date.now=window.realTransitNow;});
    await legs.first().click();
    assert.equal(await page.locator("path.p2m-route-leg-flash").count(),1);
    await page.keyboard.press("ArrowDown");
@@ -929,6 +950,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await legs.first().evaluate(node=>node===document.activeElement),true);
    assert.equal(await selectedVisible(),true);
    assert.equal(await page.locator(".transit-next-departure").count(),0);
+   await sticky.click();
    const feederChevron=page.locator('summary[aria-label="Zubringer früher starten"]');
    assert.equal(await feederChevron.count(),1);
    assert.equal(await feederChevron.locator("xpath=../..").locator(".transit-leg").getAttribute("data-leg"),"0");
@@ -983,7 +1005,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await options.nth(1).click();
    await page.waitForTimeout(700);
    await mapSurface.click({position:{x:100,y:120}});
-   if(!(await chooser.isVisible()))await mapSurface.click({position:{x:100,y:120}});
+   assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
+   assert.equal(await chooser.isHidden(),true,"The first outside tap only dismisses routing");
+   await mapSurface.click({position:{x:100,y:120}});
    await chooser.getByRole("button",{name:"Richtungsflagge setzen"}).click();
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
    assert.equal(await page.locator("#carRoutePanel").isHidden(),true);

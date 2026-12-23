@@ -93,7 +93,21 @@
    soid:place(from),zoid:place(to),sot:"ADR",zot:"ADR",hd:local+":00",hza:arriveBy?"A":"D",ar:"false",s:"true",d:"false"});
   return "https://www.bahn.de/buchung/fahrplan/suche#"+params;
  }
- const api={assess,transitTransfers,walking,dbUrl,paddedTransfer,readableLocalName};
+ function upcomingLeg(journey,now){
+  if(!journey?.legs.length)return null;
+  if(now>=journey.end)return {status:"past"};
+  const index=journey.legs.findIndex(leg=>leg.start>=now);
+  if(index<0)return {status:"underway",index:journey.legs.length-1,countdown:"Unterwegs"};
+  const seconds=Math.ceil((journey.legs[index].start-now)/1000);
+  const minutes=Math.floor(seconds/60),rest=seconds%60;
+  let countdown;
+  if(seconds>86400)countdown="> 24 h";
+  else if(minutes>=60)countdown=Math.floor(minutes/60)+":"+String(minutes%60).padStart(2,"0")+" h";
+  else if(minutes>=2||minutes===1&&!rest)countdown=minutes+" Min.";
+  else countdown=(minutes?"1 Min. ":"")+rest+" Sek.";
+  return {status:"upcoming",index,countdown};
+ }
+ const api={assess,transitTransfers,walking,dbUrl,paddedTransfer,readableLocalName,upcomingLeg};
  root.Pin2MapTransitJourney=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

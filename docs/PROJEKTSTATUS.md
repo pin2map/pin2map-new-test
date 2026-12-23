@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v512 – ÖPNV-Reisebegleitung und Pin-Sichtbarkeit beim Routing
+
+Die Kurzleiste zeigt die laut Fahrplan nächste Etappe und zählt bis zu ihrem Beginn herunter. Beim Zeitwechsel folgen Markierung und Karte der nächsten Etappe. Die manuelle Etappenwahl steuert Liste und Karte. Der erste Kartentipp außerhalb des Routing-Dialogs schließt ihn. Die neue gerätebezogene Routing-Einstellung blendet bei aktiver Route die übrigen Projekt-Pins aus.
+
 ### v511 – Routenabschluss und ÖPNV-Dialog
 
 Beim Setzen beider Endpunkte öffnet sich die Haupt-Routenplanung, schließt den Pin-Dialog und passt den berechneten Verlauf vollständig in die Karte ein. Beim Wechsel zu ÖPNV startet die Abfahrtssuche sofort. „Jetzt“ stellt Datum und Uhrzeit ein und bestätigt beide Felder hellgrün. Die Etappenzeilen sind zentriert und die Zeitoptionen stehen einzeilig in einem zweispaltigen Menü links am Chevron.

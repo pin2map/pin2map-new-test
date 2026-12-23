@@ -4,6 +4,7 @@
  * project data or the actual pointer hit region. */
 (function(root){
   const HITBOX_DISPLAY_KEY="pin2map-show-yellow-pin-hitboxes-v1";
+  const HIDE_ROUTING_PINS_KEY="pin2map-hide-routing-pins-v1";
   class MapViewControls{
     constructor({getElement,document:doc,onLabelCycle=null,getLabelsVisible,setLabelsVisible,
       onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
@@ -36,6 +37,10 @@
     writeHitboxDisplay(visible){
       this.applyHitboxDisplay(visible);
       try{this.writeLocalPreference(HITBOX_DISPLAY_KEY,String(visible));}catch(_){}
+    }
+    readHideRoutingPins(){
+      try{return this.readLocalPreference(HIDE_ROUTING_PINS_KEY)==="true";}
+      catch{return false;}
     }
     bindMapButtons(){
       if(this.mapBound)return;
@@ -73,6 +78,15 @@
       this.settingsBound=true;
       this.applyHitboxDisplay(this.readHitboxDisplay());
       this.listen("showPinHitboxes","change",event=>this.writeHitboxDisplay(event.target.checked));
+      const hidePins=this.getElement("settingsHideRoutingPins");
+      if(hidePins){
+        hidePins.checked=this.readHideRoutingPins();
+        this.listen("settingsHideRoutingPins","change",()=>{
+          try{this.writeLocalPreference(HIDE_ROUTING_PINS_KEY,String(hidePins.checked));}
+          catch{hidePins.checked=this.readHideRoutingPins();return;}
+          this.onRenderMarkers();
+        });
+      }
       this.listen("addLayer","click",()=>this.layerView.footerAction());
       this.listen("layersClose","click",()=>this.layerView.close());
       this.listen("layersCloseBottom","click",()=>this.layerView.footerCancel());
