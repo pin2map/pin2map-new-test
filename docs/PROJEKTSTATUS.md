@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-23 (Entwicklung **v512 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-23 (Entwicklung **v513 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,11 @@
 
 Die Reisebegleitung zeigt aktuelle und nächste Etappe, Countdown, Handlung und Ankunft. Sie bietet eine ausführliche und eine platzsparende Ansicht, unterscheidet Etappen auf der Karte und zeigt den geplanten Reiseabschluss grün an. Die Suche nach einer späteren Verbindung verwendet Transitous und erhält begonnene beziehungsweise abgeschlossene Etappen. „Noch nicht eingestiegen“ setzt die betreffende Fahrt als überfälligen Anschluss. Zeitvorgaben unterstützen den Tageswechsel, eine erfolgreiche Neuberechnung kann rückgängig gemacht werden.
 
-Die Abnahme auf physischen Geräten ist separat durchzuführen. Maßgeblich für die technische Veröffentlichung sind die Gates und HTTPS-Nachweise des Anwendungsstands.
+909 Node-Tests, Modulprüfungen, Architektur, Modular Core, Routing und das eigenständige WebKit-Gate bestanden. Chromium und WebKit prüften lokal und auf der HTTPS-Preview die Ansichtswechsel, das Querformat, den Fahrplanwechsel, Kartenhervorhebung, Anschlusskorrektur, Restverbindung und Rückgängig. Die ergänzende lokale Browserprüfung enthält ein iPhone-Viewportmaß von 320 Pixeln, einen Wechsel aus dem Hintergrund und eine erfolglose zeitgebundene Anschlusssuche. Deterministische Tests decken unter anderem den Tageswechsel und den Erhalt laufender Etappen ab.
+
+Der vollständige Pages-Lauf bestand nach Wiederholung des WebKit-Nachprüfungsjobs auf demselben Quellstand. Beim ersten Versuch hatte GitHub Pages im Flächenregressionstest Moduldateien mit HTTP 429 beantwortet. Die Flächenregression bestand zusätzlich direkt auf der HTTPS-Preview in beiden Browsern. Kanonisches HTML, ausgelieferter Worker und zehn bytegleiche Anwendungsdateien wurden unabhängig geprüft. Chromium und WebKit meldeten `pin2map-preview-v513` als aktiven Worker. Die Abnahme auf physischen Geräten steht aus. Anwendungsstand `cc13eb0fe3e62c0f9daa846abad50f5c29f032a1`.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51349756694/attempts/2) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51349756652) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51349756688) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51349756744) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51349756687)
 
 ### v512 – ÖPNV-Reisebegleitung und Pin-Sichtbarkeit beim Routing
 
