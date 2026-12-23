@@ -703,6 +703,12 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     const route=(legs,end)=>({startTime:legs[0].startTime,endTime:at(end),legs});
     assert.equal(params.get("maxPreTransitTime"),"1800");
     assert.equal(params.get("maxPostTransitTime"),"1800");
+    if(params.get("fromPlace")==="B"&&params.get("numItineraries")==="15"){
+     await entry.fulfill({json:{itineraries:[route([{
+      ...travel("BUS",12,33,"B","C","guide-later",9.05),displayName:"Bus 456"
+     }],33)]},headers:{"Access-Control-Allow-Origin":"*"}});
+     return;
+    }
     const partial=(params.get("toPlace")==="B"&&params.get("arriveBy")==="true")||
       (params.get("fromPlace")==="B"&&params.get("searchWindow")==="7200");
      assert.equal(params.get("numItineraries"),partial?"3":"15");
@@ -906,29 +912,59 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     window.testTravelTime=start-23000;
     Date.now=()=>window.testTravelTime;
    },travelStart);
-   const sticky=page.locator("#transitStickyButton");
-   await legs.nth(1).click();
-   await sticky.waitFor({state:"visible"});
-   assert.equal(await page.locator("#transitStickyLegNumber").textContent(),"1/3");
-   assert.equal(await page.locator("#transitStickyCountdown").textContent(),"23 Sek.");
-   assert.equal(await legs.nth(1).evaluate(node=>node.classList.contains("car-route-selected-leg")),true);
-   const listStart=await legs.first().evaluate(leg=>({
-    gap:leg.getBoundingClientRect().top-document.querySelector("#routeScroll").getBoundingClientRect().top,
-    padding:parseFloat(getComputedStyle(leg.closest("#routeLegs")).paddingTop)
-   }));
-   assert.ok(Math.abs(listStart.gap-listStart.padding)<2,JSON.stringify(listStart));
-   assert.equal(await page.locator(".transit-sticky-surface").evaluate(node=>getComputedStyle(node).backgroundColor),selectedYellow);
-   await legs.nth(2).click();
-   assert.equal(await page.locator("#transitStickyLegNumber").textContent(),"1/3");
+   const guide=page.locator("#transitGuide");
+   const requestCount=transitCalls.length;
+   await page.locator("#transitGuideOpen").click();
+   await guide.waitFor();
+   assert.match(await page.locator("#transitGuideCurrentLabel").textContent(),/Vor Reisebeginn/);
+   assert.equal(await page.locator("#transitGuideCountdown").textContent(),"in 23 Sek.");
+   assert.equal(await page.locator("#routeScroll").isHidden(),true);
+   await page.locator("#transitGuideClock").click();
+   const timeChoices=page.locator("#transitGuideTimeChoices button");
+   assert.equal(await timeChoices.count(),8);
+   await timeChoices.last().waitFor();
+   assert.equal(await timeChoices.last().textContent(),"in 90 Min.");
+   await page.keyboard.press("Escape");
+   await page.locator("#transitGuideHide").click();
+   await page.locator("#routePanelToggle").click();
+   await guide.waitFor();
+   assert.equal(transitCalls.length,requestCount);
+   const expanded=await guide.boundingBox();
+   await page.locator("#transitGuideSize").click();
+   await page.waitForFunction(()=>document.querySelector("#transitGuide").classList.contains("compact"));
+   assert.ok((await guide.boundingBox()).height<expanded.height);
+   await page.locator("#transitGuideSize").click();
+   assert.equal(await guide.evaluate(node=>node.classList.contains("compact")),false);
+   await page.setViewportSize({width:667,height:375});
+   await page.waitForFunction(()=>document.querySelector("#transitGuide").classList.contains("compact"));
+   const guideBounds=await guide.evaluate(node=>{
+    const box=node.getBoundingClientRect(),search=document.querySelector("#searchForm").getBoundingClientRect();
+    return {top:box.top,searchBottom:search.bottom,left:box.left,right:box.right,width:window.innerWidth};
+   });
+   assert.ok(guideBounds.top>=guideBounds.searchBottom&&guideBounds.left>=0&&guideBounds.right<=guideBounds.width);
+   await page.setViewportSize(viewport);
    await page.evaluate(start=>{window.testTravelTime=start+4*60000;},travelStart);
-   await page.waitForFunction(()=>document.querySelector("#transitStickyLegNumber").textContent==="2/3"&&
-    document.querySelector(".car-route-selected-leg")?.dataset.leg==="1");
-   assert.equal(await page.locator("#transitStickyCountdown").textContent(),"21 Min.");
+   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Fahrt"));
+   await page.waitForFunction(()=>Array.from(document.querySelectorAll("path[stroke-opacity]"))
+    .some(path=>path.getAttribute("stroke-opacity")==="0.85"));
+   await page.evaluate(start=>{window.testTravelTime=start+26*60000;},travelStart);
+   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Umstieg"));
+   await page.evaluate(start=>{window.testTravelTime=start+31*60000;},travelStart);
+   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Fahrt"));
+   await page.getByRole("button",{name:"Fahrt korrigieren",exact:true}).click();
+   await page.getByRole("button",{name:"Noch nicht eingestiegen",exact:true}).click();
+   await page.evaluate(start=>{window.testTravelTime=start+33*60000;},travelStart);
+   await page.getByText("Abfahrt überfällig",{exact:true}).waitFor();
+   await page.locator("#transitGuideLater").click();
+   await page.getByRole("button",{name:"Rückgängig",exact:true}).waitFor();
+   assert.equal(transitCalls.length,requestCount+1);
+   assert.match(await page.locator("#transitGuideNext").textContent(),/Bus 456/);
+   await page.getByRole("button",{name:"Rückgängig",exact:true}).click();
    await page.evaluate(start=>{window.testTravelTime=start+46*60000;},travelStart);
-   await page.getByText("Reise liegt in der Vergangenheit",{exact:true}).waitFor();
-   await sticky.click();
-   assert.equal(await sticky.isHidden(),true);
-   assert.equal(await page.locator("#routeScroll").evaluate(panel=>panel.scrollTop),0);
+   await page.getByText("Reise beendet",{exact:true}).waitFor();
+   await page.locator("#transitGuidePlan").click();
+   assert.equal(await guide.isHidden(),true);
+   assert.equal(transitCalls.length,requestCount+1);
    await page.evaluate(()=>{Date.now=window.realTransitNow;});
    await legs.first().click();
    assert.equal(await page.locator("path.p2m-route-leg-flash").count(),1);
@@ -950,7 +986,6 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await legs.first().evaluate(node=>node===document.activeElement),true);
    assert.equal(await selectedVisible(),true);
    assert.equal(await page.locator(".transit-next-departure").count(),0);
-   await sticky.click();
    const feederChevron=page.locator('summary[aria-label="Zubringer früher starten"]');
    assert.equal(await feederChevron.count(),1);
    assert.equal(await feederChevron.locator("xpath=../..").locator(".transit-leg").getAttribute("data-leg"),"0");
@@ -992,7 +1027,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await comparison.getByRole("button",{name:/^Original/}).click();
    assert.equal(await page.locator("#routeLegs .transit-leg-title").filter({hasText:"Bus 123"}).count(),0);
    await comparison.getByRole("button",{name:/^Alternative/}).click();
-   assert.equal(transitCalls.filter(row=>Object.fromEntries(row).fromPlace==="B"&&Object.fromEntries(row).searchWindow==="7200").length,1);
+   assert.equal(transitCalls.filter(row=>{
+    const params=Object.fromEntries(row);
+    return params.fromPlace==="B"&&params.searchWindow==="7200"&&params.numItineraries==="3";
+   }).length,1);
    await page.getByRole("button",{name:"ÖPNV",exact:true}).click();
    assert.equal(await page.getByRole("button",{name:"Auto",exact:true}).isVisible(),true);
    const expandedLayout=await measureTransitControls();

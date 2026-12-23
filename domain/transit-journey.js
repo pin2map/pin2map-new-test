@@ -107,7 +107,39 @@
   else countdown=(minutes?"1 Min. ":"")+rest+" Sek.";
   return {status:"upcoming",index,countdown};
  }
- const api={assess,transitTransfers,walking,dbUrl,paddedTransfer,readableLocalName,upcomingLeg};
+ function guidance(journey,now,missed=null){
+  const legs=journey?.legs||[];
+  if(!legs.length)return null;
+  const completed=missed===null&&now>=journey.end;
+  if(completed)return {phase:"completed",current:-1,next:-1,board:-1,focus:-1};
+  const boundary=missed??legs.length;
+  const current=legs.findIndex((leg,index)=>index<boundary&&leg.start<=now&&now<leg.end);
+  const next=missed??legs.findIndex(leg=>leg.start>now);
+  const board=missed??legs.findIndex(leg=>!walking(leg.mode)&&leg.start>now);
+  const leg=legs[current],following=legs[next];
+  const before=now<journey.start;
+  const phase=missed!==null?"missed":before?"before":!leg?"waiting":
+   !walking(leg.mode)?"ride":current===0?"access":current===legs.length-1?"egress":"transfer";
+  const action=missed!==null?"Abfahrt überfällig":phase==="ride"?"Aussteigen":
+   phase==="transfer"?"Umsteigen":phase==="egress"?"Zum Ziel gehen":
+   phase==="access"?"Zur Haltestelle gehen":following&&walking(following.mode)?"Losgehen":"Einsteigen";
+  const deadline=missed!==null?null:phase==="ride"||current===legs.length-1?leg.end:
+   following?.start??leg?.end??journey.end;
+  return {phase,current,next,board,focus:current>=0?current:next,action,deadline};
+ }
+ function guidanceCountdown(milliseconds){
+  const seconds=Math.max(0,Math.ceil(milliseconds/1000));
+  const minutes=Math.floor(seconds/60),hours=Math.floor(minutes/60);
+  return "in "+(hours?hours+" Std. ":"")+(minutes?minutes%60+" Min.":seconds+" Sek.");
+ }
+ function nextLocalTime(clock,now){
+  if(!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(clock))return null;
+  const [hours,minutes]=clock.split(":").map(Number),value=new Date(now);
+  value.setHours(hours,minutes,0,0);
+  if(value.getTime()<now)value.setDate(value.getDate()+1);
+  return value.getTime();
+ }
+ const api={assess,transitTransfers,walking,dbUrl,paddedTransfer,readableLocalName,upcomingLeg,guidance,guidanceCountdown,nextLocalTime};
  root.Pin2MapTransitJourney=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

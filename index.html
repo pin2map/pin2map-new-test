@@ -206,19 +206,44 @@
   <main id="map" aria-label="Interaktive Karte"></main>
   <div id="mapActionChooser" class="map-action-chooser hidden" role="dialog" aria-label="Kartenaktion auswählen"></div>
   <section id="carRoutePanel" class="car-route-panel hidden" aria-label="Routenplanung" role="region">
-    <div id="transitSticky" class="transit-sticky hidden">
-      <div class="transit-sticky-surface">
-        <button type="button" id="transitStickyButton" aria-label="Zurück zum Anfang der Verbindung">
-          <strong id="transitStickyLegNumber"></strong>
-          <span id="transitStickyLegDetails"><span id="transitStickyLegFirst"></span><span id="transitStickyLegSecond"></span></span>
-          <strong id="transitStickyCountdown"></strong>
-          <strong id="transitStickyPast" class="hidden">Reise liegt in der Vergangenheit</strong>
-        </button>
+    <section id="transitGuide" class="transit-guide hidden" aria-label="Reisebegleitung">
+      <div class="car-route-head">
+        <h2><span data-pin-icon="navigation" aria-hidden="true"></span> Reisebegleitung</h2>
+        <button id="transitGuidePlan" class="car-route-round" type="button" data-pin-icon="list" aria-label="Zur Reiseplanung"></button>
+        <button id="transitGuideSize" class="car-route-round" type="button" data-pin-icon="chevron-down" aria-label="Reisebegleitung verkleinern"></button>
+        <button id="transitGuideHide" class="close" type="button" data-pin-icon="x" aria-label="Routingdialog ausblenden"></button>
       </div>
-    </div>
+      <ol id="transitGuideProgress" aria-label="Etappenfortschritt"></ol>
+      <div id="transitGuideCurrentCard"><strong id="transitGuideCurrentLabel"></strong>
+        <p id="transitGuideCurrent"></p><p id="transitGuideCurrentPlace"></p>
+        <button id="transitGuideCurrentToggle" type="button" class="hidden" aria-expanded="false" aria-controls="transitGuideMissed">Fahrt korrigieren</button>
+        <button id="transitGuideMissed" type="button" class="secondary hidden">Noch nicht eingestiegen</button>
+      </div>
+      <div id="transitGuideNextCard"><strong id="transitGuideNextLabel"></strong>
+        <p id="transitGuideCountdown"></p><strong id="transitGuideAction"></strong>
+        <p id="transitGuideNext"></p><p id="transitGuideBoard"></p>
+      </div>
+      <p id="transitGuideComplete" class="hidden"><span data-pin-icon="check" aria-hidden="true"></span> Reise beendet</p>
+      <footer>
+        <strong id="transitGuideArrival"></strong>
+        <span id="transitGuideActions">
+          <button id="transitGuideLater" type="button" aria-label="Nächste Verbindung"><span data-pin-icon="chevrons-right"></span><span class="transit-guide-action-label">Nächste Verbindung</span></button>
+          <button id="transitGuideClock" type="button" data-pin-icon="clock" aria-label="Weiterfahrt frühestens"></button>
+        </span>
+        <button id="transitGuideUndo" type="button" class="hidden">Rückgängig</button>
+      </footer>
+      <p id="transitGuideMessage" role="status"></p>
+      <form id="transitGuideTimes" popover aria-labelledby="transitGuideTimesTitle">
+        <strong id="transitGuideTimesTitle">Weiterfahrt frühestens</strong>
+        <div id="transitGuideTimeChoices"></div>
+        <label>Uhrzeit selbst festlegen <input id="transitGuideCustomTime" type="time" required></label>
+        <button type="submit">Verbindung suchen</button>
+      </form>
+    </section>
     <div id="routeScroll">
     <div class="car-route-head">
       <span class="car-route-heading"><span id="routeModeIcon" data-pin-icon="car" aria-hidden="true"></span><strong id="routeSummary" role="status">Route</strong></span>
+      <button id="transitGuideOpen" class="car-route-round" type="button" data-pin-icon="navigation" aria-label="Reisebegleitung öffnen"></button>
       <button id="transitDb" class="car-route-round" type="button" aria-label="Bei der Bahn suchen">DB</button>
       <button id="routeSetLayer" class="car-route-round" type="button" data-pin-icon="save" aria-label="Route als GPX-Pfad speichern" title="Route als GPX-Pfad speichern"></button>
       <button id="routeHide" class="close" type="button" data-pin-icon="x" aria-label="Routingdialog ausblenden" title="Routingdialog ausblenden"></button>

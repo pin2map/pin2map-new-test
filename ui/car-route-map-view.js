@@ -39,8 +39,9 @@
    this.showTransitLabels=showTransitLabels;this.canAutoFit=canAutoFit;
    this.getLayout=getLayout;this.scheduleFrame=scheduleFrame;this.coordinates=[];this.geometries=[];
    this.map.onViewportResize?.(()=>this.scheduleFit());
+   this.map.onRouteMapInteraction?.(()=>this.pauseGuidance());
   }
-  clear(){this.lines=[];this.flashedLines=[];for(const handle of this.handles)this.map.removeOverlay(handle);this.handles=[];}
+  clear(){this.lines=[];this.lineStyles=[];this.flashedLines=[];for(const handle of this.handles)this.map.removeOverlay(handle);this.handles=[];}
   render(snapshot){
    this.clear();
    this.snapshot=snapshot;
@@ -70,8 +71,9 @@
    snapshot.legs.forEach((leg,index)=>{
     const transit=snapshot.mode==="transit",walk=["WALK","FOOT"].includes(leg.mode);
     const color=transit&&walk?TRANSIT_WALK_COLOR:variants.length?VARIANT_COLORS[chosen]:COLORS[index%COLORS.length];
-    const select=()=>{this.flash(index);this.onLineClick(index);};
+    const select=()=>{this.pauseGuidance();this.flash(index);this.onLineClick(index);};
     const style={color,weight:variants.length?7:5,opacity:.93,ferry:leg.ferry,walk,variant:variants.length?chosen:undefined};
+    this.lineStyles[index]={color,weight:style.weight,opacity:style.opacity};
     const line=draw(leg.geometry,style,select);
     this.lines[index]=line?[line]:[];
     for(const gap of leg.geometryGaps||[]){
@@ -107,10 +109,29 @@
    this.flashedLines=this.lines?.[index]||[];
    for(const line of this.flashedLines)this.map.flashRouteLine?.(line);
   }
-  fit(index=null){
+  pauseGuidance(){this.guidePausedUntil=Date.now()+15000;}
+  guide(state,fit){
+   if(this.snapshot?.mode!=="transit")return;
+   this.lines.forEach((lines,index)=>{
+    const base=this.lineStyles[index];
+    const current=index===state?.current,next=index===state?.next;
+    const past=state?.phase==="completed"||index<state?.focus;
+    const style=!state?base:{...base,weight:current?7:next?6:base.weight,
+     opacity:current?1:next?0.85:past?0.26:0.38};
+    for(const line of lines)this.map.styleRouteLine?.(line,style);
+   });
+   if(fit&&state?.focus>=0&&Date.now()>=(this.guidePausedUntil||0)){
+    this.fit(state.focus,state.current<0);
+   }
+  }
+  fit(index=null,atDeparture=false){
    const leg=this.snapshot?.legs[index];
-   const coordinates=index===null?this.coordinates:[...(this.geometries[index]?.coordinates||[]),
+   let coordinates=index===null?this.coordinates:[...(this.geometries[index]?.coordinates||[]),
     ...(leg?.geometryGaps||[]).flat()].map(([lng,lat])=>({lat,lng}));
+   if(atDeparture){
+    const {lat,lon}=leg?.from||{};
+    coordinates=Number.isFinite(lat)&&Number.isFinite(lon)?[{lat,lng:lon}]:coordinates.slice(0,1);
+   }
    if(!coordinates.length||!this.getLayout)return false;
    const {map,obstacles}=this.getLayout();
    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;

@@ -1455,7 +1455,7 @@
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
       mapPort:mapAdapter,
       scheduleFrame:callback=>requestAnimationFrame(callback),
-      canAutoFit:()=>!selectedPin()&&temporarySearchEntry?.kind!=="river",
+      canAutoFit:()=>!transitPanel.following&&!selectedPin()&&temporarySearchEntry?.kind!=="river",
       getLayout:()=>({
         map:$("map").getBoundingClientRect(),
         obstacles:[...document.querySelectorAll(".topbar,#app > button,#routePanelToggle,#carRoutePanel,#map .leaflet-control")]
@@ -1474,7 +1474,9 @@
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onQuery:query=>routeSession.setTransitQuery(query),onSearch:()=>routeSession.startTransitSearch(),
       onSelect:index=>routeSession.selectVariant(index),
-      onLegSelect:(index,options)=>{routePanel.selectLeg(index,options);routeMapView.fit(index);routeMapView.flash(index);},
+      onHide:()=>routePanel.setVisible(false),
+      onGuideFocus:(status,fit)=>routeMapView.guide(status,fit),
+      onLegSelect:(index,options)=>{routeMapView.pauseGuidance();routePanel.selectLeg(index,options);routeMapView.fit(index);routeMapView.flash(index);},
       onContinue:(index,options)=>routeSession.continueTransit(index,options),
       onCompare:mode=>routeSession.compareTransit(mode),
       getSignals:()=>palette.colors(state).signals,

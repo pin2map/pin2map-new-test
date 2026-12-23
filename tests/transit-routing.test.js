@@ -297,3 +297,60 @@ test("journey status uses the next scheduled leg and formats the countdown",()=>
  assert.deepEqual(upcomingLeg(journey,24*minute),{status:"underway",index:2,countdown:"Unterwegs"});
  assert.deepEqual(upcomingLeg(journey,30*minute),{status:"past"});
 });
+
+test("guidance follows timetable phases and honors a missed boarding across ticks",()=>{
+ const {guidance,guidanceCountdown,nextLocalTime}=require("../domain/transit-journey.js");
+ const minute=60000;
+ const legs=[
+  {mode:"WALK",start:minute,end:3*minute},
+  {mode:"BUS",start:5*minute,end:20*minute},
+  {mode:"WALK",start:20*minute,end:23*minute},
+  {mode:"RAIL",start:25*minute,end:40*minute},
+  {mode:"WALK",start:40*minute,end:43*minute}
+ ];
+ const trip={legs,start:minute,end:43*minute};
+ for(const [time,phase,current,next,board] of [
+  [0,"before",-1,0,1],[2,"access",0,1,1],[4,"waiting",-1,1,1],[5,"ride",1,2,3],
+  [21,"transfer",2,3,3],[41,"egress",4,-1,-1],[43,"completed",-1,-1,-1]
+ ]){
+  const state=guidance(trip,time*minute);
+  assert.deepEqual([state.phase,state.current,state.next,state.board],[phase,current,next,board]);
+ }
+ assert.equal(guidance(trip,41*minute).deadline,trip.end);
+ for(const time of [26,35,44]){
+  const state=guidance(trip,time*minute,3);
+  assert.equal(state.action,"Abfahrt überfällig");
+  assert.equal(state.board,3);
+  assert.equal(state.next,3);
+ }
+ assert.equal(guidanceCountdown(45000),"in 45 Sek.");
+ assert.equal(guidanceCountdown(42*minute),"in 42 Min.");
+ assert.equal(guidanceCountdown(135*minute),"in 2 Std. 15 Min.");
+ const now=new Date(2026,11,31,23,58).getTime();
+ assert.equal(nextLocalTime("00:09",now),new Date(2027,0,1,0,9).getTime());
+});
+
+test("later journey chooses the earliest later boarding and protects the active leg",async()=>{
+ const a={stopId:"a",track:"1"},other={stopId:"a",track:"3"};
+ const origin={lat:48,lng:9},target={lat:49,lng:9};
+ const active=leg(0,"BUS",0,26,{to:a});
+ const old=journey([active,leg(1,"TRAM",30,45,{from:a})]);
+ const candidate=(departure,from=a)=>journey([leg(0,"TRAM",departure,departure+12,{from})]);
+ const calls=[];
+ let offers=[candidate(45),candidate(30),candidate(33,other),candidate(37)];
+ const search=new Search({calculate:async request=>{calls.push(request);return offers;}});
+ const during=await search.nextJourney(old,{index:1,now:minutes(12),origin,target});
+ assert.deepEqual(calls.at(-1).waypoints,[{stopId:"a"},target]);
+ assert.equal(during.branch,1);
+ assert.deepEqual(during.journey.legs[0],active);
+ assert.equal(during.journey.legs[1].start,minutes(37));
+ const repeated=await search.nextJourney(during.journey,{index:1,now:minutes(12),origin,target});
+ assert.equal(repeated.journey.legs[1].start,minutes(45));
+ const explicit=await search.nextJourney(old,{index:1,now:minutes(12),earliest:minutes(40),origin,target});
+ assert.equal(explicit.journey.legs[1].start,minutes(45));
+ const before=await search.nextJourney(old,{index:0,now:minutes(-5),origin,target});
+ assert.deepEqual(calls.at(-1).waypoints,[origin,target]);
+ assert.equal(before.branch,0);
+ offers=[];
+ assert.equal(await search.nextJourney(old,{index:1,now:minutes(12),origin,target}),null);
+});

@@ -728,6 +728,11 @@
     clearRouteLineFlash(line){
       line.getElement()?.classList.remove("p2m-route-leg-flash");
     }
+    styleRouteLine(line,style){line.setStyle(style);}
+    onRouteMapInteraction(callback){
+      this.map.on("dragstart",callback);
+      this.map.getContainer().addEventListener("wheel",callback,{passive:true});
+    }
     flashRouteLine(line){
       const element=line.getElement();
       if(!element)return;

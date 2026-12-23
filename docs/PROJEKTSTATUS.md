@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v513 – eigenständige ÖPNV-Reisebegleitung
+
+Die Reisebegleitung zeigt aktuelle und nächste Etappe, Countdown, Handlung und Ankunft. Sie bietet eine ausführliche und eine platzsparende Ansicht, unterscheidet Etappen auf der Karte und zeigt den geplanten Reiseabschluss grün an. Die Suche nach einer späteren Verbindung verwendet Transitous und erhält begonnene beziehungsweise abgeschlossene Etappen. „Noch nicht eingestiegen“ setzt die betreffende Fahrt als überfälligen Anschluss. Zeitvorgaben unterstützen den Tageswechsel, eine erfolgreiche Neuberechnung kann rückgängig gemacht werden.
+
+Die Abnahme auf physischen Geräten ist separat durchzuführen. Maßgeblich für die technische Veröffentlichung sind die Gates und HTTPS-Nachweise des Anwendungsstands.
+
 ### v512 – ÖPNV-Reisebegleitung und Pin-Sichtbarkeit beim Routing
 
 Die Kurzleiste zeigt die laut Fahrplan nächste Etappe und zählt bis zu ihrem Beginn herunter. Beim Zeitwechsel folgen Markierung und Karte der nächsten Etappe. Die manuelle Etappenwahl steuert Liste und Karte. Der erste Kartentipp außerhalb des Routing-Dialogs schließt ihn. Die neue gerätebezogene Routing-Einstellung blendet bei aktiver Route die übrigen Projekt-Pins aus.

@@ -372,24 +372,29 @@
   }
   compareTransit(mode){
    const comparison=this.transitComparison;
-   if(!comparison||!["original","alternative"].includes(mode)||comparison.active===mode)return;
+   const undo=mode==="undo"&&comparison?.guidance&&comparison.active==="alternative";
+   if(!undo&&(!comparison||!["original","alternative"].includes(mode)||comparison.active===mode))return;
    this.continueRequest?.abort();this.continueRequest=null;this.continuationMessage="";
-   comparison.active=mode;
+   if(undo)this.transitComparison=comparison.previous;
+   else comparison.active=mode;
    this.publish();
   }
-  async continueTransit(index,{delay,earlierFeeder=false}={}){
+  async continueTransit(index,{delay,earlierFeeder=false,now,earliest=null}={}){
    const journey=this.activeTransitJourney(),target=this.getPin(this.plan.targetId);
-   if(this.mode!=="transit"||!journey||!target||![5,10,15,20,30,45,60,90].includes(delay))return;
+   if(this.mode!=="transit"||!journey||!target||!Number.isFinite(now)&&![5,10,15,20,30,45,60,90].includes(delay))return;
    this.continueRequest?.abort();
    const controller=new AbortController(),signal=controller.signal;
    this.continueRequest=controller;this.continuationIndex=index;this.continuationMessage="Neue Restverbindung wird gesucht …";this.publish();
    try{
-    const result=await this.withTransitDeadline(signal,()=>this.transitSearch.continueJourney(journey,{
-     index,delay,earlierFeeder,target,origin:this.getPin(this.plan.startId),query:this.transitQuery,signal
-    }));
+    const options={index,target,origin:this.getPin(this.plan.startId),signal};
+    const result=await this.withTransitDeadline(signal,()=>Number.isFinite(now)?
+     this.transitSearch.nextJourney(journey,{...options,now,earliest}):
+     this.transitSearch.continueJourney(journey,{...options,delay,earlierFeeder,query:this.transitQuery}));
     if(signal.aborted||this.continueRequest!==controller)return;
     if(result){
-     this.transitComparison={branch:result.branch,original:journey,alternative:result.journey,active:"alternative"};
+     const previous=this.transitComparison&&{...this.transitComparison,previous:null,guidance:false};
+     this.transitComparison={branch:result.branch,original:journey,alternative:result.journey,active:"alternative",
+      ...(Number.isFinite(now)?{guidance:true,previous}:{})};
      this.continuationMessage="";
     }else this.continuationMessage="Für diesen Zeitpunkt wurde keine passende Teilverbindung gefunden.";
    }catch(error){
