@@ -93,6 +93,8 @@ async function check(engine){
   };
   await openEnd();
   await page.mouse.click(4,4);
+  assert.equal(await end.isVisible(),true);
+  await end.getByRole("button",{name:"Schließen",exact:true}).click();
   await end.waitFor({state:"hidden"});
   assert.equal((await readPins()).length,2);
   assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
