@@ -1,6 +1,6 @@
 "use strict";
 (function(root){
- const {dbUrl,walking,readableLocalName,guidance,guidanceCountdown,nextLocalTime}=root.Pin2MapTransitJourney;
+ const {dbUrl,walking,readableLocalName}=root.Pin2MapTransitJourney;
  const clock=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
  const date=new Intl.DateTimeFormat("sv-SE",{year:"numeric",month:"2-digit",day:"2-digit"});
  const letters=["A","B","C"];
@@ -24,8 +24,8 @@
   RAIL:["train-front","Zug"],FUNICULAR:["train-front","Standseilbahn"],AERIAL_LIFT:["cable-car","Seilbahn"]
  };
  class TransitRoutePanel{
-  constructor({document:doc,getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals,onGuideFocus,onHide}){
-   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals,onGuideFocus,onHide});
+  constructor({document:doc,getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals,onGuideFocus,onHide,onGuideMap,onGuideEnd,onGuideDecision,isMapInteraction}){
+   Object.assign(this,{doc,el:getElement,icons,getPin,onQuery,onSearch,onSelect,onLegSelect,onContinue,onCompare,open,colors,getSignals,onGuideFocus,onHide,onGuideMap,onGuideEnd,onGuideDecision,isMapInteraction});
   }
   bind(){
    const scroller=this.el("routeScroll");
@@ -34,7 +34,7 @@
    });
    this.doc.defaultView.addEventListener("resize",()=>this.positionTransferChoices());
    this.doc.addEventListener("pointerdown",event=>{
-    if(this.transferMenu&&!this.transferMenu.contains(event.target))this.transferMenu.open=false;
+    if(this.transferMenu&&!this.isMapInteraction(event.target)&&!this.transferMenu.contains(event.target))this.transferMenu.open=false;
    });
    this.doc.addEventListener("keydown",event=>{
     if(event.key!=="Escape"||!this.transferMenu?.open)return;
@@ -157,158 +157,25 @@
    else if(leg.bottom>view.bottom)scroller.scrollTop+=Math.ceil(leg.bottom-view.bottom);
   }
   bindGuidance(){
-   const times=this.el("transitGuideTimes"),field=this.el("transitGuideCustomTime");
-   const connect=(id,fn)=>this.el(id).addEventListener("click",fn);
-   connect("transitGuideOpen",()=>{this.following=true;this.syncJourneyTimer();});
-   connect("transitGuidePlan",()=>{this.following=false;this.syncJourneyTimer();});
-   connect("transitGuideHide",()=>this.onHide());
-   connect("transitGuideSize",()=>{
-    if(this.el("transitGuide").classList.contains("compact")){
-     this.compact=false;
-    }else this.compact=true;
-    this.layoutGuidance();
+   this.guide=new root.Pin2MapTransitGuidanceView({
+    document:this.doc,element:this.el,icons:this.icons,transport,
+    onPlan:()=>{this.following=false;this.syncJourneyTimer();},
+    onHide:this.onHide,onFocus:this.onGuideFocus,onMap:this.onGuideMap,onEnd:this.onGuideEnd,
+    onContinue:this.onContinue,onDecide:this.onGuideDecision,onUndo:()=>this.onCompare("undo")
    });
-   connect("transitGuideCurrentToggle",()=>{
-    this.correcting=!this.correcting;
-    this.updateJourneyStatus();
-   });
-   connect("transitGuideMissed",()=>{
-    if(this.guideState?.phase!=="ride")return;
-    this.correcting=false;
-    this.missed=this.guideState.current;
-    this.updateJourneyStatus();
-   });
-   connect("transitGuideLater",()=>this.requestLater(null));
-   connect("transitGuideUndo",()=>this.onCompare("undo"));
-   connect("transitGuideClock",()=>{
-    times.showPopover();
-    const button=this.el("transitGuideActions").getBoundingClientRect();
-    const viewport=this.doc.defaultView.visualViewport;
-    times.style.left=Math.max((viewport?.offsetLeft||0)+6,button.right-times.offsetWidth)+"px";
-    times.style.top=Math.max((viewport?.offsetTop||0)+6,button.top-times.offsetHeight-6)+"px";
-   });
-   for(const minutes of [5,10,15,20,30,45,60,90]){
-    const button=this.doc.createElement("button");
-    button.type="button";button.textContent="in "+minutes+" Min.";
-    button.addEventListener("click",()=>this.requestLater(Date.now()+minutes*60000));
-    this.el("transitGuideTimeChoices").append(button);
-   }
-   times.addEventListener("submit",event=>{
-    event.preventDefault();
-    const earliest=nextLocalTime(field.value,Date.now());
-    if(earliest!==null)this.requestLater(earliest);
-   });
-   const resume=()=>{if(this.statusTimer!==undefined)this.updateJourneyStatus();};
-   this.doc.addEventListener("visibilitychange",()=>{if(!this.doc.hidden)resume();});
-   this.doc.defaultView.addEventListener("resize",()=>this.layoutGuidance());
-   this.doc.defaultView.visualViewport?.addEventListener("resize",()=>this.layoutGuidance());
-  }
-  requestLater(earliest){
-   const index=this.guideState?.board;
-   if(index==null||index<0||this.snapshot.transit.continuing)return;
-   this.el("transitGuideTimes").hidePopover();
-   this.onContinue(index,{now:Date.now(),earliest});
+   this.el("transitGuideOpen").addEventListener("click",()=>{this.following=true;this.syncJourneyTimer();});
   }
   hideJourneyStatus(){
    this.following=false;
-   this.missed=null;
-   this.lastFocus=null;
+   this.guide.update(null);
    this.syncJourneyTimer();
   }
   syncJourneyTimer(){
-   const panel=this.el("carRoutePanel"),guide=this.el("transitGuide");
+   const panel=this.el("carRoutePanel");
    const showing=Boolean(this.following&&this.journey?.legs.length&&
     panel.classList.contains("transit-route-active")&&!panel.classList.contains("hidden"));
-   guide.classList.toggle("hidden",!showing);
    panel.classList.toggle("transit-following",showing);
-   if(showing&&this.statusTimer===undefined){
-    this.updateJourneyStatus();
-    this.layoutGuidance();
-    this.statusTimer=this.doc.defaultView.setInterval(()=>this.updateJourneyStatus(),1000);
-   }else if(!showing){
-    if(this.statusTimer!==undefined)this.doc.defaultView.clearInterval(this.statusTimer);
-    this.statusTimer=undefined;
-    this.el("transitGuideTimes").hidePopover();
-    this.lastFocus=null;
-    this.onGuideFocus(null,false);
-   }
-  }
-  layoutGuidance(){
-   const guide=this.el("transitGuide");
-   if(guide.classList.contains("hidden"))return;
-   const panel=this.el("carRoutePanel"),map=this.el("map").getBoundingClientRect();
-   const viewport=this.doc.defaultView.visualViewport;
-   const bottom=panel.getBoundingClientRect().bottom;
-   const top=Math.max(map.top,viewport?.offsetTop||0,this.el("searchForm").getBoundingClientRect().bottom);
-   const room=Math.max(0,bottom-top);
-   const maxHeight=room-Math.min(155,room*.34);
-   guide.style.setProperty("--guide-height",maxHeight+"px");
-   guide.classList.toggle("compact",Boolean(this.compact));
-   const fits=!this.compact&&guide.scrollHeight<=maxHeight+1;
-   guide.classList.toggle("compact",!fits);
-   const size=this.el("transitGuideSize"),icon=fits?"chevron-down":"chevron-up";
-   if(size.dataset.pinIcon!==icon)this.icons.mount(size,icon);
-   size.setAttribute("aria-label",fits?"Reisebegleitung verkleinern":"Reisebegleitung erweitern");
-  }
-  updateJourneyStatus(redraw=false){
-   const now=Date.now(),journey=this.journey,state=guidance(journey,now,this.missed??null);
-   if(!state)return;
-   const previous=this.guideState;
-   this.guideState=state;
-   const write=(id,value)=>{const node=this.el(id);if(node.textContent!==value)node.textContent=value;};
-   const show=(id,visible)=>this.el(id).classList.toggle("hidden",!visible);
-   const label=leg=>transport[leg.mode]?.[1]||leg.mode;
-   const place=stop=>[readableLocalName(stop?.name),stop?.track?"Gleis "+stop.track:""].filter(Boolean).join(" · ");
-   const vehicle=leg=>[leg.line||label(leg),leg.headsign?"Richtung "+readableLocalName(leg.headsign):""].filter(Boolean).join(" · ");
-   const description=(leg,departure)=>[vehicle(leg),place(departure?leg.from:leg.to),clock.format(departure?leg.start:leg.end)].filter(Boolean).join(" · ");
-   const {phase,current,next,board,focus,deadline,action}=state;
-   const done=phase==="completed",currentLeg=journey.legs[current],nextLeg=journey.legs[next];
-   show("transitGuideComplete",done);
-   show("transitGuideCurrentCard",!done);
-   show("transitGuideNextCard",!done);
-   if(phase!=="ride"||previous?.current!==current)this.correcting=false;
-   show("transitGuideCurrentToggle",phase==="ride");
-   show("transitGuideMissed",phase==="ride"&&this.correcting);
-   this.el("transitGuideCurrentToggle").setAttribute("aria-expanded",String(Boolean(this.correcting)));
-   show("transitGuideActions",!done);
-   const labels={before:"Vor Reisebeginn",waiting:"Warten",missed:"Anschluss korrigiert",
-    access:"Fußweg zur Haltestelle",ride:"Fahrt",transfer:"Umstieg",egress:"Fußweg zum Ziel"};
-   write("transitGuideCurrentLabel",labels[phase]?
-    labels[phase]+" · Etappe "+((current>=0?current:next)+1)+"/"+journey.legs.length:"");
-   write("transitGuideCurrent",currentLeg?vehicle(currentLeg):nextLeg?place(nextLeg.from):"");
-   write("transitGuideCurrentPlace",currentLeg?[
-    phase==="ride"?"Aussteigen "+clock.format(currentLeg.end):"",
-    place(currentLeg.to)
-   ].filter(Boolean).join(" · "):"");
-   write("transitGuideNextLabel",nextLeg?"Als Nächstes · Etappe "+(next+1):"");
-   write("transitGuideCountdown",deadline===null||done?"":guidanceCountdown(deadline-now));
-   write("transitGuideAction",action||"");
-   const transfer=phase==="ride"&&nextLeg&&walking(nextLeg.mode)&&currentLeg;
-   const platformChange=transfer&&nextLeg.from?.track&&nextLeg.to?.track?
-    "Von Gleis "+nextLeg.from.track+" zu Gleis "+nextLeg.to.track:"";
-   write("transitGuideNext",platformChange||
-    (nextLeg?description(nextLeg,true):currentLeg?place(currentLeg.to):""));
-   write("transitGuideBoard",board>=0&&board!==next?"Danach: "+description(journey.legs[board],true):"");
-   write("transitGuideArrival","Ankunft "+clock.format(journey.end));
-   const pending=this.snapshot.transit.continuing;
-   for(const id of ["transitGuideLater","transitGuideClock"])this.el(id).disabled=pending||board<0;
-   const comparison=this.snapshot.transit.comparison;
-   show("transitGuideUndo",comparison?.guidance&&comparison.active==="alternative");
-   write("transitGuideMessage",this.snapshot.transit.continuationMessage||"");
-   const progress=this.el("transitGuideProgress");
-   if(progress.children.length!==journey.legs.length||previous?.current!==current||
-    previous?.next!==next||previous?.phase!==phase){
-    progress.replaceChildren(...journey.legs.map((_,index)=>{
-     const item=this.doc.createElement("li");item.textContent=index+1;
-     const status=done||index<focus?"Abgeschlossen":index===current?"Aktuell":index===next?"Als Nächstes":"Später";
-     item.dataset.status=status;item.setAttribute("aria-label","Etappe "+(index+1)+": "+status);
-     return item;
-    }));
-   }
-   const focusChanged=this.lastFocus!==focus||previous?.next!==next||previous?.phase!==phase;
-   if(focusChanged||redraw)this.onGuideFocus(state,focusChanged);
-   this.lastFocus=focus;
-   if(!previous||previous.phase!==phase||previous.current!==current||previous.next!==next)this.layoutGuidance();
+   this.guide.visible(showing);
   }
   comparisonControl(comparison){
    const block=this.doc.createElement("div");
@@ -330,8 +197,7 @@
    const sameJourney=selected===this.journey;
    if(!sameJourney){
     this.journey=selected;
-    this.missed=null;
-    this.guideState=null;
+
    }
    this.el("transitGuideOpen").disabled=!selected?.legs.length;
    this.renderColors();
@@ -454,8 +320,8 @@
    this.transferMenu=null;
    list.replaceChildren(...rows);
    if(selectedLeg!=null)list.querySelector('.transit-leg[data-leg="'+selectedLeg+'"]')?.classList.add("car-route-selected-leg");
+   this.guide.update(snapshot);
    this.syncJourneyTimer();
-   if(this.statusTimer!==undefined)this.updateJourneyStatus(true);
    if(focused!=null)list.querySelector('.transit-leg[data-leg="'+focused+'"]')?.focus({preventScroll:true});
   }
  }

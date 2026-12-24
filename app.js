@@ -50,7 +50,7 @@
   const duplicateDialog=new window.Pin2MapObjectDuplicateDialog({
     dialog:$("objectDuplicateDialog"),select:$("objectDuplicateChoice")
   });
-  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,platePanel,temporaryLayerPicker,quickRouteDialog;
+  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,liveGps,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
@@ -564,10 +564,9 @@
       "application/gpx+xml;charset=utf-8",name),
     onNotice:message=>showNotice(message)
   });
-  const anyMapMenuOpen=()=>routePanel?.isOpen()||overlayCoordinator.isAnyMapMenuOpen();
+  const anyMapMenuOpen=()=>overlayCoordinator.isAnyMapMenuOpen();
   const dismissMapTap=()=>{
     if(!anyMapMenuOpen())return false;
-    if(routePanel?.isOpen())routePanel.setVisible(false);
     closeAllMapMenus();
     return true;
   };
@@ -694,12 +693,12 @@
   const dbWrite = () => persistence.writeNow();
   function persistViewport() {
     if(notesMapView)return;
-    persistence.saveViewport(mapAdapter.getViewport());
+    persistence.saveViewport(mapAdapter.getPersistableViewport());
   }
   const mapHistoryController=new window.Pin2MapMapViewHistoryController({
     History:window.Pin2MapMapViewHistory.MapViewHistory,
     mapPort:{
-      getViewport:()=>mapAdapter.getViewport(),
+      getViewport:()=>mapAdapter.getPersistableViewport(),
       setView:(view,options)=>mapAdapter.setView(view,options),
       updateZoomHistory:availability=>mapAdapter.updateZoomHistory(availability),
       addZoomControls:handlers=>mapAdapter.addZoomControls(handlers),
@@ -1475,7 +1474,14 @@
       onQuery:query=>routeSession.setTransitQuery(query),onSearch:()=>routeSession.startTransitSearch(),
       onSelect:index=>routeSession.selectVariant(index),
       onHide:()=>routePanel.setVisible(false),
-      onGuideFocus:(status,fit)=>routeMapView.guide(status,fit),
+      isMapInteraction:target=>$("map").contains(target)||target.closest?.("#liveGpsButton,#mapActionChooser"),
+      onGuideFocus:(status,fit,mode)=>routeMapView.guide(status,fit,mode),
+      onGuideMap:mode=>{
+        liveGps?.overview(Boolean(mode?.all));
+        if(mode)routeMapView.fit(mode.all?null:mode.index);
+      },
+      onGuideEnd:()=>$("routeEnd").click(),
+      onGuideDecision:accept=>routeSession.decideGuidance(accept),
       onLegSelect:(index,options)=>{routeMapView.pauseGuidance();routePanel.selectLeg(index,options);routeMapView.fit(index);routeMapView.flash(index);},
       onContinue:(index,options)=>routeSession.continueTransit(index,options),
       onCompare:mode=>routeSession.compareTransit(mode),
@@ -1485,7 +1491,7 @@
     const clearRouteGuides=()=>{state.routeGuides=[];state.routeGuideOptions={};};
     routePanel=new window.Pin2MapCarRoutePanel.CarRoutePanel({
       transitPanel,
-      isMapSurface:target=>$("map").contains(target)&&mapAdapter.isMapSurface(target),
+      isMapSurface:target=>$("map").contains(target)||target.closest?.("#liveGpsButton,#mapActionChooser"),
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onLegSelect:index=>{routeMapView.fit(index);routeMapView.flash(index);},
       onMode:mode=>routeSession.setMode(mode,{departNow:mode==="transit"}),
@@ -1595,6 +1601,8 @@
       onPreview:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps",preserveViewport:true})
     });
     gpsLocation.bind();
+    liveGps=window.Pin2MapLiveGps.bind({document,button:$("liveGpsButton"),icons:window.Pin2MapIcons,
+      map:mapAdapter,geolocation:navigator.geolocation,wakeLock:navigator.wakeLock,onError:showNotice});
     quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
       searchPins:window.Pin2MapObjectSearch.matchNavigationPins
     });

@@ -121,7 +121,7 @@
         const dialog=dialogAt(event.target);
         // Only a gesture that began on an existing backdrop may dismiss it.
         // On iPad the launcher opens the fixed surface before click bubbles.
-        pressedBackdrop=dialog&&isOutside(dialog,event)?dialog:null;
+        pressedBackdrop=dialog&&!["quickMapRouteTarget","quickMapRouteEnd"].includes(dialog.id)&&isOutside(dialog,event)?dialog:null;
         // The map gesture controller handles the map itself, including drag
         // and touch suppression. Header and surrounding app surfaces also
         // dismiss a panel, while its related menus retain the owning dialog.

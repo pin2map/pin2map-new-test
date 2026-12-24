@@ -63,6 +63,8 @@ async function check(engine){
   assert.equal(await choices.count(),0);
   if(mobile)await page.touchscreen.tap(4,4);
   else await page.mouse.click(4,4);
+  assert.equal(await dialog.isVisible(),true);
+  await dialog.getByRole("button",{name:"Sofortnavigation nach: schließen"}).click();
   await dialog.waitFor({state:"hidden"});
   assert.equal((await readPins()).length,0);
   assert.equal(requests.length,0);

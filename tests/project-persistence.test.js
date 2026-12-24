@@ -71,7 +71,7 @@ test("HTML and offline shell load persistence before app; IndexedDB adapter rema
   const sw=fs.readFileSync(path.resolve(__dirname,"../sw.js"),"utf8");
   const storage=fs.readFileSync(path.resolve(__dirname,"../adapters/storage/indexeddb-project-store.js"),"utf8");
   assert.match(app,/new window\.Pin2MapProjectPersistence/);
-  assert.match(app,/persistence\.saveViewport\(mapAdapter\.getViewport\(\)\)/);
+  assert.match(app,/persistence\.saveViewport\(mapAdapter\.getPersistableViewport\(\)\)/);
   assert.match(app,/persistence\.flushOnHidden\(\)/);
   assert.match(app,/save:dbWrite/);
   assert.ok(html.indexOf("./application/project-persistence.js")<html.indexOf("./app.js"));

@@ -683,6 +683,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    });
    const carLayout=await measureTransitControls();
    const transitCalls=[];
+   let guideSearchTime;
    let resumeTransit;
    const transitGate=new Promise(resolve=>{resumeTransit=resolve;});
    await page.route("https://api.transitous.org/api/v6/map/stops?**",entry=>
@@ -703,7 +704,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     const route=(legs,end)=>({startTime:legs[0].startTime,endTime:at(end),legs});
     assert.equal(params.get("maxPreTransitTime"),"1800");
     assert.equal(params.get("maxPostTransitTime"),"1800");
-    if(params.get("fromPlace")==="B"&&params.get("numItineraries")==="15"){
+    if(params.get("numItineraries")==="15"&&params.get("time")===guideSearchTime){
      await entry.fulfill({json:{itineraries:[route([{
       ...travel("BUS",12,33,"B","C","guide-later",9.05),displayName:"Bus 456"
      }],33)]},headers:{"Access-Control-Allow-Origin":"*"}});
@@ -916,53 +917,46 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    const requestCount=transitCalls.length;
    await page.locator("#transitGuideOpen").click();
    await guide.waitFor();
-   assert.match(await page.locator("#transitGuideCurrentLabel").textContent(),/Vor Reisebeginn/);
-   assert.equal(await page.locator("#transitGuideCountdown").textContent(),"in 23 Sek.");
+   assert.match(await guide.textContent(),/Reisebeginn.*in 23 Sek\./);
    assert.equal(await page.locator("#routeScroll").isHidden(),true);
-   await page.locator("#transitGuideClock").click();
-   const timeChoices=page.locator("#transitGuideTimeChoices button");
-   assert.equal(await timeChoices.count(),8);
-   await timeChoices.last().waitFor();
-   assert.equal(await timeChoices.last().textContent(),"in 90 Min.");
-   await page.keyboard.press("Escape");
-   await page.locator("#transitGuideHide").click();
+   await guide.getByRole("button",{name:"Dialog ausblenden"}).click();
    await page.locator("#routePanelToggle").click();
    await guide.waitFor();
    assert.equal(transitCalls.length,requestCount);
-   const expanded=await guide.boundingBox();
-   await page.locator("#transitGuideSize").click();
-   await page.waitForFunction(()=>document.querySelector("#transitGuide").classList.contains("compact"));
-   assert.ok((await guide.boundingBox()).height<expanded.height);
-   await page.locator("#transitGuideSize").click();
-   assert.equal(await guide.evaluate(node=>node.classList.contains("compact")),false);
-   await page.setViewportSize({width:667,height:375});
-   await page.waitForFunction(()=>document.querySelector("#transitGuide").classList.contains("compact"));
-   const guideBounds=await guide.evaluate(node=>{
-    const box=node.getBoundingClientRect(),search=document.querySelector("#searchForm").getBoundingClientRect();
-    return {top:box.top,searchBottom:search.bottom,left:box.left,right:box.right,width:window.innerWidth};
-   });
-   assert.ok(guideBounds.top>=guideBounds.searchBottom&&guideBounds.left>=0&&guideBounds.right<=guideBounds.width);
+   await page.setViewportSize({width:320,height:568});
+   const box=await guide.boundingBox();
+   assert.ok(box.x>=0&&box.x+box.width<=320);
+   const fullCards=await guide.locator(".journey-card:visible").count();
+   assert.equal(fullCards,2);
    await page.setViewportSize(viewport);
    await page.evaluate(start=>{window.testTravelTime=start+4*60000;},travelStart);
-   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Fahrt"));
-   await page.waitForFunction(()=>Array.from(document.querySelectorAll("path[stroke-opacity]"))
-    .some(path=>path.getAttribute("stroke-opacity")==="0.85"));
+   await guide.locator(".journey-card.active").getByText(/ICE1|Fernzug/).waitFor();
+   await page.waitForFunction(()=>document.querySelector('path[stroke="#e5b722"]'));
+   await guide.getByRole("button",{name:"Gesamte Route"}).click();
+   await guide.getByText("Gesamte Reise",{exact:true}).waitFor();
+   await guide.getByRole("button",{name:"Zur Reisebegleitung"}).click();
+   const mapLeg=guide.locator(".journey-card.next").getByRole("button",{name:"Etappe auf Karte"});
+   await mapLeg.click();
+   await guide.getByRole("button",{name:"Zur Reisebegleitung"}).click();
    await page.evaluate(start=>{window.testTravelTime=start+26*60000;},travelStart);
-   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Umstieg"));
-   await page.evaluate(start=>{window.testTravelTime=start+31*60000;},travelStart);
-   await page.waitForFunction(()=>document.querySelector("#transitGuideCurrentLabel").textContent.startsWith("Fahrt"));
-   await page.getByRole("button",{name:"Fahrt korrigieren",exact:true}).click();
-   await page.getByRole("button",{name:"Noch nicht eingestiegen",exact:true}).click();
-   await page.evaluate(start=>{window.testTravelTime=start+33*60000;},travelStart);
-   await page.getByText("Abfahrt überfällig",{exact:true}).waitFor();
-   await page.locator("#transitGuideLater").click();
-   await page.getByRole("button",{name:"Rückgängig",exact:true}).waitFor();
+   await guide.locator(".journey-card.active").getByText("Umsteigen",{exact:true}).waitFor();
+   await guide.locator(".journey-card.next").getByRole("button",{name:"Nicht erreicht"}).click();
+   const modal=page.getByRole("dialog",{name:"Nicht erreicht"});
+   await modal.getByRole("button",{name:"in 60 Min."}).waitFor();
+   assert.equal(await modal.getByRole("button",{name:"in 90 Min."}).count(),0);
+   await modal.getByRole("button",{name:"Jetzt",exact:true}).click();
+   guideSearchTime=new Date(travelStart+28*60000).toISOString();
+   await modal.getByRole("button",{name:"OK",exact:true}).click();
+   const comparisonDialog=page.getByRole("dialog",{name:"Alternative gefunden"});
+   await comparisonDialog.getByRole("button",{name:"Alternative übernehmen"}).waitFor();
    assert.equal(transitCalls.length,requestCount+1);
-   assert.match(await page.locator("#transitGuideNext").textContent(),/Bus 456/);
-   await page.getByRole("button",{name:"Rückgängig",exact:true}).click();
+   const rulePositions=await comparisonDialog.locator("hr").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+   assert.ok(Math.abs(rulePositions[0]-rulePositions[1])<1);
+   await comparisonDialog.getByRole("button",{name:"Alternative übernehmen"}).click();
+   await guide.getByRole("button",{name:"Änderung rückgängig"}).click();
    await page.evaluate(start=>{window.testTravelTime=start+46*60000;},travelStart);
-   await page.getByText("Reise beendet",{exact:true}).waitFor();
-   await page.locator("#transitGuidePlan").click();
+   await guide.getByText("Reise beendet",{exact:true}).waitFor();
+   await guide.getByRole("button",{name:"Standard-Routingdialog"}).click();
    assert.equal(await guide.isHidden(),true);
    assert.equal(transitCalls.length,requestCount+1);
    await page.evaluate(()=>{Date.now=window.realTransitNow;});
@@ -1043,13 +1037,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await options.nth(1).click();
    await page.waitForTimeout(700);
    await mapSurface.click({position:{x:100,y:120}});
-   assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
-   assert.equal(await chooser.isHidden(),true,"The first outside tap only dismisses routing");
-   await mapSurface.click({position:{x:100,y:120}});
+   assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
+   await chooser.waitFor();
    await chooser.getByRole("button",{name:"Richtungsflagge setzen"}).click();
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),1);
-   assert.equal(await page.locator("#carRoutePanel").isHidden(),true);
-   await page.locator("#routePanelToggle").click();
+   assert.equal(await page.locator("#carRoutePanel").isVisible(),true);
    await options.first().click();
    assert.equal(await page.locator(".p2m-route-guide-holder").count(),0);
    await options.nth(1).click();

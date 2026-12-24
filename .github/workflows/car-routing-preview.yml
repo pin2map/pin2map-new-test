@@ -26,6 +26,9 @@ on:
       - ui/map-action-chooser.js
       - ui/lucide-icons.js
       - ui/gps-location.js
+      - ui/live-gps.js
+      - ui/transit-guidance-view.js
+      - tests/transit-guidance-browser.cjs
       - tests/quick-map-route-browser.cjs
       - tests/car-routing-browser.cjs
       - .github/workflows/car-routing-preview.yml
@@ -62,6 +65,14 @@ jobs:
         run: |
           node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
+          PIN2MAP_GUIDANCE_ARTIFACTS=journey-layout-artifacts node tests/transit-guidance-browser.cjs
+      - name: Archive browser captures of the guidance reference states
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-guidance-reference-states
+          path: journey-layout-artifacts/
+          if-no-files-found: warn
       - name: REQUIRED verify deployed Preview assets and isolated service worker byte-exact over HTTPS
         run: |
           python3 - <<'PY'
@@ -78,7 +89,7 @@ jobs:
              'application/routing-service.js','adapters/routing/car-routing-provider.js','adapters/routing/bicycle-routing-provider.js',
              'application/car-route-session.js','application/route-guide-session.js','application/quick-map-route.js',
              'ui/quick-map-route-dialog.js','ui/map-action-chooser.js','ui/gps-location.js','ui/lucide-icons.js',
-             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js',
+             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/transit-guidance-view.js',
              'application/transit-route-search.js','adapters/routing/transit-routing-provider.js','ui/transit-route-panel.js']
           expected={p:Path(p).read_bytes() for p in assets}
 
@@ -136,6 +147,7 @@ jobs:
         run: |
           node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
+          node tests/transit-guidance-browser.cjs
 
       - name: Live Transitous browser sample on HTTPS Preview
         continue-on-error: true

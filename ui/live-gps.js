@@ -1,0 +1,99 @@
+"use strict";
+(function(root){
+ class LiveGps {
+  constructor({geolocation,wakeLock,onMode,onPosition,onFollow,onError}){
+   Object.assign(this,{geolocation,wakeLock,onMode,onPosition,onFollow,onError});
+   this.mode="off";
+   this.visible=true;
+   this.generation=0;
+  }
+  toggle(){
+   if(this.mode==="follow"){this.setMode("off");return;}
+   if(!this.geolocation?.watchPosition){this.onError("Live-GPS ist nicht verfügbar.");return;}
+   this.setMode("follow");
+   this.follow();
+  }
+  setMode(mode){
+   this.mode=mode;this.onMode(mode);
+   if(mode==="off"){this.position=null;this.onPosition(null);}
+   this.sync();
+  }
+  pause(){if(this.mode==="follow")this.setMode("free");}
+  overview(value){
+   this.overviewOpen=value;
+   if(!value)this.follow();
+  }
+  foreground(value){
+   if(this.visible===value)return;
+   this.visible=value;
+   this.sync();
+  }
+  follow(){if(this.visible&&this.mode==="follow"&&!this.overviewOpen&&this.position)this.onFollow(this.position);}
+  sync(){
+   const active=this.visible&&this.mode!=="off";
+   if(!active){
+    this.generation++;
+    if(this.watch!==undefined)this.geolocation.clearWatch(this.watch);
+    this.watch=undefined;
+    if(this.lock){
+     const lock=this.lock;
+     this.lock=null;
+     this.releasing=Promise.resolve(lock.release()).catch(()=>{}).finally(()=>{
+      this.releasing=null;
+      if(this.visible&&this.mode!=="off")this.keepScreenOn();
+     });
+    }
+    return;
+   }
+   if(this.watch===undefined){
+    const generation=this.generation;
+    try{
+     this.watch=this.geolocation.watchPosition(({coords})=>{
+      if(generation!==this.generation)return;
+      const {latitude:lat,longitude:lng,accuracy}=coords||{};
+      if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
+      this.position={lat,lng,accuracy:Number.isFinite(accuracy)&&accuracy>0?accuracy:null};
+      this.onPosition(this.position);this.follow();
+     },error=>{
+      if(generation!==this.generation)return;
+      if(error.code===1){this.setMode("off");this.onError("Standortzugriff wurde verweigert.");}
+     },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+    }catch{this.setMode("off");this.onError("Live-GPS ist nicht verfügbar.");return;}
+   }
+   this.keepScreenOn();
+  }
+  async keepScreenOn(){
+   if(!this.wakeLock?.request||this.lock||this.requesting||this.releasing)return;
+   const generation=this.generation;
+   this.requesting=true;
+   try{
+    const lock=await this.wakeLock.request("screen");
+    if(generation!==this.generation){await lock.release();return;}
+    if(lock.released)return;
+    this.lock=lock;
+    lock.addEventListener("release",()=>{if(this.lock===lock)this.lock=null;},{once:true});
+   }catch{}finally{
+    this.requesting=false;
+    if(generation!==this.generation&&this.visible&&this.mode!=="off")this.keepScreenOn();
+   }
+  }
+ }
+ function bind(options){
+  const {document,button,icons,map}=options;
+  const labels={off:"Live-GPS aktivieren",free:"Zur Position zurückkehren",follow:"Live-GPS deaktivieren"};
+  const symbols={off:"locate-off",free:"locate",follow:"locate-fixed"};
+  const gps=new LiveGps({...options,onMode:mode=>{
+   button.dataset.gpsMode=mode;button.setAttribute("aria-label",labels[mode]);button.title=labels[mode];
+   button.setAttribute("aria-pressed",String(mode!=="off"));icons.mount(button,symbols[mode]);
+  },onPosition:point=>map.showLivePosition(point),onFollow:point=>map.followLivePosition(point)});
+  gps.foreground(!document.hidden);
+  button.addEventListener("click",()=>gps.toggle());
+  document.addEventListener("visibilitychange",()=>gps.foreground(!document.hidden));
+  document.defaultView.addEventListener("pagehide",()=>gps.foreground(false));
+  document.defaultView.addEventListener("pageshow",()=>gps.foreground(!document.hidden));
+  map.on("dragstart",()=>gps.pause());
+  return gps;
+ }
+ root.Pin2MapLiveGps={LiveGps,bind};
+ if(typeof module!=="undefined"&&module.exports)module.exports=root.Pin2MapLiveGps;
+})(typeof window!=="undefined"?window:globalThis);

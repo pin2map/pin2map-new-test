@@ -159,6 +159,10 @@
       ["circle",{cx:7.5,cy:17.5,r:1.5}],
       ["circle",{cx:16.5,cy:17.5,r:1.5}]
     ],
+    "locate": [["circle",{"cx":"12","cy":"12","r":"7"}],["path",{"d":"M12 2v3m0 14v3M2 12h3m14 0h3"}]],
+    "locate-off": [["path",{"d":"M12 2v3m0 14v3M2 12h3m14 0h3M2 2l20 20M7 7a7 7 0 0 0 10 10M11 5a7 7 0 0 1 8 8"}]],
+    "circle-check": [["circle",{"cx":"12","cy":"12","r":"9"}],["path",{"d":"m8 12 3 3 5-6"}]],
+    "circle-x": [["circle",{"cx":"12","cy":"12","r":"9"}],["path",{"d":"m9 9 6 6m0-6-6 6"}]],
     "locate-fixed": [
       ["path",{d:"M12 2v2M12 20v2M2 12h2M20 12h2"}],
       ["circle",{cx:12,cy:12,r:8}],["circle",{cx:12,cy:12,r:3}]

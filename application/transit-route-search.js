@@ -55,6 +55,32 @@
   guideCount(route,guides){
    return assignGuides(route.legs,guides).flat().filter(guide=>guide.meters<=guide.radius).length;
   }
+  async replanGuidance(journey,{index,reached,now,earliest,origin,target,signal}){
+   const affected=journey.legs[index];
+   if(!affected||!origin||!target)return null;
+   const history=journey.legs.slice(0,index+(reached?1:0));
+   const last=history.at(-1);
+   const endpoint=reached?affected.to:affected.from;
+   const coordinate=Number.isFinite(endpoint?.lat)&&Number.isFinite(endpoint?.lon)?
+    {lat:endpoint.lat,lng:endpoint.lon}:null;
+   const from=coordinate||(endpoint?.stopId?{stopId:endpoint.stopId}:null)||(history.length?null:origin);
+   if(!from)return null;
+   const ready=Math.max(now,earliest,reached?now:last?.end??now);
+   const query={time:ready,arriveBy:false,searchMinutes,itineraryLimit:15};
+   const results=await this.calculate({waypoints:[from,target],query,signal});
+   const eligible=results.filter(route=>withinWindow(route,query)&&route.legs.some(leg=>!walking(leg.mode)));
+   const selected=choose(eligible,query).sort((a,b)=>a.end-b.end)[0];
+   if(!selected)return null;
+   const [alternative]=await this.completeGeometry([selected],signal,eligible);
+   if(reached&&last.end>now&&last.start<=now){
+    history[history.length-1]={...last,end:now,durationSeconds:(now-last.start)/1000};
+   }
+   const legs=[...history,...alternative.legs].map((leg,index)=>({...leg,index}));
+   const start=legs[0].start,end=alternative.end;
+   const revised={...alternative,legs,start,end,durationSeconds:(end-start)/1000,
+    distanceMeters:legs.reduce((sum,leg)=>sum+leg.distanceMeters,0)};
+   return {branch:history.length,journey:{...revised,transfers:transitTransfers(revised)}};
+  }
   async nextJourney(journey,{index,now,earliest=null,origin,target,signal}){
    const planned=journey.legs[index];
    if(!planned||walking(planned.mode)||!origin||!target)return null;

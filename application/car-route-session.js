@@ -67,7 +67,7 @@
    return {...route,quickStartId:this.quickStartId,waypointIds:transit?[]:route.waypointIds,mode:this.mode,
     transit:transit?{query:this.transitQuery,searched:this.transitSearched,journeys:this.transitJourneys,progress:this.transitProgress,
      active:selected,comparison:this.transitComparison,
-     continuing:Boolean(this.continueRequest),continuationMessage:this.continuationMessage,continuationIndex:this.continuationIndex}:null,activeProfile:this.activeProfiles[this.mode],
+     proposal:this.transitProposal,continuing:Boolean(this.continueRequest),continuationMessage:this.continuationMessage,continuationIndex:this.continuationIndex}:null,activeProfile:this.activeProfiles[this.mode],
     ascentMeters:selected?.ascentMeters??null,variants,selectedVariant:this.selectedVariant,failed:this.failed,allVisibleActive:this.allVisibleActive,legs,loading:this.loading,
     timeProfile:this.timeProfile,timeMarkers:transit?[]:timeMarkers(legs),
     distanceMeters:legs.reduce((s,l)=>s+l.distanceMeters,0),
@@ -368,7 +368,23 @@
   }
   cancelTransitContinuation(){
    this.continueRequest?.abort();
-   this.continueRequest=null;this.transitComparison=null;this.continuationMessage="";
+   this.continueRequest=null;this.transitProposal=null;this.transitComparison=null;this.continuationMessage="";
+  }
+  decideGuidance(accept){
+   const proposal=this.transitProposal;
+   if(!proposal){
+    if(!accept&&this.continueRequest){
+     this.continueRequest.abort();this.continueRequest=null;this.continuationMessage="";
+     this.publish();
+    }
+    return;
+   }
+   this.transitProposal=null;
+   if(accept){
+    const previous=this.transitComparison&&{...this.transitComparison,previous:null,guidance:false};
+    this.transitComparison={...proposal,active:"alternative",guidance:true,previous};
+   }
+   this.publish();
   }
   compareTransit(mode){
    const comparison=this.transitComparison;
@@ -379,19 +395,23 @@
    else comparison.active=mode;
    this.publish();
   }
-  async continueTransit(index,{delay,earlierFeeder=false,now,earliest=null}={}){
+  async continueTransit(index,{delay,earlierFeeder=false,now,earliest=null,reached=null}={}){
    const journey=this.activeTransitJourney(),target=this.getPin(this.plan.targetId);
    if(this.mode!=="transit"||!journey||!target||!Number.isFinite(now)&&![5,10,15,20,30,45,60,90].includes(delay))return;
    this.continueRequest?.abort();
    const controller=new AbortController(),signal=controller.signal;
-   this.continueRequest=controller;this.continuationIndex=index;this.continuationMessage="Neue Restverbindung wird gesucht …";this.publish();
+   this.transitProposal=null;this.continueRequest=controller;this.continuationIndex=index;this.continuationMessage="Neue Restverbindung wird gesucht …";this.publish();
    try{
     const options={index,target,origin:this.getPin(this.plan.startId),signal};
-    const result=await this.withTransitDeadline(signal,()=>Number.isFinite(now)?
+    const result=await this.withTransitDeadline(signal,()=>reached!==null?
+     this.transitSearch.replanGuidance(journey,{...options,now,earliest,reached}):Number.isFinite(now)?
      this.transitSearch.nextJourney(journey,{...options,now,earliest}):
      this.transitSearch.continueJourney(journey,{...options,delay,earlierFeeder,query:this.transitQuery}));
     if(signal.aborted||this.continueRequest!==controller)return;
-    if(result){
+    if(result&&reached!==null){
+     this.transitProposal={branch:result.branch,original:journey,alternative:result.journey};
+     this.continuationMessage="";
+    }else if(result){
      const previous=this.transitComparison&&{...this.transitComparison,previous:null,guidance:false};
      this.transitComparison={branch:result.branch,original:journey,alternative:result.journey,active:"alternative",
       ...(Number.isFinite(now)?{guidance:true,previous}:{})};

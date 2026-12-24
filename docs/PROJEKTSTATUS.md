@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v514 – zentrales Live-GPS und ÖPNV-Reisebegleitung nach Referenzen
+
+Live-GPS zeigt die Position außerhalb der Projekt-Pins und kann die Karte nachführen. Die Standortüberwachung endet im Hintergrund. Bei unterstütztem Browser fordert die App während Live-GPS im Vordergrund einen Screen Wake Lock an. Routingdialoge bleiben bei Karteninteraktionen geöffnet. Der Reisebegleiter unterstützt Etappenkarten, diskretes Blättern, Einzel- und Gesamtroutenkarten sowie bestätigte Korrekturen und den direkten Vergleich vor einer Übernahme.
+
+Die Geräteabnahme für GPS, Wischgesten und tatsächliche Bildschirmsperre auf der installierten iPhone-PWA steht separat aus.
+
 ### v513 – eigenständige ÖPNV-Reisebegleitung
 
 Die Reisebegleitung zeigt aktuelle und nächste Etappe, Countdown, Handlung und Ankunft. Sie bietet eine ausführliche und eine platzsparende Ansicht, unterscheidet Etappen auf der Karte und zeigt den geplanten Reiseabschluss grün an. Die Suche nach einer späteren Verbindung verwendet Transitous und erhält begonnene beziehungsweise abgeschlossene Etappen. „Noch nicht eingestiegen“ setzt die betreffende Fahrt als überfälligen Anschluss. Zeitvorgaben unterstützen den Tageswechsel, eine erfolgreiche Neuberechnung kann rückgängig gemacht werden.

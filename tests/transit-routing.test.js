@@ -354,3 +354,22 @@ test("later journey chooses the earliest later boarding and protects the active 
  offers=[];
  assert.equal(await search.nextJourney(old,{index:1,now:minutes(12),origin,target}),null);
 });
+
+test("guidance replans from the reached stop and fixed destination with the completed prefix",async()=>{
+ const target={lat:49,lng:9},stop={name:"Umstieg",stopId:"station:2",lat:48,lon:9};
+ const first=leg(0,"WALK",0,10,{to:stop});
+ const original=journey([first,leg(1,"BUS",15,40,{from:stop})]);
+ const replacement=journey([leg(0,"BUS",12,20,{from:stop})]);
+ let responses=[replacement],request;
+ const search=new Search({calculate:async value=>{request=value;return responses;}});
+ const result=await search.replanGuidance(original,{index:0,reached:true,now:minutes(7),earliest:minutes(7),origin:{lat:47,lng:9},target});
+ assert.deepEqual(request.waypoints,[{lat:48,lng:9},target]);
+ assert.equal(request.query.time,minutes(7));
+ assert.equal(result.branch,1);
+ assert.equal(result.journey.legs[0].end,minutes(7));
+ assert.equal(original.legs[0].end,minutes(10));
+ assert.equal(result.journey.end,minutes(20));
+ responses=[];
+ assert.equal(await search.replanGuidance(original,{index:1,reached:false,now:minutes(13),earliest:minutes(22),origin:{lat:47,lng:9},target}),null);
+ assert.equal(request.query.time,minutes(22));
+});

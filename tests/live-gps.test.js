@@ -1,0 +1,69 @@
+"use strict";
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const {LiveGps}=require("../ui/live-gps.js");
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+function fixture(wakeLock){
+ let success,failure,watchId=0;
+ const cleared=[],positions=[],follows=[],modes=[],errors=[];
+ const geolocation={
+  watchPosition(read,error){success=read;failure=error;return ++watchId;},
+  clearWatch:id=>cleared.push(id)
+ };
+ const gps=new LiveGps({geolocation,wakeLock,onMode:mode=>modes.push(mode),
+  onPosition:point=>positions.push(point),onFollow:point=>follows.push(point),onError:error=>errors.push(error)});
+ return {gps,cleared,positions,follows,modes,errors,callbacks:()=>({success,failure,watchId})};
+}
+test("a single foreground location watch follows, pauses, and survives overview",()=>{
+ const f=fixture(),{gps}=f;
+ let point={coords:{latitude:48,longitude:9,accuracy:12}};
+ gps.toggle();const {success}=f.callbacks();
+ success(point);gps.pause();success(point);
+ assert.equal(f.positions.length,2);
+ assert.equal(f.follows.length,1);
+ gps.toggle();gps.overview(true);success(point);
+ assert.equal(f.follows.length,2);
+ gps.overview(false);
+ assert.equal(f.follows.length,3);
+ assert.equal(f.callbacks().watchId,1);
+ gps.foreground(false);success(point);
+ assert.deepEqual(f.cleared,[1]);
+ assert.equal(f.positions.length,3);
+ gps.foreground(true);
+ f.callbacks().success({coords:{latitude:190,longitude:9}});
+ assert.equal(f.positions.length,3);
+ f.callbacks().failure({code:1});
+ assert.deepEqual(f.modes,["follow","free","follow","off"]);
+ assert.equal(f.positions.at(-1),null);
+ assert.deepEqual(f.cleared,[1,2]);
+ assert.match(f.errors[0],/verweigert/);
+});
+test("wake lock is acquired singly, released off-screen and requested again",async()=>{
+ let requests=0,releaseCount=0,resolve,handler;
+ const wakeLock={request:()=>{requests++;return new Promise(done=>{resolve=done;});}};
+ const {gps}=fixture(wakeLock);
+ const sentinel=()=>({release:async()=>{releaseCount++;},addEventListener:(type,fn)=>{assert.equal(type,"release");handler=fn;}});
+ gps.toggle();gps.pause();gps.foreground(false);gps.foreground(true);
+ assert.equal(requests,1);
+ resolve(sentinel());await flush();
+ assert.equal(releaseCount,1);
+ assert.equal(requests,2);
+ resolve(sentinel());await flush();
+ handler();
+ assert.equal(gps.lock,null);
+ gps.foreground(false);gps.foreground(true);
+ assert.equal(requests,3);
+ resolve(sentinel());await flush();
+ gps.toggle();gps.toggle();gps.toggle();
+ assert.equal(requests,3);
+ await flush();
+ assert.equal(requests,4);
+ assert.equal(releaseCount,2);
+});
+test("wake lock refusal leaves location tracking usable",async()=>{
+ const f=fixture({request:async()=>{throw new Error("denied");}});
+ f.gps.toggle();await flush();
+ f.callbacks().success({coords:{latitude:48,longitude:9}});
+ assert.equal(f.follows.length,1);
+ assert.equal(f.gps.mode,"follow");
+});

@@ -3172,9 +3172,22 @@ body.object-search-mode #app #searchClear.search-clear span{
  content:"";position:absolute;left:0;right:0;top:calc(50% - 1px);
  height:2px;background:#cf2634;transform:rotate(45deg)
 }
-#app #routePanelToggle.car-route-panel-toggle.p2m-icon-control{
+#app :is(#basemapButton,#basemapMenu,#liveGpsButton,#routePanelToggle){
+ translate:0 var(--p2m-map-mode-shift,0px)
+}
+#app #liveGpsButton{
  position:fixed;z-index:1190;right:var(--p2m-top-corner-inset,12px);
  top:calc(35dvh + var(--p2m-map-circle-size) / 2 + 8px);
+ --p2m-map-control-bg:#fff;--p2m-map-control-pressed:#fff;
+}
+#app #liveGpsButton[data-gps-mode="free"]{--p2m-map-control-bg:#90caf9;--p2m-map-control-pressed:#90caf9}
+#app #liveGpsButton[data-gps-mode="follow"]{
+ --p2m-map-control-bg:#1764bf;--p2m-map-control-pressed:#1764bf;--p2m-map-control-ink:#fff
+}
+@media(max-width:630px){#app #liveGpsButton{right:10px}}
+#app #routePanelToggle.car-route-panel-toggle.p2m-icon-control{
+ position:fixed;z-index:1190;right:var(--p2m-top-corner-inset,12px);
+ top:calc(35dvh + 1.5 * var(--p2m-map-circle-size) + 16px);
  --p2m-button-size:var(--p2m-map-circle-size);
  --p2m-button-bg:#c92f39;--p2m-button-border:#c92f39;--p2m-button-ink:#fff
 }
@@ -3326,61 +3339,119 @@ body.pin-open #app #routeToggleHolder{display:none}
 #map :is(.p2m-route-line-label,.p2m-river-name-label,.p2m-area-name-label) small{display:block;font-weight:400}
 #map path.p2m-route-leg-flash{animation:p2m-temporary-pin-blink 1.3s ease-in-out infinite;animation-duration:1.25s;animation-iteration-count:8}
 @media(prefers-reduced-motion:reduce){#map path.p2m-route-leg-flash{animation:none}}
-#app #carRoutePanel.transit-following{height:auto}
+#app #carRoutePanel.transit-following{
+ width:min(359px,calc(100vw - 16px));height:auto;max-height:calc(100dvh - 66px);
+ bottom:max(12px,env(safe-area-inset-bottom));padding:10px;overflow:visible;
+ border-color:#b8c5d3;border-radius:15px;background:#f4f6f8;color:#253a4b
+}
 #app #carRoutePanel.transit-following #routeScroll,
 #app #carRoutePanel:not(.transit-route-active) #transitGuideOpen{display:none}
 #app .transit-guide{
-  display:grid;gap:8px;max-block-size:var(--guide-height,60dvh);
-  overflow:auto;overscroll-behavior:contain;color:#192838
+ display:grid;gap:8px;min-height:0;overflow:auto;overscroll-behavior:contain;
+ font:500 15px/1.26 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+ scrollbar-width:none
 }
-#app .transit-guide h2{margin:0;margin-inline-end:auto;display:flex;align-items:center;gap:5px;font-size:16px}
-#app .transit-guide h2 svg{width:18px;height:18px}
-#app .transit-guide p{margin:0;overflow-wrap:anywhere}
-#app .transit-guide p:empty,#app .transit-guide strong:empty{display:none}
-#app .transit-guide footer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;justify-content:space-between}
-#app #transitGuideProgress{display:flex;flex-wrap:wrap;gap:4px;padding:0;margin:0;list-style:none}
-#app #transitGuideProgress li{
-  border-radius:100%;width:23px;height:23px;display:grid;place-items:center;
-  border:1px solid #8190a0;font-size:11px;font-weight:700
+#app .journey-header{display:flex;align-items:center;gap:4px;min-height:44px}
+#app .journey-heading{flex:1;min-width:0;font-weight:750}
+#app .journey-heading small,#app .journey-return small{display:block;color:#526578;font-size:12px}
+#app .journey-progress{display:flex;gap:4px;list-style:none;padding:0;margin:0}
+#app .journey-progress li{flex:1;height:5px;border-radius:5px;background:#d3dce4}
+#app .journey-progress .done{background:#32955a}
+#app .journey-progress .missed{background:#b53131}
+#app .journey-progress .active{background:#ecc01c}
+#app .journey-progress .next{background:#397fc6}
+#app .journey-cards{display:grid;gap:8px;touch-action:pan-x;transition:transform 150ms ease}
+#app .journey-card{
+ box-sizing:border-box;width:100%;text-align:left;color:inherit;background:#fff;
+ border:1px solid #b8c5d3;border-radius:12px;padding:9px 10px;min-width:0
 }
-#app #transitGuideProgress [data-status="Abgeschlossen"]{background:#e8ebee;color:#4b5663}
-#app #transitGuideProgress [data-status="Aktuell"]{color:white;background:#1a5296;border-color:#1a5296}
-#app #transitGuideProgress [data-status="Als Nächstes"]{color:#174b88;background:#e0edfb;border-color:#1a5296}
-#app #transitGuideCurrentCard,#app #transitGuideNextCard,#app #transitGuideComplete{
-  border:1px solid #bfccd9;border-radius:8px;padding:8px;display:grid;gap:3px
+#app .journey-card.active{background:#fff2b5;border-color:#e5bd38}
+#app .journey-card.next{background:#dcecff;border-color:#8eafd1}
+#app .journey-card.done{background:#e1f4e3;border-color:#96c79d}
+#app .journey-card.missed{background:#ffebeb;border-color:#d97878}
+#app .journey-card-head{
+ display:flex;justify-content:space-between;align-items:center;gap:5px;padding-bottom:7px;
+ border-bottom:1px solid #253a4b22;font-size:14px;font-weight:750;font-variant-numeric:tabular-nums
 }
-#app #transitGuideCurrentCard{position:relative}
-#app #transitGuideCurrentToggle{
- position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;
- color:transparent;cursor:pointer
+#app .journey-card-title,#app .journey-card-name,#app .journey-actions{display:flex;align-items:center}
+#app .journey-card-title{min-height:44px;gap:3px;justify-content:space-between;margin:1px 0 2px}
+#app .journey-card-name{gap:7px;min-width:0}
+#app .journey-card-name>svg{width:23px;height:26px;flex:none}
+#app .journey-card-name strong{font-size:18px;font-weight:750;line-height:1.1;overflow-wrap:anywhere}
+#app .journey-card-name small{font-size:14px;font-weight:400;white-space:nowrap}
+#app .journey-card p{margin:2px 0;overflow-wrap:anywhere;font-size:15px}
+#app .journey-card p:first-of-type{font-weight:650}
+#app .journey-actions{gap:4px;flex:none}
+#app .journey-icon:where(:not(.car-route-round)){
+ flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:8px;
+ display:inline-grid;place-items:center;background:transparent;color:inherit
 }
-#app #transitGuideMissed{position:relative;justify-self:start}
-#app #transitGuideNextCard{background:#e4effb;border-color:#abc6e4}
-#app #transitGuideCountdown{font-size:clamp(20px,5vw,28px);font-weight:800;font-variant-numeric:tabular-nums}
-#app #transitGuideComplete{display:flex;align-items:center;gap:6px;background:var(--p2m-confirm-background);color:#195728;font-weight:800}
-#app .transit-guide.compact{gap:4px}
-#app .transit-guide.compact #transitGuideProgress{display:none}
-#app .transit-guide.compact :is(#transitGuideCurrentCard,#transitGuideNextCard){padding:4px 6px;gap:1px}
-#app .transit-guide.compact #transitGuideNextCard{grid-template-columns:1fr auto;align-items:center}
-#app .transit-guide.compact #transitGuideNextCard :is(#transitGuideNext,#transitGuideBoard){grid-column:1/-1}
-#app .transit-guide.compact .transit-guide-action-label{display:none}
-#app #transitGuideActions{display:inline-flex}
-#app #transitGuideActions button{display:inline-flex;align-items:center;gap:4px}
-#app #transitGuideLater{border-start-end-radius:0;border-end-end-radius:0}
-#app #transitGuideClock{border-start-start-radius:0;border-end-start-radius:0;margin-inline-start:-1px}
-#app #transitGuideTimes:popover-open{
-  position:fixed;inset:auto;margin:0;display:grid;gap:8px;padding:10px;
-  max-inline-size:calc(100vw - 12px);max-block-size:calc(100dvh - 12px);overflow:auto;
-  border:1px solid #bfccd9;border-radius:8px;background:#fff;color:#192838
+#app .journey-icon svg,#app .journey-return svg{width:24px;height:24px;flex:none}
+#app .journey-actions>svg{width:20px;height:20px}
+#app :is(.journey-green,.journey-notice),#app .journey-icon.journey-green{color:#268246}
+#app .journey-red,#app .journey-icon.journey-red{color:#b53131}
+#app .journey-icon.journey-close{color:#6b7987}
+#app .journey-return{
+ display:grid;grid-template-columns:24px 1fr;align-items:center;column-gap:5px;flex:1;min-width:0;
+ min-height:44px;padding:4px;text-align:left;background:#fff2b5;color:inherit;border:1px solid #e5bd38
 }
-#app #transitGuideTimeChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-@media(orientation:landscape) and (max-height:490px) and (min-width:500px){
-  #app .transit-guide.compact{grid-template-columns:1fr 1.15fr}
-  #app .transit-guide.compact :is(.car-route-head,footer,#transitGuideMessage,#transitGuideComplete){grid-column:1/-1}
+#app .journey-return svg{grid-row:span 2}
+#app .journey-return small{grid-column:2}
+#app .journey-all{
+ display:flex;align-items:center;gap:10px;width:100%;padding:5px 3px;text-align:left;
+ border:0;background:transparent;color:inherit
 }
-@media(max-width:370px){
-  #app #routeScroll .car-route-head>button,#app .transit-guide .car-route-head>button{width:32px;height:32px;min-width:32px}
+#app .journey-all div{flex:1}
+#app .journey-all strong,#app .journey-all small{display:block}
+#app .journey-all strong{font-size:20px}
+#app .journey-all small{font-size:14px}
+#app .journey-all svg{width:24px;height:24px;flex:none}
+#app .journey-complete .journey-card-name strong{font-size:25px;color:#268246}
+#app .journey-complete .journey-card-name svg{width:36px;height:36px;color:#268246}
+#app .journey-complete footer{display:flex;justify-content:space-between;gap:6px;color:#28633b;font-size:14px;font-weight:650;padding-top:10px}
+#app .journey-feedback{margin:0;font-size:14px}
+#app .journey-feedback:empty{display:none}
+#app .journey-overlay{
+ position:fixed;inset:0;display:grid;place-items:center;background:#253a4b55;
+ pointer-events:auto;z-index:5;left:calc(-50vw + 50%);right:calc(-50vw + 50%);
+ top:auto;bottom:calc(-1 * max(12px,env(safe-area-inset-bottom)));height:100dvh
 }
+#app .journey-modal{
+ display:grid;gap:8px;width:min(340px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+ overflow:auto;padding:14px;border:1px solid #b8c5d3;border-radius:15px;background:#f4f6f8;
+ color:#253a4b;font-size:15px
+}
+#app .journey-modal h2,#app .journey-modal p{margin:0}
+#app .journey-modal h2{display:flex;align-items:center;gap:7px;font-size:19px}
+#app .journey-modal h2 svg,#app .journey-pill svg{width:20px;height:20px}
+#app .journey-modal-actions{display:flex;justify-content:space-between}
+#app .journey-modal .car-route-round{width:44px;height:44px;flex-basis:44px}
+#app .journey-modal .journey-confirm{--p2m-button-bg:#c9eecb;--p2m-button-ink:#268246}
+#app .journey-options,#app .journey-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#app .journey-pill{
+ display:flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:5px 8px;
+ color:#253a4b;background:#fff;border:1px solid #b8c5d3;border-radius:8px;font-weight:700
+}
+#app .journey-pill.chosen{background:#dcecff;border-color:#8eafd1}
+#app .journey-modal-info,#app .journey-choice{
+ border:1px solid #b8c5d3;border-radius:10px;background:#fff;color:inherit;padding:8px
+}
+#app .journey-choice{
+ display:grid;grid-template-rows:auto auto auto minmax(20px,1fr) 1px auto;
+ gap:4px;align-items:center;text-align:center;padding:8px 4px
+}
+#app .journey-choice strong{font-size:25px}
+#app .journey-choice hr{width:100%;border:0;border-top:1px solid #b8c5d3;margin:0}
+#app .journey-choice.alternative{background:#e1f4e3;color:#28633b}
+@media(max-width:350px){
+ #app #carRoutePanel.transit-following{width:calc(100vw - 12px);padding:8px}
+ #app .transit-guide,#app .journey-cards{gap:6px}
+ #app .journey-card{padding:8px}
+ #app .journey-actions{gap:2px}
+ #app .journey-card-name{gap:4px}
+ #app .journey-card p,#app .journey-heading{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){#app .journey-cards{transition:none}}
 #app #settingsRoutingContent #settingsHideRoutingPins{width:auto}
 
 
@@ -3740,7 +3811,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,
- .temporary-layer-eye,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
+ .temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
 #app :is(.dialog-button,#pinMobileNoteEditor:not(.is-desktop) #pinNoteEditorDone):not(.dialog-confirm){
  box-sizing:border-box;

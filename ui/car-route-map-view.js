@@ -110,14 +110,15 @@
    for(const line of this.flashedLines)this.map.flashRouteLine?.(line);
   }
   pauseGuidance(){this.guidePausedUntil=Date.now()+15000;}
-  guide(state,fit){
+  guide(state,fit,mode){
    if(this.snapshot?.mode!=="transit")return;
    this.lines.forEach((lines,index)=>{
     const base=this.lineStyles[index];
     const current=index===state?.current,next=index===state?.next;
     const past=state?.phase==="completed"||index<state?.focus;
-    const style=!state?base:{...base,weight:current?7:next?6:base.weight,
-     opacity:current?1:next?0.85:past?0.26:0.38};
+    const color=past?"#95a0a9":current?"#e5b722":next?"#397fc6":"#91b5dc";
+    const style=!state?base:{...base,color,weight:current?8:next?6:base.weight,
+     opacity:mode&&!mode.all&&index!==mode.index?0.18:past?0.58:0.96};
     for(const line of lines)this.map.styleRouteLine?.(line,style);
    });
    if(fit&&state?.focus>=0&&Date.now()>=(this.guidePausedUntil||0)){
@@ -128,6 +129,10 @@
    const leg=this.snapshot?.legs[index];
    let coordinates=index===null?this.coordinates:[...(this.geometries[index]?.coordinates||[]),
     ...(leg?.geometryGaps||[]).flat()].map(([lng,lat])=>({lat,lng}));
+   if(index!==null&&index===this.snapshot?.legs.length){
+    const goal=this.snapshot.legs.at(-1)?.to;
+    if(Number.isFinite(goal?.lat)&&Number.isFinite(goal?.lon))coordinates=[{lat:goal.lat,lng:goal.lon}];
+   }
    if(atDeparture){
     const {lat,lon}=leg?.from||{};
     coordinates=Number.isFinite(lat)&&Number.isFinite(lon)?[{lat,lng:lon}]:coordinates.slice(0,1);

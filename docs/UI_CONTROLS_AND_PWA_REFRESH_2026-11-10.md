@@ -298,3 +298,7 @@ Die **normale** Kartenbutton-Fläche ist mittelviolett `#8052B8` mit weißem Kar
 Rechteckige Dialogaktionen orientieren sich an „Datum“ im erweiterten Notizeditor. Die gemeinsamen CSS-Variablen legen Mindesthöhe, hellgrauen Hintergrund, feine Kontur und dunkle, fette Beschriftung fest. Bei wenig Platz kann die Beschriftung umbrechen. Vereinbarte Aktionsfarben und Zustandsanzeigen behalten ihre Bedeutung. Bestehende Schließen-Aktionen im Dialogkopf verwenden ein graues X mit transparentem Hintergrund. „Fertig“, „Schließen“ und „Beenden“ stehen rechts, wenn sie den Dialog beenden.
 
 Im Pin- und Geometriedialog liegt „Löschen“ links in der Fußleiste. Die Bestätigung belegt den Bereich zwischen Kopf und Fuß, damit derselbe Schalter die Bestätigung wieder schließen kann. Der Geometriekopf enthält die Aktion „Objekt als Ganzes zeigen“. Ein Klick außerhalb schließt den jeweils offenen Dialog über die bestehende Karten- und Dialogkoordination.
+
+### Live-GPS und Routingdialoge ab v514
+
+Die Kartensteuerung ordnet Kartenwahl, Live-GPS und Routing von oben nach unten. Live-GPS verwendet die freigegebenen Zustände Weiß, kräftiges Hellblau für die freie Karte und Standardblau für Nachführung. Die Kartenansicht und ihre Routing-Unterdialoge bleiben beim Tipp, Verschieben und Zoomen auf der Karte bestehen. Das Kartenklick-Menü bleibt nutzbar. Andere Dialoge behalten ihre bestehende Schließlogik.

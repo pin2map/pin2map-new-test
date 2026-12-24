@@ -118,6 +118,14 @@
       this.pinLabels=new Set();
       this.areaPinAnchors=new WeakMap();
       this.map.on?.("moveend zoomend resize",()=>this.schedulePinLabels());
+      this.map.on?.("moveend",()=>{
+        if(this.liveCameraChanging||!this.liveCameraPoint)return;
+        const center=this.map.getCenter();
+        if(Math.abs(center.lat-this.liveCameraPoint.lat)>1e-5||Math.abs(center.lng-this.liveCameraPoint.lng)>1e-5){
+          this.liveCameraPoint=null;
+          this.beforeLiveCamera=null;
+        }
+      });
     }
     containsPoint(point){
       const p=latLng(point);
@@ -168,6 +176,32 @@
     panBy(position,options={}) {
       const p=xy(position);
       this.map.panBy([p.x,p.y],options);
+    }
+    showLivePosition(point){
+      if(!point){
+        this.livePoint?.remove();this.liveAccuracy?.remove();
+        this.livePoint=null;this.liveAccuracy=null;
+        return;
+      }
+      const coordinates=[point.lat,point.lng];
+      const options={pane:"overlayPane",interactive:false,color:"#1764bf"};
+      if(point.accuracy){
+        this.liveAccuracy??=window.L.circle(coordinates,{...options,weight:1,opacity:.35,fillOpacity:.14}).addTo(this.map);
+        this.liveAccuracy.setLatLng(coordinates).setRadius(point.accuracy);
+      }else if(this.liveAccuracy){this.liveAccuracy.remove();this.liveAccuracy=null;}
+      this.livePoint??=window.L.circleMarker(coordinates,{...options,pane:"markerPane",radius:8,
+        color:"#fff",weight:3,fillColor:"#1764bf",fillOpacity:1}).addTo(this.map);
+      this.livePoint.setLatLng(coordinates);
+    }
+    getPersistableViewport(){return this.beforeLiveCamera||this.getViewport();}
+    followLivePosition(point){
+      // Automatic GPS moves do not enter project storage or view history.
+      this.beforeLiveCamera??=this.getViewport();
+      this.liveCameraChanging=true;
+      try{
+        this.map.panTo([point.lat,point.lng],{animate:false});
+        this.liveCameraPoint=this.getViewport().center;
+      }finally{this.liveCameraChanging=false;}
     }
     setView(viewport,options={}) {
       const center=latLng(viewport.center);

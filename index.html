@@ -136,6 +136,7 @@
 <script defer src="./ui/license-plate-panel.js"></script>
 <script defer src="./ui/temporary-layer-picker.js"></script>
 <script defer src="./ui/gps-location.js"></script>
+<script defer src="./ui/live-gps.js"></script>
 <script defer src="./ui/quick-map-route-dialog.js"></script>
 <script defer src="./ui/map-action-chooser.js"></script>
 <script defer src="./ui/geometry-editor.js"></script>
@@ -190,6 +191,7 @@
 <script defer src="./application/quick-map-route.js"></script>
 <script defer src="./application/route-guide-session.js"></script>
 <script defer src="./ui/car-route-map-view.js"></script>
+<script defer src="./ui/transit-guidance-view.js"></script>
 <script defer src="./ui/transit-route-panel.js"></script>
 <script defer src="./ui/car-route-panel.js"></script>
 <script defer src="./app.js"></script>
@@ -206,40 +208,8 @@
   <main id="map" aria-label="Interaktive Karte"></main>
   <div id="mapActionChooser" class="map-action-chooser hidden" role="dialog" aria-label="Kartenaktion auswählen"></div>
   <section id="carRoutePanel" class="car-route-panel hidden" aria-label="Routenplanung" role="region">
-    <section id="transitGuide" class="transit-guide hidden" aria-label="Reisebegleitung">
-      <div class="car-route-head">
-        <h2><span data-pin-icon="navigation" aria-hidden="true"></span> Reisebegleitung</h2>
-        <button id="transitGuidePlan" class="car-route-round" type="button" data-pin-icon="list" aria-label="Zur Reiseplanung"></button>
-        <button id="transitGuideSize" class="car-route-round" type="button" data-pin-icon="chevron-down" aria-label="Reisebegleitung verkleinern"></button>
-        <button id="transitGuideHide" class="close" type="button" data-pin-icon="x" aria-label="Routingdialog ausblenden"></button>
-      </div>
-      <ol id="transitGuideProgress" aria-label="Etappenfortschritt"></ol>
-      <div id="transitGuideCurrentCard"><strong id="transitGuideCurrentLabel"></strong>
-        <p id="transitGuideCurrent"></p><p id="transitGuideCurrentPlace"></p>
-        <button id="transitGuideCurrentToggle" type="button" class="hidden" aria-expanded="false" aria-controls="transitGuideMissed">Fahrt korrigieren</button>
-        <button id="transitGuideMissed" type="button" class="secondary hidden">Noch nicht eingestiegen</button>
-      </div>
-      <div id="transitGuideNextCard"><strong id="transitGuideNextLabel"></strong>
-        <p id="transitGuideCountdown"></p><strong id="transitGuideAction"></strong>
-        <p id="transitGuideNext"></p><p id="transitGuideBoard"></p>
-      </div>
-      <p id="transitGuideComplete" class="hidden"><span data-pin-icon="check" aria-hidden="true"></span> Reise beendet</p>
-      <footer>
-        <strong id="transitGuideArrival"></strong>
-        <span id="transitGuideActions">
-          <button id="transitGuideLater" type="button" aria-label="Nächste Verbindung"><span data-pin-icon="chevrons-right"></span><span class="transit-guide-action-label">Nächste Verbindung</span></button>
-          <button id="transitGuideClock" type="button" data-pin-icon="clock" aria-label="Weiterfahrt frühestens"></button>
-        </span>
-        <button id="transitGuideUndo" type="button" class="hidden">Rückgängig</button>
-      </footer>
-      <p id="transitGuideMessage" role="status"></p>
-      <form id="transitGuideTimes" popover aria-labelledby="transitGuideTimesTitle">
-        <strong id="transitGuideTimesTitle">Weiterfahrt frühestens</strong>
-        <div id="transitGuideTimeChoices"></div>
-        <label>Uhrzeit selbst festlegen <input id="transitGuideCustomTime" type="time" required></label>
-        <button type="submit">Verbindung suchen</button>
-      </form>
-    </section>
+    <section id="transitGuide" class="transit-guide hidden" aria-label="Reisebegleitung"></section>
+    <div id="transitGuideOverlay" class="journey-overlay hidden"></div>
     <div id="routeScroll">
     <div class="car-route-head">
       <span class="car-route-heading"><span id="routeModeIcon" data-pin-icon="car" aria-hidden="true"></span><strong id="routeSummary" role="status">Route</strong></span>
@@ -317,6 +287,7 @@
     <div id="routeLegs" class="car-route-legs" aria-live="polite"></div>
     </div>
   </section>
+  <button id="liveGpsButton" data-gps-mode="off" type="button" data-pin-icon="locate-off" aria-label="Live-GPS aktivieren" aria-pressed="false"></button>
   <div id="routeToggleHolder" class="hidden"><button id="routePanelToggle" class="car-route-panel-toggle" type="button" data-pin-icon="car" aria-label="Routingdialog einblenden" aria-pressed="false"></button></div>
 
   <button id="favoritesButton" type="button" data-pin-icon="star" class="favorites-map-button" title="Kartenfavoriten" aria-label="Kartenfavoriten öffnen" aria-controls="favoritesPanel" aria-expanded="false" aria-pressed="false"></button>
