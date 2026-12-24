@@ -926,8 +926,16 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.setViewportSize({width:320,height:568});
    const box=await guide.boundingBox();
    assert.ok(box.x>=0&&box.x+box.width<=320);
-   const fullCards=await guide.locator(".journey-card:visible").count();
-   assert.equal(fullCards,2);
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const smallLayout=await guide.evaluate(node=>{
+    const panel=node.getBoundingClientRect();
+    const search=document.querySelector("#searchForm").getBoundingClientRect();
+    const cards=[...node.querySelectorAll(".journey-card:not(.hidden)")].map(card=>card.getBoundingClientRect());
+    return {count:cards.length,complete:cards.every(card=>card.bottom<=panel.bottom+1),
+     mapSpace:panel.top-search.bottom};
+   });
+   assert.ok(smallLayout.count>=2&&smallLayout.count<=3&&smallLayout.complete,JSON.stringify(smallLayout));
+   if(smallLayout.count===3)assert.ok(smallLayout.mapSpace>=150,JSON.stringify(smallLayout));
    await page.setViewportSize(viewport);
    await page.evaluate(start=>{window.testTravelTime=start+4*60000;},travelStart);
    await guide.locator(".journey-card.active").getByText(/ICE1|Fernzug/).waitFor();
