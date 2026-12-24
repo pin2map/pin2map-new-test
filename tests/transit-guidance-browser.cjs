@@ -103,6 +103,16 @@ async function captureGuidance(page,engine){
  for(const size of ["large","tablet","landscape"]){
   await page.setViewportSize(sizes[size]);await page.evaluate(()=>window.renderReference(80));
   assert.equal(await root.evaluate(node=>node.scrollWidth<=node.clientWidth),true);
+  if(size==="landscape"){
+   const bounds=await root.boundingBox();
+   const cards=await root.locator(".journey-card:visible").evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().toJSON()));
+   assert.equal(cards.length,2);
+   assert.ok(cards.every(card=>card.bottom<=bounds.y+bounds.height+1));
+   assert.ok(Math.abs(cards[0].y-cards[1].y)<1);
+   const launcher=await page.locator("#liveGpsButton").boundingBox();
+   const layers=await page.locator("#mapObjectFilter").boundingBox();
+   assert.ok(launcher.x+launcher.width<layers.x);
+  }
   if(artifacts)await page.screenshot({path:path.join(artifacts,engine+"-"+size+".png")});
  }
  await page.setViewportSize(sizes.phone);await page.evaluate(()=>window.renderReference(80));

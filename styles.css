@@ -3173,7 +3173,7 @@ body.object-search-mode #app #searchClear.search-clear span{
  height:2px;background:#cf2634;transform:rotate(45deg)
 }
 #app :is(#basemapButton,#basemapMenu,#liveGpsButton,#routePanelToggle){
- translate:0 var(--p2m-map-mode-shift,0px)
+ translate:var(--p2m-map-mode-inline,0px) var(--p2m-map-mode-shift,0px)
 }
 #app #liveGpsButton{
  position:fixed;z-index:1190;right:var(--p2m-top-corner-inset,12px);
@@ -3443,6 +3443,19 @@ body.pin-open #app #routeToggleHolder{display:none}
 #app .journey-choice strong{font-size:25px}
 #app .journey-choice hr{width:100%;border:0;border-top:1px solid #b8c5d3;margin:0}
 #app .journey-choice.alternative{background:#e1f4e3;color:#28633b}
+@media(orientation:landscape) and (max-height:520px) and (min-width:540px){
+ #app{--p2m-map-mode-inline:calc(-1 * (var(--p2m-map-circle-size) + 8px))}
+ #app #carRoutePanel.transit-following:has(.journey-header){
+  width:min(660px,calc(100vw - 160px));left:calc(50% - 25px)
+ }
+ #app .transit-following:has(.journey-header) .journey-overlay{
+  left:calc(-50vw + 50% + 25px);right:calc(-50vw + 50% - 25px)
+ }
+ #app .journey-cards:has(.journey-card + .journey-card){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .journey-cards .journey-third{display:none}
+ #app .journey-card-title{flex-wrap:wrap}
+ #app .journey-actions{margin-inline-start:auto}
+}
 @media(max-width:350px){
  #app #carRoutePanel.transit-following{width:calc(100vw - 12px);padding:8px}
  #app .transit-guide,#app .journey-cards{gap:6px}
