@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-23 (Entwicklung **v513 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-24 (Entwicklung **v514 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,11 @@
 
 Live-GPS zeigt die Position außerhalb der Projekt-Pins und kann die Karte nachführen. Die Standortüberwachung endet im Hintergrund. Bei unterstütztem Browser fordert die App während Live-GPS im Vordergrund einen Screen Wake Lock an. Routingdialoge bleiben bei Karteninteraktionen geöffnet. Der Reisebegleiter unterstützt Etappenkarten, diskretes Blättern, Einzel- und Gesamtroutenkarten sowie bestätigte Korrekturen und den direkten Vergleich vor einer Übernahme.
 
-Die Geräteabnahme für GPS, Wischgesten und tatsächliche Bildschirmsperre auf der installierten iPhone-PWA steht separat aus.
+913 Node-Tests, Modulprüfungen, Architektur, Modular Core, Routing, eigenständiges WebKit-Gate und der vollständige Pages-Lauf bestanden. Der Pages-Vorlauf wurde nach einem Zeitlimit bei der Worker-Installation auf demselben Quellstand wiederholt. Das Routing-Gate prüfte die veröffentlichte HTTPS-Preview in Chromium und WebKit mit Transitous-Live-Abfragen. Beide Browser prüften simuliertes Live-GPS, Wake Lock, Gesten, Anschlusskorrekturen und die Layouts aller 19 Referenzzustände. Die Aufnahmen enthalten zusätzliche Geräteformate einschließlich Querformat und die drei GPS-Anzeigen.
+
+Kanonisches HTML, ausgelieferter Worker und zehn bytegleiche Anwendungsdateien wurden unabhängig über HTTPS geprüft. Chromium und WebKit meldeten den aktiven Worker pin2map-preview-v514. Anwendungsstand 8f5ed070a316a1d03c08a402ddc6de2b2a456768. Die Geräteabnahme für GPS, Wischgesten und tatsächliche Bildschirmsperre auf der installierten iPhone-PWA steht aus.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110335/attempts/2) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110250) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110289) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110309) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110213) · [Browseraufnahmen](https://github.com/pin2map/pin2map-new-test/actions/runs/51525110250/artifacts/17743054034)
 
 ### v513 – eigenständige ÖPNV-Reisebegleitung
 
