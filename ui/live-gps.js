@@ -1,8 +1,8 @@
 "use strict";
 (function(root){
  class LiveGps {
-  constructor({geolocation,wakeLock,onMode,onPosition,onFollow,onError}){
-   Object.assign(this,{geolocation,wakeLock,onMode,onPosition,onFollow,onError});
+  constructor({geolocation,wakeLock,onMode,onPosition,onFollow,onError,getZoom,getInitialZoom,onTrackMode,onTrackFix,onTrackBreak}){
+   Object.assign(this,{geolocation,wakeLock,onMode,onPosition,onFollow,onError,getZoom,getInitialZoom,onTrackMode,onTrackFix,onTrackBreak});
    this.mode="off";
    this.visible=true;
    this.generation=0;
@@ -10,15 +10,25 @@
   toggle(){
    if(this.mode==="follow"){this.setMode("off");return;}
    if(!this.geolocation?.watchPosition){this.onError("Live-GPS ist nicht verfügbar.");return;}
+   this.resumeZoom=this.mode==="free"?this.pausedZoom:this.getInitialZoom?.();
    this.setMode("follow");
    this.follow();
   }
   setMode(mode){
+   const previous=this.mode;
    this.mode=mode;this.onMode(mode);
-   if(mode==="off"){this.position=null;this.onPosition(null);}
+   this.onTrackMode?.(mode,previous);
+   if(mode==="off"){
+    this.position=null;this.pausedZoom=undefined;this.resumeZoom=undefined;this.onPosition(null);
+   }
    this.sync();
   }
-  pause(){if(this.mode==="follow")this.setMode("free");}
+  pause(){
+   if(this.mode!=="follow")return;
+   this.pausedZoom=this.getZoom?.();
+   this.resumeZoom=undefined;
+   this.setMode("free");
+  }
   overview(value){
    this.overviewOpen=value;
    if(!value)this.follow();
@@ -26,9 +36,15 @@
   foreground(value){
    if(this.visible===value)return;
    this.visible=value;
+   if(!value)this.onTrackBreak?.();
    this.sync();
   }
-  follow(){if(this.visible&&this.mode==="follow"&&!this.overviewOpen&&this.position)this.onFollow(this.position);}
+  follow(){
+   if(!this.visible||this.mode!=="follow"||this.overviewOpen||!this.position)return;
+   const zoom=this.resumeZoom;
+   this.resumeZoom=undefined;
+   this.onFollow(this.position,zoom);
+  }
   sync(){
    const active=this.visible&&this.mode!=="off";
    if(!active){
@@ -48,11 +64,13 @@
    if(this.watch===undefined){
     const generation=this.generation;
     try{
-     this.watch=this.geolocation.watchPosition(({coords})=>{
+     this.watch=this.geolocation.watchPosition(({coords,timestamp})=>{
       if(generation!==this.generation)return;
       const {latitude:lat,longitude:lng,accuracy}=coords||{};
       if(!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return;
       this.position={lat,lng,accuracy:Number.isFinite(accuracy)&&accuracy>0?accuracy:null};
+      this.positionTime=Number.isFinite(timestamp)?timestamp:Date.now();
+      this.onTrackFix?.(this.position,this.positionTime);
       this.onPosition(this.position);this.follow();
      },error=>{
       if(generation!==this.generation)return;
@@ -85,7 +103,8 @@
   const gps=new LiveGps({...options,onMode:mode=>{
    button.dataset.gpsMode=mode;button.setAttribute("aria-label",labels[mode]);button.title=labels[mode];
    button.setAttribute("aria-pressed",String(mode!=="off"));icons.mount(button,symbols[mode]);
-  },onPosition:point=>map.showLivePosition(point),onFollow:point=>map.followLivePosition(point)});
+  },getZoom:()=>map.getViewport().zoom,getInitialZoom:()=>Math.max(15,map.getViewport().zoom),onPosition:point=>map.showLivePosition(point),
+   onFollow:(point,zoom)=>map.followLivePosition(point,zoom)});
   gps.foreground(!document.hidden);
   button.addEventListener("click",()=>gps.toggle());
   document.addEventListener("visibilitychange",()=>gps.foreground(!document.hidden));

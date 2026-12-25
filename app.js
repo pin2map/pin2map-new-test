@@ -50,7 +50,7 @@
   const duplicateDialog=new window.Pin2MapObjectDuplicateDialog({
     dialog:$("objectDuplicateDialog"),select:$("objectDuplicateChoice")
   });
-  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,liveGps,platePanel,temporaryLayerPicker,quickRouteDialog;
+  let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,liveGps,liveTrack,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
@@ -319,7 +319,7 @@
         if(getObject()!==object)return;
         projectTags.assign(state,object,ids);
         tagPicker.summary(button,object.tagIds);
-        save();renderMarkers();renderGeometry();
+        if(object!==geometryEditor?.model||!geometryEditor.draft){save();renderMarkers();renderGeometry();}
       }});
     });
   }
@@ -415,12 +415,13 @@
     getSelectedPinId:()=>uiState.selectedPinId,
     getFavoritesOpen:()=>!!favoritesPanel?.open,
     getAdditionalMenuOpen:()=>!!pinOverlapZoom?.menu||!!featureOverlapZoom?.menu||
-      !!noteEditor?.open,
+      !!noteEditor?.open||mapAdapter?.liveTrackActionsOpen(),
     closeAdditionalMenus:()=>{
       transferController.close();
       mapActionChooser?.close();
       searchTypeMenu?.close();
       gpsLocation?.close();
+      mapAdapter?.closeLiveTrackActions();
       platePanel?.close();
       temporaryLayerPicker?.close();
       favoritesPanel?.close();
@@ -480,7 +481,7 @@
     addPin:(lat,lng,name,address,categoryId)=>previewPin(lat,lng,name,"search",address,categoryId),mapPort:{
       getViewport:()=>mapAdapter.getViewport(),
       containsPoint:point=>mapAdapter.containsPoint(point),
-      setView:(view,options)=>mapAdapter.setView(view,options)
+      setView:(view,options)=>{liveGps?.pause();mapAdapter.setView(view,options);}
     },
     onLayout:()=>requestAnimationFrame(keepSelectedAbovePanel),
     isPrivateLayerVisible:()=>layerById(PRIVATE_ID).visible,
@@ -1107,6 +1108,7 @@
     const entry={...source};
     temporarySearchEntry=entry;
     const showPrompt=position=>platePanel.show(entry,position);
+    if(!entry.preserveViewport)liveGps?.pause();
     if(entry.kind==="point")mapAdapter.showTemporaryPin(entry,showPrompt);
     else if(entry.kind==="river")mapAdapter.showTemporaryRiver(entry,showPrompt);
     else mapAdapter.showTemporaryPlateArea(entry,showPrompt);
@@ -1152,8 +1154,11 @@
     getProject:()=>state,getSpotlight:()=>notesMapView?null:objectSearchSpotlight,
     getMenu:()=>searchTypeMenu,
     render:()=>{renderMarkers();renderGeometry();},
-    onFit:selected=>fitVisibleProject.fit({project:selected,pinFilter,
-      currentFilter:currentPinFilter,mapPort:mapAdapter,onFit:updatePanelLayout}),
+    onFit:selected=>{
+      liveGps?.pause();
+      return fitVisibleProject.fit({project:selected,pinFilter,
+        currentFilter:currentPinFilter,mapPort:mapAdapter,onFit:updatePanelLayout});
+    },
     cancelPlace:()=>searchForm.cancel(),
     cancelGeometry:()=>cancelGeometrySearch(),
     hidePlaceResults:()=>searchView.hide(),
@@ -1408,6 +1413,54 @@
     mapOverlayLayout.bind();
     appLifecycle.bindVisibility();
   }
+  function bindLiveTrack(){
+    const option=$("settingsLiveGpsTrack"),preference="pin2map-live-gps-track";
+    try{option.checked=appStorage.readPreference(preference)==="true";}catch{}
+    const active=()=>option.checked&&liveGps?.visible&&liveGps.mode!=="off";
+    const current=()=>liveGps?.position&&Date.now()-liveGps.positionTime<=15000?liveGps.position:null;
+    const render=()=>mapAdapter.showLiveTrack(liveTrack.snapshot(),(_,point)=>{
+      if(geometryEditor?.draft)return;
+      closeAllMapMenus();
+      mapAdapter.showLiveTrackActions(point,{document,icons:window.Pin2MapIcons,
+        onSave:()=>edit(point),onRemove:()=>{
+          liveTrack.reset();
+          if(active()&&current())liveTrack.fix(current(),Date.now());
+        }
+      });
+    });
+    const edit=point=>{
+      const snapshot=liveTrack.snapshot();
+      if(!snapshot.chains.length)return;
+      const date=new Date(snapshot.startedAt);
+      const name="Track "+date.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+
+        " – "+date.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+      const draft={...snapshot,id:uid(),name,layerId:PRIVATE_ID,note:"",color:"#1764BF",
+        createdAt:date.toISOString()};
+      const {x,y}=mapAdapter.project(point),rect=mapAdapter.getContainer().getBoundingClientRect();
+      geometryEditor.show("river",draft,state.layers,{x:x+rect.left,y:y+rect.top},{showFit:false,
+        draft:{commit:async model=>{
+          let item;
+          try{
+            item=projectFeatures.createTrack(state,model,model.layerId);
+            await dbWrite();
+          }catch{
+            if(item)projectFeatures.remove(state,"river",item.id);
+            showNotice("Track konnte nicht gespeichert werden");
+            return false;
+          }
+          liveTrack.consume(snapshot,active(),current(),Date.now());
+          renderLayers();renderGeometry();
+          return true;
+        }}
+      });
+    };
+    liveTrack=new window.Pin2MapLiveGpsTrack.LiveGpsTrack(()=>{if(liveTrack)render();});
+    window.Pin2MapLiveGpsTrack.bindOption(option,checked=>{
+      try{appStorage.writePreference(preference,String(checked));}catch{}
+      liveTrack.breakSection();
+      if(active()&&current())liveTrack.fix(current(),Date.now());
+    });
+  }
   async function init() {
     if(!window.L){$("notice").textContent="Die Kartenbibliothek konnte nicht geladen werden. Bitte Internetverbindung prüfen."; $("notice").classList.remove("hidden");return;}
     let savedProject;
@@ -1596,13 +1649,28 @@
     mapAdapter.on("zoom",()=>mapActionChooser.updateGuide());
     gpsLocation=new window.Pin2MapGpsLocationController({
       document,getElement:$,geolocation:navigator.geolocation,
-      mapPort:mapAdapter,onNotice:showNotice,
+      mapPort:{
+        getViewport:()=>mapAdapter.getViewport(),
+        setView:(view,options)=>{liveGps?.pause();mapAdapter.setView(view,options);}
+      },onNotice:showNotice,
       onAccept:(point,name)=>addPin(point.lat,point.lng,name,"gps"),
       onPreview:(point,name)=>showTemporaryObject({kind:"point",point,name,label:name,source:"gps",preserveViewport:true})
     });
     gpsLocation.bind();
+    bindLiveTrack();
     liveGps=window.Pin2MapLiveGps.bind({document,button:$("liveGpsButton"),icons:window.Pin2MapIcons,
-      map:mapAdapter,geolocation:navigator.geolocation,wakeLock:navigator.wakeLock,onError:showNotice});
+      map:mapAdapter,geolocation:navigator.geolocation,wakeLock:navigator.wakeLock,onError:showNotice,
+      onTrackMode:(mode,previous)=>{
+        if(mode==="off")liveTrack.breakSection();
+        if(previous==="off"&&mode==="follow"){
+          mapAdapter.closeLiveTrackActions();
+          liveTrack.reset();
+        }
+      },
+      onTrackFix:(point,time)=>{
+        if($("settingsLiveGpsTrack").checked)liveTrack.fix(point,time);
+      },
+      onTrackBreak:()=>liveTrack.breakSection()});
     quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
       searchPins:window.Pin2MapObjectSearch.matchNavigationPins
     });

@@ -194,12 +194,14 @@
       this.livePoint.setLatLng(coordinates);
     }
     getPersistableViewport(){return this.beforeLiveCamera||this.getViewport();}
-    followLivePosition(point){
+    followLivePosition(point,zoom){
       // Automatic GPS moves do not enter project storage or view history.
       this.beforeLiveCamera??=this.getViewport();
       this.liveCameraChanging=true;
       try{
-        this.map.panTo([point.lat,point.lng],{animate:false});
+        const center=[point.lat,point.lng];
+        if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
+        else this.map.panTo(center,{animate:false});
         this.liveCameraPoint=this.getViewport().center;
       }finally{this.liveCameraChanging=false;}
     }
@@ -1042,6 +1044,51 @@
         compute();
       }
     }
+    drawProjectLine(group,item,color,onTap,flashing=false){
+      const track=item.kind==="track";
+      const gaps=new Set(item.trackGaps||[]);
+      const add=(chain,options)=>window.L.polyline(chain,options).addTo(group);
+      for(const [index,chain] of (item.chains||[]).entries()){
+        if(chain.length<2)continue;
+        const dashArray=track&&gaps.has(index)?"8 6":undefined;
+        const path={dashArray,lineCap:dashArray?"butt":"round",lineJoin:"round"};
+        if(track)add(chain,{...path,color:"#fff",weight:6,interactive:false});
+        add(chain,{...path,color,weight:track?4:5,opacity:track?1:.9,interactive:false,
+          className:flashing?"p2m-new-object-blink-geometry":""});
+        const hit=add(chain,{color,weight:24,opacity:track?0.001:0.015,interactive:true,bubblingMouseEvents:false});
+        hit.on("click",event=>{
+          window.L.DomEvent.stop(event.originalEvent);
+          onTap(item,{lat:event.latlng.lat,lng:event.latlng.lng});
+        });
+      }
+      const start=item.start||item.chains?.[0]?.[0];
+      if(track&&start)window.L.circleMarker(start,{radius:4,color,weight:2,fillColor:"#fff",
+        fillOpacity:1,interactive:false}).addTo(group);
+    }
+    showLiveTrack(item,onTap){
+      this.liveTrackGroup??=window.L.featureGroup().addTo(this.map);
+      this.liveTrackGroup.clearLayers();
+      this.drawProjectLine(this.liveTrackGroup,item,"#1764bf",onTap);
+      for(const path of this.liveTrackGroup.getLayers().reverse())path.bringToBack();
+    }
+    showLiveTrackActions(point,{document,icons,onSave,onRemove}){
+      this.closeLiveTrackActions();
+      const panel=document.createElement("section");
+      panel.className="live-track-actions";panel.setAttribute("role","dialog");
+      panel.setAttribute("aria-label","Zurückgelegte Strecke");
+      const title=document.createElement("strong");
+      title.textContent="Zurückgelegte Strecke";panel.append(title);
+      for(const [label,icon,action] of [["Speichern","save",onSave],["Entfernen","trash",onRemove]]){
+        const button=document.createElement("button");
+        button.type="button";button.append(icons.svg(icon,document),label);
+        button.addEventListener("click",()=>{this.closeLiveTrackActions();action();});
+        panel.append(button);
+      }
+      this.liveTrackPopup=window.L.popup({className:"live-track-popup",closeButton:false,
+        autoPan:false}).setLatLng(point).setContent(panel).openOn(this.map);
+    }
+    closeLiveTrackActions(){this.liveTrackPopup?.remove();this.liveTrackPopup=null;}
+    liveTrackActionsOpen(){return !!this.liveTrackPopup&&this.map.hasLayer(this.liveTrackPopup);}
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
       onRiverLine=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){
       // Keep exactly one viewport listener across redraws; do not recreate
@@ -1117,18 +1164,7 @@
       const riverPaths=window.L.layerGroup().addTo(group);
       for(const river of rivers){
         const color=/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
-        for(const chain of river.chains||[]){
-          if(chain.length<2)continue;
-          const line=window.L.polyline(chain,{color,weight:5,opacity:.9,
-            lineCap:"round",lineJoin:"round",interactive:false,
-            className:flashIds?.has("rivers:"+river.id)?"p2m-new-object-blink-geometry":""}).addTo(riverPaths);
-          const hit=window.L.polyline(chain,{color,weight:24,opacity:.015,
-            lineCap:"round",lineJoin:"round",interactive:true,bubblingMouseEvents:false}).addTo(riverPaths);
-          hit.on("click",e=>{
-            window.L.DomEvent.stop(e.originalEvent);
-            onRiverLine(river,{lat:e.latlng.lat,lng:e.latlng.lng});
-          });
-        }
+        this.drawProjectLine(riverPaths,river,color,onRiverLine,flashIds?.has("rivers:"+river.id));
         if((river.chains||[]).some(chain=>chain.length>=2)){
           const symbolOnly=!river.name||(labelTypes&&!labelTypes.rivers);
           const name=window.Pin2MapFeatureLabel.create(
@@ -1148,7 +1184,7 @@
             const point=marker.getLatLng();
             onRiverLine(river,{lat:point.lat,lng:point.lng});
           });
-          marker.getElement()?.setAttribute("aria-label",river.name||"Fluss");
+          marker.getElement()?.setAttribute("aria-label",river.name||(river.kind==="track"?"Track":"Fluss"));
           this.riverNameMarkers.push({marker,id:river.id,name:river.name,chains:river.chains});
         }
       }

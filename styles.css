@@ -3860,3 +3860,12 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="both"]{
  --p2m-button-bg:linear-gradient(90deg,var(--pin-route-start) 50%,var(--pin-route-target) 50%);--p2m-button-ink:#fff;
 }
+
+#app .live-track-actions{display:grid;min-width:170px;color:#253a4b;font:600 14px system-ui}
+#app .live-track-actions strong{padding:0 6px 8px;text-align:center}
+#app .live-track-actions button{
+ display:flex;align-items:center;gap:10px;min-height:44px;padding:8px;
+ border-top:1px solid #d5dde5;border-radius:0;background:#fff;color:#1764bf;text-align:left
+}
+#app .live-track-actions button:last-child{color:#bc3238}
+#app .live-track-actions svg{width:20px;height:20px}

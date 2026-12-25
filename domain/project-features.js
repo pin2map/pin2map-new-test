@@ -32,6 +32,20 @@
     if(categoryId)area.categoryId=categoryId;
     state.areas.push(area);return area;
   }
+  function validateTrack(item){
+    return item.kind==="track"&&validateChains(item.chains)&&Array.isArray(item.trackGaps)&&
+      item.trackGaps.every((index,position)=>Number.isInteger(index)&&index>=0&&index<item.chains.length&&
+        item.chains[index].length===2&&(position===0||index>item.trackGaps[position-1]));
+  }
+  function createTrack(state,item,layerId){
+    if(!validateTrack(item))throw new TypeError("Ungültige Track-Geometrie.");
+    const track=createRiver(state,item,layerId);
+    track.kind="track";
+    track.trackGaps=[...item.trackGaps];
+    if(item.tagIds?.length)track.tagIds=[...item.tagIds];
+    if(item.noteLinks)notes.updateNote(track,item);
+    return track;
+  }
   function createRiver(state,{id,name,chains,note="",color=null,createdAt=""},privateLayerId="private"){
     if(!validateChains(chains)||!id||!String(name||"").trim())
       throw new TypeError("Valid named river line required");
@@ -69,7 +83,7 @@
     if(i<0)return false;
     collection.splice(i,1);return true;
   }
-  const api=Object.freeze({isPolygon,validateChains,ensure,createArea,createRiver,change,remove});
+  const api=Object.freeze({isPolygon,validateChains,validateTrack,ensure,createArea,createRiver,createTrack,change,remove});
   root.Pin2MapProjectFeatures=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

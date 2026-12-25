@@ -136,6 +136,7 @@
 <script defer src="./ui/license-plate-panel.js"></script>
 <script defer src="./ui/temporary-layer-picker.js"></script>
 <script defer src="./ui/gps-location.js"></script>
+<script defer src="./ui/live-gps-track.js"></script>
 <script defer src="./ui/live-gps.js"></script>
 <script defer src="./ui/quick-map-route-dialog.js"></script>
 <script defer src="./ui/map-action-chooser.js"></script>
@@ -499,6 +500,7 @@
   </section>
 </div>
 <div id="settingsRoutingContent" role="tabpanel" class="hidden">
+  <label for="settingsLiveGpsTrack">Zurückgelegte Strecke anzeigen <input id="settingsLiveGpsTrack" type="checkbox"></label>
   <label for="settingsHideRoutingPins">Beim Routing andere Pins ausblenden <input id="settingsHideRoutingPins" type="checkbox"></label>
   <section><h3>Fahrzeiten</h3>
     <label>Standard <input type="number" inputmode="decimal" min="0.1" max="5" step="0.01" data-route-time-factor="standard" value="1.00"></label>

@@ -67,3 +67,20 @@ test("wake lock refusal leaves location tracking usable",async()=>{
  assert.equal(f.follows.length,1);
  assert.equal(f.gps.mode,"follow");
 });
+test("resuming following restores the zoom saved at the first pause of each cycle",()=>{
+ let zoom=14,fix;
+ const camera=[];
+ const gps=new LiveGps({geolocation:{watchPosition:success=>{fix=success;return 0;},clearWatch(){}},
+  getZoom:()=>zoom,onMode(){},onPosition(){},onError(){},onFollow:(point,restore)=>camera.push([point.lat,restore])});
+ const receive=lat=>fix({coords:{latitude:lat,longitude:9,accuracy:10}});
+ gps.toggle();receive(48);
+ gps.pause();
+ zoom=9;gps.pause();
+ zoom=17;receive(49);gps.toggle();
+ receive(50);
+ assert.deepEqual(camera,[[48,undefined],[49,14],[50,undefined]]);
+ zoom=16;gps.pause();zoom=10;gps.toggle();
+ assert.deepEqual(camera.at(-1),[50,16]);
+ gps.toggle();gps.toggle();receive(51);
+ assert.deepEqual(camera.at(-1),[51,undefined]);
+});

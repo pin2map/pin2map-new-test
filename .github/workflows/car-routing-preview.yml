@@ -27,6 +27,8 @@ on:
       - ui/lucide-icons.js
       - ui/gps-location.js
       - ui/live-gps.js
+      - ui/live-gps-track.js
+      - tests/live-gps-track-browser.cjs
       - ui/transit-guidance-view.js
       - tests/transit-guidance-browser.cjs
       - tests/quick-map-route-browser.cjs
@@ -65,6 +67,7 @@ jobs:
         run: |
           node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
+          node tests/live-gps-track-browser.cjs
           PIN2MAP_GUIDANCE_ARTIFACTS=journey-layout-artifacts node tests/transit-guidance-browser.cjs
       - name: Archive browser captures of the guidance reference states
         if: always()
@@ -89,7 +92,7 @@ jobs:
              'application/routing-service.js','adapters/routing/car-routing-provider.js','adapters/routing/bicycle-routing-provider.js',
              'application/car-route-session.js','application/route-guide-session.js','application/quick-map-route.js',
              'ui/quick-map-route-dialog.js','ui/map-action-chooser.js','ui/gps-location.js','ui/lucide-icons.js',
-             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/transit-guidance-view.js',
+             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/live-gps-track.js','ui/transit-guidance-view.js','domain/project-features.js','application/project-transfer.js',
              'application/transit-route-search.js','adapters/routing/transit-routing-provider.js','ui/transit-route-panel.js']
           expected={p:Path(p).read_bytes() for p in assets}
 
@@ -148,6 +151,7 @@ jobs:
           node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
           node tests/transit-guidance-browser.cjs
+          node tests/live-gps-track-browser.cjs
 
       - name: Live Transitous browser sample on HTTPS Preview
         continue-on-error: true

@@ -10,7 +10,7 @@
       this.makeTagField=makeTagField;this.renderTagSummary=renderTagSummary;
       this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
-      this.model=null;this.type=null;this.layers=[];
+      this.model=null;this.type=null;this.draft=null;this.layers=[];
       this.popupMode=null;this.noteEditor=null;
       this.panel=this.build();
       this.buildDeleteOverlay();
@@ -102,7 +102,16 @@
       colorMenu.append(chooseColor,noColor);
       this.colorMenu=colorMenu;this.noColorButton=noColor;this.nativeColor=nativeColor;
       const wiki=this.makeButton("wikipedia","Wikipedia",()=>this.onWikipedia(this.model?.name||""),"geometry-wiki");
-      const ok=this.makeButton(null,this.core.okLabel,()=>{this.flush();this.close();},"geometry-ok");
+      const ok=this.makeButton(null,this.core.okLabel,async()=>{
+        this.flush();
+        if(this.draft){
+          if(this.saving)return;
+          this.saving=true;
+          const draft=this.draft;
+          try{if(await draft.commit(this.model)&&this.draft===draft)this.close();}
+          finally{this.saving=false;}
+        }else this.close();
+      },"geometry-ok");
       this.core.configureOk(ok);
       actions=this.core.createFooter(doc,{remove,layer,wiki,ok});
       actions.insertBefore(color,wiki);
@@ -113,7 +122,7 @@
         panel.append(this.tagField);
       }
       panel.append(notes,actions,colorMenu);
-      this.header=header;this.actions=actions;
+      this.header=header;this.actions=actions;this.ok=ok;
       this.removeButton=remove;this.layerButton=layer;this.colorButton=color;
       this.nameInput=name;this.notesInput=textarea;this.inlineNotes=parts.editor;
       this.notesRow=notes;this.notesLegend=notesLegend;this.legend=legend;this.expandButton=expand;
@@ -145,6 +154,7 @@
     }
     update(patch){
       if(!this.model)return;
+      if(this.draft){Object.assign(this.model,patch);return;}
       const changed=this.onUpdate(this.type,this.model.id,patch);
       if(changed)this.model=changed;
     }
@@ -213,7 +223,7 @@
         buttonId:"geometryDeleteTrigger",dialogId:"geometryDeleteDialog",
         panelId:"geometryEditor",headerSelector:".geometry-head",
         nameId:"geometryName",nameLabelId:null,questionId:"geometryDeleteQuestion",
-        objectType:()=>this.core.objectType(this.model?.kind==="lake"?"lake":this.type)
+        objectType:()=>this.core.objectType(this.model?.kind==="track"?"track":this.model?.kind==="lake"?"lake":this.type)
       });
       this.deleteController.bind();
     }
@@ -268,14 +278,22 @@
       // The shared picker exclusively owns filter DOM, rows and state.
     }
     renderTags(){if(this.tagField)this.renderTagSummary(this.tagField,this.model?.tagIds);}
-    show(type,item,layers,screen,{showFit=true}={}){
+    show(type,item,layers,screen,{showFit=true,draft=null}={}){
       this.close(false);
-      this.type=type;this.model=item;this.layers=layers.filter(layer=>layer?.id);
+      this.draft=draft;this.type=type;this.model=item;this.layers=layers.filter(layer=>layer?.id);
       this.panel.classList.remove("is-river");
       // All three geometry types keep the identical shared header, notes
       // and footer; the Pin's Navi/Routing/Meteo/Move are explicit extensions.
-      this.panel.setAttribute("aria-label",type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
-      const kind=item.kind==="lake"?"lake":type==="river"?"river":"area";
+      this.panel.setAttribute("aria-label",item.kind==="track"?"Track bearbeiten":type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
+      const kind=item.kind==="track"?"track":item.kind==="lake"?"lake":type==="river"?"river":"area";
+      this.removeButton.classList.toggle("hidden",Boolean(draft));
+      this.ok.textContent=draft?"Speichern":this.core.okLabel;
+      this.ok.setAttribute("aria-label",draft?"Track speichern":"Dialog schließen");
+      this.cancelDraft?.remove();
+      if(draft){
+        this.cancelDraft=this.makeButton("x","Abbrechen",()=>{if(!this.saving)this.close();},"geometry-draft-cancel");
+        this.actions.insertBefore(this.cancelDraft,this.ok);
+      }
       this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name,categoryId:item.categoryId});
       this.core.configureNotes({legend:this.notesLegend,type:kind});
       this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons,item.categoryId);
@@ -325,7 +343,7 @@
       this.panel.classList.add("hidden");
       this.fitArea.classList.add("hidden");
       this.tip?.classList.add("hidden");
-      this.model=null;this.type=null;
+      this.model=null;this.type=null;this.draft=null;
     }
   }
   root.Pin2MapGeometryEditor=GeometryEditor;

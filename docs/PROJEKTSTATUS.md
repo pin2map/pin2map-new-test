@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v515 – Live-GPS-Tracks und Suchpause
+
+Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Die Veröffentlichung und ihre Prüfnachweise stehen noch aus.
+
+Umgesetzt ist eine Erweiterung der vorhandenen Linienobjekte in der bisherigen Sammlung mit einer optionalen Track-Kennung, Abschnittsgrenzen und ableitbarem Startpunkt. Die vorhandenen Flussketten enthalten keine Kennzeichnung für Aufnahmeunterbrechungen. Die zusätzlichen Metadaten müssen beim Import validiert werden und durch vorhandene Objekt-, Backup- und Sync-Wege erhalten bleiben. Die offene geräteübergreifende Schlagwort-Synchronisation ist davon unabhängig. Eine Datenmigration oder separate Track-Verwaltung ist nicht vorgesehen.
+
+Freigegebenes Sitzungsverhalten: Reload verwirft den temporären Verlauf. Ausschalten der Option stoppt die Aufzeichnung und erhält den bisherigen Verlauf sichtbar. Beim erneuten Einschalten beginnt im selben Verlauf ein neuer Abschnitt. Reguläre Kartenobjekte und ihre Anfasser haben bei überlappenden Treffern Vorrang. Beim Öffnen des Speicherdialogs wird die bisherige Geometrie eingefroren. Weitere zuverlässige Punkte bleiben im Zwischenspeicher und werden bei Erfolg als neue temporäre Strecke weitergeführt. Bei Abbruch oder Speicherfehler bleiben beide Teile zusammen erhalten.
+
 ### v514 – zentrales Live-GPS und ÖPNV-Reisebegleitung nach Referenzen
 
 Live-GPS zeigt die Position außerhalb der Projekt-Pins und kann die Karte nachführen. Die Standortüberwachung endet im Hintergrund. Bei unterstütztem Browser fordert die App während Live-GPS im Vordergrund einen Screen Wake Lock an. Routingdialoge bleiben bei Karteninteraktionen geöffnet. Der Reisebegleiter unterstützt Etappenkarten, diskretes Blättern, Einzel- und Gesamtroutenkarten sowie bestätigte Korrekturen und den direkten Vergleich vor einer Übernahme.

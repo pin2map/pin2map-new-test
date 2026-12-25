@@ -41,7 +41,7 @@
    if(kind!=="all"&&kind!==type&&!(kind==="areas"&&type==="lakes")&&!(kind==="texts"&&hasNote))continue;
    if(!(category==="pins"&&pins||category==="areas"&&areas||category==="rivers"&&rivers))continue;
    const gpx=object.gpxAttachment||{};
-   const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||object.gpxFileId||object.gpxRef);
+   const hasTrack=Boolean(object.kind==="track"||gpx.chains?.length||object.gpxKey||object.gpxTrackId||object.gpxFileId||object.gpxRef);
    const hasLink=(link||!includeLink)&&links.hasLinks(object);
    if(track&&!hasTrack||link&&!hasLink||note&&!hasNote)continue;
    if(!includeTrack&&hasTrack||!includeLink&&hasLink||!includeNote&&hasNote)continue;
@@ -84,7 +84,7 @@
     if(!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
     if(tagIds.length&&!tags().matches(object,tagIds,tagOperator))continue;
     const gpx=object.gpxAttachment||{};
-    const hasTrack=Boolean(gpx.chains?.length||object.gpxKey||object.gpxTrackId||
+    const hasTrack=Boolean(object.kind==="track"||gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);
     const hasNote=Boolean(text(object.note).trim());
     if(!(kind==="all"||kind==="all-name"||kind===type||kind==="areas"&&type==="lakes"||

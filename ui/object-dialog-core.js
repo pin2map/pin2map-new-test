@@ -7,6 +7,7 @@
  class ObjectDialogCore{
   static get okLabel(){return OK_LABEL;}
   static descriptor(type){
+   if(type==="track")return {id:"track",label:"Track",icon:"route",asset:null};
    const id=type==="lake"?"lake":type==="river"?"river":type==="area"?"area":"pin";
    const objectIcons=root.Pin2MapObjectTypeIcons||
     (typeof require==="function"?require("./object-type-icons.js"):null);
@@ -15,7 +16,7 @@
    return {id,label:({pin:"Pin",area:"Gebiet",lake:"See",river:"Fluss"})[id],
     icon:choice.icon||null,asset:choice.asset||null};
   }
-  static objectType(type){return type==="area"?"Fläche":type==="lake"?"See":type==="river"?"Fluss":"Pin";}
+  static objectType(type){return type==="track"?"Track":type==="area"?"Fläche":type==="lake"?"See":type==="river"?"Fluss":"Pin";}
   static setOpened(button,open){
    if(!button)return;
    button.setAttribute("aria-expanded",String(Boolean(open)));
@@ -48,7 +49,7 @@
     holder.classList.add("object-category-art");
     symbol.src=path;symbol.alt="";
     holder.append(symbol);
-   }else holder.append(objectIcons.element(choice.id,doc,icons));
+   }else holder.append(type==="track"?icons.svg("route",doc):objectIcons.element(choice.id,doc,icons));
    button.append(holder);
    button.setAttribute("aria-label",this.objectType(type)+" löschen");
    button.setAttribute("title",this.objectType(type)+" löschen");
@@ -148,7 +149,7 @@
     if(node)footer.append(node);
   }
   static configureName({legend,input,type,name,categoryId}){
-   const labels={pin:"Pin Name",area:"Flächenname",lake:"Seename",river:"Flussname"};
+   const labels={pin:"Pin Name",area:"Flächenname",lake:"Seename",river:"Flussname",track:"Track-Name"};
    const category=categoryId&&root.Pin2MapAreaHierarchy?.categoryLabel(categoryId);
    const label=category||labels[type]||"Name";
    if(legend)legend.textContent=label;

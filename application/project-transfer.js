@@ -57,6 +57,11 @@
           Number.isFinite(Number(p[0]))&&Number.isFinite(Number(p[1]))&&
           Math.abs(Number(p[0]))<=90&&Math.abs(Number(p[1]))<=180))))
           throw Error("Ungültige Flussgeometrie.");
+        if(kind==="Fluss"&&(item.kind==="track"||Object.hasOwn(item,"trackGaps"))){
+          const features=root.Pin2MapProjectFeatures||
+            (typeof require==="function"?require("../domain/project-features.js"):null);
+          if(!features?.validateTrack(item))throw Error("Ungültige Track-Geometrie.");
+        }
       }
     }
     if(project.routeGuides!==undefined){
