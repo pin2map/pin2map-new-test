@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-24 (Entwicklung **v514 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-25 (Entwicklung **v516 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,11 +21,17 @@
 
 ### v516 – Live-GPS-Tracks und Suchpause
 
-Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Die Veröffentlichung und ihre Prüfnachweise stehen noch aus. Der Zwischenstand v515 zeigte auf 320 CSS-Pixeln eine Überdeckung am Rand der Speichern-Aktion. v516 hält den Dialog zwischen den Kartensteuerungen und prüft beide Seiten jeder Aktion.
+Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Der Zwischenstand v515 zeigte auf 320 CSS-Pixeln eine Überdeckung am Rand der Speichern-Aktion. v516 hält den Dialog zwischen den Kartensteuerungen und prüft beide Seiten jeder Aktion.
 
 Umgesetzt ist eine Erweiterung der vorhandenen Linienobjekte in der bisherigen Sammlung mit einer optionalen Track-Kennung, Abschnittsgrenzen und ableitbarem Startpunkt. Die vorhandenen Flussketten enthalten keine Kennzeichnung für Aufnahmeunterbrechungen. Die zusätzlichen Metadaten müssen beim Import validiert werden und durch vorhandene Objekt-, Backup- und Sync-Wege erhalten bleiben. Die offene geräteübergreifende Schlagwort-Synchronisation ist davon unabhängig. Eine Datenmigration oder separate Track-Verwaltung ist nicht vorgesehen.
 
 Freigegebenes Sitzungsverhalten: Reload verwirft den temporären Verlauf. Ausschalten der Option stoppt die Aufzeichnung und erhält den bisherigen Verlauf sichtbar. Beim erneuten Einschalten beginnt im selben Verlauf ein neuer Abschnitt. Reguläre Kartenobjekte und ihre Anfasser haben bei überlappenden Treffern Vorrang. Beim Öffnen des Speicherdialogs wird die bisherige Geometrie eingefroren. Weitere zuverlässige Punkte bleiben im Zwischenspeicher und werden bei Erfolg als neue temporäre Strecke weitergeführt. Bei Abbruch oder Speicherfehler bleiben beide Teile zusammen erhalten.
+
+916 Node-Tests sowie Modul-, Architektur-, Modular-Core-, Routing-, WebKit- und Pages-Gates bestanden. Chromium und WebKit haben simuliertes GPS, gestrichelte Lücken, Speichern, Abbruch, Speicherfehler und Wiederladen geprüft. Bei 320 CSS-Pixeln und im Querformat wurden Titel und Aktionsflächen mit echten Browser-Hit-Tests geprüft. PIN- und Gebietssuche stellten in beiden Browsern auf der HTTPS-Preview die vorherige Folge-Zoomstufe wieder her. Backup-Rundlauf und Wiedergabe des vorhandenen Sync-Änderungsprotokolls erhielten Track-Kennung und Lücken.
+
+Die kanonische HTTPS-Preview liefert den aktiven Service Worker pin2map-preview-v516 und elf bytegenau geprüfte betroffene Dateien. Maßgeblicher Anwendungsstand 86728f8b0e9b2dcbee0f52cc559186e60dd9835c. Die Geräteabnahme auf einem physischen iPhone steht aus.
+
+[Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51808669359) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51808669390) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51808669441) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51808669445) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51808679578)
 
 ### v514 – zentrales Live-GPS und ÖPNV-Reisebegleitung nach Referenzen
 
