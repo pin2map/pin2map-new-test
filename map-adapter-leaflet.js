@@ -1095,14 +1095,21 @@
       const left=Math.max(bounds.left+gutter,Math.min(box.left,bounds.right-gutter-box.width));
       const dx=left-box.left;
       const searchBottom=document.getElementById("searchForm")?.getBoundingClientRect().bottom||bounds.top;
-      const dy=Math.max(0,searchBottom+8-box.top);
+      const scale=this.map.getContainer().querySelector(".leaflet-control-scale-line")?.getBoundingClientRect();
+      const scaleBottom=scale&&left<scale.right&&left+box.width>scale.left?scale.bottom:bounds.top;
+      const dy=Math.max(0,Math.max(searchBottom,scaleBottom)+8-box.top);
       if(dx||dy){
         popup.options.offset=[dx,7+dy];
         element.style.setProperty("--p2m-live-track-tip-shift",Math.max(12-box.width/2,Math.min(box.width/2-12,-dx))+"px");
         popup.update();
       }
     }
-    closeLiveTrackActions(){this.liveTrackPopup?.remove();this.liveTrackPopup=null;}
+    closeLiveTrackActions(){
+      const popup=this.liveTrackPopup,element=popup?.getElement();
+      if(element)element.inert=true;
+      popup?.remove();
+      this.liveTrackPopup=null;
+    }
     liveTrackActionsOpen(){return !!this.liveTrackPopup&&this.map.hasLayer(this.liveTrackPopup);}
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
       onRiverLine=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){

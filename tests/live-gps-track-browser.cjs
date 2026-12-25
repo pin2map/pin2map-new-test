@@ -3,10 +3,10 @@ const assert=require("node:assert/strict");
 const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
 (async()=>{
- for(const engine of [chromium,webkit]){
+ for(const engine of [chromium,webkit])for(const viewport of [{width:320,height:568},{width:667,height:375}]){
   const browser=await engine.launch(engine===chromium?{args:["--ignore-certificate-errors"]}:{});
   try{
-   const page=await browser.newPage({viewport:{width:320,height:667},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+   const page=await browser.newPage({viewport,ignoreHTTPSErrors:true,serviceWorkers:"block"});
    page.on("pageerror",error=>console.error(error));
    await page.addInitScript(()=>{
     navigator.geolocation.watchPosition=success=>{window.trackFix=success;return 0;};
@@ -37,6 +37,11 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
    await page.mouse.click(target.x,target.y);
    const actions=page.locator(".live-track-popup").last();
    await actions.getByRole("button",{name:"Speichern",exact:true}).waitFor();
+   const title=actions.locator("strong");
+   assert.equal(await title.evaluate(node=>{
+    const box=node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+   }),true);
    assert.equal(await actions.locator("button").evaluateAll(buttons=>buttons.every(button=>{
     const box=button.getBoundingClientRect();
     return [box.left+6,box.right-6].every(x=>button.contains(document.elementFromPoint(x,box.top+box.height/2)));
@@ -45,6 +50,7 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
    const editor=page.getByRole("dialog",{name:"Track bearbeiten"});
    await editor.waitFor();
    await editor.getByRole("button",{name:"Abbrechen",exact:true}).click();
+   await actions.waitFor({state:"detached"});
    assert.equal(await overlay.count(),3);
    await page.mouse.click(target.x,target.y);
    await page.locator(".live-track-popup").last().getByRole("button",{name:"Speichern",exact:true}).click();
