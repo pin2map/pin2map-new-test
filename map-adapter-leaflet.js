@@ -1086,6 +1086,21 @@
       }
       this.liveTrackPopup=window.L.popup({className:"live-track-popup",closeButton:false,
         autoPan:false}).setLatLng(point).setContent(panel).openOn(this.map);
+      const popup=this.liveTrackPopup;
+      const element=popup.getElement(),box=element.getBoundingClientRect();
+      const bounds=this.map.getContainer().getBoundingClientRect();
+      // Leave both map-control columns reachable without moving the GPS camera.
+      const controlWidth=document.getElementById("liveGpsButton")?.getBoundingClientRect().width||40;
+      const gutter=Math.min(controlWidth+16,Math.max(8,(bounds.width-box.width)/2));
+      const left=Math.max(bounds.left+gutter,Math.min(box.left,bounds.right-gutter-box.width));
+      const dx=left-box.left;
+      const searchBottom=document.getElementById("searchForm")?.getBoundingClientRect().bottom||bounds.top;
+      const dy=Math.max(0,searchBottom+8-box.top);
+      if(dx||dy){
+        popup.options.offset=[dx,7+dy];
+        element.style.setProperty("--p2m-live-track-tip-shift",Math.max(12-box.width/2,Math.min(box.width/2-12,-dx))+"px");
+        popup.update();
+      }
     }
     closeLiveTrackActions(){this.liveTrackPopup?.remove();this.liveTrackPopup=null;}
     liveTrackActionsOpen(){return !!this.liveTrackPopup&&this.map.hasLayer(this.liveTrackPopup);}

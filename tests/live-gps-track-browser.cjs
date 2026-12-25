@@ -6,7 +6,7 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
  for(const engine of [chromium,webkit]){
   const browser=await engine.launch(engine===chromium?{args:["--ignore-certificate-errors"]}:{});
   try{
-   const page=await browser.newPage({viewport:{width:375,height:667},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+   const page=await browser.newPage({viewport:{width:320,height:667},ignoreHTTPSErrors:true,serviceWorkers:"block"});
    page.on("pageerror",error=>console.error(error));
    await page.addInitScript(()=>{
     navigator.geolocation.watchPosition=success=>{window.trackFix=success;return 0;};
@@ -35,7 +35,13 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
    });
    assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.tagName,target),"path",JSON.stringify(target));
    await page.mouse.click(target.x,target.y);
-   await page.locator(".live-track-popup").last().getByRole("button",{name:"Speichern",exact:true}).click();
+   const actions=page.locator(".live-track-popup").last();
+   await actions.getByRole("button",{name:"Speichern",exact:true}).waitFor();
+   assert.equal(await actions.locator("button").evaluateAll(buttons=>buttons.every(button=>{
+    const box=button.getBoundingClientRect();
+    return [box.left+6,box.right-6].every(x=>button.contains(document.elementFromPoint(x,box.top+box.height/2)));
+   })),true);
+   await actions.getByRole("button",{name:"Speichern",exact:true}).click();
    const editor=page.getByRole("dialog",{name:"Track bearbeiten"});
    await editor.waitFor();
    await editor.getByRole("button",{name:"Abbrechen",exact:true}).click();

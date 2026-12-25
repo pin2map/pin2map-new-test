@@ -19,9 +19,9 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v515 – Live-GPS-Tracks und Suchpause
+### v516 – Live-GPS-Tracks und Suchpause
 
-Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Die Veröffentlichung und ihre Prüfnachweise stehen noch aus.
+Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Die Veröffentlichung und ihre Prüfnachweise stehen noch aus. Der Zwischenstand v515 zeigte auf 320 CSS-Pixeln eine Überdeckung am Rand der Speichern-Aktion. v516 hält den Dialog zwischen den Kartensteuerungen und prüft beide Seiten jeder Aktion.
 
 Umgesetzt ist eine Erweiterung der vorhandenen Linienobjekte in der bisherigen Sammlung mit einer optionalen Track-Kennung, Abschnittsgrenzen und ableitbarem Startpunkt. Die vorhandenen Flussketten enthalten keine Kennzeichnung für Aufnahmeunterbrechungen. Die zusätzlichen Metadaten müssen beim Import validiert werden und durch vorhandene Objekt-, Backup- und Sync-Wege erhalten bleiben. Die offene geräteübergreifende Schlagwort-Synchronisation ist davon unabhängig. Eine Datenmigration oder separate Track-Verwaltung ist nicht vorgesehen.
 

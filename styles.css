@@ -3869,3 +3869,5 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 #app .live-track-actions button:last-child{color:#bc3238}
 #app .live-track-actions svg{width:20px;height:20px}
+#app .live-track-popup .leaflet-popup-content{margin:8px 10px}
+#app .live-track-popup .leaflet-popup-tip-container{translate:var(--p2m-live-track-tip-shift,0px) 0}
