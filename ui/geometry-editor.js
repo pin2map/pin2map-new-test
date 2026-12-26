@@ -4,12 +4,12 @@
  */
 (function(root){
   class GeometryEditor{
-    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,onTrackReverse,onTrackDownload,onTrackClose,makeTagField=null,renderTagSummary=null}){
+    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,onTrackReverse,onTrackDownload,makeTagField=null,renderTagSummary=null}){
       this.doc=doc;this.icons=icons;this.core=root.Pin2MapObjectDialogCore;
       if(!this.core)throw new TypeError("Object dialog core must be loaded");
       this.makeTagField=makeTagField;this.renderTagSummary=renderTagSummary;
       this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
-      this.onTrackReverse=onTrackReverse;this.onTrackDownload=onTrackDownload;this.onTrackClose=onTrackClose;
+      this.onTrackReverse=onTrackReverse;this.onTrackDownload=onTrackDownload;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
       this.model=null;this.type=null;this.draft=null;this.layers=[];
       this.popupMode=null;this.noteEditor=null;
@@ -355,7 +355,7 @@
       this.tip.classList.remove("hidden");
     }
     close(notify=true){
-      if(this.model?.kind==="track"&&!this.draft)this.onTrackClose?.();
+      this.trackAnchor=null;
       if(notify)this.onClose();
       this.dismissPopup();
       this.deleteController?.close();

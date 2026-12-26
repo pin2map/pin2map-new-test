@@ -1,5 +1,8 @@
 # pin2map NEW – zentrale Buttonregeln und verlässliche PWA-Aktualisierung
 
+> Für räumliche Start-, Zwischenziel- und Zielrollen gilt der [appweite Farbvertrag vom 26.12.2026](GRUNDENTSCHEIDUNGEN.md#appweiter-farbvertrag-für-räumliche-rollen-26122026). Ältere widersprechende Farbzuordnungen in diesem Dokument sind historische Stände.
+
+
 **Stand:** 2026-11-10 · **Zweig:** `feature/leaflet-modular-core`
 
 ## Bestehende Festlegung: runde Bedienelemente

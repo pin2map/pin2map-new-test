@@ -281,7 +281,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.equal(tracks.filter(line=>line.layerId===layer.id).length,2);
     assert.deepEqual(tracks.find(line=>line.name==="Weststrecke").chains,[[[47,8],[48,9]]]);
     assert.match(tracks.find(line=>line.layerId===layer.id&&line.name==="Testweg").note,/182/);
-    const west=page.locator('.project-track-symbol[aria-label="Weststrecke"]');
+    const west=page.locator('.project-track-endpoint[aria-label="Weststrecke · Start"]');
     await west.waitFor({state:"attached"});
     await west.dispatchEvent("click");
     await page.locator('#geometryName').waitFor({state:"visible"});

@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v521 – reduzierte Track-Darstellung und Rollenfarben
+
+Gespeicherte Tracks verwenden nur noch kleine, weiß eingefasste Endpunktkreise. Bei höchstens zehn CSS-Pixeln projiziertem Abstand teilen sich Start und Ziel einen Kreis. Zehn Pixel entsprechen dem sichtbaren Außendurchmesser. Beim Zoomen wird diese Entscheidung pro Track neu getroffen. Die 26-Pixel-Trefferziele bleiben unsichtbar und liegen unter regulären Pin- und Objektmarkern. Bei überlappenden Endpunkt-Trefferzielen gewinnt der nächstgelegene Endpunkt. Der bestehende Dialog nutzt die angetippte Kartenposition als Anker. GPX-Wegpunktdaten und historische Griffpositionen bleiben in den Bestandsdaten. Der GPX-Export übernimmt weiterhin die integrierten Wegpunkte.
+
+Die räumlichen Rollenfarben folgen den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#appweiter-farbvertrag-für-räumliche-rollen-26122026). Die technische Abnahme und der Bildvergleich werden nach den Veröffentlichungsprüfungen ergänzt. Auftrag 02 wartet weiterhin auf die gesonderte Abnahme von Auftrag 01.
+
 ### v520 – Entwicklungsauftrag 01, einheitliche Tracks
 
 Live-GPS, explizit gespeicherte Routen und GPX-Dateien nutzen dieselbe Linienobjekt-Sammlung mit `kind: "track"`. GPX-Dateien mit ausschließlich Wegpunkten erzeugen weiterhin reguläre Pins. Enthält die Datei Linien, werden ihre Wegpunkte einmalig dem geografisch nächsten echten Segment zugeordnet. Bei Gleichstand entscheidet die Dateireihenfolge. Lücken zählen weder für die Zuordnung noch zur Streckenlänge. Bestehende Pin-Anhänge bleiben in den gespeicherten Daten.

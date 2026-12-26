@@ -56,32 +56,16 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
     await page.screenshot({path:path.join(process.env.PIN2MAP_TRACK_ARTIFACTS,
       type.name()+"-"+name+"-"+width+"x"+height+".png")});
    };
-   const viewport={lat:52.014,lng:9.02,zoom:13};
+   const viewport={lat:52.014,lng:9.014,zoom:13};
    await load(single.rivers[0],viewport);
-   const handle=page.locator(".project-track-symbol-route");
+   const handle=page.locator(".project-track-endpoint.is-start");
    await handle.waitFor();
    await capture("01-normal");
    const editor=page.getByRole("dialog",{name:"Track bearbeiten"});
    await handle.click();
    await editor.waitFor();
-   assert.ok(await page.locator(".project-track-arrow").count());
+   assert.equal(await page.locator(".project-track-arrow,.project-track-waypoint-hit").count(),0);
    await capture("01-selected");
-   const waypoint=page.locator(".project-track-waypoint-hit").first();
-   await waypoint.click();
-   const popup=page.locator(".leaflet-popup").filter({hasText:"Bank & Wegweiser <Nord>"});
-   await popup.waitFor();
-   await page.waitForFunction(()=>{
-    const node=document.querySelector(".project-track-popup-pane .leaflet-popup-content");
-    if(!node)return false;
-    const rect=node.getBoundingClientRect();
-    const box=node.closest(".leaflet-popup").getBoundingClientRect();
-    return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight&&
-      getComputedStyle(node.closest(".leaflet-popup")).opacity==="1"&&
-      node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
-   },null,{timeout:3500});
-   await capture("03-waypoints");
-   await popup.locator(".leaflet-popup-close-button").click();
-   await popup.waitFor({state:"detached"});
    for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>{
@@ -115,7 +99,7 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
    const loop=round.rivers[0];
    const [lat,lng]=loop.chains[0][0];
    await load(loop,{lat,lng,zoom:12});
-   await page.locator(".project-track-symbol-round").waitFor();
+   await page.locator(".project-track-endpoint.is-both").waitFor();
    await capture("02-loop");
    console.log(type.name(),"GPX fixtures, segment assignment, reversal, and round-trip");
   }finally{await browser.close();}

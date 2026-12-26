@@ -30,6 +30,8 @@ on:
       - ui/live-gps-track.js
       - tests/live-gps-track-browser.cjs
       - tests/tracks01-browser.cjs
+      - tests/track-colors-browser.cjs
+      - tests/fixtures/track-colors/**
       - tests/fixtures/tracks01/**
       - domain/track-geometry.js
       - ui/transit-guidance-view.js
@@ -68,11 +70,12 @@ jobs:
         env:
           PIN2MAP_ROUTING_URL: http://127.0.0.1:8765/
         run: |
-          node tests/car-routing-browser.cjs
+          mkdir -p track-layout-artifacts
+          PIN2MAP_TRACK_ARTIFACTS=track-layout-artifacts node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
           node tests/live-gps-track-browser.cjs
-          mkdir -p track-layout-artifacts
           PIN2MAP_TRACK_ARTIFACTS=track-layout-artifacts node tests/tracks01-browser.cjs
+          PIN2MAP_TRACK_ARTIFACTS=track-layout-artifacts node tests/track-colors-browser.cjs
           PIN2MAP_GUIDANCE_ARTIFACTS=journey-layout-artifacts node tests/transit-guidance-browser.cjs
       - name: Archive browser captures of the guidance reference states
         if: always()
@@ -165,6 +168,7 @@ jobs:
           node tests/transit-guidance-browser.cjs
           node tests/live-gps-track-browser.cjs
           node tests/tracks01-browser.cjs
+          node tests/track-colors-browser.cjs
 
       - name: Live Transitous browser sample on HTTPS Preview
         continue-on-error: true

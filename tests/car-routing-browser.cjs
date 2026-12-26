@@ -91,7 +91,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    async function assertRolePins(){
     assert.equal(await page.locator("#map .p2m-route-role-holder").count(),0,"No extra routing markers");
     assert.equal(await page.locator("#map .pin-icon").count(),3,"Only original pin marker handles");
-    for(const [kind,color] of [["start","#ed3434"],["target","#289d54"],["waypoint","#efc63e"]]){
+    for(const [kind,color] of [["start","#289D54"],["target","#ED3434"],["waypoint","#EFC63E"]]){
      assert.equal(await rolePins(kind).count(),1);
      assert.equal(await rolePins(kind).locator(".pin-status-segments").count(),0);
      assert.equal(await rolePins(kind).locator(".pin-marker-shape > path").first().getAttribute("fill"),color);
@@ -203,7 +203,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.evaluate(()=>window.testRouteGps=false);
    const requestsAfterEndpointChoices=routeRequests.length;
    await openPin(0,"Stuttgart");
-   await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
+   await assertButton("pinRouteStart",false,"rgb(40, 157, 84)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
    const launcher=page.locator("#pinRoutingToolsButton");
@@ -211,10 +211,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await launcher.click();
    const pinRoleColor=await rolePins("start").locator("svg > path").first().evaluate(path=>getComputedStyle(path).fill);
    assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundColor),pinRoleColor);
-   await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
+   await assertButton("pinRouteStart",true,"rgb(40, 157, 84)","rgb(255, 255, 255)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
-   await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
+   await assertButton("pinRouteStart",false,"rgb(40, 157, 84)");
    assert.equal(await rolePins("start").count(),0);
    await setRole("pinRouteStart");
    assert.equal(await rolePins("start").count(),1,"Start role appears before target selection");
@@ -222,11 +222,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await setRole("pinRouteWaypoint");
    await openPin(1,"Ulm");
    assert.equal(await page.locator("#pinRouteWaypoint").getAttribute("data-pin-icon"),"minus");
-   await assertButton("pinRouteWaypoint",true,"rgb(237, 198, 54)","rgb(13, 35, 58)");
+   await assertButton("pinRouteWaypoint",true,"rgb(239, 198, 62)","rgb(13, 35, 58)");
    await setRole("pinRouteWaypoint");
    await openPin(1,"Ulm");
    assert.equal(await page.locator("#pinRouteWaypoint").getAttribute("data-pin-icon"),"plus");
-   await assertButton("pinRouteWaypoint",false,"rgb(237, 198, 54)");
+   await assertButton("pinRouteWaypoint",false,"rgb(239, 198, 62)");
    assert.equal(await rolePins("waypoint").count(),0);
    await setRole("pinRouteWaypoint");
    await openPin(2,"München");
@@ -275,6 +275,9 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#routePanelToggle").click();
    await assertRouteFits();
    await assertRolePins();
+   if(process.env.PIN2MAP_TRACK_ARTIFACTS)await page.screenshot({
+    path:require("node:path").join(process.env.PIN2MAP_TRACK_ARTIFACTS,engineName+"-routing-"+viewport.width+".png")
+   });
    assert.equal(routeRequests.length-requestsAfterEndpointChoices,2,"Real provider adapter must request each hard pin leg");
    assert.match(await page.locator("#routeSummary").textContent(),/48 km/);
    assert.match(await page.locator("#routeSummary").textContent(),/1 h/);
@@ -400,8 +403,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator('#routeWaypoints [data-pin-icon="graph-star"]').count(),1);
    await page.waitForFunction(()=>document.querySelectorAll("#routeLegs .car-route-leg").length===3);
    assert.equal(await rolePins("start").count()+await rolePins("target").count(),0);
-   assert.equal(await rolePins("roundtrip").locator('path[fill="#ed3434"]').count(),1);
-   assert.equal(await rolePins("roundtrip").locator('path[fill="#289d54"]').count(),1);
+   assert.equal(await rolePins("roundtrip").locator('path[fill="#289D54"]').count(),1);
+   assert.equal(await rolePins("roundtrip").locator('path[fill="#ED3434"]').count(),1);
    assert.equal(await rolePins("roundtrip").locator('[data-route-icon="flag"][stroke="#fff"]').count(),1);
    assert.equal(await page.locator("#map .p2m-route-role-holder").count(),0);
    assert.equal(await page.locator("#map .pin-icon").count(),3);
@@ -421,12 +424,12 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(splitBackground,"linear-gradient(90deg, "+roundtripColors[0]+" 50%, "+roundtripColors[1]+" 50%)");
    await openRoutingTools();
    assert.equal(await launcher.evaluate(button=>getComputedStyle(button).backgroundImage),"none");
-   await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
-   await assertButton("pinRouteTarget",true,"rgb(54, 163, 86)","rgb(255, 255, 255)");
+   await assertButton("pinRouteStart",true,"rgb(40, 157, 84)","rgb(255, 255, 255)");
+   await assertButton("pinRouteTarget",true,"rgb(237, 52, 52)","rgb(255, 255, 255)");
    await setRole("pinRouteStart");
    await openPin(0,"Stuttgart");
-   await assertButton("pinRouteStart",false,"rgb(238, 69, 69)");
-   await assertButton("pinRouteTarget",true,"rgb(54, 163, 86)","rgb(255, 255, 255)");
+   await assertButton("pinRouteStart",false,"rgb(40, 157, 84)");
+   await assertButton("pinRouteTarget",true,"rgb(237, 52, 52)","rgb(255, 255, 255)");
    assert.equal(await rolePins("target").count(),1);
    assert.equal(await rolePins("waypoint").count(),2);
    assert.equal(await page.locator("#routePanelToggle").isVisible(),false);
@@ -435,8 +438,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await openPin(0,"Stuttgart");
    await setRole("pinRouteTarget");
    await openPin(0,"Stuttgart");
-   await assertButton("pinRouteTarget",false,"rgb(54, 163, 86)");
-   await assertButton("pinRouteStart",true,"rgb(238, 69, 69)","rgb(255, 255, 255)");
+   await assertButton("pinRouteTarget",false,"rgb(237, 52, 52)");
+   await assertButton("pinRouteStart",true,"rgb(40, 157, 84)","rgb(255, 255, 255)");
    assert.equal(await rolePins("start").count(),1);
    assert.equal(await rolePins("waypoint").count(),2);
    assert.equal(await page.locator("#routePanelToggle").isVisible(),false);
@@ -451,10 +454,10 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await openPin(2,"München");
    await setRole("pinRouteTarget");
    await openPin(2,"München");
-   await assertButton("pinRouteTarget",true,"rgb(54, 163, 86)","rgb(255, 255, 255)");
+   await assertButton("pinRouteTarget",true,"rgb(237, 52, 52)","rgb(255, 255, 255)");
    await setRole("pinRouteTarget");
    await openPin(2,"München");
-   await assertButton("pinRouteTarget",false,"rgb(54, 163, 86)");
+   await assertButton("pinRouteTarget",false,"rgb(237, 52, 52)");
    assert.equal(await rolePins("target").count(),0);
    await page.locator("#closePin").click();
    // Soft flag is not a pin. It exists independently of the now-ended route.

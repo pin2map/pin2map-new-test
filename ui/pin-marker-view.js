@@ -17,7 +17,7 @@
   }
   const VIEWPORT_RENDER_MINIMUM=100;
   const PIN_PATH="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z";
-  const ROUTE_COLORS=Object.freeze({start:"#ed3434",target:"#289d54",waypoint:"#efc63e"});
+  const ROUTE_COLORS=Object.freeze({start:"#289D54",target:"#ED3434",waypoint:"#EFC63E"});
   // A projection of the active plan, never stored on a pin or its layer.
   function routeRoles(snapshot){
     const roles=new Map();

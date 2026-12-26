@@ -1,5 +1,8 @@
 # pin2map NEW – Routing: funktionale Referenz und Anforderungs-/Entscheidungsregister
 
+> Für räumliche Start-, Zwischenziel- und Zielrollen gilt der [appweite Farbvertrag vom 26.12.2026](GRUNDENTSCHEIDUNGEN.md#appweiter-farbvertrag-für-räumliche-rollen-26122026). Ältere widersprechende Farbzuordnungen in diesem Dokument sind historische Stände.
+
+
 **Angelegt:** 22.11.2026 · **Status:** gemeinsame Anforderungserhebung eröffnet, **noch keine neuen fachlichen Routing-Entscheidungen freigegeben**.  
 **Geltung:** `pin2map/pin2map-new-test`, Branch `feature/leaflet-modular-core`.  
 **Maßgebliche Vorgänger-Funktionsreferenz (nach ausdrücklicher Nutzerklarstellung vom 22.11.2026):** [`pin2map/pin2map-2`, `main/reference/legacy/pin2map_v10.12.71_Verbindungsauswahl_TEST.html`](https://github.com/pin2map/pin2map-2/blob/main/reference/legacy/pin2map_v10.12.71_Verbindungsauswahl_TEST.html), archivierter Original-Blob `e3906d8d17bdebdf55a09a3f731d18b96fe3e04a`. **Ältere stabile Vergleichsbasis:** [`pin2map/pin2map-2`, `main/reference/legacy/pin2map_v10.12.71_auto_zeitmarkierungen.html`](https://github.com/pin2map/pin2map-2/blob/main/reference/legacy/pin2map_v10.12.71_auto_zeitmarkierungen.html), Blob `818d613eef1e721b412be9245e83cb10af600429`, bytegleich zur bisherigen `pin2map/pin2map:main/index.html`. Beide Originale und ihre Einordnung sind in `pin2map-2/reference/legacy/README.md` dokumentiert.  

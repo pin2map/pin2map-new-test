@@ -17,10 +17,9 @@
   }
   bind(){
    this.transitPanel?.bind();
-   const pinLauncher=this.el("pinRoutingToolsButton");
-   if(pinLauncher&&this.pinRoleColors){
-    pinLauncher.style.setProperty("--pin-route-start",this.pinRoleColors.start);
-    pinLauncher.style.setProperty("--pin-route-target",this.pinRoleColors.target);
+   if(this.pinRoleColors){
+    for(const [role,color] of Object.entries(this.pinRoleColors))
+     this.doc.documentElement.style.setProperty("--pin-route-"+role,color);
    }
    this.el("routeEnd").addEventListener("click",async()=>{
     const choice=await this.confirmEnd(this.snapshot);

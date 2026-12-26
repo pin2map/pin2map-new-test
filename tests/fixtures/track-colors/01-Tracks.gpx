@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="pin2map Test" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="52.0006" lon="9.003"><name>Rastplatz</name><desc>Bank am Ufer &amp; Brunnen</desc></wpt>
+  <trk><name>Uferweg</name>
+    <trkseg><trkpt lat="52" lon="9"/><trkpt lat="52" lon="9.006"/><trkpt lat="52.002" lon="9.009"/></trkseg>
+    <trkseg><trkpt lat="52.0025" lon="9.011"/><trkpt lat="52.002" lon="9.014"/><trkpt lat="52.003" lon="9.018"/></trkseg>
+  </trk>
+  <trk><name>Runde</name>
+    <trkseg><trkpt lat="52.004" lon="9.001"/><trkpt lat="52.006" lon="9.003"/><trkpt lat="52.004" lon="9.007"/><trkpt lat="52.004" lon="9.001"/></trkseg>
+  </trk>
+  <trk><name>Fast geschlossen</name>
+    <trkseg><trkpt lat="52.004" lon="9.0100"/><trkpt lat="52.007" lon="9.011"/><trkpt lat="52.006" lon="9.016"/><trkpt lat="52.004" lon="9.0102"/></trkseg>
+  </trk>
+</gpx>

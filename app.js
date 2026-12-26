@@ -592,7 +592,7 @@
       if(!geometryEditor?.model)return;
       const item=geometryEditor.model;
       const target=item.kind==="track"&&!geometryEditor.draft?
-        {position:mapAdapter.getProjectTrackHandle(item)}:geometryEditor.type==="river"?
+        {position:geometryEditor.trackAnchor}:geometryEditor.type==="river"?
         mapAdapter.getRiverLabelTargets().find(t=>t.id===item.id):
         mapAdapter.getAreaLabelTargets().find(t=>t.id===item.id);
       if(!target?.position)return;
@@ -766,7 +766,6 @@
       getIconSvg:name=>window.Pin2MapIcons.svg(name,document).outerHTML
     }),
     onAreaLabel:(area,point)=>openGeometryEditor("area",area,point),
-    onTrackHandle:(track,point)=>{track.trackHandle=point;save();},
     onRiverLine:(river,point)=>openGeometryEditor("river",river,point),
     getAreaOverlapHandler:()=>featureOverlapZoom?.handleTap.bind(featureOverlapZoom)
   });
@@ -836,7 +835,7 @@
     geometryEditor.show(type,item,state.layers,{
       x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
     },{showFit:!notesMapView});
-    if(item.kind==="track")mapAdapter.selectProjectTrack(item);
+    geometryEditor.trackAnchor=item.kind==="track"?position:null;
     scheduleMapOverlayUpdate();
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
@@ -1607,12 +1606,10 @@
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
       onTrackReverse:item=>{
         window.Pin2MapTrackGeometry.reverse(item);save();renderGeometry();
-        mapAdapter.selectProjectTrack(item);
         void dbWrite().catch(()=>showNotice("Track konnte nicht gespeichert werden"));
       },
       onTrackDownload:item=>transferController.download(
         projectTransfer.encodeGpx({...state,pins:[],rivers:[item]}),"gpx","application/gpx+xml;charset=utf-8",item.name),
-      onTrackClose:()=>mapAdapter.selectProjectTrack(null),
       makeTagField:(panel,getObject)=>makeObjectTagField("geometryTagField",panel,getObject),
       renderTagSummary:(field,ids)=>tagPicker.summary(field,ids),
       onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:null}),

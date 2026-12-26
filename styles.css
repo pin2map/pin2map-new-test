@@ -576,13 +576,13 @@ body.pin-relocation-picking #map .leaflet-interactive{
   border-width:2px!important;
 }
 #pinPanel .pin-nav-start.p2m-icon-control{
-  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:#ee4545;
+  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:var(--pin-route-start);
 }
 #pinPanel .pin-nav-waypoint.p2m-icon-control{
-  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:#edc636;
+  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:var(--pin-route-waypoint);
 }
 #pinPanel .pin-nav-target.p2m-icon-control{
-  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:#36a356;
+  --p2m-button-bg:#f5f6f8;--p2m-button-ink:#141c25;--p2m-button-border:var(--pin-route-target);
 }
 #pinPanel .pin-detail-region{
   display:block;box-sizing:border-box;min-width:0;
@@ -671,8 +671,8 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 /* Routing placeholders occupy only the existing notes fieldset. Navigation
    and the six footer buttons keep their positions and click targets. */
-#pinPanel .pin-detail-region.pin-routing-start{border-color:#ee4545}
-#pinPanel .pin-detail-region.pin-routing-target{border-color:#36a356}
+#pinPanel .pin-detail-region.pin-routing-start{border-color:var(--pin-route-start)}
+#pinPanel .pin-detail-region.pin-routing-target{border-color:var(--pin-route-target)}
 #pinPanel .pin-detail-region .pin-routing-placeholder{
   box-sizing:border-box;height:145px;min-height:0;display:flex;flex-direction:column;
   justify-content:center;align-items:center;gap:8px;color:#61738a;
@@ -3879,17 +3879,13 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
   max-height:clamp(54px,calc(100dvh - 265px),145px);
  }
 }
-#map .project-track-popup-pane{z-index:1650}
-#map .project-track-popup-pane .leaflet-popup-tip-container{translate:var(--p2m-track-tip-shift,0px) 0}
-#map .project-track-popup-pane .leaflet-popup-content{overflow-wrap:anywhere}
-#map .project-track-symbol{
- display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff;border-radius:50%;
- background:var(--track-symbol-color);color:#fff;box-shadow:0 1px 5px #253a4b70
+#map .project-track-endpoint{display:grid;place-items:center}
+#map .project-track-endpoint::before{
+ content:"";width:10px;height:10px;box-sizing:border-box;
+ border:2px solid #fff;border-radius:50%;
 }
-#map .project-track-symbol span{display:flex;align-items:center}
-#map .project-track-symbol-round{background:#fff}
-#map .project-track-symbol-round svg:first-child{width:11px;color:#228647}
-#map .project-track-symbol-round svg:last-child{width:11px;color:#c62839}
-#map .project-track-symbol svg{width:18px;height:18px}
-#map .project-track-arrow{color:#fff;text-align:center;font:700 18px/16px system-ui;text-shadow:0 0 2px #253a4b}
-#map .project-track-arrow span{display:block}
+#map .project-track-endpoint.is-start::before{background:var(--pin-route-start)}
+#map .project-track-endpoint.is-target::before{background:var(--pin-route-target)}
+#map .project-track-endpoint.is-both::before{
+ background:linear-gradient(90deg,var(--pin-route-start) 50%,var(--pin-route-target) 50%);
+}

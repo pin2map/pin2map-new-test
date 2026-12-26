@@ -18,11 +18,11 @@ test("Route roles replace the informational sectors only on participating pins, 
   assert.match(p.appearance.html,/stroke="#fff"/);
  }
  assert.match(during[0].appearance.html,/pin-marker selected" data-route-role="start"/);
- assert.match(during[0].appearance.html,/fill="#ed3434"/);
+ assert.match(during[0].appearance.html,/fill="#289D54"/);
  assert.match(during[0].appearance.html,/data-route-icon="arrow-up-right"/);
- assert.match(during[3].appearance.html,/fill="#289d54"/);
+ assert.match(during[3].appearance.html,/fill="#ED3434"/);
  assert.match(during[3].appearance.html,/data-route-icon="goal"/);
- assert.match(during[1].appearance.html,/fill="#efc63e"/);
+ assert.match(during[1].appearance.html,/fill="#EFC63E"/);
  assert.match(during[1].appearance.html,/<text[^>]*fill="#fff"[^>]*>1<\/text>/);
  assert.match(during[2].appearance.html,/<text[^>]*fill="#fff"[^>]*>2<\/text>/);
  assert.deepEqual(during[4],before[4]);
@@ -31,7 +31,7 @@ test("Route roles replace the informational sectors only on participating pins, 
  assert.deepEqual(layout(pins,{...options,routeSnapshot:route.snapshot()})[1],before[1]);
  route.reset();assert.deepEqual(layout(pins,{...options,routeSnapshot:route.snapshot()}),before);
 });
-test("Role projection handles partial routes, reversal and a single red/green roundtrip pin",()=>{
+test("Role projection handles partial routes, reversal and a single green/red roundtrip pin",()=>{
  const partial=new ActiveCarRoute();partial.setEndpoint("start","s");
  assert.deepEqual([...routeRoles(partial.snapshot())],[["s",{kind:"start"}]]);
  const route=plan();route.reverse();const roles=routeRoles(route.snapshot());
@@ -41,7 +41,7 @@ test("Role projection handles partial routes, reversal and a single red/green ro
  const round=routeRoles(route.snapshot());assert.equal(round.get("t").kind,"roundtrip");assert.equal(round.size,3);
  const html=appearance({pin:pins[3],color:"#aabbcc",routeRole:round.get("t")}).html;
  assert.match(html,/data-route-role="roundtrip"/);
- assert.match(html,/fill="#ed3434"/);assert.match(html,/fill="#289d54"/);
+ assert.match(html,/fill="#ED3434"\/><path d="M15 38[^"]*" fill="#289D54"/);
  assert.match(html,/data-route-icon="flag"/);assert.doesNotMatch(html,/pin-status-segments/);
 });
 test("Pin view retains one marker per visible pin and same click identity across route changes",()=>{
