@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-26 (Entwicklung **v521 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-26 (Entwicklung **v522 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,18 @@
 
 In v521 reproduzierten Chromium und WebKit mit allen drei PV-Dateien den Namen „GPSies Track on GPSies.com“. `gpxRead` bevorzugte beim Parsen den internen Namen. Einzel- und Ordnerimport nutzten diese gemeinsame Logik. Der bisherige Dateieingang las nur den ersten Eintrag der Auswahl.
 
-Der neue [Importvertrag](GRUNDENTSCHEIDUNGEN.md#gpx-import-und-importdialog) regelt Dateistamm, Zusätze, Mehrfachauswahl und Dialog. Beide GPX-Aktionen verwenden weiterhin den bestehenden Importdialog und dessen Speicherung. Die technische Preview-Abnahme wird nach Auswertung der Gates ergänzt. Auftrag 02 wartet auf die gesonderte Abnahme von Auftrag 01.
+Der neue [Importvertrag](GRUNDENTSCHEIDUNGEN.md#gpx-import-und-importdialog) regelt Dateistamm, Zusätze, Mehrfachauswahl und Dialog. Beide GPX-Aktionen verwenden weiterhin den bestehenden Importdialog und dessen Speicherung.
+
+Anwendungscommit `71faa0af57d888d8dbc7829923ea6dfce55588f5`. 917 Node-Tests und die lokalen Modul- und Architekturprüfungen erfolgreich. Grüne Gates auf dem ausgelieferten Quellstand mit Workflow-Korrektur `df878d60` für [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51941332815), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51941332866), [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51941334333), [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51941332254) und [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51941332803).
+
+Chromium und WebKit bestätigten die Aktualisierung von v521 auf den aktiven Service Worker `pin2map-preview-v522` am kanonischen HTTPS-Endpunkt. Der alte Shell-Cache war anschließend entfernt. Fünf geänderte App-Dateien wurden zusätzlich bytegenau über HTTPS mit dem Quellstand verglichen. Der Routing-Workflow verifizierte auch das releasegebundene HTML und den isolierten Worker.
+
+Beide Browser prüften in der veröffentlichten Preview die zwölf mitgelieferten GPX-Dateien einzeln, die PV-Gruppe per Mehrfachauswahl und über den Hauptordner `Provence` einschließlich Unterordner sowie den gesamten Prüfdatenbestand über beide Sammelwege. Die Dateinamen mit Sonderzeichen, die Mehrstrecken-Zusätze und die Wegpunkt-Pins entsprachen dem Auftrag. Nach Neuladen waren die erwarteten PV-Objekte vorhanden. Der Export-Rundlauf erhielt die beiden Abschnitte und die integrierten Wegpunkte von „Flusstal“. Der bestehende Browser-Test prüfte auch den Obsidian-Import mit gespeichertem Vault und die GPX-Bearbeitung.
+
+Reale Vorher-/Nachher-Browseraufnahmen bei 320 × 568, 390 × 844, 768 × 1024 und 1280 × 800 CSS-Pixeln wurden mit den Designzuständen 01 und 02 verglichen. Der Dialog behielt seine Breite. Ohne Vault-Namen verkürzte er sich in beiden Engines um 46 Pixel. Farben, Reihenfolge und der Vault-Wechsel ohne Neuladen wurden automatisiert geprüft. Physische Geräteabnahme und Bedienung des nativen Dateiauswahldialogs auf iPhone/iPad bleiben separat offen. Auftrag 02 wartet auf die gesonderte Abnahme von Auftrag 01.
+
+Der GPX-Browsertest wurde nach einem fehlerhaften Checkout-Pfad in den bestehenden Playwright-Containerjob verschoben. Der Pages-Wiederholungslauf bestand vollständig. Die vorherigen Versuche meldeten ein beim Seitenstart fehlendes Controller-Modul und in einem separaten Kartentest HTTP 429. Die unabhängigen Live-Prüfungen beider Fälle waren erfolgreich.
+
 
 ### v521 – reduzierte Track-Darstellung und Rollenfarben
 
