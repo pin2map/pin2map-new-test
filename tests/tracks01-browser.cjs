@@ -74,7 +74,10 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
     const node=document.querySelector(".project-track-popup-pane .leaflet-popup-content");
     if(!node)return false;
     const rect=node.getBoundingClientRect();
-    return node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+    const box=node.closest(".leaflet-popup").getBoundingClientRect();
+    return box.left>=0&&box.right<=innerWidth&&box.top>=0&&box.bottom<=innerHeight&&
+      getComputedStyle(node.closest(".leaflet-popup")).opacity==="1"&&
+      node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
    },null,{timeout:3500});
    await capture("03-waypoints");
    await popup.locator(".leaflet-popup-close-button").click();

@@ -1138,6 +1138,19 @@
       this.syncProjectTrackPopupPane();
       return "projectTrackPopup";
     }
+    fitProjectTrackPopup(popup){
+      const element=popup.getElement();
+      const bounds=this.map.getContainer().getBoundingClientRect();
+      popup.options.offset=[0,7];
+      popup.update();
+      const box=element.getBoundingClientRect();
+      const left=Math.max(bounds.left+8,Math.min(box.left,bounds.right-box.width-8));
+      const top=Math.max(bounds.top+8,Math.min(box.top,bounds.bottom-box.height-8));
+      const dx=left-box.left;
+      popup.options.offset=[dx,7+top-box.top];
+      element.style.setProperty("--p2m-track-tip-shift",Math.max(14-box.width/2,Math.min(box.width/2-14,-dx))+"px");
+      popup.update();
+    }
     getProjectTrackHandle(item){
       if(item.trackHandle)return window.L.latLng(item.trackHandle);
       const gaps=new Set(item.trackGaps);
@@ -1219,6 +1232,7 @@
               const text=document.createElement("div");text.textContent=value;content.append(text);
             }
             hit.bindPopup(content,{pane:this.getProjectTrackPopupPane(),autoPan:false,maxWidth:220});
+            hit.on("popupopen",event=>this.fitProjectTrackPopup(event.popup));
           }
         }
       }
