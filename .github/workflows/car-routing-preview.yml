@@ -104,7 +104,7 @@ jobs:
              'application/routing-service.js','adapters/routing/car-routing-provider.js','adapters/routing/bicycle-routing-provider.js',
              'application/car-route-session.js','application/route-guide-session.js','application/quick-map-route.js',
              'ui/quick-map-route-dialog.js','ui/map-action-chooser.js','ui/gps-location.js','ui/lucide-icons.js',
-             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/live-gps-track.js','ui/transit-guidance-view.js','domain/project-features.js','domain/track-geometry.js','application/project-transfer.js','ui/geometry-editor.js','ui/lucide-icons.js',
+             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/live-gps-track.js','ui/transit-guidance-view.js','domain/project-features.js','domain/track-geometry.js','application/project-transfer.js','ui/geometry-editor.js','ui/search-type-menu.js','domain/object-search.js','application/gpx-attachment-export.js','ui/map-view-controls.js','ui/project-object-presentation.js','ui/project-transfer-controller.js',
              'application/transit-route-search.js','adapters/routing/transit-routing-provider.js','ui/transit-route-panel.js']
           expected={p:Path(p).read_bytes() for p in assets}
 

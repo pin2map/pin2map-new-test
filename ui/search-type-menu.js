@@ -186,7 +186,7 @@
       includeHidden:checked("hidden"),onlyHits:checked("onlyHits")};
   }
   setResults(matches=[]){
-   const ids=new Set(),count={pins:0,areas:0,waters:0};
+   const ids=new Set(),count={pins:0,areas:0,waters:0,tracks:0};
    for(const match of matches){
     const kind=match.type==="lakes"?"areas":match.type;
     const key=kind+":"+match.id;
@@ -194,12 +194,13 @@
     ids.add(key);
     if(kind==="pins")count.pins++;
     else if(kind==="areas"&&match.type!=="lakes")count.areas++;
+    else if(kind==="rivers"&&match.object?.kind==="track")count.tracks++;
     else if(match.type==="lakes"||kind==="rivers")count.waters++;
    }
    const caption=this.el("objectSearchCount");
    if(caption)caption.textContent=count.pins+" "+(count.pins===1?"Pin":"Pins")+
     " · "+count.areas+" "+(count.areas===1?"Fläche":"Flächen")+
-    " · "+count.waters+" Gewässer";
+    " · "+count.waters+" Gewässer"+(count.tracks?" · "+count.tracks+(count.tracks===1?" Track":" Tracks"):"");
   }
   returnToCreation(){
    if(!this.searchMode)return;

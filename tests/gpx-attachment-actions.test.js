@@ -55,3 +55,22 @@ test("GPX overlay and export are controlled through one isolated UI controller",
  assert.equal(buttons.pinGpxHideAll.disabled,true);
  assert.deepEqual(notice,[]);
 });
+
+test("every supported route mode prepares one independent track with separate real parts and gaps",()=>{
+ const geometry={type:"MultiLineString",coordinates:[[[9,48],[9.1,48]],[[9.2,48],[9.3,48]]]};
+ const geometryGaps=[[[8.9,48],[9,48]],[[9.1,48],[9.2,48]]];
+ for(const [mode,label] of [["car","Auto"],["bicycle","Fahrrad"],["pedestrian","Zu Fuß"],["transit","ÖPNV"]]){
+  const route={mode,legs:[{geometry,geometryGaps}],durationSeconds:600};
+  const track=gpx.prepareLine(route,[],"private");
+  assert.equal(track.kind,"track");
+  assert.equal(track.name,"Route - "+label);
+  assert.deepEqual(track.trackGaps,[0,2]);
+  assert.deepEqual(track.chains,[
+   [[48,8.9],[48,9]],[[48,9],[48,9.1]],[[48,9.1],[48,9.2]],[[48,9.2],[48,9.3]]
+  ]);
+  assert.match(track.note,/ km · Geplante Dauer 0 h 10 min/);
+  assert.equal(gpx.prepareLine(route,[{...track,layerId:"private"}],"private").name,track.name+" (2)");
+  assert.equal(gpx.prepareLine(route,[{...track,layerId:"different"}],"private").name,track.name);
+ }
+ assert.equal(gpx.prepareLine({mode:"transit",legs:[{geometryGaps}]},[],"private"),null);
+});

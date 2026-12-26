@@ -119,11 +119,10 @@
       const reverse=this.makeButton("arrow-left-right","Track umkehren",()=>{
         this.flush();this.onTrackReverse?.(this.model);
         this.inlineNotes.setContent(this.model.note,this.model.noteLinks);
-      },"geometry-track-action hidden");
+      },"geometry-track-action");
       const download=this.makeButton("download","GPX herunterladen",()=>{
         this.flush();this.onTrackDownload?.(this.model);
-      },"geometry-track-action hidden");
-      actions.insertBefore(reverse,color);actions.insertBefore(download,wiki);
+      },"geometry-track-action");
       Object.assign(this,{reverse,download,wiki});
       actions.classList.add("geometry-actions");
       panel.append(header);
@@ -297,11 +296,17 @@
       this.panel.setAttribute("aria-label",item.kind==="track"?"Track bearbeiten":type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
       const kind=item.kind==="track"?"track":item.kind==="lake"?"lake":type==="river"?"river":"area";
       const savedTrack=kind==="track"&&!draft;
-      for(const button of [this.reverse,this.download])button.classList.toggle("hidden",!savedTrack);
-      this.wiki.classList.toggle("hidden",savedTrack);
-      this.colorButton.classList.toggle("hidden",savedTrack);
+      this.panel.classList.toggle("saved-track-editor",savedTrack);
+      if(savedTrack&&this.colorButton.parentNode===this.actions){
+        this.colorButton.replaceWith(this.reverse);
+        this.wiki.replaceWith(this.download);
+      }else if(!savedTrack&&this.reverse.parentNode===this.actions){
+        this.reverse.replaceWith(this.colorButton);
+        this.download.replaceWith(this.wiki);
+      }
       this.removeButton.classList.toggle("hidden",Boolean(draft));
       this.ok.textContent=draft?"Speichern":this.core.okLabel;
+      if(savedTrack)this.ok.replaceChildren(this.icons.svg("check",this.doc));
       this.ok.setAttribute("aria-label",draft?"Track speichern":"Dialog schließen");
       this.cancelDraft?.remove();
       if(draft){

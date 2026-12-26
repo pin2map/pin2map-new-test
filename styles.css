@@ -3872,7 +3872,13 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #app .live-track-popup .leaflet-popup-content{margin:8px 10px}
 #app .live-track-popup .leaflet-popup-tip-container{translate:var(--p2m-live-track-tip-shift,0px) 0}
 
-#app .geometry-track-action{color:#1764bf}
+#app .geometry-editor .geometry-track-action{color:#1764bf}
+#app .saved-track-editor .geometry-ok.object-dialog-ok svg{display:block}
+@media (orientation:landscape) and (max-height:460px){
+ #app .saved-track-editor .geometry-notes .object-editor-notes-input{
+  max-height:clamp(54px,calc(100dvh - 265px),145px);
+ }
+}
 #map .project-track-symbol{
  display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff;border-radius:50%;
  background:var(--track-symbol-color);color:#fff;box-shadow:0 1px 5px #253a4b70

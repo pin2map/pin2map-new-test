@@ -1044,7 +1044,7 @@
         compute();
       }
     }
-    drawProjectLine(group,item,color,onTap,flashing=false){
+    drawProjectLine(group,item,color,onTap,flashing=false,showStart=false){
       const track=item.kind==="track";
       const gaps=new Set(item.trackGaps||[]);
       const add=(chain,options)=>window.L.polyline(chain,options).addTo(group);
@@ -1062,13 +1062,13 @@
         });
       }
       const start=item.start||item.chains?.[0]?.[0];
-      if(track&&start)window.L.circleMarker(start,{radius:4,color,weight:2,fillColor:"#fff",
+      if(showStart&&start)window.L.circleMarker(start,{radius:4,color,weight:2,fillColor:"#fff",
         fillOpacity:1,interactive:false}).addTo(group);
     }
     showLiveTrack(item,onTap){
       this.liveTrackGroup??=window.L.featureGroup().addTo(this.map);
       this.liveTrackGroup.clearLayers();
-      this.drawProjectLine(this.liveTrackGroup,item,"#1764bf",onTap);
+      this.drawProjectLine(this.liveTrackGroup,item,"#1764bf",onTap,false,true);
       for(const path of this.liveTrackGroup.getLayers().reverse())path.bringToBack();
     }
     showLiveTrackActions(point,{document,icons,onSave,onRemove}){
@@ -1123,6 +1123,13 @@
       }
       return chain[0];
     }
+    getProjectTrackHandle(item){
+      if(item.trackHandle)return window.L.latLng(item.trackHandle);
+      const gaps=new Set(item.trackGaps);
+      const lines=item.chains.filter((_,index)=>!gaps.has(index));
+      const middle=lines[Math.floor(lines.length/2)];
+      return middle?window.L.latLng(this.trackMidpoint(middle)):null;
+    }
     selectProjectTrack(item){
       this.selectedProjectTrack=item?.id||null;
       this.updateProjectTrackMarks();
@@ -1153,8 +1160,7 @@
         const round=this.map.latLngToLayerPoint(start).distanceTo(this.map.latLngToLayerPoint(end))<28;
         symbol(start,round?"round":"play",round?"Start und Ziel":"Start",round?color:"#228647",activate);
         if(!round)symbol(end,"flag","Ziel","#c62839",activate);
-        const middle=lines[Math.floor(lines.length/2)];
-        const handle=item.trackHandle||this.trackMidpoint(middle);
+        const handle=this.getProjectTrackHandle(item);
         const grip=symbol(handle,"route",item.name,this.selectedProjectTrack===item.id?"#1764bf":color,activate,true);
         grip.on("dragend",()=>{
           const p=this.map.latLngToLayerPoint(grip.getLatLng());
@@ -1191,7 +1197,7 @@
         for(const waypoint of item.waypoints||[]){
           const position=[waypoint.lat,waypoint.lng];
           L.circleMarker(position,{radius:4,color:"#fff",weight:2,fillColor:color,fillOpacity:1,interactive:false}).addTo(group);
-          const hit=L.circleMarker(position,{radius:12,opacity:0,fillOpacity:.001,bubblingMouseEvents:false}).addTo(group);
+          const hit=L.circleMarker(position,{radius:12,opacity:0,fillOpacity:.001,bubblingMouseEvents:false,className:"project-track-waypoint-hit"}).addTo(group);
           if(waypoint.name||waypoint.description){
             const content=document.createElement("div");
             for(const value of [waypoint.name,waypoint.description].filter(Boolean)){

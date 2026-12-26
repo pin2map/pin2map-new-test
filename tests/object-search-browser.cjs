@@ -93,6 +93,8 @@ async function shareReleaseAssets(context){
      state.pins.push(...Array.from({length:6},()=>({...state.pins[0]})));
      state.areas=[{id:"search-area",name:"Karlsruhe Testgebiet",layerId:"layer-1",kind:"area",createdAt:today,
       geometry:{type:"Polygon",coordinates:[[[8.4,49],[8.41,49],[8.41,49.01],[8.4,49]]]},note:"Notizprobe",url:""}];
+     state.rivers=[{id:"search-track",kind:"track",name:"Streckenprobe",layerId:"layer-1",
+      chains:[[[48.99,8.35],[48.98,8.42]]],trackGaps:[]}];
      const db=await new Promise((resolve,reject)=>{
       const req=indexedDB.open(dbName,1);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
      });
@@ -178,14 +180,14 @@ async function shareReleaseAssets(context){
       "counter must straddle the upper border: "+JSON.stringify(captionGeometry));
     assert.equal(await page.locator("#searchInput").evaluate(el=>document.activeElement===el),false);
     const checks=page.locator(".object-search-flags input");
-    assert.equal(await checks.count(),4);
+    assert.equal(await checks.count(),3);
     assert.deepEqual(await page.locator(".object-search-flags label").allInnerTexts(),
-      ["Mit Track","Mit Link","Mit Notiz","Nur Treffer"]);
+      ["Mit Link","Mit Notiz","Nur Treffer"]);
     const kind=page.locator(".object-search-kind");
     assert.equal(await kind.inputValue(),"all");
     assert.deepEqual(await kind.locator("option").allTextContents(),[
       "Alle Objekte (Name + Notiz)","Alle Objekte (nur Name)","Nur Pins",
-      "Flächen und Seen","Nur Seen","Nur Flüsse"
+      "Flächen und Seen","Nur Seen","Nur Flüsse","Nur Tracks"
     ],"search options must keep user-approved order and omit the redundant text entry");
     assert.equal((await page.locator(".object-search-toprow .object-search-check").textContent()).trim(),
       "Auch Ausgeblendete");
@@ -211,20 +213,24 @@ async function shareReleaseAssets(context){
     assert.equal(await page.locator(".pin-marker").count(),1,
       "hidden pin with a matching technical destination stays hidden");
     await page.locator("#searchInput").fill("");
-    await checks.nth(2).check();
+    const noteFlag=page.locator('[data-search-flag="note"]');
+    const linkFlag=page.locator('[data-search-flag="link"]');
+    await noteFlag.check();
     assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 0 Flächen · 0 Gewässer",
       "empty query and Mit Notiz finds all noted pins");
-    await checks.nth(0).check();
+    await linkFlag.check();
     assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 0 Flächen · 0 Gewässer",
-      "Mit Track and Mit Notiz must both hold");
-    await checks.nth(1).check();
-    assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 0 Flächen · 0 Gewässer",
-      "all three conditions must hold");
+      "Mit Link and Mit Notiz must both hold");
     await hidden.uncheck();
     assert.equal(await page.locator("#objectSearchCount").innerText(),"0 Pins · 0 Flächen · 0 Gewässer",
       "hidden matches excluded while nonmatching visible markers stay");
     await hidden.check();
-    await checks.nth(0).uncheck();await checks.nth(1).uncheck();await checks.nth(2).uncheck();
+    await noteFlag.uncheck();await linkFlag.uncheck();
+    await page.locator("#searchInput").fill("Streckenprobe");
+    await kind.selectOption("tracks");
+    assert.equal(await page.locator("#objectSearchCount").innerText(),"0 Pins · 0 Flächen · 0 Gewässer · 1 Track");
+    await kind.selectOption("rivers");
+    assert.equal(await page.locator("#objectSearchCount").innerText(),"0 Pins · 0 Flächen · 0 Gewässer");
     await page.locator("#searchInput").fill("Karlsruhe");
     await kind.selectOption("all");
     assert.equal(await page.locator("#objectSearchCount").innerText(),"1 Pin · 1 Fläche · 0 Gewässer");
@@ -251,7 +257,7 @@ async function shareReleaseAssets(context){
           parseFloat(dialogStyle.borderTopWidth)>=2&&
           dialogStyle.borderTopColor==="rgb(201, 47, 57)",
         hiddenLabelInBounds:hiddenRect.left>=p.left-1&&hiddenRect.right<=p.right+1,
-        sameLine:flags.length===4&&flags.every(r=>Math.abs(r.top-flags[0].top)<2),
+        sameLine:flags.length===3&&flags.every(r=>Math.abs(r.top-flags[0].top)<2),
         flagTextFits:flagNodes.every(el=>el.scrollWidth<=el.clientWidth+1),
         inBounds:flags.every(r=>r.left>=p.left-1&&r.right<=p.right+1),
         rowWidth:row.width,bottomWidth:bottom.width,

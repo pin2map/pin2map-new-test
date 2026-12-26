@@ -11,6 +11,7 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
   const browser=await type.launch(type===chromium?{args:["--ignore-certificate-errors"]}:{});
   try{
    const page=await browser.newPage({viewport:{width:320,height:568},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+   page.on("pageerror",error=>console.error(error));
    await page.goto(base);
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
    const result=await page.evaluate(inputs=>{
@@ -55,7 +56,7 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
     await page.screenshot({path:path.join(process.env.PIN2MAP_TRACK_ARTIFACTS,
       type.name()+"-"+name+"-"+width+"x"+height+".png")});
    };
-   const viewport={lat:52,lng:9.02,zoom:12};
+   const viewport={lat:52.009,lng:9.01,zoom:14};
    await load(single.rivers[0],viewport);
    const handle=page.locator(".project-track-symbol-route");
    await handle.waitFor();
@@ -65,9 +66,21 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
    await editor.waitFor();
    assert.ok(await page.locator(".project-track-arrow").count());
    await capture("01-selected");
+   const waypoint=page.locator(".project-track-waypoint-hit").first();
+   await waypoint.dispatchEvent("click");
+   const popup=page.locator(".leaflet-popup").filter({hasText:"Bank & Wegweiser <Nord>"});
+   await popup.waitFor();
    await capture("03-waypoints");
+   await popup.locator(".leaflet-popup-close-button").dispatchEvent("click");
    for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
     await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>{
+     const panel=document.querySelector("#geometryEditor").getBoundingClientRect();
+     return panel.bottom<=innerHeight&&panel.right<=innerWidth;
+    },null,{timeout:3500}).catch(async error=>{
+     console.error(await editor.boundingBox(),page.viewportSize());
+     throw error;
+    });
     const buttons=editor.locator(".geometry-actions > button:visible");
     assert.equal(await buttons.count(),5);
     const edges=await buttons.evaluateAll(nodes=>nodes.map(node=>{

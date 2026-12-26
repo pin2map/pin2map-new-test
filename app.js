@@ -591,10 +591,11 @@
       positionNotesReturn();
       if(!geometryEditor?.model)return;
       const item=geometryEditor.model;
-      const target=geometryEditor.type==="river"?
+      const target=item.kind==="track"&&!geometryEditor.draft?
+        {position:mapAdapter.getProjectTrackHandle(item)}:geometryEditor.type==="river"?
         mapAdapter.getRiverLabelTargets().find(t=>t.id===item.id):
         mapAdapter.getAreaLabelTargets().find(t=>t.id===item.id);
-      if(!target)return;
+      if(!target?.position)return;
       const rect=mapAdapter.getContainer().getBoundingClientRect();
       const xy=mapAdapter.project(target.position);
       geometryEditor.reposition({x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:target.rects?.[0]?.bottom});
