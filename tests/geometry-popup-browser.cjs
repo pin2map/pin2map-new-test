@@ -53,6 +53,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       window.open=url=>{window.openedNoteLink=url;};
     });
     const field=page.locator("#geometryNoteEditorText:visible");
+    const edit=page.locator("#geometryMobileNoteEditor .pin-note-mode:visible");
+    if(await edit.count()&&await edit.textContent()==="Ändern")await edit.click();
     await field.fill("Karte und https://example.net");
     await field.evaluate(el=>{
       const range=new Range();

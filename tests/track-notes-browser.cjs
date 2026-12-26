@@ -10,6 +10,10 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
   try{
    const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:"block",ignoreHTTPSErrors:true});
    const errors=[];page.on("pageerror",error=>errors.push(error.message));
+   await page.addInitScript(()=>{
+    navigator.geolocation.watchPosition=next=>{window.traceGps=next;return 0;};
+    navigator.geolocation.clearWatch=()=>{};
+   });
    await page.goto(base,{waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
    const capture=async name=>{
@@ -77,6 +81,37 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
    await showImport(["Einzeln/Abschnitte.gpx","Einzeln/Nur-Wegpunkte.gpx"]);
    assert.equal(await red.count(),2);
    assert.equal(await editor.isVisible(),false);
+   await page.evaluate(()=>{
+    const original=L.Map.prototype.fitBounds;
+    window.trackFits=[];
+    L.Map.prototype.fitBounds=function(points,opts){
+      window.trackFits.push(points);
+      return original.call(this,points,opts);
+    };
+   });
+   const gps=page.locator("#liveGpsButton");
+   const fix=async lng=>page.evaluate(lng=>window.traceGps({
+    coords:{latitude:48.78,longitude:lng,accuracy:6},timestamp:Date.now()
+   }),lng);
+   await gps.click();await fix(9.18);
+   assert.equal(await gps.getAttribute("data-gps-mode"),"follow");
+   const followingZoom=await zoom.textContent();
+   await page.evaluate(()=>window.trackFits=[]);
+   await showImport(["Einzeln/Doppelstrecke.gpx","Einzeln/Nur-Wegpunkte.gpx"]);
+   assert.equal(await gps.getAttribute("data-gps-mode"),"free");
+   assert.equal(await page.locator('.project-track-path[stroke="#B91C1C"]').count(),0);
+   const fit=await page.evaluate(()=>window.trackFits);
+   assert.equal(fit.length,1);
+   assert.ok(fit[0].length>2);
+   assert.equal(await page.getByRole("dialog",{name:"Track bearbeiten"}).isVisible(),false);
+   const after=await zoom.textContent();
+   await fix(9.22);
+   assert.equal(await zoom.textContent(),after);
+   await gps.click();
+   assert.equal(await gps.getAttribute("data-gps-mode"),"follow");
+   assert.equal(await zoom.textContent(),followingZoom);
+   await gps.click();
+   assert.equal(await gps.getAttribute("data-gps-mode"),"off");
    assert.deepEqual(errors,[]);
    console.log(engine.name(),"track import fit, activation, dialog pan, note modes and anchored hold zoom");
   }finally{await browser.close();}

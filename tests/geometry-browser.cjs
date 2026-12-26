@@ -683,15 +683,20 @@ const viewports=[
    await assertLayerStrip(areaLabel,areaLayerHex);
    assert.equal(await areaLabel.locator('img[src$="03-state.svg"]').count(),1);
    assert.equal(await areaLabel.locator("..").locator(".p2m-area-pin .p2m-object-status svg path").count(),2);
-   await page.locator("#geometryNotes").fill("Testkommentar");
-   // Touch devices open the shared full-screen note editor. Save/close it
-   // explicitly before using the geometry dialog's own OK button.
-   if(await page.locator("#geometryMobileNoteEditor").isVisible()){
-     await page.locator("#geometryNoteEditorText").fill("Testkommentar");
-     await page.locator("#geometryNoteEditorDone").click();
-     assert.equal(await page.locator("#geometryMobileNoteEditor").isHidden(),true);
+   const inlineNotes=page.locator("#geometryNotes");
+   if(await inlineNotes.getAttribute("contenteditable")==="false"){
+     await inlineNotes.click();
+     const expanded=page.locator("#geometryMobileNoteEditor");
+     await expanded.waitFor();
+     const mode=expanded.locator(".pin-note-mode");
+     if(await mode.textContent()==="Ändern")await mode.click();
+     await expanded.locator("#geometryNoteEditorText").fill("Testkommentar");
+     await expanded.locator("#geometryNoteEditorDone").click();
+     assert.equal(await expanded.isHidden(),true);
+   }else{
+     await inlineNotes.fill("Testkommentar");
+     await inlineNotes.blur();
    }
-   await page.locator("#geometryNotes").blur();
    const noteStatus=await page.locator(".p2m-area-name-wrap .p2m-area-pin .p2m-object-status path").first().getAttribute("fill");
    assert.equal(noteStatus,"#d94f55","A note colors only the left half red");
    await page.locator('.geometry-actions .geometry-ok').click();
