@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-25 (Entwicklung **v516 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-26 (Entwicklung **v520 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -25,7 +25,20 @@ Live-GPS, explizit gespeicherte Routen und GPX-Dateien nutzen dieselbe Linienobj
 
 Track-Umkehr erhält die Position der Wegpunkte, kehrt die Abschnitts- und Punktreihenfolge um und übernimmt Lücken an der entsprechenden Position. Die automatisch erzeugte Höhenzeile wird nur getauscht, wenn sie an ihrer ursprünglichen Stelle unverändert erhalten ist. Der GPX-Download gibt echte Abschnitte als getrennte Segmente aus und übernimmt Position, Höhe und Wegpunktbeschreibung. Messzeitpunkte der Streckenpunkte werden in umgekehrter Richtung ausgelassen. Die ursprünglich gemessene Zeitfolge bleibt beim erneuten Umkehren verfügbar.
 
-Die Preview-Freigabe für diesen Anwendungsstand steht bis zur Auswertung der Tests, der Bildvergleiche und der öffentlich ausgelieferten HTTPS-Assets aus. Physische Geräteabnahmen sind separat offen. Die geführte Suche ist weiterhin Auftrag 02.
+Die kanonische HTTPS-Preview liefert Anwendungscommit `be36aad2432fac87be8820a66cd4900ecbb62d56` aus. Chromium und WebKit haben eine bestehende Preview-Installation von v518 aktualisiert und den aktiven Service Worker `pin2map-preview-v520` mit der isolierten Preview-Cache-Kennung bestätigt. Der vorherige Shell-Cache war anschließend entfernt. Zusätzlich wurden 16 relevante CSS- und JavaScript-Dateien bytegenau mit dem Quellstand verglichen.
+
+917 Node-Tests und alle lokalen Architekturprüfungen erfolgreich. Die Gates für [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761311), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761204), [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761189), [Routing und Track-Browserprüfungen](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761181) und [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761238) wurden auf dem Anwendungscommit geprüft.
+
+| Prüfbereich | Technischer Nachweis |
+| --- | --- |
+| T01–T07, T13 | Gelieferte GPX-Fixtures in Chromium und WebKit. Abschnittstrennung, Zuordnung zum Segmentinneren, exakter Gleichstand, Wegpunkte ohne Doppelung, ungültiges GPX sowie XML- und Export-Rundlauf geprüft. |
+| T08–T09 | Deterministische Vorbereitung aller vier Routingarten einschließlich mehrteiliger Geometrie, Lücken und Namenskollisionen. Browserprüfung der Routenspeicherung mit Ebenenwahl sowie Live-GPS mit getrennten Abschnitten, Abbruch, Übernahme und Reload. Die bestehende GPS-Pause und Hintergrundzustände sind durch Modulregressionen abgedeckt. |
+| T10–T14 | Live-Browserprüfung von Kartenmarkern und Anfasser, unveränderten Koordinaten nach Ziehen, Einzel-Download, Persistenz nach Umkehr, unverändertem eigenem Notiztext, Backup-Rundlauf und isolierter Löschung. Die Kartenansicht behält das gemeinsame Linienobjekt und seine reguläre Ebenenverwaltung. |
+| T15–T16 | Referenzzustände 01–05 in Chromium und WebKit aufgenommen. Alle fünf Editoraktionen an Mitte und Seiten erreichbar bei 320 × 568, 390 × 844, 667 × 375, 768 × 1024, 1024 × 768 und 1280 × 800. Ebenenwahl und vergrößerte Notizen zusätzlich bei normaler sowie verkürzter Browser-Fläche geprüft. Die Suchprobe unterscheidet Track, Fluss und Pin und zählt integrierte Wegpunkte nicht separat. |
+
+Bildvergleich mit synthetischen Testdaten, DPR 1 und Kartenzoom 12 für den Rundweg, sonst 13. Die Preview nutzt reale Karten, die tatsächliche Ebenenfarbe und den vorhandenen Kartenanker für den Objekteditor. Geprüft wurden getrennte Abschnitte, Start-/Zielfarben, kombiniertes Rundwegsymbol, Anzeige und Erreichbarkeit der Wegpunktinfo und die fünf Editoraktionen vor und nach Umkehr. Native Bildschirmtastatur, reale Gesten, Dateiauswahl und Download auf physischen iPhones und iPads bleiben für die persönliche Geräteabnahme offen. Die geräteübergreifende Schlagwort-Synchronisation ist weiterhin separat offen. Auftrag 02 wartet auf Abnahme von Auftrag 01.
+
+Die [Browseraufnahmen des Track-Gates](https://github.com/pin2map/pin2map-new-test/actions/runs/51908761181/artifacts/17896459461) sind dem erfolgreichen Routing-Workflow zugeordnet.
 
 ### v516 – Live-GPS-Tracks und Suchpause
 
