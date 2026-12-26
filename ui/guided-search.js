@@ -65,7 +65,7 @@
   symbol(type){
    const objectIcons=root.Pin2MapObjectTypeIcons;
    return objectIcons.descriptor(type)?objectIcons.element(type,this.doc,this.icons):
-    this.icon(type==="track"?"route":"file-text");
+    this.icon(({track:"route",note:"file-text"})[type]||type);
   }
   iconButton(label,icon,run){
    const button=this.button("",run,"guided-icon-button");
@@ -198,7 +198,15 @@
     const title=this.element("div","guided-title");
     const back=this.iconButton("Zurück","chevron-left",()=>this.go(null));
     back.classList.add("guided-back");
-    title.append(back,this.element("strong","",this.level==="tags"?tagLabel:groups[this.level][0]));
+    title.append(back);
+    const group=this.level;
+    if(group==="tags")title.append(this.element("strong","",tagLabel));
+    else{
+     const [label]=groups[group],matches=result.groups[group];
+     title.append(this.element("strong","",label+" ("+matches.length+")"));
+     if(matches.length)title.append(this.iconButton(label+" auf Karte zeigen","map",
+      ()=>this.preview(matches,()=>find().groups[group])));
+    }
     this.head.append(title);
    }
    if(this.level==="tags"||!query&&!selected.length){
@@ -214,16 +222,16 @@
      ()=>find().groups[group].filter(hit=>hit.id===match.id&&hit.type===match.type));
     if(!result.groups[this.level].length)this.message("Keine eigenen Treffer");
    }else{
-    if(result.tags.length)this.category(tagLabel,null,()=>this.go("tags"));
+    if(result.tags.length)this.category(tagLabel,null,()=>this.go("tags"),"tag");
     for(const [id,[label,symbol]] of Object.entries(groups)){
      const matches=result.groups[id];
      if(matches.length)this.category(label,matches,()=>this.go(id),symbol,()=>find().groups[id]);
     }
-    if(result.all.length)this.category("Alle Treffer",result.all,null,"objects",()=>find().all);
+    if(result.all.length)this.category("Alle Treffer",result.all,null,"layers",()=>find().all);
     else if(!result.tags.length)this.message("Keine eigenen Treffer");
    }
    if(query){
-    for(const [label,symbol,mode] of [["Geografische Suche","pin","pin"],["Fluss","river","river"]]){
+    for(const [label,symbol,mode] of [["Geografische Suche","search","pin"],["Fluss","river","river"]]){
      if(mode==="river"&&!this.canRiver(query))continue;
      const button=this.button("",()=>this.launch(mode));
      button.dataset.searchType=mode;
@@ -250,7 +258,12 @@
    button.append(this.symbol(groups[object.kind==="track"?"tracks":type][1]));
    const content=this.element("span");
    const name=object.name||"Ohne Namen";
-   content.append(this.element("span","guided-object-name",name));
+   const nameText=this.element("span","guided-object-name");
+   const index=match==="name"&&query?name.toLocaleLowerCase("de").indexOf(query.toLocaleLowerCase("de")):-1;
+   if(index>=0)nameText.append(name.slice(0,index),this.element("mark","",name.slice(index,index+query.length)),
+    name.slice(index+query.length));
+   else nameText.textContent=name;
+   content.append(nameText);
    button.title=name;
    if(match==="note"||match==="address"||match==="date"){
     const value=String(match==="note"?object.note:match==="address"?object.address:object.createdAt);

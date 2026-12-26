@@ -3927,7 +3927,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .guided-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:9px}
 #app .guided-cloud button{background:#e2eefb;color:#164980}
-.guided-title{display:flex;min-height:44px;align-items:center;border-bottom:1px solid #d5e0ea}
+.guided-title{display:flex;min-height:44px;align-items:center;background:#edf4fc;border-bottom:1px solid #d5e0ea}
+.guided-title strong{flex:1}
+.guided-object-name mark{color:#0869c9;background:transparent;font-weight:700}
 .guided-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 .guided-row{display:flex;min-height:44px;border-bottom:1px solid #d5e0ea}
 .guided-search .guided-category{

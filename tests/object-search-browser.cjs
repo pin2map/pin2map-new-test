@@ -120,10 +120,17 @@ async function seed(page){
      await shot("07-categories");
      await category("Pins").click();
      assert.deepEqual(await panel.locator(".guided-object-name").allTextContents(),["Museum Karlsruhe","Museum Berlin"]);
+     assert.equal(await panel.locator(".guided-title strong").innerText(),"Pins (2)");
+     assert.deepEqual(await panel.locator(".guided-object-name mark").allTextContents(),["Museum","Museum"]);
+     assert.equal(await page.locator(".pin-marker").count(),2);
+     await button("Pins auf Karte zeigen").click();
+     assert.equal(await page.locator(".pin-marker").count(),3);
+     await input.click();
+     assert.equal(await panel.locator(".guided-title strong").innerText(),"Pins (2)");
      await shot("10-pins");
      assert.deepEqual(queries,[]);
      const marker=page.locator(".pin-marker");
-     assert.equal(await marker.count(),2);
+     assert.equal(await marker.count(),3);
      await panel.getByRole("button",{name:"Museum Karlsruhe",exact:true}).click();
      await page.getByRole("button",{name:"Suchansicht verwerfen"}).waitFor();
      const controls=await page.locator(".guided-map-actions button").evaluateAll(buttons=>
