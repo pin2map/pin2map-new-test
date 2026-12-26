@@ -74,9 +74,10 @@ async function verifyLayerTouch(context,page){
     await page.waitForSelector("#map.leaflet-container",{timeout:20000});
     await page.waitForFunction(()=>!!document.querySelector(".pin-zoom-buttons"),null,{timeout:20000});
     await page.locator("#searchInput").click();
-    const markSearch=page.getByRole("menuitem",{name:"Markierungen Suchen"});
-    assert.equal(await markSearch.locator("span").evaluate(node=>getComputedStyle(node).color),"rgb(201, 47, 57)");
+    const guidedSearch=page.getByRole("region",{name:"Geführte Suche"});
+    assert.equal(await guidedSearch.evaluate(node=>getComputedStyle(node).backgroundColor),"rgb(255, 255, 255)");
     await page.keyboard.press("Escape");
+    assert.equal(await guidedSearch.isHidden(),true);
     const noticePlacement=await page.locator("#notice").evaluate(node=>{
      node.classList.remove("hidden");
      const notice=node.getBoundingClientRect();
