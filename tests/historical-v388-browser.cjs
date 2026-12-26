@@ -238,8 +238,15 @@ async function run(browserType,name){
    await context.setOffline(true);
    for(const [page,url,version] of [[archivePage,historical,archiveVersion],[devPage,preview,initialDev.version]]){
     assert.equal((await open(page,url,version)).pins.length,1);
-    await page.locator("#searchInput").click();
-    await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
+    const input=page.locator("#searchInput");
+    await input.click();
+    if(page===devPage){
+     await page.getByRole("region",{name:"Geführte Suche"}).waitFor();
+     await input.fill("Testort");
+     await page.getByRole("button",{name:"Geografische Suche",exact:true}).waitFor();
+    }else{
+     await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
+    }
    }
   }
   console.log(`PASS ${name}: historical commit, worker scopes, independent pins/preferences/caches, tile reset and both cached shells`+
