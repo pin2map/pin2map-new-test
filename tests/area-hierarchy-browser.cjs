@@ -10,6 +10,33 @@ const district={type:"relation",id:114,tags:{name:"Regierungsbezirk",boundary:"a
 const duplicate={type:"relation",id:115,tags:{name:"Deutschland",boundary:"administrative",admin_level:"2"}};
 const final=["Deutschland","Baden-Württemberg","Regierungsbezirk","Landkreis","Stuttgart","Nationalpark"];
 
+// Each scenario has an isolated project. Reuse only successful HTTPS assets
+// keyed by their published release across these isolated browser contexts.
+const releaseAssets=new Map();
+async function shareReleaseAssets(page){
+ const preview=new URL(base);
+ if(preview.protocol!=="https:")return;
+ const eligible=url=>url.origin===preview.origin&&url.pathname.startsWith(preview.pathname)&&
+  /\.(?:js|css)$/.test(url.pathname)&&/^pin2map-preview-v\d+$/.test(url.searchParams.get("__p2m_release")||"");
+ page.on("response",async response=>{
+  const url=response.url();
+  if(!response.ok()||releaseAssets.has(url)||!eligible(new URL(url)))return;
+  try{
+   const body=await response.body(),headers=response.headers();
+   delete headers["content-encoding"];
+   delete headers["content-length"];
+   delete headers["transfer-encoding"];
+   releaseAssets.set(url,{status:response.status(),headers,body});
+  }catch{
+   // Interrupted downloads cannot be shared with another context.
+  }
+ });
+ await page.route(eligible,route=>{
+  const cached=releaseAssets.get(route.request().url());
+  return cached?route.fulfill(cached):route.continue();
+ });
+}
+
 function deferred(){
  let resolve;
  const promise=new Promise(done=>{resolve=done;});
@@ -18,6 +45,7 @@ function deferred(){
 
 async function scenario(browser,{first,select=false,cancel=false,pin=false}){
  const page=await browser.newPage({...(pin?devices["iPhone 13"]:{viewport:{width:980,height:850}}),ignoreHTTPSErrors:true,serviceWorkers:"block"});
+ await shareReleaseAssets(page);
  const startupFailures=[];
  page.on("pageerror",error=>startupFailures.push(String(error)));
  page.on("requestfailed",request=>{
@@ -259,6 +287,7 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
 
 async function pinTextSearch(browser){
  const page=await browser.newPage({viewport:{width:980,height:850},ignoreHTTPSErrors:true,serviceWorkers:"block"});
+ await shareReleaseAssets(page);
  const lake={lat:48.6,lon:9.1,osm_type:"relation",osm_id:56,name:"Testsee",category:"natural",type:"water",
   display_name:"Testsee, Rieste, Samtgemeinde Bersenbrück, Niedersachsen, Deutschland",
   address:{country:"Deutschland",country_code:"de",state:"Niedersachsen"}};

@@ -197,9 +197,11 @@ async function run(browserType,name){
     }).writePreference(key,value);
    },{key:exampleKey,value});
   }
-  assert.equal(await archivePage.evaluate(({key,arch,dev})=>
+  // The pages can run in separate WebKit processes. Wait for storage
+  // propagation while requiring both real, distinct scoped values.
+  await archivePage.waitForFunction(({key,arch,dev})=>
    localStorage.getItem(key+":"+arch)==="archive"&&localStorage.getItem(key+":"+dev)==="preview",
-   {key:exampleKey,arch:historical.pathname,dev:preview.pathname}),true);
+   {key:exampleKey,arch:historical.pathname,dev:preview.pathname},{timeout:5000});
 
   const reopened=await open(archivePage,historical,archiveVersion);
   assert.equal(reopened.pins.length,1);
