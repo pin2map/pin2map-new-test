@@ -56,7 +56,7 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
     await page.screenshot({path:path.join(process.env.PIN2MAP_TRACK_ARTIFACTS,
       type.name()+"-"+name+"-"+width+"x"+height+".png")});
    };
-   const viewport={lat:52.009,lng:9.01,zoom:14};
+   const viewport={lat:52.009,lng:9.02,zoom:13};
    await load(single.rivers[0],viewport);
    const handle=page.locator(".project-track-symbol-route");
    await handle.waitFor();
