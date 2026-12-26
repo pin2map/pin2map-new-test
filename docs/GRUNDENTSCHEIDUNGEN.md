@@ -2393,3 +2393,9 @@ Ausdrückliche Korrektur zum Geometrie-Farbbutton: Der zweite Fußleistenbutton 
 ## Appweiter Farbvertrag für räumliche Rollen (26.12.2026)
 
 Start ist Grün `#289D54`, Routing-Zwischenziel Gelb `#EFC63E` und Ziel Rot `#ED3434`. Die gemeinsame Start-/Zielrolle ist senkrecht geteilt, links Grün und rechts Rot. Die Regel gilt für bestehende und künftige Kartenmarkierungen, Bedienelemente und Dialoge aller Routingarten sowie für gespeicherte Tracks. Sie löst ältere widersprechende Farbzuordnungen ab. Die gemeinsame Quelle für SVG-Füllungen und CSS-Rollenvariablen ist `ROUTE_COLORS` in `ui/pin-marker-view.js`. Lösch- und Bestätigungsfarben, Verkehrsmittelfarben, ÖPNV-Etappenstatus, Ebenenfarben und GPS-Zustände behalten ihre eigene Semantik.
+
+## GPX-Import und Importdialog
+
+Neu importierte GPX-Dateien mit genau einer gültigen Strecke übernehmen den vollständigen Dateistamm. Mehrere gültige Tracks oder Routen übernehmen „Dateistamm – interner Name“. Fehlende, mehrdeutige oder mit der Nummerierung kollidierende Zusätze werden in Dateireihenfolge fortlaufend nummeriert. Die Benennung gilt für Einzeldateien, die GPX-Mehrfachauswahl und rekursiven Ordnerimport. Der Hauptordner bleibt beim Ordnerimport die gemeinsame Ebene. Für eine lose GPX-Mehrfachauswahl lautet der Vorschlag „GPX-Dateien“. Wegpunkte und bereits gespeicherte Namen behalten ihre Behandlung.
+
+Im Importdialog folgen auf „pin2map / GPX“ der hellgelbe „GPX-Ordner“ (`#FFF3BD`) und die helllila „Obsidian-Notiz“ (`#EEE2FF`). Die letzte Aktion ist nur bei einem gespeicherten, nach Trimmen nicht leeren Vault-Namen sichtbar. Der Dialog liest die Einstellung bei jedem Öffnen neu.

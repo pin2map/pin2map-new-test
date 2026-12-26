@@ -510,7 +510,7 @@
   });
   const transferController=new window.Pin2MapProjectTransferController({
     getElement:$,document,fixedSurface:standaloneIpad,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
-    session:transferSession,getProject:()=>state,
+    session:transferSession,getProject:()=>state,getObsidian:readObsidian,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     getMapObjectMode:()=>mapObjectMode,
     onCloseOtherMenus:()=>closeAllMapMenus(),

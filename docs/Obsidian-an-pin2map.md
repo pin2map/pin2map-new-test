@@ -20,3 +20,7 @@ if (typeof ClipboardItem === "function" && navigator.clipboard?.write) {
 }
 new tp.obsidian.Notice("Notiz für pin2map kopiert.");
 -%>
+
+### Eingang im Importdialog
+
+„Obsidian-Notiz“ steht im Importdialog zur Verfügung, sobald unter Eigenschaften → Obsidian ein Vault-Name gespeichert ist. Das optionale Ordnerfeld beeinflusst die Sichtbarkeit nicht. Beim nächsten Öffnen greift die aktuelle Einstellung. [Projektvertrag zum Import](GRUNDENTSCHEIDUNGEN.md#gpx-import-und-importdialog)

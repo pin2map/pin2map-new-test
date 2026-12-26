@@ -182,6 +182,7 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   assert.equal(data.project.rivers.length,1);
   assert.equal(data.project.pins.length,0);
   const track=data.project.rivers[0];
+  assert.equal(track.name,"PV_Tour_4");
   assert.equal(track.chains[0].length,353);
   root.children.unshift(
     new Element("wpt",{lat:"44",lon:"5"},[new Element("name",{},[],"Start")]),

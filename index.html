@@ -312,8 +312,8 @@
     </div>
     <div id="transferImportOptions" class="transfer-options hidden">
       <button type="button" id="transferImport"><span data-pin-icon="map-pinned" aria-hidden="true"></span> pin2map / GPX</button>
-      <button type="button" id="transferOpenObsidian">Obsidian-Notiz</button>
       <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> GPX-Ordner</button>
+      <button type="button" class="hidden" id="transferOpenObsidian">Obsidian-Notiz</button>
     </div>
     <form id="transferObsidianOptions" class="transfer-options hidden">
       <button type="button" id="transferObsidianPaste">Obsidian-Notiz einfügen</button>
@@ -356,7 +356,7 @@
       <button type="button" id="transferReplaceBack" class="secondary">Abbrechen</button>
     </div>
     <p id="transferFeedback" class="muted small" role="status" aria-live="polite"></p>
-    <input type="file" id="transferFileInput" class="sr-only" tabindex="-1">
+    <input type="file" id="transferFileInput" multiple class="sr-only" tabindex="-1">
     <input type="file" id="transferFolderInput" class="sr-only" tabindex="-1" webkitdirectory multiple>
   </dialog>
   <button id="refreshButton" data-pin-icon="refresh-cw" class="refresh-map-button" type="button" title="Neueste Version laden" aria-label="Neueste Version laden">⟳</button>

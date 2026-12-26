@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx version="1.1" creator="pin2map Testdaten" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>GPX-Testexport</name>
+  </metadata>
+  <trk>
+    <name>Import</name>
+    <trkseg>
+      <trkpt lat="43.772000" lon="5.050000" />
+      <trkpt lat="43.772700" lon="5.052000" />
+      <trkpt lat="43.772000" lon="5.054000" />
+      <trkpt lat="43.772700" lon="5.056000" />
+    </trkseg>
+  </trk>
+</gpx>

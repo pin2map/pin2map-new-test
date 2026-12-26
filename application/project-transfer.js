@@ -330,7 +330,23 @@
     return {id:id(),name:label.slice(0,120),lat,lng,layerId:"private",
       gpxAttachment:{filename,name:track.name,summary,chains:track.chains,...(sourceGpx?{sourceGpx}:{})}};
   }
-  function gpxRead(text,DOMParserApi=root.DOMParser,{filename="Route.gpx",startPinOnly=false}={}){
+  function gpxTrackNames(tracks,basename){
+    if(tracks.length===1)return [basename];
+    const counts=new Map();
+    for(const {name} of tracks)counts.set(name,(counts.get(name)||0)+1);
+    const needsNumber=name=>!name||counts.get(name)>1;
+    let numbered=tracks.filter(({name})=>needsNumber(name)).length;
+    // Reserve numeric suffixes for the fallback names, extending their range
+    // when an otherwise unique internal name would collide.
+    for(let i=1;i<=numbered;i++)if(counts.get(String(i))===1)numbered++;
+    let next=1;
+    return tracks.map(({name})=>{
+      const numeric=Number(name);
+      const reserved=String(numeric)===name&&Number.isInteger(numeric)&&numeric>0&&numeric<=numbered;
+      return basename+" – "+(needsNumber(name)||reserved?next++:name);
+    });
+  }
+  function gpxRead(text,DOMParserApi=root.DOMParser,{filename,startPinOnly=false}={}){
     if(!DOMParserApi)throw Error("GPX/XML-Parser nicht verfügbar.");
     const doc=new DOMParserApi().parseFromString(text,"application/xml");
     if(doc.getElementsByTagName("parsererror").length||
@@ -356,7 +372,7 @@
     };
     const radians=Math.PI/180;
     function readTrack(element,segments,pointTag){
-      const track={name:field(element,"name")||string(filename).replace(/\.gpx$/i,"")||"Track",description:field(element,"desc"),chains:[],samples:[],meters:0,minElevation:Infinity,maxElevation:-Infinity};
+      const track={name:field(element,"name"),description:field(element,"desc"),chains:[],samples:[],meters:0,minElevation:Infinity,maxElevation:-Infinity};
       for(const segment of segments){
         const chain=[],samples=[];
         let meters=0,minElevation=Infinity,maxElevation=-Infinity,previousCos;
@@ -406,15 +422,17 @@
         track.minElevation=Math.min(track.minElevation,part.minElevation);
         track.maxElevation=Math.max(track.maxElevation,part.maxElevation);
         return track;
-      },{name:attachments[0].name,chains:[],meters:0,minElevation:Infinity,maxElevation:-Infinity});
+      },{name:attachments[0].name||string(filename).replace(/\.gpx$/i,"")||"Route",chains:[],meters:0,minElevation:Infinity,maxElevation:-Infinity});
       const explicit=waypoints.find(w=>/^(?:start(?:punkt)?|départ|departure|begin)(?:$|\s|[-_:])/iu.test(names(w)));
       const waypoint=explicit||waypoints[0];
       const start=waypoint?point(waypoint.getAttribute("lat"),waypoint.getAttribute("lon")):null;
-      pins.push(trackPin(combined,filename,text,string(filename).replace(/\.gpx$/i,"")||combined.name,
+      pins.push(trackPin(combined,filename??"Route.gpx",text,string(filename).replace(/\.gpx$/i,"")||combined.name,
         start?[start.lat,start.lng]:undefined));
     }
-    const rivers=startPinOnly?[]:attachments.map(track=>{
-      const item={id:id(),kind:"track",layerId:"private",name:track.name.slice(0,120),chains:track.chains,
+    const importedNames=filename===undefined?attachments.map(track=>track.name||"Route"):
+      gpxTrackNames(attachments,String(filename).replace(/\.gpx$/i,"")||"Track");
+    const rivers=startPinOnly?[]:attachments.map((track,index)=>{
+      const item={id:id(),kind:"track",layerId:"private",name:importedNames[index],chains:track.chains,
         trackGaps:[],waypoints:[],trackSamples:track.samples};
       const duration=track.samples.reduce((sum,chain)=>{
         const start=Date.parse(chain[0]?.time),end=Date.parse(chain.at(-1)?.time);

@@ -3,10 +3,10 @@
  * is delegated to the application session; no storage or map engine here. */
 (function(root){
   class ProjectTransferController{
-    constructor({getElement,document,openNotes,transfer,session,getProject,filterPins,getMapObjectMode=()=>"all",
+    constructor({getElement,document,openNotes,transfer,session,getProject,filterPins,getMapObjectMode=()=>"all",getObsidian=()=>({vault:""}),
       onCloseOtherMenus,onSave,onApplied,onNotice,onError,fixedSurface=false}){
       Object.assign(this,{getElement,document,openNotes,transfer,session,getProject,
-        filterPins,getMapObjectMode,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
+        filterPins,getMapObjectMode,getObsidian,onCloseOtherMenus,onSave,onApplied,onNotice,onError});
       if(fixedSurface){
         this.frame=this.el("app");
         const panel=this.el("transferPanel");
@@ -83,6 +83,7 @@
     showImport(){
       this.pending=null;
       this.readGeneration++;
+      this.el("transferOpenObsidian").classList.toggle("hidden",!this.getObsidian().vault?.trim());
       this.showStep("transferImportOptions","Importieren","transferImport");
     }
     showExport(){
@@ -200,7 +201,7 @@
       return /\.gpx$/i.test(file.name)?this.transfer.gpxRead(contents,undefined,{filename:file.name,startPinOnly}):
         this.transfer.parseProject(contents,file.name);
     }
-    async readFolder(entries,generation){
+    async readGpxFiles(entries,generation){
       if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
       let project;
       const pins=[],rivers=[];
@@ -221,17 +222,18 @@
       }
       return {project:{...project,pins,rivers},gpx:true,unresolved:0};
     }
-    choose(file,folderFiles=null,{startPinOnly=false}={}){
+    choose(file,folderFiles=null,{startPinOnly=false,selection=false}={}){
       if(this.busy||(!file&&!folderFiles?.length))return;
       const entries=file?null:Array.from(folderFiles).filter(file=>
         /\.gpx$/i.test(file.name)&&!file.name.startsWith("._")&&
         !file.webkitRelativePath?.split("/").includes("__MACOSX"));
-      const filename=file?.name||entries[0]?.webkitRelativePath?.split("/")[0]||"GPX-Ordner";
+      const filename=file?.name||(selection?"GPX-Dateien":entries[0]?.webkitRelativePath?.split("/")[0]||"GPX-Ordner");
       const generation=++this.readGeneration;
       this.busy=true;
       this.el("transferFeedback").textContent=file?"Datei wird geprüft …":"GPX-Ordner wird geprüft …";
       return (async()=>{
-        const result=file?await this.read(file,{startPinOnly}):await this.readFolder(entries,generation);
+        if(selection&&entries.length!==folderFiles.length)throw Error("Für eine Mehrfachauswahl bitte ausschließlich GPX-Dateien auswählen.");
+        const result=file?await this.read(file,{startPinOnly}):await this.readGpxFiles(entries,generation);
         if(generation!==this.readGeneration)return;
         this.showImportConfirmation(result,filename);
       })().catch(error=>{
@@ -359,7 +361,11 @@
         const input=this.el("transferFileInput");
         this.startPinOnly=false;input.accept="";input.click();
       });
-      this.el("transferFileInput").addEventListener("change",event=>this.choose(event.target.files?.[0],null,{startPinOnly:this.startPinOnly}));
+      this.el("transferFileInput").addEventListener("change",event=>{
+        const files=event.target.files;
+        if(files?.length>1)return this.choose(null,files,{selection:true});
+        return this.choose(files?.[0],null,{startPinOnly:this.startPinOnly});
+      });
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());
       this.el("transferFolderInput").addEventListener("change",event=>this.choose(null,event.target.files));
       const exportForm=this.el("transferExportOptions");

@@ -155,7 +155,7 @@
     flush(){
       if(!this.model)return;
       const changes={};
-      if(this.nameInput.value.trim()&&this.nameInput.value.trim()!==this.model.name)
+      if(this.nameInput.value.trim()&&this.nameInput.value!==this.model.name)
         changes.name=this.nameInput.value.trim();
       if(this.inlineNotes.note!==this.model.note)
         changes.note=this.inlineNotes.note;

@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v522 – GPX-Benennung und Importdialog
+
+In v521 reproduzierten Chromium und WebKit mit allen drei PV-Dateien den Namen „GPSies Track on GPSies.com“. `gpxRead` bevorzugte beim Parsen den internen Namen. Einzel- und Ordnerimport nutzten diese gemeinsame Logik. Der bisherige Dateieingang las nur den ersten Eintrag der Auswahl.
+
+Der neue [Importvertrag](GRUNDENTSCHEIDUNGEN.md#gpx-import-und-importdialog) regelt Dateistamm, Zusätze, Mehrfachauswahl und Dialog. Beide GPX-Aktionen verwenden weiterhin den bestehenden Importdialog und dessen Speicherung. Die technische Preview-Abnahme wird nach Auswertung der Gates ergänzt. Auftrag 02 wartet auf die gesonderte Abnahme von Auftrag 01.
+
 ### v521 – reduzierte Track-Darstellung und Rollenfarben
 
 Gespeicherte Tracks verwenden nur noch kleine, weiß eingefasste Endpunktkreise. Bei höchstens zehn CSS-Pixeln projiziertem Abstand teilen sich Start und Ziel einen Kreis. Zehn Pixel entsprechen dem sichtbaren Außendurchmesser. Beim Zoomen wird diese Entscheidung pro Track neu getroffen. Die 26-Pixel-Trefferziele bleiben unsichtbar und liegen unter regulären Pin- und Objektmarkern. Bei überlappenden Endpunkt-Trefferzielen gewinnt der nächstgelegene Endpunkt. Der bestehende Dialog nutzt die angetippte Kartenposition als Anker. GPX-Wegpunktdaten und historische Griffpositionen bleiben in den Bestandsdaten. Der GPX-Export übernimmt weiterhin die integrierten Wegpunkte.
