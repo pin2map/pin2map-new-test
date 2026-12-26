@@ -88,7 +88,11 @@
       }
       this.routingCandidates=displayed;
       const routingIds=this.getRoutingPinIds();
-      if(routingIds)displayed=project.pins.filter(pin=>routingIds.has(pin.id));
+      if(routingIds&&!(view?.guided&&onlyHits)){
+        const routePins=project.pins.filter(pin=>routingIds.has(pin.id));
+        displayed=view?.guided?routePins.concat(displayed.filter(pin=>
+          !routingIds.has(pin.id)&&view.ids.has("pins:"+pin.id))):routePins;
+      }
       const temporary=this.getTemporaryInfoPin();
       this.pinInfoService.setVisiblePins(temporary?[...displayed,temporary.point]:displayed);
       markerView.render({

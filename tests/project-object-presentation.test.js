@@ -129,3 +129,20 @@ test("selective reveals leave hidden layers and the active only-hits filter inta
   assert.equal(x.geometryCalls.at(-1).rivers.length,0);
   assert.equal(view.onlyHits,true);
 });
+
+test("guided map results remain visible during routing and clearing restores the routing filter",()=>{
+  const x=fixture();
+  x.instance.getRoutingPinIds=()=>new Set(["a"]);
+  const view={guided:true,onlyHits:false,ids:new Set(["pins:b"]),
+    matches:[{type:"pins",id:"b",object:x.project.pins[1]}]};
+  const ids=()=>x.viewCalls.at(-1).pins.map(pin=>pin.id);
+  x.setView(view);
+  x.instance.renderMarkers();
+  assert.deepEqual(ids(),["a","b"]);
+  view.onlyHits=true;
+  x.instance.renderMarkers();
+  assert.deepEqual(ids(),["b"]);
+  x.setView(null);
+  x.instance.renderMarkers();
+  assert.deepEqual(ids(),["a"]);
+});
