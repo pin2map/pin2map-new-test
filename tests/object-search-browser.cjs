@@ -37,8 +37,13 @@ async function seed(page){
  });
 }
 (async()=>{
- for(const engine of [chromium,webkit]){
-  const browser=await engine.launch({headless:true});
+ const engineByName={chromium,webkit};
+ const requested=process.env.PIN2MAP_GUIDED_ENGINE;
+ if(requested&&!engineByName[requested])throw new Error("Unknown guided search browser: "+requested);
+ const engines=requested?[engineByName[requested]]:[chromium,webkit];
+ for(const engine of engines){
+  const executablePath=engine===chromium?process.env.PIN2MAP_CHROMIUM_EXECUTABLE:undefined;
+  const browser=await engine.launch({headless:true,executablePath});
   try{
    for(const [width,height] of [[320,568],[820,1180],[1280,800]]){
     const context=await browser.newContext({viewport:{width,height},serviceWorkers:"block"});

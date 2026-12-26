@@ -502,6 +502,7 @@ jobs:
         working-directory: preview-source
         env:
           PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/
+          PIN2MAP_GUIDED_ENGINE: chromium
         run: node tests/object-search-browser.cjs
 
       - name: Verify published area URL popup rectangles in Chromium
@@ -595,6 +596,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/geometry-layer-webkit-regression.cjs
+      - name: REQUIRED published guided search and map presentation in WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+          PIN2MAP_GUIDED_ENGINE: webkit
+        run: node tests/object-search-browser.cjs
       - name: 'REQUIRED published routing comparison: four routes, overlay and evaluation in both browsers'
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
