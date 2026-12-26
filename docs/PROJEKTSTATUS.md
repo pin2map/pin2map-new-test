@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-26 (Entwicklung **v526 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-26 (Entwicklung **v527 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,6 +18,16 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 ## 2. Aktueller Entwicklungsstand
+
+### v527 · Ebenenfarben und geführte Suche
+
+Die freigegebenen Änderungen A und B1 bis B7 sind in der isolierten HTTPS-Preview verfügbar. Der Anwendungscommit ist `4e48bbcdb60c4950fc26e5602e240649584cdc0e`. Der Prüf- und Veröffentlichungsstand ist `b32e7c417b6b1ff881a52ab39961a4a17aa35ca2`. [Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#ebenenfarben-und-geführte-suche) · [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#ebenenfarben-und-geführte-suche)
+
+- **Kartenfarben.** Der negative Vergleich auf v526 zeigte bei individuell rot eingefärbten Objekten einen roten Statusanfasser und einen blauen Typhintergrund auf blauer Ebene. In v527 beziehen Anfasser und Typhintergrund den Farbwert aus derselben Ebene. Tests prüfen benannte Fläche, See und Fluss sowie die Ersatzdarstellung und ausgeblendete Namenslabels. Nach Wechsel auf die grüne Ebene zeigen die Marker Grün und der rote Geometriewert bleibt erhalten.
+- **Suche.** Der erste Tipp gibt den Fokus und das erste Zeichen bleibt erhalten. Die externen Aktionen stehen fest oben. Variante A verwendet „Vorhandene Objekte“ mit der bedienbaren Checkbox „inkl. unsichtbare“. Das Suchfeld-X und das rote Karten-X teilen den vollständigen Abbruch mit Wiederherstellung von Karte und gegebenenfalls GPS-Nachführung. Das graue Kategorie-X führt eine Ebene zurück. Die bestehende geografische Trefferliste und Dublettenprüfung sind Bestandsschutz.
+- **Track-Befund.** Die mitgelieferten Daten ergeben sowohl vor als auch nach der Änderung für „Stuttgart“ drei Tracks und zehn eindeutige Treffer mit allen Ebenen sowie zwei Tracks und neun Treffer bei sichtbaren Ebenen. „Start in Stuttgart“ liefert ausschließlich T4 in den Notizen und einmal in der Gesamtmenge. Auf 320 × 568 bei 236 CSS-Pixeln sichtbarer Höhe lag die vorhandene Trackgruppe in v526 in Chromium und WebKit außerhalb des anfänglichen Ausschnitts und war nach Scrollen erreichbar. Ein tatsächlicher Gruppenverlust wurde mit den Prüfdaten nicht reproduziert. In v527 wurden außerdem ein GPX-Import, eine gespeicherte Route und eine aufgezeichnete GPS-Linie über ihre Erstellungspfade als getrennte Tracktreffer geprüft. Bei begrenzter sichtbarer Höhe war die letzte Kategorie per Hit-Test erreichbar.
+- **Technische Nachweise.** 920 Node-Tests, Modul- und Architekturprüfungen, Chromium, WebKit und Routing sind für den maßgeblichen Stand erfolgreich. Fünf geänderte App-Dateien wurden bytegenau über HTTPS geprüft. Chromium und WebKit aktivierten den Worker `pin2map-preview-v527` aus v526 und entfernten den alten Shell-Cache. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/52021417115) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/52021417084) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52021417096) · [Safari/WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52021421532) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52021417438)
+- **Visuelle Nachweise und Grenzen.** Reale Chromium- und WebKit-Aufnahmen vergleichen v526, v527 und die sechs Zielansichten. Die Browserläufe umfassen 320 × 568, 390 × 844, 768 × 1024, 1180 × 820 und 1280 × 800 CSS-Pixel. Die sichtbare Höhe wurde für die Tastaturprüfung simuliert. Die physische Geräteabnahme mit nativer iOS-Tastatur und echter GPS-Nachführung steht separat aus.
 
 ### v526 · Auftrag 02, geführte Suche
 
