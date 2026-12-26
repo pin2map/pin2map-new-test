@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-26 (Entwicklung **v520 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-26 (Entwicklung **v521 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,15 @@
 
 Gespeicherte Tracks verwenden nur noch kleine, weiß eingefasste Endpunktkreise. Bei höchstens zehn CSS-Pixeln projiziertem Abstand teilen sich Start und Ziel einen Kreis. Zehn Pixel entsprechen dem sichtbaren Außendurchmesser. Beim Zoomen wird diese Entscheidung pro Track neu getroffen. Die 26-Pixel-Trefferziele bleiben unsichtbar und liegen unter regulären Pin- und Objektmarkern. Bei überlappenden Endpunkt-Trefferzielen gewinnt der nächstgelegene Endpunkt. Der bestehende Dialog nutzt die angetippte Kartenposition als Anker. GPX-Wegpunktdaten und historische Griffpositionen bleiben in den Bestandsdaten. Der GPX-Export übernimmt weiterhin die integrierten Wegpunkte.
 
-Die räumlichen Rollenfarben folgen den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#appweiter-farbvertrag-für-räumliche-rollen-26122026). Die technische Abnahme und der Bildvergleich werden nach den Veröffentlichungsprüfungen ergänzt. Auftrag 02 wartet weiterhin auf die gesonderte Abnahme von Auftrag 01.
+Die räumlichen Rollenfarben folgen den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#appweiter-farbvertrag-für-räumliche-rollen-26122026).
+
+Anwendungscommit `8d2f2287ec92881736c10abf889ac668d095a958`. 917 Node-Tests und die lokalen Architekturprüfungen erfolgreich. Grüne Gates auf diesem Commit für [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378541), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378528), [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378511), [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378523) und [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378543).
+
+Chromium und WebKit haben eine bestehende Preview-Installation von v520 auf den aktiven Service Worker `pin2map-preview-v521` aktualisiert. Der alte Preview-Shell-Cache verschwand. Sieben geänderte App-Assets wurden zusätzlich bytegenau über HTTPS mit dem Quellstand verglichen. Das Routing-Gate prüfte den ausgelieferten Worker und die relevanten Assets einschließlich des releasegebundenen HTML.
+
+Vorher-/Nachher-Aufnahmen in Chromium und WebKit zeigen offene Strecke, zwei benachbarte Rundwege, Dialogauswahl, Umkehr sowie Start-, Zwischenziel- und Zielpins im Routing. Bei 320 × 568 CSS-Pixeln bestätigte die Pixelauswertung die neuen Grün- und Rotwerte. Die Browser prüften Kreisrand, getrennte Linien, Rundweg, Zoom 14 bis 17, die fünf Editoraktionen in sechs Ansichten, beide GPX-Dateien und den Erhalt der Wegpunktbeschreibung und der Abschnittsgrenzen beim GPX-Download. Zusätzliche emulierte Touch-Tipps auf Kreisrand, Ziel, gemeinsamen Kreis und Linie bestanden auf der HTTPS-Preview in beiden Engines. Die bestehende Routing-Suite prüfte Rollenwechsel, Umkehr, Wiederherstellung und Routenspeicherung. [Browseraufnahmen des Track-Gates](https://github.com/pin2map/pin2map-new-test/actions/runs/51928378523/artifacts/17904279158)
+
+Physische Geräteabnahme bleibt offen. Auftrag 02 wartet weiterhin auf die gesonderte Abnahme von Auftrag 01.
 
 ### v520 – Entwicklungsauftrag 01, einheitliche Tracks
 
