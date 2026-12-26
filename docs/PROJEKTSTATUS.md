@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-26 (Entwicklung **v522 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-26 (Entwicklung **v523 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -23,7 +23,15 @@
 
 Die sechs freigegebenen Änderungen sind in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#track-aktivierung-kartenkamera-und-mobile-objektnotizen) festgehalten. Der Vergleich am Jobourg-Testtrack reproduziert die vorherige Verdeckung. Das Öffnen verwendet eine einmalige Kartenverschiebung ohne Zoom, der GPX-Import eine gemeinsame Einpassung neuer Tracks und der Langdruck den pixelverankerten Zoom des Pin-Gestencontrollers. Die aktive Präsentation von Tracklinien bleibt unabhängig von der Dialogsichtbarkeit. Der mobile Notizeditor nutzt für alle vier Objekttypen dieselbe Bedienung.
 
-Technische Preview-Abnahme ausstehend bis zum Abschluss der Gates. Auftrag 02 wartet auf eine gesonderte Abnahme.
+Anwendungscommit `687e9548c9d83793220b6e36926306bd244a69dc`, geprüfter Quellstand mit an den mobilen Editor angepassten Browserregressionen `162944e3b6ba34371ec62e194a5adb99a425fcc7`. Alle 917 Node-Tests und die lokalen Modul- und Architekturprüfungen erfolgreich. Grüne Gates auf diesem Stand für [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/51954205215), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/51954205150), [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/51954204683), [Routing und Track-Editor](https://github.com/pin2map/pin2map-new-test/actions/runs/51954205127) und [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/51954205161).
+
+Die kanonische HTTPS-Preview aktualisierte in Chromium und WebKit eine bestehende v522-Installation auf den aktiven Service Worker `pin2map-preview-v523`. Der frühere Shell-Cache war anschließend entfernt. Sieben geänderte App-Dateien wurden zusätzlich bytegenau über HTTPS mit dem Quellstand verglichen. Das Routing-Gate prüfte außerdem den releasegebundenen HTML-Einstieg und den isolierten Worker.
+
+Der Jobourg-Testpunkt lag in v522 in beiden Browsern bei 170 CSS-Pixeln und wurde vom Dialog überdeckt. In v523 liegt er 30 CSS-Pixel unter dessen Unterkante. Die Zoomstufe bleibt gleich. Der Test in der Mitte der Fernstrecke bestätigte die gleiche Regel bei Zoom 16 mit außerhalb des Ausschnitts liegenden Endpunkten. Reale Browserbilder zeigen die sechs Referenzzustände und den Dialog zusätzlich bei 320 × 568, 820 × 1180 und 1280 × 800 CSS-Pixeln.
+
+Einzel- und Gruppenimport, zwei Abschnitte mit zusätzlichen entfernten Pins, Wegpunktimport ohne Track, aktive Trackdarstellung nach Dialogschluss, Löschen, eingebettete Wegpunkte, Langdruck und die mobilen Notizmodi wurden in Chromium und WebKit geprüft. Der Gruppenimport löste genau eine Einpassung aus. Ein simulierter GPS-Fix verdrängte die Importansicht in freier Kartenansicht nicht. Beim Wiedereinschalten stellte der GPS-Controller seinen vorherigen Zoom wieder her. Langdruck hielt den Anker beim Wechsel 18/14 und topografisch 17/14. Topografisch wurden Chromium-Touch-Eingabe und WebKit-Mauseingabe eingesetzt. Bestehende Pin-, Fluss- und Flächeneditor- sowie Linkprüfungen liefen weiter.
+
+Native Bildschirmtastatur und physische iPhone-/iPad-Abnahme bleiben separat offen. Auftrag 02 wartet auf eine gesonderte Abnahme.
 
 ### v522 – GPX-Benennung und Importdialog
 
