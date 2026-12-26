@@ -54,7 +54,7 @@ assert.match(temporaryMove,/this.cancel\(\);\s*entry.point=position/);
 assert.match(app,/Pin2MapObjectCreationService/);
 assert.match(app,/new window\.Pin2MapGeometryMutationSession/);
 assert.match(app,/function saveGeometry\(type,id,patch\)\{return geometryMutations\.change\(type,id,patch\);\}/);
-assert.match(app,/function deleteGeometry\(type,id\)\{geometryMutations\.remove\(type,id\);\}/);
+assert.match(app,/function deleteGeometry\(type,id\)\{\s*if\(activeTrackId===id\)activeTrackId=null;\s*geometryMutations\.remove\(type,id\);\s*\}/);
 assert.doesNotMatch(app,/projectFeatures\.(?:change|remove)\(state,type,id/,
   "Geometry data mutation belongs to the application session");
 assert.match(app,/new window\.Pin2MapPinEntryCoordinator/);

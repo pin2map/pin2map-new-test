@@ -1,0 +1,83 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<gpx version="1.1" creator="pin2map Testdaten" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Nord</name>
+    <trkseg>
+      <trkpt lat="49.600000" lon="-1.960000" />
+      <trkpt lat="49.604000" lon="-1.942000" />
+      <trkpt lat="49.608000" lon="-1.924000" />
+      <trkpt lat="49.612000" lon="-1.906000" />
+      <trkpt lat="49.616000" lon="-1.888000" />
+      <trkpt lat="49.620000" lon="-1.870000" />
+      <trkpt lat="49.624000" lon="-1.852000" />
+      <trkpt lat="49.628000" lon="-1.834000" />
+      <trkpt lat="49.632000" lon="-1.816000" />
+      <trkpt lat="49.636000" lon="-1.798000" />
+      <trkpt lat="49.640000" lon="-1.780000" />
+      <trkpt lat="49.644000" lon="-1.762000" />
+      <trkpt lat="49.648000" lon="-1.744000" />
+      <trkpt lat="49.652000" lon="-1.726000" />
+      <trkpt lat="49.656000" lon="-1.708000" />
+      <trkpt lat="49.660000" lon="-1.690000" />
+      <trkpt lat="49.664000" lon="-1.672000" />
+      <trkpt lat="49.668000" lon="-1.654000" />
+      <trkpt lat="49.672000" lon="-1.636000" />
+      <trkpt lat="49.676000" lon="-1.618000" />
+      <trkpt lat="49.680000" lon="-1.600000" />
+      <trkpt lat="49.684000" lon="-1.582000" />
+      <trkpt lat="49.688000" lon="-1.564000" />
+      <trkpt lat="49.692000" lon="-1.546000" />
+      <trkpt lat="49.696000" lon="-1.528000" />
+      <trkpt lat="49.700000" lon="-1.510000" />
+      <trkpt lat="49.704000" lon="-1.492000" />
+      <trkpt lat="49.708000" lon="-1.474000" />
+      <trkpt lat="49.712000" lon="-1.456000" />
+      <trkpt lat="49.716000" lon="-1.438000" />
+      <trkpt lat="49.720000" lon="-1.420000" />
+      <trkpt lat="49.724000" lon="-1.402000" />
+      <trkpt lat="49.728000" lon="-1.384000" />
+      <trkpt lat="49.732000" lon="-1.366000" />
+      <trkpt lat="49.736000" lon="-1.348000" />
+      <trkpt lat="49.740000" lon="-1.330000" />
+      <trkpt lat="49.744000" lon="-1.312000" />
+      <trkpt lat="49.748000" lon="-1.294000" />
+      <trkpt lat="49.752000" lon="-1.276000" />
+      <trkpt lat="49.756000" lon="-1.258000" />
+      <trkpt lat="49.760000" lon="-1.240000" />
+      <trkpt lat="49.764000" lon="-1.222000" />
+      <trkpt lat="49.768000" lon="-1.204000" />
+      <trkpt lat="49.772000" lon="-1.186000" />
+      <trkpt lat="49.776000" lon="-1.168000" />
+      <trkpt lat="49.780000" lon="-1.150000" />
+      <trkpt lat="49.784000" lon="-1.132000" />
+      <trkpt lat="49.788000" lon="-1.114000" />
+      <trkpt lat="49.792000" lon="-1.096000" />
+      <trkpt lat="49.796000" lon="-1.078000" />
+      <trkpt lat="49.800000" lon="-1.060000" />
+      <trkpt lat="49.804000" lon="-1.042000" />
+      <trkpt lat="49.808000" lon="-1.024000" />
+      <trkpt lat="49.812000" lon="-1.006000" />
+      <trkpt lat="49.816000" lon="-0.988000" />
+      <trkpt lat="49.820000" lon="-0.970000" />
+      <trkpt lat="49.824000" lon="-0.952000" />
+      <trkpt lat="49.828000" lon="-0.934000" />
+      <trkpt lat="49.832000" lon="-0.916000" />
+      <trkpt lat="49.836000" lon="-0.898000" />
+      <trkpt lat="49.840000" lon="-0.880000" />
+      <trkpt lat="49.844000" lon="-0.862000" />
+      <trkpt lat="49.848000" lon="-0.844000" />
+      <trkpt lat="49.852000" lon="-0.826000" />
+      <trkpt lat="49.856000" lon="-0.808000" />
+      <trkpt lat="49.860000" lon="-0.790000" />
+      <trkpt lat="49.864000" lon="-0.772000" />
+      <trkpt lat="49.868000" lon="-0.754000" />
+      <trkpt lat="49.872000" lon="-0.736000" />
+      <trkpt lat="49.876000" lon="-0.718000" />
+      <trkpt lat="49.880000" lon="-0.700000" />
+      <trkpt lat="49.884000" lon="-0.682000" />
+      <trkpt lat="49.888000" lon="-0.664000" />
+      <trkpt lat="49.892000" lon="-0.646000" />
+      <trkpt lat="49.896000" lon="-0.628000" />
+    </trkseg>
+  </trk>
+</gpx>

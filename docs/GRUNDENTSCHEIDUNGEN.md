@@ -2399,3 +2399,13 @@ Start ist Grün `#289D54`, Routing-Zwischenziel Gelb `#EFC63E` und Ziel Rot `#ED
 Neu importierte GPX-Dateien mit genau einer gültigen Strecke übernehmen den vollständigen Dateistamm. Mehrere gültige Tracks oder Routen übernehmen „Dateistamm – interner Name“. Fehlende, mehrdeutige oder mit der Nummerierung kollidierende Zusätze werden in Dateireihenfolge fortlaufend nummeriert. Die Benennung gilt für Einzeldateien, die GPX-Mehrfachauswahl und rekursiven Ordnerimport. Der Hauptordner bleibt beim Ordnerimport die gemeinsame Ebene. Für eine lose GPX-Mehrfachauswahl lautet der Vorschlag „GPX-Dateien“. Wegpunkte und bereits gespeicherte Namen behalten ihre Behandlung.
 
 Im Importdialog folgen auf „pin2map / GPX“ der hellgelbe „GPX-Ordner“ (`#FFF3BD`) und die helllila „Obsidian-Notiz“ (`#EEE2FF`). Die letzte Aktion ist nur bei einem gespeicherten, nach Trimmen nicht leeren Vault-Namen sichtbar. Der Dialog liest die Einstellung bei jedem Öffnen neu.
+
+## Track-Aktivierung, Kartenkamera und mobile Objektnotizen
+
+Beim Öffnen eines gespeicherten Tracks darf sich die Karte einmalig mit gleicher Zoomstufe verschieben. Der vollständige bedienbare Dialog sitzt möglichst oberhalb des Tracks. Bei Platzmangel hat der gedrückte Abschnitt oder Endpunkt Vorrang. Die Position der Spitze folgt einem Punkt der Strecke. Die Gesamtansicht bleibt eine separate Aktion.
+
+Ein aktiver Track erhält die dunkelrote Präsentationsfarbe `#B91C1C`, weiße Richtungspfeile auf echten Linien und umrandete Kreise für vorhandene GPX-Wegpunkte. Die schon vereinbarten Endpunktrollen gelten weiter. Die Aktivierung bleibt beim Schließen des Editors und bei Kartenbewegungen bestehen. Eine andere Objektwahl löst sie ab. Das ist ein flüchtiger Anzeigezustand.
+
+Erfolgreiche GPX-Importe passen genau die neu importierten Tracks gemeinsam ein. Ein einzelner Track wird zusätzlich aktiviert. Importansichten pausieren eine laufende GPS-Nachführung nach dem bestehenden Suchvertrag. Gespeicherte Tracks verwenden auf Linie und Endpunkten denselben Langdruck wie Pins. Der gedrückte Kartenpunkt bleibt der Zoomanker. Der Wechsel zwischen Detail- und Übersichtsstufe gehört zum Track und gilt über Neuzeichnungen hinweg.
+
+Pin, Track, Fluss und Fläche verwenden denselben erweiterten mobilen Notizeditor. Oben rechts steht Schließen. Unten rechts wechselt Ändern zu grünem Fertig. Der Lesemodus lässt die Eingabewerkzeuge aus. Fertig führt zurück zum Lesen. Die Desktop-Bedienung behält ihren bisherigen Ablauf.

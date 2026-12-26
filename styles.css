@@ -2092,7 +2092,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #geometryLayerMenu .pin-layer-filter-clear svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-empty{margin:6px;padding:8px;color:#61748a}
 #geometryMobileNoteEditor #geometryNoteEditorText{box-sizing:border-box;flex:1;min-height:70px;width:100%;padding:12px;border:1px solid #c7cfd9;border-radius:11px;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui}
-#geometryMobileNoteEditor #geometryNoteEditorDone{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
+#geometryMobileNoteEditor.is-desktop #geometryNoteEditorDone{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
 
 /* The destructive area action uses the same region asset as search, visibly crossed out. */
 #app .geometry-editor .geometry-remove{position:relative}
@@ -3670,7 +3670,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
 .pin-note-editor-actions button:has(.p2m-lucide){display:inline-flex;align-items:center;gap:4px}
 .pin-note-editor-actions button > .p2m-lucide{width:14px;height:14px}
-.pin-note-editor-actions button[aria-pressed="true"]{background:#1760a8;color:#fff}
+.pin-note-editor-actions button[aria-pressed="true"]:not(.pin-note-mode){background:#1760a8;color:#fff}
 .note-link-dialog{max-width:min(360px,calc(100vw - 28px));border:1px solid #bdcbd9;border-radius:12px}
 .note-link-dialog form{display:flex;flex-wrap:wrap;gap:8px}
 .note-link-dialog label{display:grid;gap:4px;width:100%}
@@ -3844,8 +3844,8 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .dialog-dismiss{margin-inline-start:auto}
 .pin-note-editor-header{justify-content:space-between;gap:12px}
-#pinNoteEditorMode{flex:none;padding:6px 12px}
-#pinNoteEditorMode.dialog-confirm{background:var(--p2m-confirm-background);color:#245b30;border:1px solid #a6ceaa}
+.pin-note-mode{flex:none;padding:6px 12px}
+.pin-note-mode.dialog-confirm{background:var(--p2m-confirm-background);color:#245b30;border:1px solid #a6ceaa}
 #plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
 #pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
 #pinPanel .pin-routing-tools .pin-navigation-group{
@@ -3891,3 +3891,10 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #map .project-track-endpoint.is-both::before{
  background:linear-gradient(90deg,var(--pin-route-start) 50%,var(--pin-route-target) 50%);
 }
+
+.pin-note-editor-header button{flex:none}
+.pin-note-editor-header .dialog-dismiss{background:var(--dialog-button-background);color:var(--dialog-button-text);border:1px solid var(--dialog-button-border)}
+#map .active-track-arrow{color:#fff;font:700 17px/16px system-ui;text-align:center;pointer-events:none}
+#map .active-track-arrow span{display:block}
+.pin-note-editor-actions .pin-note-mode:not(.dialog-confirm){background:var(--dialog-button-background);color:var(--dialog-button-text);border-color:var(--dialog-button-border)}
+#geometryMobileNoteEditor.is-note-writing #geometryNoteEditorText{border-color:#c9202b}

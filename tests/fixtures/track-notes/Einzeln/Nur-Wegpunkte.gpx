@@ -1,0 +1,11 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<gpx version="1.1" creator="pin2map Testdaten" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="53.77" lon="12.58">
+    <name>Wegpunkt 1</name>
+    <desc>Beschreibung für den GPX-Export</desc>
+  </wpt>
+  <wpt lat="53.78" lon="12.59">
+    <name>Wegpunkt 2</name>
+    <desc>Beschreibung für den GPX-Export</desc>
+  </wpt>
+</gpx>

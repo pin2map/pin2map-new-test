@@ -50,6 +50,7 @@
   const duplicateDialog=new window.Pin2MapObjectDuplicateDialog({
     dialog:$("objectDuplicateDialog"),select:$("objectDuplicateChoice")
   });
+  let activeTrackId=null;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,liveGps,liveTrack,platePanel,temporaryLayerPicker,quickRouteDialog;
    let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
@@ -515,7 +516,7 @@
     getMapObjectMode:()=>mapObjectMode,
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
-    onApplied:(project,choice,previousPinCount)=>{
+    onApplied:(project,choice,previousPinCount,importedTracks)=>{
       if(notesMapView){
         notesMapView=null;
         notesSpotlight?.setActive(false);
@@ -526,11 +527,20 @@
       setTileLayer();
       const importPins=choice==="add"||choice==="obsidian"
         ?project.pins.slice(previousPinCount):[];
-      if(importPins.length&&objectSearchController.view){
+      if((importPins.length||importedTracks.length)&&objectSearchController.view){
         endObjectSearch();
         searchTypeMenu.exitSearchMode();
       }
-      if(!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
+      if(importedTracks.length){
+        revealedObjects.clear();
+        for(const track of importedTracks)revealedObjects.add("tracks:"+track.id);
+        activeTrackId=importedTracks.length===1?importedTracks[0].id:null;
+        liveGps?.pause();
+        mapAdapter.fitBounds(importedTracks.flatMap(track=>track.chains.flat()),{
+          paddingTopLeft:[55,90],paddingBottomRight:[55,55],maxZoom:15,animate:false
+        });
+        persistViewport();
+      }else if(!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
         mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
           zoom:state.viewport.zoom},{animate:false});
       }
@@ -598,7 +608,10 @@
       if(!target?.position)return;
       const rect=mapAdapter.getContainer().getBoundingClientRect();
       const xy=mapAdapter.project(target.position);
-      geometryEditor.reposition({x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:target.rects?.[0]?.bottom});
+      const center=geometryEditor.trackCenter;
+      geometryEditor.reposition({x:rect.left+xy.x,y:rect.top+xy.y,
+        centerX:center?rect.left+mapAdapter.project(center).x:undefined,
+        labelBottom:target.rects?.[0]?.bottom});
     },
     onPersistViewport:()=>persistViewport(),onRenderMarkers:()=>renderMarkers(),
     requestFrame:callback=>requestAnimationFrame(callback),
@@ -757,7 +770,10 @@
     },
     mapPort:{
       renderProjectGeometry:options=>mapAdapter?.renderProjectGeometry?.({...options,
-        flashElapsed:key=>recentObjectFlash.elapsed(key)}),
+        flashElapsed:key=>recentObjectFlash.elapsed(key),activeTrackId,
+        ignoreTrackClick:()=>gestures.suppressRetargetedMarkerClick(),
+        isTrackPressActive:()=>gestures.isMarkerPressActive(),
+        onTrackPress:(element,id,getPosition,onTap,onRelease)=>gestures.attachTrackLongPress(element,id,getPosition,onTap,onRelease)}),
       setTemporaryPinInfo:markup=>mapAdapter?.setTemporaryPinInfo?.(markup)
     },
     getMarkerView:()=>markerView,
@@ -835,7 +851,14 @@
     geometryEditor.show(type,item,state.layers,{
       x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
     },{showFit:!notesMapView});
-    geometryEditor.trackAnchor=item.kind==="track"?position:null;
+    const nextTrackId=item.kind==="track"?item.id:null;
+    if(activeTrackId!==nextTrackId){activeTrackId=nextTrackId;renderGeometry();}
+    if(nextTrackId){
+      const size=geometryEditor.panel.getBoundingClientRect();
+      const layout=mapAdapter.makeTrackDialogRoom(item,position,size);
+      geometryEditor.trackAnchor=layout.anchor;
+      geometryEditor.trackCenter=layout.center;
+    }
     scheduleMapOverlayUpdate();
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
@@ -845,7 +868,10 @@
     onNotice:message=>showNotice(message)
   });
   function saveGeometry(type,id,patch){return geometryMutations.change(type,id,patch);}
-  function deleteGeometry(type,id){geometryMutations.remove(type,id);}
+  function deleteGeometry(type,id){
+    if(activeTrackId===id)activeTrackId=null;
+    geometryMutations.remove(type,id);
+  }
   function renderMarkers(){
     objectPresentation.renderMarkers();
   }
@@ -915,7 +941,13 @@
     isSatelliteActive:()=>satelliteInspector.isActive(),
     getVisiblePins:()=>markerView.visiblePins(),
     getPinOverlap:()=>pinOverlapZoom,getFeatureOverlap:()=>featureOverlapZoom,
-    closeMapMenus:closeAllMapMenus,selectPinUseCase:id=>{if(id)clearSearchObject();return pinSession.select(id);},
+    closeMapMenus:closeAllMapMenus,selectPinUseCase:id=>{
+      if(id){
+        clearSearchObject();
+        if(activeTrackId){activeTrackId=null;renderGeometry();}
+      }
+      return pinSession.select(id);
+    },
     takeGpsFocusId:id=>{
       if(id!==pendingNewGpsPinId)return false;
       pendingNewGpsPinId=null;return true;

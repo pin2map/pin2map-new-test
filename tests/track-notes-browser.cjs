@@ -1,0 +1,84 @@
+"use strict";
+const assert=require("node:assert/strict");
+const path=require("node:path");
+const { chromium,webkit }=require("playwright");
+const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
+const fixtures=path.join(__dirname,"fixtures/track-notes");
+(async()=>{
+ for(const engine of [chromium,webkit]){
+  const browser=await engine.launch({headless:true});
+  try{
+   const page=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:"block",ignoreHTTPSErrors:true});
+   const errors=[];page.on("pageerror",error=>errors.push(error.message));
+   await page.goto(base,{waitUntil:"domcontentloaded"});
+   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+   const capture=async name=>{
+    if(process.env.PIN2MAP_TRACK_ARTIFACTS)await page.screenshot({path:path.join(
+     process.env.PIN2MAP_TRACK_ARTIFACTS,engine.name()+"-"+name+".png")});
+   };
+   const showImport=async(files,folder=false)=>{
+    await page.locator("#transferButton").click();await page.locator("#transferOpenImport").click();
+    await page.locator(folder?"#transferFolderInput":"#transferFileInput").setInputFiles(folder?
+     path.join(fixtures,files):files.map(file=>path.join(fixtures,file)));
+    await page.locator("#transferConfirm").waitFor();
+    await page.locator("#transferAdd").click();await page.locator("#transferPanel").waitFor({state:"hidden"});
+   };
+   const red=page.locator('.project-track-path[stroke="#B91C1C"]');
+   const editor=page.getByRole("dialog",{name:"Track bearbeiten"});
+   await showImport(["Ordner/Kuestenwege/Jobourg.gpx"]);
+   await red.waitFor();
+   assert.equal(await editor.isVisible(),false);
+   assert.equal(await page.locator(".active-track-waypoint").count(),2);
+   await capture("03-aktiv");
+   const end=page.getByRole("button",{name:"Jobourg · Start und Ziel",exact:true});
+   const zoom=page.locator(".pin-zoom-level");
+   const oldZoom=await zoom.textContent();
+   await end.click();await editor.waitFor();
+   assert.equal(await zoom.textContent(),oldZoom);
+   const area=await editor.boundingBox(),handle=await end.boundingBox();
+   assert.ok(handle.y+handle.height/2>area.y+area.height,
+    "The pressed track point is visible below the dialog");
+   await capture("02-dialog");
+   await editor.locator(".geometry-expand").click();
+   const notes=page.locator("#geometryMobileNoteEditor");
+   await notes.waitFor();
+   const write=notes.locator(".pin-note-mode");
+   if(await write.textContent()==="Ändern")await write.click();
+   assert.equal(await notes.locator("header #geometryNoteEditorDone").textContent(),"Schließen");
+   assert.equal(await notes.locator("footer .pin-note-mode").textContent(),"Fertig");
+   await notes.locator("#geometryNoteEditorText").fill("Karte https://example.org/weg");
+   await capture("06-schreiben");
+   await write.click();
+   assert.equal(await write.textContent(),"Ändern");
+   assert.equal(await notes.locator("#geometryNoteEditorText").getAttribute("contenteditable"),"false");
+   assert.equal(await notes.getByRole("button",{name:"Datum",exact:true}).isVisible(),false);
+   await capture("05-lesen");
+   await notes.locator("#geometryNoteEditorDone").click();
+   await editor.getByRole("button",{name:"Dialog schließen"}).click();
+   assert.equal(await red.count(),1);
+   const center=await end.boundingBox();
+   const x=center.x+center.width/2,y=center.y+center.height/2;
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.waitForFunction(()=>document.querySelector(".pin-zoom-level").textContent==="18");
+   await page.mouse.up();
+   assert.equal(await editor.isVisible(),false);
+   const held=await end.boundingBox();
+   assert.ok(Math.hypot(center.x-held.x,center.y-held.y)<=2,"Held map pixel stays anchored");
+   await page.mouse.move(held.x+held.width/2,held.y+held.height/2);await page.mouse.down();
+   await page.waitForFunction(()=>document.querySelector(".pin-zoom-level").textContent==="14");
+   await page.mouse.up();
+   assert.equal(await editor.isVisible(),false);
+   assert.equal(await red.count(),1);
+   await showImport("Ordner/Kuestenwege",true);
+   assert.equal(await page.locator(".project-track-path").count(),3);
+   assert.equal(await red.count(),0);
+   assert.equal(await editor.isVisible(),false);
+   await capture("04-gruppe");
+   await showImport(["Einzeln/Abschnitte.gpx","Einzeln/Nur-Wegpunkte.gpx"]);
+   assert.equal(await red.count(),2);
+   assert.equal(await editor.isVisible(),false);
+   assert.deepEqual(errors,[]);
+   console.log(engine.name(),"track import fit, activation, dialog pan, note modes and anchored hold zoom");
+  }finally{await browser.close();}
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});

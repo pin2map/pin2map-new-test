@@ -19,6 +19,12 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v523 – Tracks, mobiler Notizeditor und GPX-Kartenansicht
+
+Die sechs freigegebenen Änderungen sind in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#track-aktivierung-kartenkamera-und-mobile-objektnotizen) festgehalten. Der Vergleich am Jobourg-Testtrack reproduziert die vorherige Verdeckung. Das Öffnen verwendet eine einmalige Kartenverschiebung ohne Zoom, der GPX-Import eine gemeinsame Einpassung neuer Tracks und der Langdruck den pixelverankerten Zoom des Pin-Gestencontrollers. Die aktive Präsentation von Tracklinien bleibt unabhängig von der Dialogsichtbarkeit. Der mobile Notizeditor nutzt für alle vier Objekttypen dieselbe Bedienung.
+
+Technische Preview-Abnahme ausstehend bis zum Abschluss der Gates. Auftrag 02 wartet auf eine gesonderte Abnahme.
+
 ### v522 – GPX-Benennung und Importdialog
 
 In v521 reproduzierten Chromium und WebKit mit allen drei PV-Dateien den Namen „GPSies Track on GPSies.com“. `gpxRead` bevorzugte beim Parsen den internen Namen. Einzel- und Ordnerimport nutzten diese gemeinsame Logik. Der bisherige Dateieingang las nur den ersten Eintrag der Auswahl.

@@ -18,10 +18,8 @@
     const suppressFor=ms=>{suppressMapClickUntil=DateNow()+ms;};
   // Matches the predecessor app: a held pin alternates 18/14 at its on-screen pixel.
   // A tap still opens/closes its editor; dragging a pin never moves it.
-  function zoomHeldPin(marker){
-    if(!mapAdapter || !mapAdapter.hasOverlay(marker))return;
-    const pinPosition=mapAdapter.getMarkerPosition(marker);
-    const second=marker._heldZoomClose===true;
+  const heldTracks=new Map();
+  function zoomHeldPosition(pinPosition,second){
     const providerMax=getBasemap()==="topo"?17:19;
     const target=Math.min(second?14:18,providerMax);
     const anchor=mapAdapter.project(pinPosition);
@@ -29,20 +27,23 @@
     const actual=mapAdapter.project(pinPosition);
     const delta={x:actual.x-anchor.x,y:actual.y-anchor.y};
     if(Math.abs(delta.x)>0.5 || Math.abs(delta.y)>0.5)mapAdapter.panBy(delta,{animate:false});
-    marker._heldZoomClose=!second;
     persistViewport();updatePanelLayout();
   }
-  function attachMarkerLongPress(marker,id,{onTap=null,transient=false,zoomMarker=marker}={}){
-    const element=mapAdapter.getMarkerElement(marker);
+  function attachMarkerLongPress(marker,id,{onTap=null,transient=false,zoomMarker=marker,trackElement,getPosition,onRelease}={}){
+    const element=trackElement||mapAdapter.getMarkerElement(marker);
     if(!element || element.dataset.pinGestureBound)return;
     element.dataset.pinGestureBound="true";
     // Stop Leaflet dragging for touches and mouse presses that begin on a pin.
-    mapAdapter.stopMarkerEventPropagation(element);
+    if(trackElement){
+      for(const type of ["mousedown","dblclick","contextmenu"])
+        element.addEventListener(type,event=>event.stopPropagation());
+    }else mapAdapter.stopMarkerEventPropagation(element);
     element.style.touchAction="none";
     element.addEventListener("pointerdown",event=>{
       if(event.button!==0 || isMoveMode() || (event.pointerType==="touch"&&event.isPrimary===false))return;
       event.stopPropagation();
       if(markerPressStart)return;
+      const position=getPosition?.(event);
       const gesture={id:event.pointerId,x:event.clientX,y:event.clientY,
         lastX:event.clientX,lastY:event.clientY,dragging:false,
         activated:false,cancelled:false,finished:false,wasDraggable:mapAdapter.isPanEnabled()};
@@ -60,6 +61,7 @@
         element.removeEventListener("pointercancel",onCancel);
         element.removeEventListener("lostpointercapture",onCancel);
         try{if(element.hasPointerCapture(gesture.id))element.releasePointerCapture(gesture.id);}catch(_){}
+        onRelease?.();
       };
       gesture.cancel=cleanup;
       const onMove=e=>{
@@ -87,7 +89,7 @@
         if(gesture.dragging){
           persistViewport();updatePanelLayout();
         }else if(tap){
-          if(onTap)onTap();else selectPin(id);
+          if(onTap)onTap(position);else selectPin(id);
         }else if(!transient)renderMarkers();
       };
       const onCancel=e=>{
@@ -102,7 +104,15 @@
         if(markerPressStart!==gesture || gesture.finished || gesture.cancelled)return;
         gesture.activated=true;
         suppressFor(900);
-        zoomHeldPin(zoomMarker);
+        if(trackElement){
+          const second=heldTracks.get(position?.trackId??id)===true;
+          heldTracks.set(position?.trackId??id,!second);
+          if(position)zoomHeldPosition(position,second);
+        }else if(mapAdapter.hasOverlay(zoomMarker)){
+          const second=zoomMarker._heldZoomClose===true;
+          zoomHeldPosition(mapAdapter.getMarkerPosition(zoomMarker),second);
+          zoomMarker._heldZoomClose=!second;
+        }
         vibrate(15);
       },550);
     },{passive:false});
@@ -160,6 +170,8 @@
 
     return Object.freeze({
       attachMarkerLongPress,attachLongPress,
+      attachTrackLongPress:(element,id,getPosition,onTap,onRelease)=>
+        attachMarkerLongPress(null,id,{trackElement:element,getPosition,onTap,onRelease,transient:true}),
       consumeDismissedTap:()=>{
         // Leaflet/browser may deliver multiple click events for one pointer
         // gesture. All of them belong to the same dismissal; a NEW

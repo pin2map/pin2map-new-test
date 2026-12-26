@@ -1044,7 +1044,7 @@
         compute();
       }
     }
-    drawProjectLine(group,item,color,onTap,flashing=false,showStart=false){
+    drawProjectLine(group,item,color,onTap,flashing=false,showStart=false,onTrackPress=null,ignoreTrackClick=()=>false){
       const track=item.kind==="track";
       const gaps=new Set(item.trackGaps||[]);
       const add=(chain,options)=>window.L.polyline(chain,options).addTo(group);
@@ -1056,8 +1056,12 @@
         add(chain,{...path,color,weight:track?4:5,opacity:track?1:.9,interactive:false,
           className:[track?"project-track-path":"",flashing?"p2m-new-object-blink-geometry":""].filter(Boolean).join(" ")});
         const hit=add(chain,{color,weight:24,opacity:track?0.001:0.015,interactive:true,bubblingMouseEvents:false});
+        if(track&&onTrackPress&&hit.getElement()){
+          onTrackPress(hit.getElement(),item.id,event=>this.map.mouseEventToLatLng(event),point=>onTap(item,point),()=>this.updateProjectTrackMarks());
+        }
         hit.on("click",event=>{
           window.L.DomEvent.stop(event.originalEvent);
+          if(track&&onTrackPress&&ignoreTrackClick())return;
           onTap(item,{lat:event.latlng.lat,lng:event.latlng.lng});
         });
       }
@@ -1118,10 +1122,11 @@
       this.projectTrackMarks??=L.layerGroup().addTo(this.map);
       const zoom=this.map.getZoom();
       const endpoints=[];
-      for(const {item,onTap} of this.projectTrackEntries){
+      for(const {item,onTap,onTrackPress,ignoreTrackClick,active} of this.projectTrackEntries){
         const gaps=new Set(item.trackGaps);
         const lines=item.chains.filter((_,index)=>!gaps.has(index));
         if(!lines.length)continue;
+        if(active)this.drawActiveTrackDetails(item,lines);
         const start=L.latLng(lines[0][0]),end=L.latLng(lines.at(-1).at(-1));
         const first=this.map.project(start,zoom),last=this.map.project(end,zoom);
         const endpoint=(point,role,label)=>{
@@ -1132,17 +1137,27 @@
           marker.getElement().setAttribute("aria-label",item.name+" · "+label);
           const entry={point,item,onTap};
           endpoints.push(entry);
-          marker.on("click",event=>{
-            L.DomEvent.stop(event.originalEvent);
+          const nearest=event=>{
             let selected=entry;
-            if(Number.isFinite(event.originalEvent.clientX)&&event.originalEvent.detail>0){
-              const click=this.map.mouseEventToLayerPoint(event.originalEvent);
+            if(Number.isFinite(event.clientX)&&(!("detail" in event)||event.detail>0||event.type==="pointerdown")){
+              const click=this.map.mouseEventToLayerPoint(event);
               let closest=Infinity;
               for(const candidate of endpoints){
                 const distance=this.map.latLngToLayerPoint(candidate.point).distanceTo(click);
                 if(distance<closest){closest=distance;selected=candidate;}
               }
             }
+            return selected;
+          };
+          let pressed;
+          onTrackPress?.(marker.getElement(),item.id,event=>{
+            pressed=nearest(event);
+            return {lat:pressed.point.lat,lng:pressed.point.lng,trackId:pressed.item.id};
+          },()=>pressed?.onTap(pressed.item,pressed.point),()=>this.updateProjectTrackMarks());
+          marker.on("click",event=>{
+            L.DomEvent.stop(event.originalEvent);
+            if(ignoreTrackClick())return;
+            const selected=nearest(event.originalEvent);
             selected.onTap(selected.item,selected.point);
           });
         };
@@ -1155,14 +1170,71 @@
         }
       }
     }
-    renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
+    drawActiveTrackDetails(item,lines){
+      const L=window.L;
+      for(const waypoint of item.waypoints||[]){
+        L.circleMarker([waypoint.lat,waypoint.lng],{radius:4,color:"#fff",weight:2,
+          fillColor:"#B91C1C",fillOpacity:1,interactive:false,className:"active-track-waypoint"}).addTo(this.projectTrackMarks);
+      }
+      const bounds=this.map.getPixelBounds(),origin=this.map.getPixelOrigin();
+      const view=L.bounds(bounds.min.subtract(origin),bounds.max.subtract(origin));
+      for(const chain of lines){
+        let distance=38;
+        for(let i=1;i<chain.length;i++){
+          const start=this.map.latLngToLayerPoint(chain[i-1]),end=this.map.latLngToLayerPoint(chain[i]);
+          const delta=end.subtract(start),length=Math.hypot(delta.x,delta.y);
+          const clipped=length&&L.LineUtil.clipSegment(start,end,view);
+          if(clipped){
+            const entry=start.distanceTo(clipped[0]),exit=start.distanceTo(clipped[1]);
+            const first=distance+Math.max(0,Math.ceil((entry-distance)/76))*76;
+            for(let at=first;at<=exit&&at<length;at+=76){
+              const point=start.add(delta.multiplyBy(at/length));
+              const arrow=document.createElement("span");
+              arrow.textContent="›";arrow.style.transform="rotate("+Math.atan2(delta.y,delta.x)+"rad)";
+              L.marker(this.map.layerPointToLatLng(point),{interactive:false,keyboard:false,pane:"shadowPane",
+                icon:L.divIcon({html:arrow.outerHTML,className:"active-track-arrow",iconSize:[16,16],iconAnchor:[8,8]})}).addTo(this.projectTrackMarks);
+            }
+          }
+          distance=((distance-length)%76+76)%76;
+        }
+      }
+    }
+    makeTrackDialogRoom(item,tap,dialog){
+      const rect=this.getContainer().getBoundingClientRect();
+      const bounds=window.L.bounds(item.chains.flat().map(([lat,lng])=>{
+        const {x,y}=this.project({lat,lng});return [x,y];
+      }));
+      const size=bounds.getSize();
+      const minTop=82+dialog.height+34,maxBottom=rect.height-45;
+      const full=size.x<=rect.width-96&&size.y<=maxBottom-minTop;
+      let anchor=tap,center=null,dx=0,dy=0;
+      const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+      if(full){
+        const points=item.chains.flat().map(([lat,lng])=>({lat,lng}));
+        center=this.unproject(bounds.getCenter());
+        const middle=bounds.getCenter().x;
+        anchor=points.reduce((best,p)=>{
+          const a=this.project(p),b=this.project(best);
+          return a.y<b.y||a.y===b.y&&Math.abs(a.x-middle)<Math.abs(b.x-middle)?p:best;
+        },points[0]);
+        dx=clamp(0,48-bounds.min.x,rect.width-48-bounds.max.x);
+        dy=clamp(0,minTop-bounds.min.y,maxBottom-bounds.max.y);
+      }else{
+        const p=this.project(tap);
+        dx=clamp(p.x,48,rect.width-48)-p.x;
+        dy=clamp(p.y,Math.min(minTop,maxBottom),maxBottom)-p.y;
+      }
+      if(dx||dy)this.panBy({x:-dx,y:-dy},{animate:false});
+      return {anchor,center};
+    }
+    renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},activeTrackId,onTrackPress,isTrackPressActive=()=>false,ignoreTrackClick=()=>false,
       onRiverLine=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){
       // Keep exactly one viewport listener across redraws; do not recreate
       // geometry layers on map pan/zoom, only reposition lightweight labels.
       if(!this.riverLabelMoveHandler){
         this.riverLabelMoveHandler=()=>this.updateFeatureLabels();
-        this.trackZoomHandler=()=>this.updateProjectTrackMarks();
-        this.map.on("zoomend",this.trackZoomHandler);
+        this.trackZoomHandler=()=>{if(!isTrackPressActive())this.updateProjectTrackMarks();};
+        this.map.on("zoomend moveend",this.trackZoomHandler);
         this.map.on("moveend zoomend resize",this.riverLabelMoveHandler);
       }
       this.cancelAreaOverlap();
@@ -1233,9 +1305,10 @@
       this.projectTrackEntries=[];
       for(const river of rivers){
         const color=river.kind!=="track"&&/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
-        this.drawProjectLine(riverPaths,river,color,onRiverLine,flashIds?.has("rivers:"+river.id));
+        const active=river.kind==="track"&&river.id===activeTrackId;
+        this.drawProjectLine(riverPaths,river,active?"#B91C1C":color,onRiverLine,flashIds?.has("rivers:"+river.id),false,onTrackPress,ignoreTrackClick);
         if(river.kind==="track"){
-          this.projectTrackEntries.push({item:river,onTap:onRiverLine});
+          this.projectTrackEntries.push({item:river,onTap:onRiverLine,onTrackPress,ignoreTrackClick,active});
           continue;
         }
         if((river.chains||[]).some(chain=>chain.length>=2)){
@@ -1302,7 +1375,7 @@
       this.areaOverlapResult=null;
       if(this.riverLabelMoveHandler)
         this.map.off("moveend zoomend resize",this.riverLabelMoveHandler);
-      if(this.trackZoomHandler)this.map.off("zoomend",this.trackZoomHandler);
+      if(this.trackZoomHandler)this.map.off("zoomend moveend",this.trackZoomHandler);
       this.riverNameMarkers=[];
       this.areaNameMarkers=[];
       this.map.remove();

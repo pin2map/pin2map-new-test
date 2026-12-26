@@ -9,9 +9,9 @@ test("opening either object editor always closes competing object dialogs first"
  const app=read("app.js");
  assert.match(app,/function openGeometryEditor\(type,item,position\)\{[\s\S]*?closeAllMapMenus\(\);[\s\S]*?geometryEditor\.show\(/);
  const selection=read("ui/pin-selection-controller.js");
- assert.match(app,/function selectPin\(id\)\{pinSelection\.select\(id\);\}/);
+ assert.match(app,/function selectPin\(id\)\{[\s\S]*?pinSelection\.select\(id\);/);
  assert.match(selection,/select\(id\)\{\s*this\.closeMapMenus\(\);\s*this\.getPinOverlap\(\)\?\.close\(\);\s*this\.selectPinUseCase\(id\)/);
- assert.match(app,/selectPinUseCase:id=>\{if\(id\)clearSearchObject\(\);return pinSession\.select\(id\);\}/);
+ assert.match(app,/selectPinUseCase:id=>\{\s*if\(id\)\{\s*clearSearchObject\(\);[\s\S]*?return pinSession\.select\(id\);\s*\}/);
  // v295: closing competing editors must NOT terminate the active object search.
  const areaOpen=app.split("function openGeometryEditor(type,item,position){")[1].split("function saveGeometry(")[0];
  const pinOpen=selection.split("select(id){")[1].split("handleMarkerTap(")[0];

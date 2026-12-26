@@ -248,22 +248,23 @@
       note.setAttribute("aria-modal","true");note.setAttribute("aria-label","Flächen Kommentare");
       const header=doc.createElement("header");header.className="pin-note-editor-header";
       const title=doc.createElement("strong");title.id="geometryNoteEditorTitle";
-      header.append(title);
+      const mode=doc.createElement("button");mode.type="button";mode.className="dialog-button pin-note-mode";
+      mode.textContent="Ändern";header.append(title,mode);
       const text=doc.createElement("div");text.id="geometryNoteEditorText";
       text.className="note-link-field";text.contentEditable="true";text.setAttribute("role","textbox");
       text.setAttribute("aria-multiline","true");
-      text.dataset.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Flächenkommentar bearbeiten");
+      text.dataset.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Objektnotizen bearbeiten");
       const foot=doc.createElement("footer");foot.className="pin-note-editor-actions";
       const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";date.textContent="Datum";
       const time=doc.createElement("button");time.id="geometryNoteInsertTime";time.type="button";time.textContent="Zeit";
       const space=doc.createElement("span");space.className="pin-note-editor-spacer";
-      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.type="button";done.textContent="Fertig";
+      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-dismiss";done.type="button";done.textContent="Fertig";
       foot.append(date,time,space,done);note.append(header,text,foot);doc.body.append(note);
       this.noteNodes={pinMobileNoteEditor:note,pinNoteEditorTitle:title,pinNoteEditorText:text,
-        pinNoteInsertDate:date,pinNoteInsertTime:time,pinNoteEditorDone:done};
+        pinNoteInsertDate:date,pinNoteInsertTime:time,pinNoteEditorDone:done,pinNoteEditorMode:mode};
       if(root.Pin2MapPinNoteEditor){
         this.noteEditor=new root.Pin2MapPinNoteEditor({
-          getElement:id=>this.noteNodes[id],document:doc,
+          getElement:id=>this.noteNodes[id],document:doc,mobileReadingMode:true,
           onChange:(value,noteLinks)=>{if(this.model){
             this.inlineNotes.setContent(value,noteLinks);this.update({note:value,noteLinks});}},
           onClose:()=>{}
@@ -272,7 +273,7 @@
         this.core.bindNoteLaunch({
           textarea:this.notesInput,expand:this.expandButton,editor:this.noteEditor,
           getName:()=>this.model?.name||"",getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
-          closeTransient:()=>this.dismissPopup(),
+          closeTransient:()=>this.dismissPopup(),tapToExpandOnMobile:true,
           matchMedia:query=>this.doc.defaultView?.matchMedia?.(query)
         });
       }
@@ -326,6 +327,9 @@
       this.layerButton.setAttribute("aria-label","Ebene: "+(this.layers.find(l=>l.id===item.layerId)?.name||"Privat"));
       this.nameInput.value=item.name||"";
       this.inlineNotes.setContent(item.note,item.noteLinks);
+      const noteType=kind==="track"?"Track-Notizen":this.notesLegend.textContent;
+      this.noteNodes.pinMobileNoteEditor.setAttribute("aria-label",noteType);
+      this.noteNodes.pinNoteEditorText.setAttribute("aria-label",noteType+" bearbeiten");
       this.renderTags();
       this.panel.classList.remove("hidden");
       this.fitArea.classList.toggle("hidden",!this.onFitArea||!showFit);
@@ -346,16 +350,20 @@
         viewportWidth:this.doc.defaultView.innerWidth,
         viewportHeight:this.doc.defaultView.innerHeight
       });
-      this.panel.style.left=geometry.panel.left+"px";
+      const centered=Number.isFinite(screen.centerX);
+      const left=centered?Math.max(8,Math.min(screen.centerX-rect.left-geometry.panel.width/2,
+        rect.width-geometry.panel.width-8)):geometry.panel.left;
+      const tipLeft=centered?Math.max(12,Math.min(screen.x-rect.left-left,geometry.panel.width-12)):geometry.tip.left;
+      this.panel.style.left=left+"px";
       this.panel.style.top=geometry.panel.top+"px";
-      this.tip.style.left=geometry.tip.left+"px";
+      this.tip.style.left=tipLeft+"px";
       // CSS bottom:-14px attaches the 15px triangle to the LIVE panel edge.
       // Never use a stale offsetHeight from before the final browser layout.
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
     }
     close(notify=true){
-      this.trackAnchor=null;
+      this.trackAnchor=null;this.trackCenter=null;
       if(notify)this.onClose();
       this.dismissPopup();
       this.deleteController?.close();

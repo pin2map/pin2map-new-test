@@ -106,7 +106,9 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const notePanel=editor.noteNodes.pinMobileNoteEditor.getBoundingClientRect();
       const noteText=editor.noteNodes.pinNoteEditorText.getBoundingClientRect();
       const noteStyles=getComputedStyle(editor.noteNodes.pinNoteEditorText);
-      const noteDoneColor=getComputedStyle(editor.noteNodes.pinNoteEditorDone).backgroundColor;
+      if(editor.noteEditor.reading)editor.noteNodes.pinNoteEditorMode.click();
+      const confirmation=editor.noteEditor.desktop?editor.noteNodes.pinNoteEditorDone:editor.noteNodes.pinNoteEditorMode;
+      const noteDoneColor=getComputedStyle(confirmation).backgroundColor;
       const noteViewport={width:innerWidth,height:innerHeight};
       editor.noteNodes.pinNoteEditorText.textContent="Mehrzeilige Notiz";
       editor.noteNodes.pinNoteEditorText.dispatchEvent(new Event("input",{bubbles:true}));
@@ -221,7 +223,12 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const rect=await mobileEditor.boundingBox();
       if(viewport.width<=390)assert.ok(Math.abs(rect.width-viewport.width)<=1.5,
         "Mobile note editor must occupy visual viewport width");
-      await page.locator("[data-test-object-note-editor] .pin-note-editor-actions button:last-child").click();
+      const mode=mobileEditor.locator("footer .pin-note-mode");
+      if(await mode.textContent()==="Ändern")await mode.click();
+      await mode.click();
+      assert.equal(await mode.textContent(),"Ändern");
+      assert.equal(await mobileEditor.isVisible(),true);
+      await mobileEditor.locator("header #geometryNoteEditorDone").click();
       assert.equal(await mobileEditor.isHidden(),true);
      }else{
       assert.equal(await mobileEditor.isHidden(),true,

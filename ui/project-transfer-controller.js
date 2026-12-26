@@ -304,10 +304,13 @@
       try{
         const mode=this.pending.addOnly?"obsidian":choice;
         const previousPinCount=this.getProject().pins.length;
+        const existingLines=this.pending.gpx&&mode==="add"?new Set((this.getProject().rivers||[]).map(line=>line.id)):null;
+        const gpx=this.pending.gpx;
         const next=await this.session.commit(mode,this.pending.project,this.pending.filename,{ownedIncoming:true});
         committed=true;
         this.close();
-        await this.onApplied(next,mode,previousPinCount);
+        const importedTracks=gpx?(next.rivers||[]).filter(line=>line.kind==="track"&&!existingLines?.has(line.id)):[];
+        await this.onApplied(next,mode,previousPinCount,importedTracks);
         this.onNotice(mode==="obsidian"?"Pins zu Privat hinzugefügt":
           mode==="add"?"Objekte in neue Ebene importiert":"Projekt vollständig ersetzt");
       }catch(error){

@@ -309,6 +309,13 @@
       this.setLinkMode(false);
       const editor=this.el("pinMobileNoteEditor");
       this.desktop=Boolean(desktop);
+      if(this.modeButton){
+        const header=editor.querySelector(".pin-note-editor-header");
+        const actions=editor.querySelector(".pin-note-editor-actions");
+        const done=this.el("pinNoteEditorDone");
+        if(this.desktop){header.append(this.modeButton);actions.append(done);}
+        else{header.append(done);actions.append(this.modeButton);}
+      }
       if(this.modeButton)this.modeButton.hidden=this.desktop;
       this.el("pinNoteEditorDone").textContent=this.desktop?"Fertig":"Schließen";
       editor.classList.toggle("is-desktop",this.desktop);

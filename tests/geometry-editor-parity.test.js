@@ -37,16 +37,17 @@ class Element{
   blur(){this.focused=false;}
   setSelectionRange(a,b){this.selectionStart=a;this.selectionEnd=b;}
   click(){this.listeners.click?.({preventDefault(){},stopPropagation(){}});}
+  querySelector(selector){return this.children.find(child=>child.className===""+selector.slice(1));}
   closest(){return null;}
 }
 function fixture(){
   const nodes=[],app=new Element("main");
-  const doc={body:new Element("body"),createElement:t=>{const e=new Element(t);nodes.push(e);return e;},
+  const doc={body:new Element("body"),createElement:t=>{const e=new Element(t);e.ownerDocument=doc;nodes.push(e);return e;},
     createTextNode:text=>({textContent:text}),createTreeWalker:()=>({nextNode:()=>null}),
     getSelection:()=>null,createRange:()=>({}),
     getElementById:id=>id==="app"?app:null,
     addEventListener(){},
-    defaultView:{innerWidth:900,innerHeight:700,visualViewport:{width:900,height:700,
+    defaultView:{addEventListener(){},innerWidth:900,innerHeight:700,visualViewport:{width:900,height:700,
       offsetTop:0,offsetLeft:0,addEventListener(){}},
       matchMedia:()=>({matches:false})}
   };
