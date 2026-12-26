@@ -121,6 +121,9 @@ async function seed(page){
      assert.equal(await marker.count(),2);
      await panel.getByRole("button",{name:"Museum Karlsruhe",exact:true}).click();
      await page.getByRole("button",{name:"Suchansicht verwerfen"}).waitFor();
+     const controls=await page.locator(".guided-map-actions button").evaluateAll(buttons=>
+      buttons.map(button=>[button.offsetWidth,button.offsetHeight,getComputedStyle(button).borderRadius]));
+     assert.deepEqual(controls,[[48,48,"50%"],[48,48,"50%"]]);
      assert.equal(await marker.count(),3);
      assert.equal(await page.locator("#searchClear").isHidden(),true);
      assert.equal(await page.locator("#pinPanel").isHidden(),true);

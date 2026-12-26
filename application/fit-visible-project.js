@@ -33,12 +33,12 @@
     for(const point of chain)if(Array.isArray(point))push(point[0],point[1]);
   return positions;
  }
- function fit({project,pinFilter,currentFilter,mapPort,layerId,onFit=()=>{}}){
+ function fit({project,pinFilter,currentFilter,mapPort,layerId,padding=[35,35],onFit=()=>{}}){
   const points=visiblePoints(project,pinFilter,currentFilter,layerId);
   if(!points.length)return false;
   if(points.length===1)mapPort.setView({center:{lat:points[0][0],lng:points[0][1]},
     zoom:Math.max(mapPort.getViewport().zoom,13)},{animate:false});
-  else mapPort.fitBounds(points,{padding:[35,35],maxZoom:15,animate:false});
+  else mapPort.fitBounds(points,{padding,maxZoom:15,animate:false});
   onFit();return true;
  }
  function distance(hit,center){

@@ -3908,7 +3908,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-search svg,.guided-search img,.guided-map-actions svg{
   width:20px;height:20px;flex:none;
 }
-.guided-search button{
+#app .guided-search button{
   background:transparent;color:inherit;text-align:left;border-radius:0;
 }
 .guided-search button:hover{background:#edf4fc}
@@ -3916,17 +3916,17 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 9px;
   border-radius:9px;background:#e6eff9;overflow:hidden}
 .guided-scope button{text-align:center;padding:6px 2px;min-height:34px;font-size:14px;color:#164980}
-.guided-scope button[aria-pressed=true],.guided-selected button{
+.guided-scope button[aria-pressed=true],#app .guided-selected button{
   background:#0869c9;color:#fff;
 }
-.guided-scope button[aria-pressed=true]{border-radius:9px;font-weight:700}
+#app .guided-scope button[aria-pressed=true]{border-radius:9px;font-weight:700}
 .guided-selected{display:flex;gap:6px;padding:5px 9px;overflow-x:auto;background:#f2f6fa}
-.guided-selected button,.guided-cloud button{
+#app .guided-selected button,#app .guided-cloud button{
   flex:none;border-radius:16px;padding:6px 11px;font-size:14px;
   min-height:32px;overflow-wrap:anywhere;max-width:100%;
 }
 .guided-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:9px}
-.guided-cloud button{background:#e2eefb;color:#164980}
+#app .guided-cloud button{background:#e2eefb;color:#164980}
 .guided-title{display:flex;min-height:44px;align-items:center;border-bottom:1px solid #d5e0ea}
 .guided-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 .guided-row{display:flex;min-height:44px;border-bottom:1px solid #d5e0ea}
@@ -3956,7 +3956,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-foot button+button{border-left:1px solid #d5e0ea}
 .guided-map-actions{position:absolute;z-index:1101;left:50%;transform:translateX(-50%);
   bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;gap:20px}
-.guided-map-actions button{display:grid;place-items:center;width:48px;height:48px;
+#app .guided-map-actions button{display:grid;place-items:center;width:48px;height:48px;
   border:1px solid #b5c3d0;border-radius:50%;padding:0;background:#fff;color:#c82f3b;box-shadow:var(--shadow)}
 .guided-map-actions button+button{color:#238344}
 #searchForm.guided-map-preview #searchClear{display:none}

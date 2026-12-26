@@ -1168,7 +1168,7 @@
     render:()=>{renderMarkers();renderGeometry();},
     onFit:selected=>{
       liveGps?.pause();
-      return fitVisibleProject.fit({project:selected,pinFilter,
+      return fitVisibleProject.fit({project:selected,pinFilter,padding:[60,80],
         mapPort:mapAdapter,onFit:updatePanelLayout});
     },
     cancelPlace:()=>searchForm.cancel(),
