@@ -258,7 +258,7 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#searchInput").fill("");
     assert.equal(await page.locator("#searchResults").isHidden(),true,
       "Clearing via the search input closes results");
-    step("mobile-safe search clear is explicit and cancels without submitting");
+    step("guided search abort clears text and focus without submitting");
     const searchClear=page.locator("#searchClear");
     assert.equal(await searchClear.isVisible(),true,"sole X remains visible without text");
     await page.locator("#searchInput").fill("Hamburg");
@@ -267,7 +267,8 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#searchInput").inputValue(),"");
     assert.equal(await searchClear.isVisible(),true,"X remains visible after clearing");
     assert.equal(await page.locator("#searchResults").isHidden(),true);
-    assert.equal(await page.locator("#searchInput").evaluate(el=>document.activeElement===el),true);
+    assert.equal(await page.locator("#searchInput").evaluate(el=>document.activeElement===el),false);
+    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
 
     step("basemap menu: switch, aria states, Escape, outside click and persistence");
     const picker=page.locator("#basemapButton");
