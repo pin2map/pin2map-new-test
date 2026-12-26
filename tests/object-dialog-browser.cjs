@@ -21,8 +21,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.goto(base,{waitUntil:"domcontentloaded",timeout:35000});
     await page.waitForFunction(()=>window.Pin2MapGeometryEditor&&window.Pin2MapPinNoteEditor&&
       window.Pin2MapObjectLayerPicker&&
-      window.Pin2MapObjectDeleteDialog&&window.Pin2MapObjectDialogCore&&
-      window.Pin2MapSearchTypeMenu?.CHOICES,
+      window.Pin2MapObjectDeleteDialog&&window.Pin2MapObjectDialogCore,
       null,{timeout:15000});
     for(const type of ["area","lake","river"]){
      if(type!=="area"){
