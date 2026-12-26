@@ -11,7 +11,7 @@ test("composition root owns only the bootstrap event listener",()=>{
  assert.equal(registrations.length,1,
   "New listeners belong in UI controllers; app.js may only bootstrap the application");
  assert.match(app,/document\.addEventListener\("DOMContentLoaded",init\)/);
- for(const file of ["ui/app-lifecycle-controller.js","ui/search-type-menu.js",
+ for(const file of ["ui/app-lifecycle-controller.js","ui/guided-search.js",
     "ui/map-interaction-controller.js","ui/pin-selection-controller.js"]){
   assert.ok(html.includes('src="./'+file+'"'),file+" must load in the app");
   assert.ok(sw.includes('"./'+file+'"'),file+" must load offline");

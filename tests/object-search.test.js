@@ -140,9 +140,9 @@ test("active search re-evaluates after every object save without moving the view
  const app=fs.readFileSync(path.resolve(__dirname,"../app.js"),"utf8");
  const search=fs.readFileSync(path.resolve(__dirname,"../ui/search-type-menu.js"),"utf8");
  assert.match(search,/if\(this\.searchMode\)this\.onSearch\(this\.searchOptions\(\)\)/);
- assert.match(app,/if\(objectSearchController\.view\)queueMicrotask\(/);
+ assert.match(app,/if\(objectSearchController\.view\|\|searchTypeMenu\?\.open\)queueMicrotask\(/);
  const owner=fs.readFileSync(path.resolve(__dirname,"../ui/object-search-controller.js"),"utf8");
- const refresh=owner.split("    refresh(){")[1].split("    fit(matches){")[0];
+ const refresh=owner.split("    refresh(){")[1].split("    present(matches,")[0];
  for(const expected of ["this.searchDomain.searchExpanded","this.getMenu()?.setResults(matches)",
    "this.render()","this.spotlight()?.schedule()"])
    assert.ok(refresh.includes(expected),expected);
@@ -282,4 +282,45 @@ test("fit to a selected layer uses its pins and falls back to its geometry only 
  };
  assert.deepEqual(visiblePoints(project,null,null,"a"),[[48,9]]);
  assert.deepEqual(visiblePoints(project,null,null,"c"),[[46,6],[46,7],[46.5,7]]);
+});
+
+test("guided search separates tag, note and name matches and keeps a unique map set",()=>{
+  const {guidedGroups}=require("../domain/object-search.js");
+  const project={
+    layers:[{id:"visible",visible:true},{id:"hidden",visible:false}],
+    tags:[{id:"field",name:"Bodenprobe"},{id:"nearby",name:"Museum"}],
+    pins:[
+      {id:"a",layerId:"visible",name:"Teterow",tagIds:["field"]},
+      {id:"b",layerId:"hidden",name:"Güstrow",note:"Bodenprobe vorhanden",tagIds:["field","nearby"]},
+      {id:"c",layerId:"visible",name:"Bodenprobe",note:"Bodenprobe geprüft"}
+    ],
+    rivers:[{id:"track",layerId:"visible",kind:"track",name:"Bodenprobe"}]
+  };
+  const result=guidedGroups(project,{query:"Bodenprobe",distance:hit=>hit.id==="c"?0:1});
+  assert.deepEqual(result.tags.map(tag=>tag.id),["field"]);
+  assert.deepEqual(result.groups.pins.map(hit=>hit.id),["c"]);
+  assert.deepEqual(result.groups.notes.map(hit=>hit.id),["c","b"]);
+  assert.deepEqual(result.groups.tracks.map(hit=>hit.id),["track"]);
+  assert.deepEqual(result.all.map(hit=>hit.id),["c","a","b","track"]);
+  const intersection=guidedGroups(project,{tagIds:["field","nearby"],includeHidden:false});
+  assert.deepEqual(intersection.all,[]);
+  assert.deepEqual(intersection.tags,[]);
+  assert.deepEqual(guidedGroups(project,{tagIds:["field"]}).tags.map(tag=>tag.id),["nearby"]);
+});
+
+test("guided scope follows layer membership and can offer 150 assigned tags",()=>{
+  const {guidedGroups}=require("../domain/object-search.js");
+  const tags=Array.from({length:150},(_,i)=>({id:"t"+i,name:"Tag "+i}));
+  const project={
+    layers:[{id:"visible",visible:true,objectVisibility:"areas"},{id:"hidden",visible:false}],
+    tags,
+    pins:[
+      {id:"a",layerId:"visible",name:"Baarle",address:"Teststraße 3",tagIds:tags.map(tag=>tag.id)},
+      {id:"b",layerId:"hidden",name:"Teststraße"}
+    ]
+  };
+  assert.equal(guidedGroups(project,{includeHidden:false}).tags.length,150);
+  const local=guidedGroups(project,{query:"Teststraße",includeHidden:false});
+  assert.deepEqual(local.groups.pins.map(hit=>[hit.id,hit.match]),[["a","address"]]);
+  assert.deepEqual(guidedGroups(project,{query:"Teststraße"}).all.map(hit=>hit.id),["a","b"]);
 });

@@ -41,7 +41,22 @@
   else mapPort.fitBounds(points,{padding:[35,35],maxZoom:15,animate:false});
   onFit();return true;
  }
- const api=Object.freeze({visiblePoints,fit});
+ function distance(hit,center){
+  if(!center)return Infinity;
+  const {type,object}=hit,layer={id:object.layerId,visible:true};
+  const collection=type==="lakes"?"areas":type;
+  const points=visiblePoints({layers:[layer],[collection]:[object]},filter);
+  if(!points.length)return Infinity;
+  const first=points[0];
+  let south=first[0],north=south,west=center.lng+((first[1]-center.lng+540)%360)-180,east=west;
+  for(const [lat,lng] of points){
+   south=Math.min(south,lat);north=Math.max(north,lat);
+   const nearby=center.lng+((lng-center.lng+540)%360)-180;
+   west=Math.min(west,nearby);east=Math.max(east,nearby);
+  }
+  return root.Pin2MapPlaceSearch.groundDistanceMeters(center,{lat:(south+north)/2,lon:(west+east)/2});
+ }
+ const api=Object.freeze({visiblePoints,fit,distance});
  root.Pin2MapFitVisibleProject=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

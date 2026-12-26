@@ -37,12 +37,12 @@ async function run(engine){
   await page.reload();
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
   const input=page.locator("#searchInput"),panel=page.locator("#searchResults");
-  const kind=page.locator("#searchTypeMenu .search-query-kind");
-  for(const [text,expected] of [["48.77, 9.18","Koordinate"],["NO-0150","Postleitzahl"],
-    ["Hauptstraße 20","Geografischer Name oder Adresse"],["HH","Kennzeichen oder geografischer Name"]]){
+  for(const [text,river] of [["48.77, 9.18",false],["NO-0150",false],
+    ["Hauptstraße 20",true],["HH",true]]){
     await input.fill(text);
-    await kind.waitFor({state:"attached"});
-    assert.equal(await kind.textContent(),expected);
+    const guided=page.locator("#searchTypeMenu");
+    assert.equal(await guided.getByRole("button",{name:"Geografische Suche"}).isVisible(),true);
+    assert.equal(await guided.getByRole("button",{name:"Fluss",exact:true}).isVisible(),river);
   }
   assert.deepEqual(queries,[],"Classification must not contact a provider before submit");
   await input.press("Enter");

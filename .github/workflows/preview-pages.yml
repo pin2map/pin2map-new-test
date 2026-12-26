@@ -53,10 +53,14 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/geometry-layer-webkit-regression.cjs
-      - name: REQUIRED single-column search chooser geometry in WebKit and Chromium
+      - name: REQUIRED guided search viewport and focus in WebKit and Chromium
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/search-chooser-webkit-browser.cjs
+      - name: REQUIRED guided search, result geometry and GPS in WebKit and Chromium
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+        run: node tests/object-search-browser.cjs
       - name: REQUIRED standard palette reset and persistence in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
@@ -494,7 +498,7 @@ jobs:
           PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/
         run: node tests/map-selector-alignment-browser.cjs
 
-      - name: Verify saved-object search and creation-day buttons on phone and desktop
+      - name: Verify published guided search and map presentation on phone, tablet and desktop
         working-directory: preview-source
         env:
           PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/

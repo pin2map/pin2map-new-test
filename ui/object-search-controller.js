@@ -36,6 +36,10 @@
     refresh(){
       const view=this.view;
       if(!view)return;
+      if(view.guided){
+        this.updateGuidedMatches(view.refresh());
+        return;
+      }
       const matches=this.searchDomain.searchExpanded(this.getProject(),{
         query:this.input().value.trim(),...view.options
       });
@@ -47,10 +51,28 @@
       this.spotlight()?.schedule();
       // Editing a result must not move the viewport.
     }
+    updateGuidedMatches(matches){
+      this.view={...this.view,matches,ids:new Set(matches.map(hit=>hit.type+":"+hit.id))};
+      this.doc.body.classList.toggle("object-search-active",matches.length>0);
+      this.render();
+      this.spotlight()?.setActive(matches.length>0&&!this.view.onlyHits);
+      this.spotlight()?.schedule();
+    }
+    present(matches,{onlyHits,refresh}){
+      this.cancelPlace();this.cancelGeometry();this.hidePlaceResults();
+      this.view={guided:true,onlyHits,refresh,query:this.input().value.trim()};
+      this.updateGuidedMatches(matches);
+      this.fit(matches);
+    }
+    setOnlyHits(onlyHits){
+      if(!this.view?.guided)return;
+      this.view.onlyHits=onlyHits;
+      this.updateGuidedMatches(this.view.matches);
+    }
     fit(matches){
       if(!matches.length)return;
       const project=this.getProject();
-      const selected={layers:project.layers.map(l=>({...l,visible:true})),
+      const selected={layers:project.layers.map(l=>({...l,visible:true,...(this.view?.guided?{objectVisibility:"all"}:{})})),
         pins:matches.filter(m=>m.type==="pins").map(m=>m.object),
         areas:matches.filter(m=>m.type==="areas"||m.type==="lakes").map(m=>m.object),
         rivers:matches.filter(m=>m.type==="rivers").map(m=>m.object)};

@@ -133,7 +133,7 @@
 <script defer src="./ui/pwa-refresh.js"></script>
 <script defer src="./ui/search-results.js"></script>
 <script defer src="./ui/search-form.js"></script>
-<script defer src="./ui/search-type-menu.js"></script>
+<script defer src="./ui/guided-search.js"></script>
 <script defer src="./ui/license-plate-panel.js"></script>
 <script defer src="./ui/temporary-layer-picker.js"></script>
 <script defer src="./ui/gps-location.js"></script>
@@ -201,7 +201,7 @@
 <body>
 <div id="app">
   <header class="topbar">
-    <form id="searchForm" class="search" autocomplete="off"><span id="riverSearchBusy" class="river-search-busy hidden" role="status" aria-label="Suche läuft"></span><input id="searchInput" type="search" placeholder="Suchen/Finden" aria-label="Suchen/Finden"><span id="objectSearchCount" class="object-search-count" role="status" aria-live="polite"></span><button type="button" id="searchClear" class="search-clear hidden" aria-label="Suchfeld leeren" title="Suchfeld leeren"><span aria-hidden="true">×</span></button><div id="searchTypeMenu" class="search-type-menu hidden" role="menu" aria-label="Suchart wählen"></div></form>
+    <form id="searchForm" class="search" autocomplete="off"><span id="riverSearchBusy" class="river-search-busy hidden" role="status" aria-label="Suche läuft"></span><input id="searchInput" type="search" placeholder="Suchen/Finden" aria-label="Suchen/Finden"><span id="objectSearchCount" class="object-search-count" role="status" aria-live="polite"></span><button type="button" id="searchClear" class="search-clear hidden" aria-label="Suchfeld leeren" title="Suchfeld leeren"><span aria-hidden="true">×</span></button><div id="searchTypeMenu" class="guided-search hidden"></div></form>
 
 
   </header>
@@ -441,7 +441,7 @@
 <p class="muted small">Löscht Projekt, Einstellungen und besuchte Kartenkacheln dieser App. Die Dateien für den PWA-Start bleiben erhalten.</p>
 </section>
 </div>
-<div id="settingsInterfaceContent" role="tabpanel" class="hidden"><label class="checkbox-line" for="showPinHitboxes"><input id="showPinHitboxes" type="checkbox" checked> Gelbe Trefferflächen um Pins anzeigen</label><p class="muted small">Nur die gelbe Test-Markierung wird ein- oder ausgeblendet. Die tatsächliche Tippfläche und der Autozoom bleiben unverändert. Diese Anzeige-Einstellung gilt nur auf diesem Gerät.</p>
+<div id="settingsInterfaceContent" role="tabpanel" class="hidden"><label class="checkbox-line"><input id="guidedKeepObjects" type="checkbox" checked> Andere Objekte bei der Suche sichtbar lassen</label><label class="checkbox-line" for="showPinHitboxes"><input id="showPinHitboxes" type="checkbox" checked> Gelbe Trefferflächen um Pins anzeigen</label><p class="muted small">Nur die gelbe Test-Markierung wird ein- oder ausgeblendet. Die tatsächliche Tippfläche und der Autozoom bleiben unverändert. Diese Anzeige-Einstellung gilt nur auf diesem Gerät.</p>
 <section class="color-settings-section"><h3>Standard-Farben</h3><p class="small">Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p><div id="standardColorGrid" class="settings-color-grid"></div><button id="resetStandardColors" type="button" class="secondary">Farben zurücksetzen</button></section>
 <section class="color-settings-section"><h3>Signal-Farben</h3><div id="signalColorGrid" class="settings-color-grid"></div></section>
 

@@ -42,11 +42,6 @@ async function fitSelectedArea(page,geometry){
 const poly={type:"Polygon",coordinates:[[
   [9.13,48.74],[9.23,48.74],[9.23,48.82],[9.13,48.82],[9.13,48.74]
 ]]};
-const modes=[
-  ["pin","map-pin"],
-  ["gps","locate-fixed"],
-  ["river","river.svg"]
-];
 const viewports=[
   {name:"desktop",width:1100,height:780,mobile:false},
   {name:"iphone",width:375,height:667,mobile:true}
@@ -121,70 +116,22 @@ const viewports=[
        return original.call(this,project);
      };
    });
-   // Focusing the search input opens the menu without clicking the magnifier.
    await page.locator("#searchInput").click();
    await page.locator("#searchTypeMenu").waitFor({state:"visible",timeout:5000});
-   // A popup inside overflow:hidden was previously reported visible by
-   // Playwright although its entire lower portion was clipped. Verify
-   // actual viewport geometry AND real pointer hit testing.
-   const chooserGeometry=await page.evaluate(()=>{
-     const menu=document.querySelector("#searchTypeMenu");
-     const trigger=document.querySelector("#searchForm").getBoundingClientRect();
-     const app=document.querySelector("#app").getBoundingClientRect();
-     const rect=menu.getBoundingClientRect();
-     const first=menu.querySelector(".search-type-choice").getBoundingClientRect();
-     const at=document.elementFromPoint(first.left+first.width/2,first.top+first.height/2);
-     return {rect:{left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom},
-       triggerBottom:trigger.bottom,triggerCenter:trigger.left+trigger.width/2,
-       menuCenter:rect.left+rect.width/2,appRight:app.right,appBottom:app.bottom,
-       hit:at?.closest?.(".search-type-choice")?.dataset.searchType||null,
-       parentId:menu.parentElement?.id};
-   });
-   assert.equal(chooserGeometry.parentId,"app","Search chooser must escape clipped form");
-   assert.ok(chooserGeometry.rect.top>=chooserGeometry.triggerBottom-1&&
-     chooserGeometry.rect.right<=chooserGeometry.appRight+1&&
-     chooserGeometry.rect.bottom<=chooserGeometry.appBottom+1&&
-     Math.abs(chooserGeometry.triggerCenter-chooserGeometry.menuCenter)<2,
-     "Search chooser must be fully visible BELOW the search field: "+JSON.stringify(chooserGeometry));
-   assert.equal(chooserGeometry.hit,"pin",
-     "First search option must be clickable at its visual center");
-   // The cancel × must be precisely centered, even with Safari font metrics.
    await page.locator("#searchInput").fill("S");
    await page.locator("#searchClear").waitFor({state:"visible"});
    assert.equal(await page.locator("#searchClear span").evaluate(el=>{
      const b=getComputedStyle(el,"::before"),a=getComputedStyle(el,"::after");
      return b.left==="11.5px"&&b.top==="11.5px"&&
-       a.left==="11.5px"&&a.top==="11.5px"&&
-       getComputedStyle(el).fontSize==="0px";
-   }),true,"Search clear × must use centered CSS strokes, not a font baseline");
-   await page.screenshot({path:"geometry-browser-artifacts/"+view.name+"-search-menu.png"});
-   assert.equal(await page.locator(".search-type-choice").count(),4,"Three geographic choices plus saved marker search");
-   assert.equal(await page.locator(".search-type-choice.is-selected").count(),0,"Opening must not prehighlight Pin");
-   for(let i=0;i<modes.length;i++){
-     const option=page.locator(".search-type-choice").nth(i);
-     assert.equal(await option.locator((i<=1)?"svg":"img").count(),1,
-       "Missing icon "+modes[i][1]);
-     assert.equal(await option.locator("kbd").count(),0);
-     assert.equal(await option.locator("strong").innerText(),["S","L","F"][i]);
-     assert.equal(await option.locator("strong").evaluate(el=>
-       getComputedStyle(el).textDecorationLine.includes("underline")),true);
-     if(i===1)assert.equal(await option.locator("span").first().innerText(),"GPS-Location");
-   }
-   assert.equal(await page.locator("#searchTypeMenu").evaluate(el=>getComputedStyle(el).backgroundColor),
-     "rgb(255, 255, 255)");
+       a.left==="11.5px"&&a.top==="11.5px"&&getComputedStyle(el).fontSize==="0px";
+   }),true,"Search clear × must use centered CSS strokes");
    await page.keyboard.press("Tab");
-   assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"pin");
-   await page.keyboard.press("ArrowDown");
-   assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"gps");
-   await page.keyboard.press("ArrowDown");
-   assert.equal(await page.locator(".search-type-choice.is-selected").getAttribute("data-search-type"),"river");
-   await page.locator("#searchInput").focus();
+   assert.equal(await page.locator('[data-search-type="pin"]').evaluate(el=>el===document.activeElement),true);
    await page.keyboard.press("Escape");
    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
    await page.locator("#searchInput").fill("");
    await page.keyboard.press("Enter");
-   assert.equal(await page.locator("#searchTypeMenu").isHidden(),true,
-     "Enter from the input launches default Pin search and closes chooser");
+   assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
    // GPS permission and coordinates are controlled within this isolated context.
    await context.grantPermissions(["geolocation"],{origin:new URL(base).origin});
    await context.setGeolocation({latitude:47.6501,longitude:9.1802,accuracy:8});
@@ -345,15 +292,15 @@ const viewports=[
      throw Error("Missing persisted Privat area: "+name);
    }
    await page.locator("#searchInput").fill("TT");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Bodenseekreis"}).first().click();
    await waitForSavedPlateArea("🇩🇪 TT (Bodenseekreis)");
    await page.locator("#searchInput").fill("RV");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Landkreis Ravensburg"}).first().click();
    await waitForSavedPlateArea("🇩🇪 RV (Landkreis Ravensburg)");
    await page.locator("#searchInput").fill("ÜB");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"ÜB"}).first().click();
    await page.locator("#searchResults .result")
      .filter({hasText:"Landkreis Sigmaringen"}).first().waitFor({state:"visible",timeout:12000});
@@ -372,7 +319,7 @@ const viewports=[
        !plateSnapshot.some(area=>area.name===name)),[],
      "Each individually selected and persisted jurisdiction must remain stored");
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    assert.equal(await page.locator(".p2m-plate-label").count(),0);
    // Registration jurisdiction is not necessarily the namesake city.
    // KN = Landkreis Konstanz; an equally named city polygon must not win.
@@ -398,7 +345,7 @@ const viewports=[
        ])});
    });
    await page.locator("#searchInput").fill("KN");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    const kn=page.locator("#searchResults .result")
      .filter({hasText:"Landkreis Konstanz"}).first();
    await kn.waitFor({state:"visible",timeout:12000});
@@ -410,7 +357,7 @@ const viewports=[
      finally{db.close();}
    }),4,"The verified KN Landkreis is stored directly in Privat");
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    assert.equal(await page.locator(".p2m-plate-label").count(),0,
      "Next search removes temporary Landkreis KN polygon");
    // A single German prefix can belong to a city and a separate county.
@@ -430,7 +377,7 @@ const viewports=[
      }])});
    });
    await page.locator("#searchInput").fill("KA");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result")
      .filter({hasText:"Stadt und Landkreis Karlsruhe"}).first().click();
    const kaChoices=page.locator("#searchResults .result");
@@ -440,7 +387,7 @@ const viewports=[
    await kaChoices.filter({hasText:"Landkreis Karlsruhe"}).first().click();
    await waitForSavedPlateArea("🇩🇪 KA (Landkreis Karlsruhe)");
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    assert.equal(await page.locator(".p2m-plate-label").count(),0,
      "New plate search removes selected temporary city/county preview");
    // The offline catalog yields multiple regions; a boundary must match
@@ -455,7 +402,7 @@ const viewports=[
      ])});
    });
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    const candidates=page.locator("#searchResults .result");
    await candidates.first().waitFor({state:"visible"});
    assert.ok(await candidates.count()>=2);
@@ -483,11 +430,11 @@ const viewports=[
    await page.waitForFunction(()=>document.querySelector("#searchInput")&&
      document.querySelector(".leaflet-container"),null,{timeout:15000});
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Berlin"}).first().click();
    await waitForSavedPlateArea("🇩🇪 B (Berlin)");
    await page.locator("#searchInput").fill("Testfläche");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    assert.equal(await page.evaluate(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).areas.some(a=>a.name==="🇩🇪 B (Berlin)");}
@@ -511,7 +458,7 @@ const viewports=[
    await page.waitForFunction(()=>document.querySelector("#searchInput")&&
      document.querySelector(".leaflet-container"),null,{timeout:15000});
    await page.locator("#searchInput").fill("Testfläche");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").first()
      .waitFor({state:"visible",timeout:12000});
    assert.equal(await page.locator('.result-area-symbol[src$="03-state.svg"]').count(),1);
@@ -837,7 +784,7 @@ const viewports=[
      await page.locator("#settingsButton").click();
      await page.locator("#searchInput").click();
      await page.locator("#searchTypeMenu").waitFor({state:"visible"});
-     await clickMap();
+     await page.keyboard.press("Escape");
      assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
      assert.equal(await contextMenu.isHidden(),true);
      await clickMap();
@@ -886,8 +833,7 @@ const viewports=[
    }
    await page.locator("#searchInput").click();
    assert.equal(await contextMenu.isHidden(),true);
-   // Clicking the search field opens creation choices. Saved marker search is the final option.
-   assert.equal(await page.locator('.search-type-choice[data-search-type="objects"]').isVisible(),true);
+   assert.equal(await page.locator("#searchTypeMenu").isVisible(),true);
    await page.keyboard.press("Escape");
    assert.equal(await page.locator("#searchTypeMenu").isHidden(),true);
 
@@ -1176,7 +1122,7 @@ const viewports=[
      await route.fallback();
    });
    await page.locator("#searchInput").fill("HVL");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator('#searchResults .result').filter({hasText:"HVL"}).first().click();
    try{
    await adoptTemporaryObject(".p2m-temporary-pin","pins","HVL");
@@ -1217,7 +1163,7 @@ const viewports=[
    },null,{timeout:12000});
    await page.locator("#closePin").click();
    await page.locator("#searchInput").fill("GU");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    await page.locator("#searchResults .result").filter({hasText:"Graz"}).first().click();
    await adoptTemporaryObject(".p2m-temporary-pin","pins","GU");
    assert.equal(await page.locator("#pinPanel").isHidden(),true);
@@ -1225,7 +1171,7 @@ const viewports=[
      pin.layerId==="private"&&pin.name.includes("GU")&&pin.name.includes("Gratkorn")),
      "GU geographic fallback");
    await page.locator("#searchInput").fill("B");
-   await page.locator('.search-type-choice[data-search-type="pin"]').click();
+   await page.locator('[data-search-type="pin"]').click();
    assert.equal(await page.evaluate(async()=>{
      const db=await window.Pin2MapIndexedDBProjectStore.open();
      try{return (await db.loadProject()).pins.some(pin=>pin.name.includes("Gratkorn"));}

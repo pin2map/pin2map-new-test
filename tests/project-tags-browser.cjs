@@ -78,12 +78,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       assert.equal(await page.getByRole("textbox",{name:"Schlagwort Service 2026 umbenennen"}).inputValue(),"Service 2026");
       await page.locator('[data-close="settingsPanel"]').click();
       await page.locator("#searchInput").click();
-      await page.locator('[data-search-type="objects"]').click();
-      await page.locator("#searchTagField").click();
-      await picker.getByRole("checkbox",{name:"Service 2026"}).check();
-      assert.match(await page.locator("#objectSearchCount").textContent(),/^1 Pin/);
-      await picker.getByLabel("Schlagwörter verknüpfen").selectOption("or");
-      await picker.getByRole("button",{name:"Fertig"}).click();
+      const search=page.locator("#searchTypeMenu");
+      await search.getByRole("button",{name:"Service 2026",exact:true}).click();
+      assert.equal(await search.locator(".guided-category").filter({hasText:"Pins"}).locator(".guided-count").innerText(),"1");
+      assert.equal(await search.getByRole("button",{name:"Service 2026 entfernen"}).isVisible(),true);
       console.log(engine.name(),"Routing-Unterdialog, Schlagwortzuordnung, Umbenennen und Suche bestanden");
     }finally{await browser.close();}
   }

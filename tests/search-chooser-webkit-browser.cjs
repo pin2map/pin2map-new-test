@@ -1,93 +1,63 @@
 "use strict";
-/* Device-geometry contract: the desktop-approved one-column chooser must
- * remain fully visible whenever there is space above a simulated iOS keyboard.
- * Run independently in Chromium AND WebKit, before and after publication. */
-const assert=require("node:assert/strict");
-const fs=require("node:fs");
+const assert=require("node:assert/strict"),fs=require("node:fs");
 const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
-const cases=[
- {name:"iphone375",width:375,height:812,keyboardTop:545},
- {name:"iphone390",width:390,height:844,keyboardTop:570},
- {name:"ipad820",width:820,height:1180,keyboardTop:810},
- {name:"desktop",width:1280,height:800,keyboardTop:null}
-];
-fs.mkdirSync("search-chooser-regression-artifacts",{recursive:true});
+const cases=[[320,568,330],[390,844,522],[667,375,235],[820,1180,800],[1180,820,570],[1280,800,0]];
+const artifact="search-chooser-regression-artifacts";
+fs.mkdirSync(artifact,{recursive:true});
 (async()=>{
- for(const [engine,type] of [["chromium",chromium],["webkit",webkit]]){
-  const browser=await type.launch({headless:true,args:engine==="chromium"?["--no-sandbox"]:[]});
+ for(const engine of [chromium,webkit]){
+  const browser=await engine.launch({headless:true});
   try{
-   for(const specimen of cases){
-    const ctx=await browser.newContext({
-     viewport:{width:specimen.width,height:specimen.height},
-     isMobile:specimen.name!=="desktop",hasTouch:specimen.name!=="desktop",
-     serviceWorkers:"block"
-    });
-    const page=await ctx.newPage();
+   for(const [width,height,keyboard] of cases){
+    const touch=width!==1280;
+    const context=await browser.newContext({viewport:{width,height},hasTouch:touch,isMobile:touch,serviceWorkers:"block"});
     try{
-     await page.goto(base,{waitUntil:"domcontentloaded",timeout:35000});
-     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true",null,{timeout:30000});
-     await page.locator("#searchInput").click();
-     await page.locator("#searchTypeMenu").waitFor({state:"visible"});
-     const measure=()=>page.evaluate(()=>{
-      const menu=document.querySelector("#searchTypeMenu");
-      const field=document.querySelector("#searchForm");
-      const m=menu.getBoundingClientRect(),f=field.getBoundingClientRect();
-      const nodes=[...menu.querySelectorAll(".search-type-choice")];
-      const choices=nodes.map(x=>{let r=x.getBoundingClientRect();return {
-       top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,
-       label:x.innerText.trim()
-      };});
-      return {menu:{top:m.top,bottom:m.bottom,left:m.left,right:m.right,height:m.height},
-       field:{top:f.top,bottom:f.bottom,left:f.left,right:f.right},
-       choices,display:getComputedStyle(menu).display,position:getComputedStyle(menu).position,
-       listDirection:getComputedStyle(menu.querySelector(".search-creation-choices")).flexDirection,
-       scrollHeight:menu.scrollHeight,clientHeight:menu.clientHeight};
-     });
-     const verify=(data,stage,bottom)=>{
-      const tag=engine+" "+specimen.name+" "+stage;
-      assert.equal(data.position,"fixed",tag+" fixed overlay");
-      assert.equal(data.listDirection,"column",tag+" one column");
-      assert.equal(data.choices.length,4,tag+" four options");
-      assert.ok(data.menu.top>=data.field.bottom+7,tag+" menu below search "+JSON.stringify(data));
-      assert.ok(data.menu.bottom<=bottom+2,tag+" above keyboard "+JSON.stringify(data));
-      assert.ok(data.choices.every((r,i)=>i===0||
-       (r.top>=data.choices[i-1].bottom-1&&Math.abs(r.left-data.choices[0].left)<2)),
-       tag+" strict vertical list "+JSON.stringify(data));
-      assert.ok(data.choices.every(r=>r.height>=40),tag+" approved row height");
-      // In these test viewports all four rows FIT: scrolling or a tiny blank
-      // strip is a contract failure, even when all buttons exist in the DOM.
-      assert.ok(data.menu.height>=data.choices.reduce((sum,row)=>sum+row.height,0),tag+" must not collapse "+JSON.stringify(data));
-      assert.ok(data.clientHeight>=data.scrollHeight-2,tag+" full list visible");
-      assert.ok(data.choices.at(-1).bottom<=data.menu.bottom+1,tag+" last item actually visible");
-      assert.ok(Math.abs((data.menu.left+data.menu.right-data.field.left-data.field.right)/2)<12,
-       tag+" horizontally centered");
+     const page=await context.newPage(),errors=[];
+     page.on("pageerror",error=>errors.push(error.message));
+     await page.goto(base,{waitUntil:"domcontentloaded"});
+     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+     const input=page.locator("#searchInput"),panel=page.locator("#searchTypeMenu");
+     const tap=()=>touch?input.tap():input.click();
+     await tap();
+     await panel.getByText("Bisher keine Tags").waitFor();
+     assert.equal(await input.evaluate(el=>document.activeElement===el),false);
+     await tap();
+     assert.equal(await input.evaluate(el=>document.activeElement===el),true);
+     await input.fill("48356");
+     const footer=panel.getByRole("button",{name:"Geografische Suche"});
+     await footer.waitFor();
+     const verify=async bottom=>{
+      const rect=await panel.boundingBox(),field=await input.boundingBox(),action=await footer.boundingBox();
+      assert.ok(rect.y>=field.y+field.height&&rect.y+rect.height<=bottom+1);
+      assert.ok(rect.x>=0&&rect.x+rect.width<=width+1);
+      assert.ok(width<=480||rect.height<=410);
+      assert.ok(action.height>=44&&action.width>180);
+      assert.equal(await footer.evaluate(el=>{
+       const r=el.getBoundingClientRect();
+       return [r.left+4,r.right-4,(r.left+r.right)/2].every(x=>el.contains(document.elementFromPoint(x,r.top+r.height/2)));
+      }),true);
+      return action;
      };
-     verify(await measure(),"normal",specimen.height);
-     if(specimen.keyboardTop){
+     const original=await verify(height);
+     if(keyboard){
       await page.evaluate(h=>{
-       const fake={offsetLeft:0,offsetTop:0,width:innerWidth,height:h};
-       Object.defineProperty(window,"visualViewport",{configurable:true,value:fake});
+       Object.defineProperty(window,"visualViewport",{configurable:true,value:{offsetLeft:0,offsetTop:0,width:innerWidth,height:h}});
        window.dispatchEvent(new Event("resize"));
-      },specimen.keyboardTop);
-      verify(await measure(),"keyboard",specimen.keyboardTop);
-      // The exact v291 screenshot symptom: after an intermediate collapsed
-      // state, the real repositioning handler must recover full geometry.
+      },keyboard);
+      const constrained=await verify(keyboard);
+      assert.equal(constrained.width,original.width);
       await page.evaluate(()=>{
-       const menu=document.querySelector("#searchTypeMenu");
-       menu.style.maxHeight="0px";
+       document.querySelector("#searchTypeMenu").style.maxHeight="0px";
        window.dispatchEvent(new Event("resize"));
       });
-      verify(await measure(),"keyboard-recovered",specimen.keyboardTop);
-      await page.screenshot({path:
-       "search-chooser-regression-artifacts/"+engine+"-"+specimen.name+"-keyboard.png"});
-      await page.evaluate(()=>{delete window.visualViewport;window.dispatchEvent(new Event("resize"));});
-      verify(await measure(),"keyboard-dismissed",specimen.height);
+      await verify(keyboard);
      }
-     console.log("[chooser] PASS "+engine+" "+specimen.name+
-      " vertical geometry and keyboard recovery");
-    }finally{await ctx.close();}
+     await page.screenshot({path:artifact+"/"+engine.name()+"-"+width+"x"+height+"-postal.png"});
+     assert.deepEqual(errors,[]);
+     console.log(engine.name(),width,height,"guided viewport and focus passed");
+    }finally{await context.close();}
    }
   }finally{await browser.close();}
  }
-})().catch(e=>{console.error("[chooser] FAIL",e);process.exitCode=1;});
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -27,6 +27,8 @@
       const revealed=this.getRevealedIds();
       const isMatch=(type,id,layerId)=>{
         const layer=layers.get(layerId);
+        if(view?.guided&&view.ids.has((type==="tracks"?"rivers":type)+":"+id))return true;
+        if(view?.guided&&view.onlyHits)return false;
         if(layer&&revealed.has(type+":"+id))return true;
         if(mode!=="all"&&(mode!==type||!layer?.visible))return false;
         if(!filter.showsObject(layer,type==="areas"?"areas":"waters"))return false;
@@ -62,13 +64,13 @@
         // Canonical search IDs win; no older duplicate or unmatched hidden pin.
         for(const match of view.matches){
           const layer=layers.get(match.object.layerId);
-          if(match.type!=="pins"||seen.has(match.id)||!filter.showsObject(layer,"pins")||
-            mode!=="all"&&(mode!=="pins"||!layer?.visible))continue;
+          if(match.type!=="pins"||seen.has(match.id)||!view.guided&&
+            (!filter.showsObject(layer,"pins")||mode!=="all"&&(mode!=="pins"||!layer?.visible)))continue;
           visible.push(match.object);seen.add(match.id);
         }
       }
       const revealed=this.getRevealedIds();
-      if(revealed.size){
+      if(revealed.size&&!(view?.guided&&onlyHits)){
         const layers=new Set(project.layers.map(layer=>layer.id));
         for(const pin of project.pins){
           if(!seen.has(pin.id)&&layers.has(pin.layerId)&&revealed.has("pins:"+pin.id)){

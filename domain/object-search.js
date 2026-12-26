@@ -66,23 +66,9 @@
   if(!TYPES.includes(kind))throw new TypeError("Unknown object search type");
   const needle=text(String(query).trim());
   if(!needle&&!track&&!link&&!note&&!tagIds.length)return [];
-  const layers=new Map((project?.layers||[]).map(layer=>[layer.id,layer]));
-  const {showsObject}=filter();
-  const hits=[],seen=new Set();
-  for(const collection of ["pins","areas","rivers"]){
-   for(const object of project?.[collection]||[]){
-    if(!object?.id)continue;
-    // Identity is resolved BEFORE applying filters. Otherwise a stale
-    // duplicate record can resurrect a pin whose authoritative first
-    // record was edited to no longer match the active search.
-    const key=collection+":"+String(object.id);
-    if(seen.has(key))continue;
-    seen.add(key);
-    const layer=layers.get(object.layerId);
-    if(!includeHidden&&layer?.visible!==true)continue;
-    const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):collection;
-    if(!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
-    if(tagIds.length&&!tags().matches(object,tagIds,tagOperator))continue;
+  const hits=[];
+  for(const hit of candidates(project,{includeHidden,tagIds,tagOperator})){
+    const {type,object}=hit;
     const gpx=object.gpxAttachment||{};
     const hasTrack=Boolean(object.kind==="track"||gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);
@@ -97,10 +83,62 @@
     if(type==="pins"&&kind!=="all-name"&&kind!=="texts")fields.push(object.address);
     if(kind!=="all-name")fields.push(object.note);
     if(needle&&!fields.some(v=>text(v).includes(needle)))continue;
-    hits.push({type,id:object.id,object});
-   }
+    hits.push(hit);
   }
   return hits;
+ }
+ function* candidates(project,{includeHidden,tagIds,tagOperator,respectLayerObjectFilter=true}){
+  const layers=new Map((project?.layers||[]).map(layer=>[layer.id,layer]));
+  const {showsObject}=filter();
+  const seen=new Set();
+  for(const collection of ["pins","areas","rivers"]){
+   for(const object of project?.[collection]||[]){
+    if(!object?.id)continue;
+    // Identity is resolved BEFORE applying filters. Otherwise a stale
+    // duplicate record can resurrect a pin whose authoritative first
+    // record was edited to no longer match the active search.
+    const key=collection+":"+String(object.id);
+    if(seen.has(key))continue;
+    seen.add(key);
+    const layer=layers.get(object.layerId);
+    if(!includeHidden&&layer?.visible!==true)continue;
+    const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):collection;
+    if(respectLayerObjectFilter&&!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
+    if(tagIds.length&&!tags().matches(object,tagIds,tagOperator))continue;
+    yield {type,id:object.id,object};
+   }
+  }
+ }
+ function guidedGroups(project,{query="",tagIds=[],includeHidden=true,distance=()=>0}={}){
+  const needle=text(query).trim();
+  const groups={pins:[],areas:[],lakes:[],rivers:[],tracks:[],notes:[]};
+  const available=new Set(),tagMatches=new Set(),all=[];
+  const selected=new Set(tagIds);
+  const catalog=new Map(tags().list(project,"",{count:false}).map(tag=>[tag.id,tag]));
+  for(const tag of catalog.values()){
+   if(!selected.has(tag.id)&&(!needle||text(tag.name).includes(needle)))tagMatches.add(tag.id);
+  }
+  for(const hit of candidates(project,{includeHidden,tagIds,tagOperator:"and",respectLayerObjectFilter:false})){
+   const {object,type}=hit;
+   const name=needle?text(object.name).includes(needle):selected.size>0;
+   const address=Boolean(needle&&type==="pins"&&text(object.address).includes(needle));
+   const day=needle&&dateKey(object.createdAt);
+   const date=Boolean(day&&[text(object.createdAt),day,day.slice(8,10)+"."+day.slice(5,7)+"."+day.slice(0,4)]
+    .some(field=>field.includes(needle)));
+   const note=Boolean(needle&&text(object.note).includes(needle));
+   const tagged=object.tagIds?.some(id=>tagMatches.has(id));
+   for(const id of object.tagIds||[])if(tagMatches.has(id))available.add(id);
+   if(name||address||date)groups[object.kind==="track"?"tracks":type].push({
+    ...hit,match:name?"name":address?"address":"date"
+   });
+   if(note)groups.notes.push({...hit,match:"note"});
+   if(name||address||date||note||needle&&tagged)all.push(hit);
+  }
+  const distances=new Map(all.map(hit=>[hit.object,distance(hit)]));
+  const order=(a,b)=>(distances.get(a.object)??Infinity)-(distances.get(b.object)??Infinity);
+  for(const group of Object.values(groups))group.sort(order);
+  all.sort(order);
+  return {groups,all,tags:[...catalog.values()].filter(tag=>available.has(tag.id))};
  }
  function matchNavigationPins(pins,query){
   const terms=text(query).trim().split(/\s+/);
@@ -109,7 +147,7 @@
    return terms.every(term=>fields.some(field=>field.includes(term)));
   });
  }
- const api=Object.freeze({matchNavigationPins,search,searchExpanded,dateKey,calendarDay,TYPES});
+ const api=Object.freeze({matchNavigationPins,search,searchExpanded,guidedGroups,dateKey,calendarDay,TYPES});
  root.Pin2MapObjectSearch=api;
  if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

@@ -29,13 +29,9 @@ test("search-mode clear preserves exact reset, exit and refresh ordering",()=>{
 test("injected UI owner is connected to the existing composition and offline worker",()=>{
  const fs=require("node:fs"),path=require("node:path");
  const read=p=>fs.readFileSync(path.resolve(__dirname,"..",p),"utf8");
- const app=read("app.js"),menu=read("ui/search-type-menu.js");
- assert.match(app,/onClearStart:\(\)=>\{/);
- assert.match(app,/onClearFinish:\(\)=>searchForm\.updateClear\(\)/);
- assert.match(menu,/this\.clear\.addEventListener\("click"/);
- assert.match(menu,/this\.onClearStart\(\);/);
- assert.match(menu,/this\.onClearStart\(\);\s*this\.exitSearchMode\(\);/);
- assert.match(menu,/this\.onClearFinish\(\);/);
+ const app=read("app.js"),menu=read("ui/guided-search.js");
+ assert.match(app,/new window\.Pin2MapGuidedSearch/);
+ assert.match(menu,/this\.clearButton\.addEventListener\("click"/);
  assert.doesNotMatch(app,/\$\("searchClear"\)\.addEventListener\("click"/);
- assert.match(read("sw.js"),/"\.\/ui\/search-type-menu\.js"/);
+ assert.match(read("sw.js"),/"\.\/ui\/guided-search\.js"/);
 });

@@ -304,8 +304,7 @@
     document,getTags:(project,query)=>projectTags.list(project,query,{count:false}),getProject:()=>state,
     create:name=>{const tag=projectTags.create(state,uid(),name);save();return tag;}
   });
-  let pinTagField=null,searchTagField=null;
-  let tagFilter={tagIds:[],tagOperator:"and"};
+  let pinTagField=null;
   function makeObjectTagField(id,owner,getObject){
     return tagPicker.button(id,button=>{
       const object=getObject();
@@ -317,10 +316,6 @@
         if(object!==geometryEditor?.model||!geometryEditor.draft){save();renderMarkers();renderGeometry();}
       }});
     });
-  }
-  function resetTagFilter(){
-    tagFilter={tagIds:[],tagOperator:"and"};
-    if(searchTagField)tagPicker.summary(searchTagField,[]);
   }
   const pinDetails=new window.Pin2MapPinDetails({
     flushProject:()=>void persistence.flushOnHidden(),
@@ -673,6 +668,7 @@
         renderLayers();
         renderMarkers();
         if(objectSearchController.view)refreshObjectSearch();
+        searchTypeMenu?.render(searchTypeMenu.body.scrollTop);
         return true;
       }finally{app.inert=false;}
     };
@@ -682,23 +678,25 @@
   const save = () => {
     persistence.save();
     routeSession?.pinsChanged();
-    if(objectSearchController.view)queueMicrotask(()=>{
+    if(objectSearchController.view||searchTypeMenu?.open)queueMicrotask(()=>{
       if(objectSearchController.view)refreshObjectSearch();
+      if(searchTypeMenu?.open)searchTypeMenu.render(searchTypeMenu.body.scrollTop);
     });
   };
   const dbWrite = () => persistence.writeNow();
   function persistViewport() {
-    if(notesMapView)return;
+    if(notesMapView||searchTypeMenu?.previewing)return;
     persistence.saveViewport(mapAdapter.getPersistableViewport());
   }
   const mapHistoryController=new window.Pin2MapMapViewHistoryController({
     History:window.Pin2MapMapViewHistory.MapViewHistory,
     mapPort:{
-      getViewport:()=>mapAdapter.getPersistableViewport(),
+      getViewport:()=>searchTypeMenu?.previewing?
+        searchTypeMenu.origin.persistableViewport:mapAdapter.getPersistableViewport(),
       setView:(view,options)=>mapAdapter.setView(view,options),
       updateZoomHistory:availability=>mapAdapter.updateZoomHistory(availability),
       addZoomControls:handlers=>mapAdapter.addZoomControls(handlers),
-      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",()=>{if(!notesMapView)handler();})
+      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",()=>{if(!notesMapView&&!searchTypeMenu?.previewing)handler();})
     },
     loadHistory:()=>projectStore?.loadViewHistory(),
     saveHistory:value=>projectStore?.saveViewHistory(value),
@@ -1164,14 +1162,14 @@
     return area;
   }
   const objectSearchController=new window.Pin2MapObjectSearchController({
-    document,getElement:$,onEnd:resetTagFilter,searchDomain:objectSearch,
+    document,getElement:$,searchDomain:objectSearch,
     getProject:()=>state,getSpotlight:()=>notesMapView?null:objectSearchSpotlight,
-    getMenu:()=>searchTypeMenu,
+    getMenu:()=>null,
     render:()=>{renderMarkers();renderGeometry();},
     onFit:selected=>{
       liveGps?.pause();
       return fitVisibleProject.fit({project:selected,pinFilter,
-        currentFilter:currentPinFilter,mapPort:mapAdapter,onFit:updatePanelLayout});
+        mapPort:mapAdapter,onFit:updatePanelLayout});
     },
     cancelPlace:()=>searchForm.cancel(),
     cancelGeometry:()=>cancelGeometrySearch(),
@@ -1210,15 +1208,11 @@
     importedPinIds.clear();
     importSpotlight?.setActive(false);
   }
-  const runObjectSearch=options=>{
-    clearImportSpotlight();
-    objectSearchController.run({...options,...tagFilter});
-  };
   const endObjectSearch=()=>objectSearchController.end();
   function runSearchMode(mode,options){
     clearObjectPreview();
     resetObjectSearch();
-    if(mode==="objects"){searchTypeMenu.enterSearchMode();searchTypeMenu.execute();return;}
+    if(mode==="objects"){searchTypeMenu.show();return;}
     if(mode==="gps"){gpsLocation?.locate();return;}
     if(mode==="pin"){searchForm.submit();return;}
     void geometrySearch.findGeometry(mode,$("searchInput").value,{confirmRiver:mode==="river"});
@@ -1255,11 +1249,7 @@
     onMessage:searchMessage,
     onInputChange:()=>{
       searchView.hide();cancelGeometrySearch();
-      searchTypeMenu?.updateQueryKind();
-      // SearchTypeMenu re-executes after stale place requests are cancelled.
-      if(!searchTypeMenu?.searchMode){
-        resetObjectSearch();document.body.classList.remove("object-search-mode");
-      }
+
     },
     cancelSearch:()=>geographicSearch.cancel()
   });
@@ -1326,31 +1316,46 @@
   function bind() {
     transferController.bind();
     searchForm.bind();
-    searchTypeMenu=new window.Pin2MapSearchTypeMenu({
-      document,getElement:$,icons:window.Pin2MapIcons,onChoose:runSearchMode,
-      getQueryKind:query=>geographicSearch.classify(query).label,
-      onSearch:runObjectSearch,onExit:endObjectSearch,onBeforeOpen:closeAllMapMenus,
-      onClearStart:()=>{
-        resetTagFilter();resetObjectSearch();document.body.classList.remove("object-search-mode");
+    const keepObjects=$("guidedKeepObjects");
+    searchTypeMenu=new window.Pin2MapGuidedSearch({
+      doc:document,input:$("searchInput"),form:$("searchForm"),panel:$("searchTypeMenu"),app:$("app"),
+      icons:window.Pin2MapIcons,clearButton:$("searchClear"),keepObjects,
+      includeHidden:appStorage.readPreference("guidedAllLayers")!=="false",
+      initiallyKeepObjects:appStorage.readPreference("guidedKeepObjects")!=="false",
+      onKeepObjects:value=>{
+        appStorage.writePreference("guidedKeepObjects",value);
+        objectSearchController.setOnlyHits(!value);
       },
-      onClearFinish:()=>searchForm.updateClear(),
-      onEdit:()=>{
-        resetTagFilter();resetObjectSearch();document.body.classList.remove("object-search-mode");
-        searchForm.updateClear();
+      persistScope:value=>appStorage.writePreference("guidedAllLayers",value),
+      beforeOpen:()=>{closeAllMapMenus();searchForm.cancel();},
+      getProject:()=>state,search:objectSearch.guidedGroups,
+      distance:(hit,center)=>fitVisibleProject.distance(hit,center),
+      canRiver:query=>{
+        const kind=geographicSearch.classify(query);
+        return state.allowGeocode&&!kind.coordinate&&!kind.postal&&!kind.numeric&&/\p{L}/u.test(query);
+      },
+      external:runSearchMode,
+      capture:()=>({
+        viewport:mapAdapter.getViewport(),persistableViewport:mapAdapter.getPersistableViewport(),
+        gpsMode:liveGps?.mode
+      }),
+      onPreview:(matches,refresh)=>{
+        clearImportSpotlight();
+        closeAllMapMenus();
+        clearObjectPreview();
+        objectSearchController.present(matches,{onlyHits:!keepObjects.checked,refresh});
+      },
+      finish:(origin,keep)=>{
+        resetObjectSearch();
+        if(keep){persistViewport();flushHistoryRecord();return;}
+        if(!origin)return;
+        if(origin.gpsMode==="follow"&&liveGps?.mode==="free"){
+          mapAdapter.setView(origin.persistableViewport,{animate:false});
+          liveGps.toggle();
+        }else if(liveGps?.mode!=="follow")mapAdapter.setView(origin.viewport,{animate:false});
       }
     });
     searchTypeMenu.bind();
-    searchTagField=tagPicker.button("searchTagField",trigger=>tagPicker.show({
-      trigger,owner:$("searchTypeMenu"),ids:tagFilter.tagIds,
-      operator:tagFilter.tagOperator,live:true,onChange:(tagIds,tagOperator)=>{
-        tagFilter={tagIds,tagOperator};
-        tagPicker.summary(searchTagField,tagIds);
-        searchTypeMenu.execute();
-      }
-    }));
-    tagPicker.mountSearchRow(searchTypeMenu.searchPanel,searchTagField);
-    resetTagFilter();
-    objectSearchController.bind();
     pinTagField=makeObjectTagField("pinTagField",$("pinPanel"),selectedPin);
     $("pinCommandRow").append(pinTagField);
     pinInfoMenu.bind();
@@ -1378,9 +1383,8 @@
         else if(action==="rename")projectTags.rename(state,value,target);
         else projectTags.remove(state,value,{targetId:target});
         const known=new Set((state.tags||[]).map(tag=>tag.id));
-        tagFilter={...tagFilter,tagIds:tagFilter.tagIds.filter(id=>known.has(id))};
-        tagPicker.summary(searchTagField,tagFilter.tagIds);
-        if(objectSearchController.view)runObjectSearch(searchTypeMenu.searchOptions());
+        searchTypeMenu.ids=searchTypeMenu.ids.filter(id=>known.has(id));
+        searchTypeMenu.render(searchTypeMenu.body.scrollTop);
         renderPinPanel();geometryEditor?.renderTags();
         save();
       },onError:showNotice

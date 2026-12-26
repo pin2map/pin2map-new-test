@@ -19,6 +19,10 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### Auftrag 02 – Geführte Suche
+
+Der Auftraggeber hat die Tracks freigegeben und die Fortsetzung mit der geführten Suche ausdrücklich beauftragt. Ausgangspunkt ist die technisch geprüfte Preview v523. Umsetzung, technische Abnahme und Veröffentlichung von Auftrag 02 sind offen.
+
 ### v523 – Tracks, mobiler Notizeditor und GPX-Kartenansicht
 
 Die sechs freigegebenen Änderungen sind in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#track-aktivierung-kartenkamera-und-mobile-objektnotizen) festgehalten. Der Vergleich am Jobourg-Testtrack reproduziert die vorherige Verdeckung. Das Öffnen verwendet eine einmalige Kartenverschiebung ohne Zoom, der GPX-Import eine gemeinsame Einpassung neuer Tracks und der Langdruck den pixelverankerten Zoom des Pin-Gestencontrollers. Die aktive Präsentation von Tracklinien bleibt unabhängig von der Dialogsichtbarkeit. Der mobile Notizeditor nutzt für alle vier Objekttypen dieselbe Bedienung.

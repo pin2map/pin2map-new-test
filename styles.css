@@ -3898,3 +3898,66 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #map .active-track-arrow span{display:block}
 .pin-note-editor-actions .pin-note-mode:not(.dialog-confirm){background:var(--dialog-button-background);color:var(--dialog-button-text);border-color:var(--dialog-button-border)}
 #geometryMobileNoteEditor.is-note-writing #geometryNoteEditorText{border-color:#c9202b}
+
+/* Guided project search keeps navigation and external actions outside the scrolling list. */
+#app .guided-search{
+  position:fixed;z-index:1320;display:flex;flex-direction:column;
+  background:#fff;border:1px solid #c5d3df;border-radius:12px;
+  box-shadow:var(--shadow);overflow:hidden;color:#172b49;
+}
+.guided-search svg,.guided-search img,.guided-map-actions svg{
+  width:20px;height:20px;flex:none;
+}
+.guided-search button{
+  background:transparent;color:inherit;text-align:left;border-radius:0;
+}
+.guided-search button:hover{background:#edf4fc}
+.guided-head,.guided-foot{flex:none}
+.guided-scope{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:6px 9px;
+  border-radius:9px;background:#e6eff9;overflow:hidden}
+.guided-scope button{text-align:center;padding:6px 2px;min-height:34px;font-size:14px;color:#164980}
+.guided-scope button[aria-pressed=true],.guided-selected button{
+  background:#0869c9;color:#fff;
+}
+.guided-scope button[aria-pressed=true]{border-radius:9px;font-weight:700}
+.guided-selected{display:flex;gap:6px;padding:5px 9px;overflow-x:auto;background:#f2f6fa}
+.guided-selected button,.guided-cloud button{
+  flex:none;border-radius:16px;padding:6px 11px;font-size:14px;
+  min-height:32px;overflow-wrap:anywhere;max-width:100%;
+}
+.guided-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:9px}
+.guided-cloud button{background:#e2eefb;color:#164980}
+.guided-title{display:flex;min-height:44px;align-items:center;border-bottom:1px solid #d5e0ea}
+.guided-body{min-height:0;overflow:auto;overscroll-behavior:contain}
+.guided-row{display:flex;min-height:44px;border-bottom:1px solid #d5e0ea}
+.guided-search .guided-category{
+  display:grid;grid-template-columns:20px minmax(0,1fr) 3ch 20px;align-items:center;
+  gap:9px;flex:1;min-width:0;padding:6px 9px;font-size:15px;
+}
+.guided-row:has(.guided-category:only-child){padding-right:44px}
+.guided-count{text-align:right;font-size:14px;font-weight:700;color:#4e657d}
+.guided-search .guided-icon-button{
+  display:grid;place-items:center;width:44px;min-height:44px;padding:0;color:#0869c9;
+}
+.guided-search .guided-object{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:44px;
+  padding:6px 9px;border-bottom:1px solid #d5e0ea;font-size:15px;
+}
+.guided-object > span{min-width:0}
+.guided-object-name,.guided-snippet{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guided-snippet{font-size:13px;color:#4e657d}
+.guided-object:has(.guided-snippet){min-height:60px}
+.guided-snippet mark{background:#ffe58c;color:inherit}
+.guided-message{margin:0;padding:12px 10px;color:#455e78}
+.guided-foot{display:grid;grid-template-columns:68% 32%;border-top:1px solid #d5e0ea}
+.guided-foot:empty{display:none}
+.guided-foot button{display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;padding:5px;color:#0665c6;font-size:14px;font-weight:700}
+.guided-foot button+button{border-left:1px solid #d5e0ea}
+.guided-map-actions{position:absolute;z-index:1101;left:50%;transform:translateX(-50%);
+  bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;gap:20px}
+.guided-map-actions button{display:grid;place-items:center;width:48px;height:48px;
+  border:1px solid #b5c3d0;border-radius:50%;padding:0;background:#fff;color:#c82f3b;box-shadow:var(--shadow)}
+.guided-map-actions button+button{color:#238344}
+#searchForm.guided-map-preview #searchClear{display:none}
+#app .guided-search[data-compact=true] .guided-body{flex:1 1 auto}
