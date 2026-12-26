@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="pin2map Test">
+  <trk>
+    <name>Ungültig</name>
+    <trkseg>
+      <trkpt lat="92" lon="9" />
+      <trkpt lat="93" lon="9.1" />
+    </trkseg>
+  </trk>
+</gpx>

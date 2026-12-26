@@ -203,22 +203,23 @@
     async readFolder(entries,generation){
       if(!entries.length)throw Error("Der Ordner enthält keine GPX-Dateien.");
       let project;
-      const pins=[];
+      const pins=[],rivers=[];
       const batchSize=12;
       for(let offset=0;offset<entries.length;offset+=batchSize){
         if(generation!==this.readGeneration)return null;
         const batch=await Promise.all(entries.slice(offset,offset+batchSize).map(async file=>{
-          try{return await this.read(file,{startPinOnly:true});}
+          try{return await this.read(file);}
           catch(error){throw Error((file.webkitRelativePath||file.name)+" · "+error.message);}
         }));
         for(const result of batch){
           project??=result.project;
           for(const pin of result.project.pins)pins.push(pin);
+          for(const line of result.project.rivers||[])rivers.push(line);
         }
         if(generation===this.readGeneration)
           this.el("transferFeedback").textContent="GPX-Dateien geprüft ("+Math.min(offset+batchSize,entries.length)+"/"+entries.length+")";
       }
-      return {project:{...project,pins},gpx:true,unresolved:0};
+      return {project:{...project,pins,rivers},gpx:true,unresolved:0};
     }
     choose(file,folderFiles=null,{startPinOnly=false}={}){
       if(this.busy||(!file&&!folderFiles?.length))return;
@@ -251,8 +252,10 @@
         ?"Pins zu Privat hinzufügen":"Hinzufügen: Neue Ebene mit Importnamen";
       this.el("transferFileInfo").textContent=filename;
       const project=result.project;
+      const lines=project.rivers||[];
+      const tracks=lines.filter(line=>line.kind==="track").length;
       const counts=project.pins.length+" Pins, "+(project.areas||[]).length+
-        " Flächen, "+(project.rivers||[]).length+" Flüsse, "+
+        " Flächen, "+(lines.length-tracks)+" Flüsse, "+(tracks?tracks+" Tracks, ":"")+
         project.layers.length+" Ebenen";
       this.el("transferFileSummary").textContent=counts+
         (result.unresolved?" · "+result.unresolved+" alte Orts-/Gebietsabfragen konnten ohne Geodaten nicht übernommen werden. Bitte die Originaldatei aufbewahren.":"")+
@@ -355,10 +358,6 @@
       this.el("transferImport").addEventListener("click",()=>{
         const input=this.el("transferFileInput");
         this.startPinOnly=false;input.accept="";input.click();
-      });
-      this.el("transferImportHike").addEventListener("click",()=>{
-        const input=this.el("transferFileInput");
-        this.startPinOnly=true;input.accept=".gpx";input.click();
       });
       this.el("transferFileInput").addEventListener("change",event=>this.choose(event.target.files?.[0],null,{startPinOnly:this.startPinOnly}));
       this.el("transferImportFolder").addEventListener("click",()=>this.el("transferFolderInput").click());

@@ -1,0 +1,15 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="pin2map Test">
+  <wpt lat="52" lon="9.01">
+    <name>Blick</name>
+  </wpt>
+  <trk>
+    <name>Runde</name>
+    <trkseg>
+      <trkpt lat="52" lon="9" />
+      <trkpt lat="52" lon="9.01" />
+      <trkpt lat="52.01" lon="9.01" />
+      <trkpt lat="52" lon="9" />
+    </trkseg>
+  </trk>
+</gpx>

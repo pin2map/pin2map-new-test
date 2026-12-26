@@ -67,8 +67,8 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
    assert.deepEqual(tracks[0].trackGaps,[1]);
    await page.reload({waitUntil:"domcontentloaded"});
    await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
-   await page.getByText("GPS-Abnahmetest",{exact:false}).first().waitFor();
-   assert.equal(await overlay.count(),3);
+   await page.locator('.project-track-symbol[aria-label="GPS-Abnahmetest"]').waitFor();
+   assert.equal(await page.locator("#map path.project-track-path").count(),3);
    console.log(engine.name(),"simulated GPS, interrupted track, draft cancellation, saving and reload");
   }finally{await browser.close();}
  }

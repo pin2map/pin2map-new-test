@@ -87,7 +87,7 @@ assert.match(app,/Pin2MapProjectTransferSession/);
 assert.match(app,/Pin2MapProjectTransferController/);
 assert.doesNotMatch(app,/function (?:hideAttachedRoute|toggleAttachedRoute|exportAttachedRoute)\s*\(/,
   "GPX attachment display/export must remain outside the composition root");
-assert.match(app,/Pin2MapPinGpxActions/);
+assert.match(app,/Pin2MapGpxAttachmentExport.prepareLine/);
 assert.match(app,/Pin2MapGpxAttachmentExport/);
 assert.doesNotMatch(app,/\bL\s*\./,"Active application must only use map adapter");
 assert.match(app,/Pin2MapProjectModel/,"Domain model must be used by app");
@@ -154,7 +154,7 @@ assert.ok(source("sw.js").includes('"./ui/map-favorites-controller.js"'));
 const presentation=source("ui/project-object-presentation.js");
 assert.match(app,/new window\.Pin2MapProjectObjectPresentation/);
 assert.match(app,/function renderGeometry\(\)\{objectPresentation\.renderGeometry\(\);\}/);
-assert.match(app,/function renderMarkers\(\)\{\s*pinGpxActions\.reconcile\([^\n]+\);\s*objectPresentation\.renderMarkers\(\);\s*\}/);
+assert.match(app,/function renderMarkers\(\)\{\s*objectPresentation\.renderMarkers\(\);\s*\}/);
 assert.doesNotMatch(app,/function renderMarkers\(\)\{\s*const regular=pinFilter\.visiblePins\(/,
   "Visible-object selection belongs to the new presentation owner");
 assert.match(presentation,/this\.mapPort\.renderProjectGeometry\(/);

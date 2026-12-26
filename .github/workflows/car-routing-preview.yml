@@ -29,6 +29,9 @@ on:
       - ui/live-gps.js
       - ui/live-gps-track.js
       - tests/live-gps-track-browser.cjs
+      - tests/tracks01-browser.cjs
+      - tests/fixtures/tracks01/**
+      - domain/track-geometry.js
       - ui/transit-guidance-view.js
       - tests/transit-guidance-browser.cjs
       - tests/quick-map-route-browser.cjs
@@ -68,6 +71,8 @@ jobs:
           node tests/car-routing-browser.cjs
           node tests/quick-map-route-browser.cjs
           node tests/live-gps-track-browser.cjs
+          mkdir -p track-layout-artifacts
+          PIN2MAP_TRACK_ARTIFACTS=track-layout-artifacts node tests/tracks01-browser.cjs
           PIN2MAP_GUIDANCE_ARTIFACTS=journey-layout-artifacts node tests/transit-guidance-browser.cjs
       - name: Archive browser captures of the guidance reference states
         if: always()
@@ -75,6 +80,13 @@ jobs:
         with:
           name: journey-guidance-reference-states
           path: journey-layout-artifacts/
+          if-no-files-found: warn
+      - name: Archive browser captures of track reference states
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: track-reference-states
+          path: track-layout-artifacts/
           if-no-files-found: warn
       - name: REQUIRED verify deployed Preview assets and isolated service worker byte-exact over HTTPS
         run: |
@@ -92,7 +104,7 @@ jobs:
              'application/routing-service.js','adapters/routing/car-routing-provider.js','adapters/routing/bicycle-routing-provider.js',
              'application/car-route-session.js','application/route-guide-session.js','application/quick-map-route.js',
              'ui/quick-map-route-dialog.js','ui/map-action-chooser.js','ui/gps-location.js','ui/lucide-icons.js',
-             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/live-gps-track.js','ui/transit-guidance-view.js','domain/project-features.js','application/project-transfer.js',
+             'ui/car-route-map-view.js','ui/car-route-panel.js','domain/transit-journey.js','ui/live-gps.js','ui/live-gps-track.js','ui/transit-guidance-view.js','domain/project-features.js','domain/track-geometry.js','application/project-transfer.js','ui/geometry-editor.js','ui/lucide-icons.js',
              'application/transit-route-search.js','adapters/routing/transit-routing-provider.js','ui/transit-route-panel.js']
           expected={p:Path(p).read_bytes() for p in assets}
 
@@ -152,6 +164,7 @@ jobs:
           node tests/quick-map-route-browser.cjs
           node tests/transit-guidance-browser.cjs
           node tests/live-gps-track-browser.cjs
+          node tests/tracks01-browser.cjs
 
       - name: Live Transitous browser sample on HTTPS Preview
         continue-on-error: true

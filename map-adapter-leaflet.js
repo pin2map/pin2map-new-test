@@ -1054,7 +1054,7 @@
         const path={dashArray,lineCap:dashArray?"butt":"round",lineJoin:"round"};
         if(track)add(chain,{...path,color:"#fff",weight:6,interactive:false});
         add(chain,{...path,color,weight:track?4:5,opacity:track?1:.9,interactive:false,
-          className:flashing?"p2m-new-object-blink-geometry":""});
+          className:[track?"project-track-path":"",flashing?"p2m-new-object-blink-geometry":""].filter(Boolean).join(" ")});
         const hit=add(chain,{color,weight:24,opacity:track?0.001:0.015,interactive:true,bubblingMouseEvents:false});
         hit.on("click",event=>{
           window.L.DomEvent.stop(event.originalEvent);
@@ -1111,12 +1111,103 @@
       this.liveTrackPopup=null;
     }
     liveTrackActionsOpen(){return !!this.liveTrackPopup&&this.map.hasLayer(this.liveTrackPopup);}
+    trackMidpoint(chain){
+      const points=chain.map(point=>this.map.latLngToLayerPoint(point));
+      const lengths=points.slice(1).map((point,i)=>point.distanceTo(points[i]));
+      let remaining=lengths.reduce((sum,length)=>sum+length,0)/2;
+      for(const [i,length] of lengths.entries()){
+        if(length&&remaining<=length){
+          return this.map.layerPointToLatLng(points[i].add(points[i+1].subtract(points[i]).multiplyBy(remaining/length)));
+        }
+        remaining-=length;
+      }
+      return chain[0];
+    }
+    selectProjectTrack(item){
+      this.selectedProjectTrack=item?.id||null;
+      this.updateProjectTrackMarks();
+    }
+    updateProjectTrackMarks(){
+      this.projectTrackMarks?.remove();
+      if(!this.projectTrackEntries?.length)return;
+      const L=window.L;
+      const group=L.layerGroup().addTo(this.map);
+      this.projectTrackMarks=group;
+      const symbol=(point,name,label,color,activate,draggable=false)=>{
+        const art=document.createElement("span");
+        for(const icon of name==="round"?["play","flag"]:[name])art.append(window.Pin2MapIcons.svg(icon,document));
+        const marker=L.marker(point,{draggable,icon:L.divIcon({
+          className:"project-track-symbol project-track-symbol-"+name,html:art.outerHTML,iconSize:[26,26],iconAnchor:[13,13]
+        })}).addTo(group);
+        const element=marker.getElement();
+        element.style.setProperty("--track-symbol-color",color);element.setAttribute("aria-label",label);
+        marker.on("click",event=>{L.DomEvent.stop(event.originalEvent);activate(marker.getLatLng());});
+        return marker;
+      };
+      for(const {item,color,onTap,onHandle} of this.projectTrackEntries){
+        const gaps=new Set(item.trackGaps);
+        const lines=item.chains.filter((_,index)=>!gaps.has(index));
+        if(!lines.length)continue;
+        const start=item.chains[0][0],end=item.chains.at(-1).at(-1);
+        const activate=point=>onTap(item,{lat:point.lat,lng:point.lng});
+        const round=this.map.latLngToLayerPoint(start).distanceTo(this.map.latLngToLayerPoint(end))<28;
+        symbol(start,round?"round":"play",round?"Start und Ziel":"Start",round?color:"#228647",activate);
+        if(!round)symbol(end,"flag","Ziel","#c62839",activate);
+        const middle=lines[Math.floor(lines.length/2)];
+        const handle=item.trackHandle||this.trackMidpoint(middle);
+        const grip=symbol(handle,"route",item.name,this.selectedProjectTrack===item.id?"#1764bf":color,activate,true);
+        grip.on("dragend",()=>{
+          const p=this.map.latLngToLayerPoint(grip.getLatLng());
+          let best=Infinity,nearest;
+          for(const chain of lines)for(let i=1;i<chain.length;i++){
+            const a=this.map.latLngToLayerPoint(chain[i-1]),b=this.map.latLngToLayerPoint(chain[i]);
+            const q=L.LineUtil.closestPointOnSegment(p,a,b),distance=q.distanceTo(p);
+            if(distance<best){best=distance;nearest=q;}
+          }
+          if(!nearest)return;
+          const point=this.map.layerPointToLatLng(nearest);
+          grip.setLatLng(point);onHandle(item,[point.lat,point.lng]);
+        });
+        if(this.selectedProjectTrack!==item.id)continue;
+        let spacing=45;
+        for(const chain of lines){
+          for(let i=1;i<chain.length;i++){
+            const a=this.map.latLngToLayerPoint(chain[i-1]),b=this.map.latLngToLayerPoint(chain[i]);
+            const size=a.distanceTo(b);
+            while(spacing<size){
+              const p=a.add(b.subtract(a).multiplyBy(spacing/size));
+              if(this.map.getPixelBounds().contains(p.add(this.map.getPixelOrigin()))){
+                const glyph=document.createElement("span");
+                glyph.textContent="›";glyph.style.transform="rotate("+Math.atan2(b.y-a.y,b.x-a.x)+"rad)";
+                L.marker(this.map.layerPointToLatLng(p),{interactive:false,keyboard:false,icon:L.divIcon({
+                  html:glyph.outerHTML,className:"project-track-arrow",iconSize:[16,16],iconAnchor:[8,8]
+                })}).addTo(group);
+              }
+              spacing+=90;
+            }
+            spacing-=size;
+          }
+        }
+        for(const waypoint of item.waypoints||[]){
+          const position=[waypoint.lat,waypoint.lng];
+          L.circleMarker(position,{radius:4,color:"#fff",weight:2,fillColor:color,fillOpacity:1,interactive:false}).addTo(group);
+          const hit=L.circleMarker(position,{radius:12,opacity:0,fillOpacity:.001,bubblingMouseEvents:false}).addTo(group);
+          if(waypoint.name||waypoint.description){
+            const content=document.createElement("div");
+            for(const value of [waypoint.name,waypoint.description].filter(Boolean)){
+              const text=document.createElement("div");text.textContent=value;content.append(text);
+            }
+            hit.bindPopup(content,{autoPan:false});
+          }
+        }
+      }
+    }
     renderProjectGeometry({areas=[],rivers=[],layerColors={},labelTypes,onAreaLabel=()=>{},
-      onRiverLine=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){
+      onRiverLine=()=>{},onTrackHandle=()=>{},highlightIds=null,flashIds=null,flashElapsed=()=>0}={}){
       // Keep exactly one viewport listener across redraws; do not recreate
       // geometry layers on map pan/zoom, only reposition lightweight labels.
       if(!this.riverLabelMoveHandler){
-        this.riverLabelMoveHandler=()=>this.updateFeatureLabels();
+        this.riverLabelMoveHandler=()=>{this.updateFeatureLabels();this.updateProjectTrackMarks();};
         this.map.on("moveend zoomend resize",this.riverLabelMoveHandler);
       }
       this.cancelAreaOverlap();
@@ -1184,9 +1275,14 @@
       // when the original geometries are checked in a background worker.
       const outlines=window.L.layerGroup().addTo(group);
       const riverPaths=window.L.layerGroup().addTo(group);
+      this.projectTrackEntries=[];
       for(const river of rivers){
-        const color=/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
+        const color=river.kind!=="track"&&/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
         this.drawProjectLine(riverPaths,river,color,onRiverLine,flashIds?.has("rivers:"+river.id));
+        if(river.kind==="track"){
+          this.projectTrackEntries.push({item:river,color,onTap:onRiverLine,onHandle:onTrackHandle});
+          continue;
+        }
         if((river.chains||[]).some(chain=>chain.length>=2)){
           const symbolOnly=!river.name||(labelTypes&&!labelTypes.rivers);
           const name=window.Pin2MapFeatureLabel.create(
@@ -1222,6 +1318,7 @@
         riverPaths.eachLayer(path=>path.bringToFront());
       });
       this.updateFeatureLabels();
+      this.updateProjectTrackMarks();
     }
     geometryBounds(item){
       if(item.geometry&&["Polygon","MultiPolygon"].includes(item.geometry.type))

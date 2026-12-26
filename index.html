@@ -46,6 +46,7 @@
 <script defer src="./domain/project-model.js"></script>
 <script defer src="./domain/project-change-journal.js"></script>
 <script defer src="./domain/note-links.js"></script>
+<script defer src="./domain/track-geometry.js"></script>
 <script defer src="./domain/project-features.js"></script>
 <script defer src="./domain/area-geometry.js"></script>
 <script defer src="./domain/area-label-anchor.js"></script>
@@ -312,9 +313,7 @@
     <div id="transferImportOptions" class="transfer-options hidden">
       <button type="button" id="transferImport"><span data-pin-icon="map-pinned" aria-hidden="true"></span> pin2map / GPX</button>
       <button type="button" id="transferOpenObsidian">Obsidian-Notiz</button>
-      <h3><span data-pin-icon="route" aria-hidden="true"></span> GPX-Startpunkte mit integrierten Tracks:</h3>
-      <button type="button" id="transferImportHike"><span data-pin-icon="file-symlink" aria-hidden="true"></span> Einzeldatei</button>
-      <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> Alle im Ordner</button>
+      <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> GPX-Ordner</button>
     </div>
     <form id="transferObsidianOptions" class="transfer-options hidden">
       <button type="button" id="transferObsidianPaste">Obsidian-Notiz einfügen</button>

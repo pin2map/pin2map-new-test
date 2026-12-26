@@ -19,6 +19,14 @@
 
 ## 2. Aktueller Entwicklungsstand
 
+### v517 – Entwicklungsauftrag 01, einheitliche Tracks
+
+Live-GPS, explizit gespeicherte Routen und GPX-Dateien nutzen dieselbe Linienobjekt-Sammlung mit `kind: "track"`. GPX-Dateien mit ausschließlich Wegpunkten erzeugen weiterhin reguläre Pins. Enthält die Datei Linien, werden ihre Wegpunkte einmalig dem geografisch nächsten echten Segment zugeordnet. Bei Gleichstand entscheidet die Dateireihenfolge. Lücken zählen weder für die Zuordnung noch zur Streckenlänge. Bestehende Pin-Anhänge bleiben in den gespeicherten Daten.
+
+Track-Umkehr erhält die Position der Wegpunkte, kehrt die Abschnitts- und Punktreihenfolge um und übernimmt Lücken an der entsprechenden Position. Die automatisch erzeugte Höhenzeile wird nur getauscht, wenn sie an ihrer ursprünglichen Stelle unverändert erhalten ist. Der GPX-Download gibt echte Abschnitte als getrennte Segmente aus und übernimmt Position, Höhe und Wegpunktbeschreibung. Messzeitpunkte der Streckenpunkte werden in umgekehrter Richtung ausgelassen. Die ursprünglich gemessene Zeitfolge bleibt beim erneuten Umkehren verfügbar.
+
+Die Preview-Freigabe für diesen Anwendungsstand steht bis zur Auswertung der Tests, der Bildvergleiche und der öffentlich ausgelieferten HTTPS-Assets aus. Physische Geräteabnahmen sind separat offen. Die geführte Suche ist weiterhin Auftrag 02.
+
 ### v516 – Live-GPS-Tracks und Suchpause
 
 Die GPS-Suchpause merkt den letzten Folgezoom. Die Freigabe umfasst Reload, Umschalten, konkurrierende Treffer und GPS-Punkte während des Speicherdialogs. Der Zwischenstand v515 zeigte auf 320 CSS-Pixeln eine Überdeckung am Rand der Speichern-Aktion. v516 hält den Dialog zwischen den Kartensteuerungen und prüft beide Seiten jeder Aktion.

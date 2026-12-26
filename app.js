@@ -127,12 +127,6 @@
       revealedObjects.clear();
       if(mode==="all")delete layer.objectVisibility;
       else layer.objectVisibility=mode;
-      if(mode==="areas"||mode==="waters"){
-        pinGpxActions.reconcile(pinId=>{
-          const pin=pinOps.findPin(state,pinId);
-          return pin?.layerId===id?null:pin;
-        });
-      }
       save();renderLayers();renderMarkers();renderGeometry();
     },
     onDelete:id=>deleteLayerOrPrivatePins(id),
@@ -522,7 +516,6 @@
     onCloseOtherMenus:()=>closeAllMapMenus(),
     onSave:()=>persistence.writeNow(),
     onApplied:(project,choice,previousPinCount)=>{
-      if(choice==="replace")pinGpxActions.hide();
       if(notesMapView){
         notesMapView=null;
         notesSpotlight?.setActive(false);
@@ -552,18 +545,6 @@
     },
     onNotice:message=>showNotice(message),
     onError:(message,error)=>console.warn(message,error)
-  });
-  const pinGpxActions=new window.Pin2MapPinGpxActions({
-    getElement:$,getPin:selectedPin,icon:name=>window.Pin2MapIcons.svg(name,document),
-    onShow:()=>closeAllMapMenus(),mapPort:{
-      show:(id,chains)=>mapAdapter.showAttachedGpx(id,chains),
-      clear:id=>mapAdapter?.clearAttachedGpx?.(id)
-    },
-    prepareExport:pin=>window.Pin2MapGpxAttachmentExport.prepare(
-      pin,state,projectTransfer.encodeGpx),
-    download:(content,name)=>transferController.download(content,"gpx",
-      "application/gpx+xml;charset=utf-8",name),
-    onNotice:message=>showNotice(message)
   });
   const anyMapMenuOpen=()=>overlayCoordinator.isAnyMapMenuOpen();
   const dismissMapTap=()=>{
@@ -784,6 +765,7 @@
       getIconSvg:name=>window.Pin2MapIcons.svg(name,document).outerHTML
     }),
     onAreaLabel:(area,point)=>openGeometryEditor("area",area,point),
+    onTrackHandle:(track,point)=>{track.trackHandle=point;save();},
     onRiverLine:(river,point)=>openGeometryEditor("river",river,point),
     getAreaOverlapHandler:()=>featureOverlapZoom?.handleTap.bind(featureOverlapZoom)
   });
@@ -853,6 +835,7 @@
     geometryEditor.show(type,item,state.layers,{
       x:rect.left+xy.x,y:rect.top+xy.y,labelBottom:label?.rects[0]?.bottom
     },{showFit:!notesMapView});
+    if(item.kind==="track")mapAdapter.selectProjectTrack(item);
     scheduleMapOverlayUpdate();
   }
   const geometryMutations=new window.Pin2MapGeometryMutationSession({
@@ -864,7 +847,6 @@
   function saveGeometry(type,id,patch){return geometryMutations.change(type,id,patch);}
   function deleteGeometry(type,id){geometryMutations.remove(type,id);}
   function renderMarkers(){
-    pinGpxActions.reconcile(id=>pinOps.findPin(state,id));
     objectPresentation.renderMarkers();
   }
   function renderPinInfoLabels(){
@@ -942,7 +924,7 @@
     renderEditor:options=>pinEditorView.render(options),
     renderDetails:pin=>pinDetails.render(pin),
     renderNavigation:pin=>pinNavigation.render(pin),
-    renderGpxActions:pin=>pinGpxActions.render(pin),
+    renderGpxActions:()=>{},
     renderLayerPicker:options=>pinLayerPicker.render(options),
     closeLayerPicker:()=>pinLayerPicker.setOpen(false),
     onLayout:()=>updatePanelLayout()
@@ -1286,7 +1268,6 @@
     onObjectMode:mode=>{
       if(mapObjectMode!=="all"&&mapObjectMode!==mode)revealedObjects.clear();
       mapObjectMode=mode;
-      if(mode!=="all")pinGpxActions.hide();
       renderMarkers();renderGeometry();
     },
     getLabelsVisible:()=>state.labelsVisible,
@@ -1312,7 +1293,6 @@
   });
   function bind() {
     transferController.bind();
-    pinGpxActions.bind();
     searchForm.bind();
     searchTypeMenu=new window.Pin2MapSearchTypeMenu({
       document,getElement:$,icons:window.Pin2MapIcons,onChoose:runSearchMode,
@@ -1434,7 +1414,12 @@
       const date=new Date(snapshot.startedAt);
       const name="Track "+date.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+
         " – "+date.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
-      const draft={...snapshot,id:uid(),name,layerId:PRIVATE_ID,note:"",color:"#1764BF",
+      const kilometers=window.Pin2MapTrackGeometry.length(snapshot)/1000;
+      const duration=snapshot.session.sections.reduce((sum,section)=>sum+section.at(-1).time-section[0].time,0);
+      const minutes=Math.floor(duration/60000);
+      const note=[date.toLocaleDateString("de-DE"),kilometers.toLocaleString("de-DE",{maximumFractionDigits:2})+" km",
+        minutes?Math.floor(minutes/60)+" h "+minutes%60+" min":""].filter(Boolean).join(" · ");
+      const draft={...snapshot,id:uid(),name,layerId:PRIVATE_ID,note,color:"#1764BF",
         createdAt:date.toISOString()};
       const {x,y}=mapAdapter.project(point),rect=mapAdapter.getContainer().getBoundingClientRect();
       geometryEditor.show("river",draft,state.layers,{x:x+rect.left,y:y+rect.top},{showFit:false,
@@ -1619,6 +1604,13 @@
     renderRouteGuides();
     geometryEditor=new window.Pin2MapGeometryEditor({
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
+      onTrackReverse:item=>{
+        window.Pin2MapTrackGeometry.reverse(item);save();renderGeometry();
+        mapAdapter.selectProjectTrack(item);
+      },
+      onTrackDownload:item=>transferController.download(
+        projectTransfer.encodeGpx({...state,pins:[],rivers:[item]}),"gpx","application/gpx+xml;charset=utf-8",item.name),
+      onTrackClose:()=>mapAdapter.selectProjectTrack(null),
       makeTagField:(panel,getObject)=>makeObjectTagField("geometryTagField",panel,getObject),
       renderTagSummary:(field,ids)=>tagPicker.summary(field,ids),
       onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:null}),
@@ -1695,13 +1687,10 @@
         const layer=layerById(layerId);
         if(!layer)return;
         if(entry.kind==="routeGpx"){
-          const gpx=window.Pin2MapGpxAttachmentExport.prepareRoute(
-            entry.route,state.pins,layerId);
-          if(!gpx){showNotice("Für diese Route ist kein GPX-Pfad verfügbar.");return;}
-          const pin=pinOps.createPin(state,{id:uid(),...gpx,layerId},
-            {validatePosition:projectModel.position,cleanText});
-          pin.gpxAttachment=gpx.attachment;
-          save();renderLayers();renderMarkers();
+          const track=window.Pin2MapGpxAttachmentExport.prepareLine(entry.route,state.rivers,layerId);
+          if(!track){showNotice("Für diese Route ist kein GPX-Pfad verfügbar.");return;}
+          projectFeatures.createTrack(state,{...track,id:uid()},layerId);
+          save();renderLayers();renderGeometry();
           showNotice("GPX-Pfad in „"+layer.name+"“ gespeichert");
           void dbWrite().catch(()=>showNotice("GPX-Pfad konnte nicht gespeichert werden"));
           return;

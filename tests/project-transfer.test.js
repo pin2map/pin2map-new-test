@@ -100,12 +100,10 @@ test("new GPX input contains strict waypoints and tracks",()=>{
     }
   }
   const read=transfer.gpxRead("<gpx/>",Parser);
-  assert.equal(read.project.pins.length,2);
-  assert.equal(read.project.rivers.length,0);
-  assert.deepEqual(read.project.pins[1].gpxAttachment.chains,[[[49,8],[50,9]]]);
-  assert.equal(read.project.pins[0].name,"Wegpunkt");
-  assert.equal(read.project.pins[1].name,"Route");
-  assert.equal(read.project.pins[1].gpxAttachment.summary,"(132,6 km, 182 Hm)");
+  assert.equal(read.project.pins.length,0);
+  assert.equal(read.project.rivers.length,1);
+  assert.deepEqual(read.project.rivers[0].chains,[[[49,8],[50,9]]]);
+  assert.equal(read.project.rivers[0].waypoints[0].name,"Wegpunkt");
 });
 
 test("predecessor cache rehydrates named pins, polygons and drawn rivers offline",()=>{
@@ -181,16 +179,10 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   };}}
   const data=transfer.gpxRead("<gpx/>",Parser,
     {filename:"PV_Tour_4.gpx"});
-  assert.equal(data.project.rivers.length,0);
-  assert.equal(data.project.pins.length,1);
-  const pin=data.project.pins[0];
-  assert.equal(pin.name,"PV_Tour_4");
-  assert.equal(pin.gpxAttachment.summary,"(0,5 km)");
-  assert.equal(pin.lat,43.756605);
-  assert.equal(pin.lng,4.83463);
-  assert.equal(pin.gpxAttachment.filename,"PV_Tour_4.gpx");
-  assert.equal(pin.gpxAttachment.sourceGpx,"<gpx/>");
-  assert.equal(pin.gpxAttachment.chains[0].length,353);
+  assert.equal(data.project.rivers.length,1);
+  assert.equal(data.project.pins.length,0);
+  const track=data.project.rivers[0];
+  assert.equal(track.chains[0].length,353);
   root.children.unshift(
     new Element("wpt",{lat:"44",lon:"5"},[new Element("name",{},[],"Start")]),
     new Element("wpt",{lat:"45",lon:"6"},[new Element("name",{},[],"Zwischenpunkt")])
@@ -199,12 +191,12 @@ test("GPX start-pin import creates an attached route at first trackpoint",()=>{
   assert.equal(hike.pins.length,1);
   assert.deepEqual([hike.pins[0].lat,hike.pins[0].lng],[44,5]);
   assert.equal(hike.pins[0].gpxAttachment.chains[0].length,353);
-  assert.equal(transfer.gpxRead("<gpx/>",Parser).project.pins.length,3);
+  assert.equal(transfer.gpxRead("<gpx/>",Parser).project.rivers[0].waypoints.length,2);
   const restored=transfer.parseProject(transfer.encodeProject(data.project));
-  assert.deepEqual(restored.project.pins[0].gpxAttachment,pin.gpxAttachment);
+  assert.deepEqual(restored.project.rivers[0],track);
   const exported=transfer.encodeGpx(restored.project);
   assert.equal((exported.match(/<trkpt /g)||[]).length,353);
-  assert.match(exported,/<wpt lat="43.756605" lon="4.83463">/);
+  assert.doesNotMatch(exported,/<wpt lat="43.756605" lon="4.83463">/);
 });
 test("UI never launches share sheet from a download-only export",()=>{
   const fs=require("node:fs"),path=require("node:path");
@@ -214,11 +206,11 @@ test("UI never launches share sheet from a download-only export",()=>{
   assert.doesNotMatch(download.slice(download.indexOf("    download("),download.indexOf("    async exportRecovery()")),/share|handOffProjectFile/);
   assert.match(download,/link\.download=name/);
   assert.match(html,/name="transferScope" value="visible"/);
-  assert.match(html,/id="transferImportHike"/);
+  assert.doesNotMatch(html,/id="transferImportHike"/);
   const actions=fs.readFileSync(path.join(__dirname,"../ui/pin-gpx-actions.js"),"utf8");
   assert.match(actions,/pin\?\.gpxAttachment/);
   assert.match(actions,/toggle\(\)/);
-  assert.match(app,/Pin2MapPinGpxActions/);
+  assert.match(app,/onTrackDownload/);
 });
 
 test("import and export ignore empty layers but keep private and all occupied layers",()=>{

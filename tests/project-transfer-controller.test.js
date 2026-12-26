@@ -55,15 +55,15 @@ test("UI controller preserves import mode, confirmation and download-only contra
  const c=new Controller({
   getElement:element,document:{querySelector:()=>null},writeClipboard:async()=>{},
   transfer:{gpxRead:(content,dom,opts)=>{
-   assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);assert.equal(opts.startPinOnly,true);
+   assert.equal(content,"<gpx/>");assert.match(opts.filename,/\.gpx$/);assert.equal(opts.startPinOnly,false);
    return {project:imported,gpx:true,unresolved:0};
   }},
   session,getProject:()=>imported,filterPins:()=>true,
   onCloseOtherMenus:()=>{},onSave:async()=>{},onApplied:()=>{applied.push("yes");},
   onNotice:x=>notice.push(x),onError:()=>{}
  });
- c.bind();events["transferImportHike:click"]();
- assert.equal(element("transferFileInput").accept,".gpx");assert.equal(element("transferFileInput").clickCount,1);
+ c.bind();events["transferImport:click"]();
+ assert.equal(element("transferFileInput").accept,"");assert.equal(element("transferFileInput").clickCount,1);
  events["transferFileInput:change"]({target:{files:[{size:7,name:"route.gpx",text:async()=>"<gpx/>"}]}});
  await new Promise(resolve=>setImmediate(resolve));
  assert.equal(c.pending.filename,"route.gpx");

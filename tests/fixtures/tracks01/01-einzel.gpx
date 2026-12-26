@@ -1,0 +1,33 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="pin2map Test">
+  <wpt lat="52" lon="9.005">
+    <name>Waldquelle</name>
+    <desc>Bank &amp; Wegweiser &lt;Nord&gt;</desc>
+  </wpt>
+  <wpt lat="52" lon="9.033">
+    <name>Bank</name>
+  </wpt>
+  <trk>
+    <name>Ufer &amp; Wald</name>
+    <trkseg>
+      <trkpt lat="52" lon="9">
+        <ele>100</ele>
+        <time>2026-06-14T06:00:00Z</time>
+      </trkpt>
+      <trkpt lat="52" lon="9.01">
+        <ele>150</ele>
+        <time>2026-06-14T07:00:00Z</time>
+      </trkpt>
+    </trkseg>
+    <trkseg>
+      <trkpt lat="52" lon="9.03">
+        <ele>160</ele>
+        <time>2026-06-14T08:00:00Z</time>
+      </trkpt>
+      <trkpt lat="52" lon="9.04">
+        <ele>140</ele>
+        <time>2026-06-14T09:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

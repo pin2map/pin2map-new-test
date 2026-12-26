@@ -1073,7 +1073,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     for(let attempt=0;attempt<50;attempt++){
      const count=await page.evaluate(async()=>{
       const store=await window.Pin2MapIndexedDBProjectStore.open();
-      try{return (await store.loadProject()).pins.filter(pin=>pin.gpxAttachment).length;}
+      try{return (await store.loadProject()).rivers.filter(line=>line.kind==="track").length;}
       finally{store.close();}
      });
      if(count>=2)return;
@@ -1088,12 +1088,13 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     const store=await window.Pin2MapIndexedDBProjectStore.open();
     try{
      const saved=await store.loadProject();
-     return {pins:saved.pins.filter(pin=>pin.gpxAttachment),savedSets:saved.routingSets.length};
+     return {tracks:saved.rivers.filter(line=>line.kind==="track"),attachments:saved.pins.filter(pin=>pin.gpxAttachment).length,savedSets:saved.routingSets.length};
     }finally{store.close();}
    });
    assert.equal(exported.savedSets,0);
-   assert.deepEqual(exported.pins.map(pin=>pin.name),["Route - ÖPNV","Route - ÖPNV (2)"]);
-   assert.ok(exported.pins.every(pin=>pin.layerId==="private"&&pin.gpxAttachment.chains.length>0));
+   assert.equal(exported.attachments,0);
+   assert.deepEqual(exported.tracks.map(pin=>pin.name),["Route - ÖPNV","Route - ÖPNV (2)"]);
+   assert.ok(exported.tracks.every(pin=>pin.layerId==="private"&&pin.chains.length>0));
    // Exercise the actual settings reset in the test-only browser project.
    await page.evaluate(()=>{
     localStorage.setItem("foreign-test-key","keep");
@@ -1102,11 +1103,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    await page.locator("#settingsButton").click();
    const storageDetails=page.locator("#settingsStorageDetails");
    await storageDetails.getByText("Pins und Anhänge",{exact:true}).waitFor();
-   assert.match(await storageDetails.getByText("Pins und Anhänge",{exact:true}).locator("..").textContent(),/· 5/);
+   assert.match(await storageDetails.getByText("Pins und Anhänge",{exact:true}).locator("..").textContent(),/· 3/);
    const reset=page.locator("#settingsResetData");
    page.once("dialog",dialog=>dialog.dismiss());
    await reset.click();
-   assert.equal(await page.locator("#map .pin-icon").count(),5);
+   assert.equal(await page.locator("#map .pin-icon").count(),3);
    page.once("dialog",dialog=>dialog.accept());
    await Promise.all([page.waitForEvent("framenavigated"),reset.click()]);
    await page.locator(".pin-zoom-buttons").waitFor();

@@ -235,7 +235,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.locator("#transferOpenImport").click();
     await upload("Einzelroute.gpx",gpx.replaceAll("48.1","48.5").replaceAll("48.2","48.6"));
     await page.locator("#transferConfirm").waitFor({state:"visible"});
-    assert.match(await page.locator("#transferFileSummary").textContent(),/1 Pins, 0 Flächen, 0 Flüsse/);
+    assert.match(await page.locator("#transferFileSummary").textContent(),/0 Pins, 0 Flächen, 0 Flüsse, 1 Tracks/);
     await page.locator("#transferAdd").click();
     await page.locator("#transferPanel").waitFor({state:"hidden"});
     const temporary=fs.mkdtempSync(path.join(os.tmpdir(),"pin2map-gpx-"));
@@ -269,68 +269,35 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       }else await folderInput.setInputFiles(folder);
       await page.locator("#transferConfirm").waitFor({state:"visible"});
       assert.equal(await page.locator("#transferFileInfo").textContent(),"Radtouren");
-      assert.match(await page.locator("#transferFileSummary").textContent(),/2 Pins, 0 Flächen, 0 Flüsse/);
+      assert.match(await page.locator("#transferFileSummary").textContent(),/0 Pins, 0 Flächen, 0 Flüsse, 2 Tracks/);
       await page.locator("#transferAdd").click();
       await page.locator("#transferPanel").waitFor({state:"hidden"});
     }finally{fs.rmSync(temporary,{recursive:true,force:true});}
     current=await snapshot();
-    assert.equal(current.rivers.length,0);
-    const pins=current.pins.filter(pin=>pin.gpxAttachment);
-    assert.deepEqual(pins.map(pin=>pin.name).sort(),["Einzelroute","Ost","West"]);
+    assert.equal(current.pins.length,1);
+    const tracks=current.rivers.filter(line=>line.kind==="track");
+    assert.deepEqual(tracks.map(line=>line.name).sort(),["Testweg","Testweg","Weststrecke"]);
     const layer=current.layers.find(item=>item.name==="Radtouren");
-    assert.equal(pins.filter(pin=>pin.layerId===layer.id).length,2);
-    assert.deepEqual(pins.find(pin=>pin.name==="West").gpxAttachment.chains,[[[47,8],[48,9]]]);
-    await page.waitForFunction(()=>document.querySelectorAll(".p2m-import-spotlight mask circle").length===2);
-    assert.equal(await spotlight.evaluate(svg=>{
-      const {width,height}=svg.viewBox.baseVal;
-      return [...svg.querySelectorAll("mask circle")].every(circle=>{
-        const {cx,cy}=circle;
-        return cx.baseVal.value>0&&cx.baseVal.value<width&&cy.baseVal.value>0&&cy.baseVal.value<height;
-      });
-    }),true,"Both newly imported pins fit inside the map");
-    assert.match(pins.find(pin=>pin.name==="Ost").gpxAttachment.summary,/^\(\d+,\d km, 182 Hm\)$/);
-    const track=page.locator('.leaflet-overlay-pane path[stroke="#ed4035"]');
-    const openTrackPin=async name=>{
-      if(await page.locator("#pinPanel").isVisible())await page.locator("#closePin").dispatchEvent("click");
-      await page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}).click();
-      await page.locator("#map .address-label").getByText(name+"\n"+pins.find(pin=>pin.name===name).gpxAttachment.summary,{exact:true}).dispatchEvent("click");
-    };
-    const showTrack=async name=>{
-      await openTrackPin(name);
-      await page.locator("#pinGpxRoute").dispatchEvent("click");
-      await track.first().waitFor({state:"attached"});
-      await page.locator("#pinPanel").waitFor({state:"hidden"});
-    };
-    await page.route(/api\.open-meteo\.com/,route=>route.fulfill({status:503,body:""}));
-    await openTrackPin("Einzelroute");
-    assert.equal(await page.locator("#pinGpxActions").isVisible(),true);
-    await showTrack("Einzelroute");
-    await openTrackPin("Einzelroute");
-    await page.locator("#deletePin").click();
-    await page.locator('#deleteDialog button[value="confirm"]').click();
-    await track.first().waitFor({state:"detached"});
-    await showTrack("West");
-    await openTrackPin("West");
-    await page.locator("#map .pin-icon:has(.pin-marker.selected)").evaluate((marker,pointerType)=>{
-      const init={pointerId:1,pointerType,isPrimary:true,button:0,bubbles:true,cancelable:true};
-      marker.dispatchEvent(new PointerEvent("pointerdown",init));
-      marker.dispatchEvent(new PointerEvent("pointerup",init));
-    },view.mobile?"touch":"mouse");
-    await page.locator("#pinPanel").waitFor({state:"hidden"});
-    assert.ok(await track.count(),"Closing the pin preserves its track");
-    await showTrack("Ost");
-    assert.equal(await track.count(),2);
-    await openTrackPin("Ost");
-    await page.locator("#pinGpxHideAll").dispatchEvent("click");
-    await track.first().waitFor({state:"detached"});
-    await showTrack("West");
-    await page.locator("#closePin").dispatchEvent("click");
+    assert.equal(tracks.filter(line=>line.layerId===layer.id).length,2);
+    assert.deepEqual(tracks.find(line=>line.name==="Weststrecke").chains,[[[47,8],[48,9]]]);
+    assert.match(tracks.find(line=>line.layerId===layer.id&&line.name==="Testweg").note,/182/);
+    const west=page.locator('.project-track-symbol[aria-label="Weststrecke"]');
+    await west.waitFor({state:"attached"});
+    await west.dispatchEvent("click");
+    await page.locator('#geometryName').waitFor({state:"visible"});
+    assert.equal(await page.locator('#geometryName').inputValue(),"Weststrecke");
+    await page.getByRole("dialog",{name:"Track bearbeiten"}).locator(".geometry-ok").dispatchEvent("click");
     await page.locator("#layersButton").click();
     const folderLayer=page.locator("#layersList .list-dialog-row").filter({hasText:"Radtouren"});
     await folderLayer.getByRole("button",{name:"Ebene bearbeiten"}).click();
     await page.locator("#layersList .layer-inline-editor").getByRole("button",{name:"Löschen",exact:true}).click();
     await page.getByRole("button",{name:"Die Ebene als Ganzes"}).click();
-    await track.first().waitFor({state:"detached"});
+    await west.waitFor({state:"detached"});
+    await page.waitForFunction(async()=>{
+      const store=await window.Pin2MapIndexedDBProjectStore.open();
+      try{return (await store.loadProject()).rivers.filter(line=>line.kind==="track").length===1;}
+      finally{store.close();}
+    });
     await page.locator("#layersClose").click();
     const withEmpty=JSON.parse(encoded);
     withEmpty.project.layers.push({id:"hidden",name:"Ausgeblendet",color:"#326cc2",visible:false});

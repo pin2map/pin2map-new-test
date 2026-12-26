@@ -6,6 +6,7 @@
   const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
   const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
   const tags=root.Pin2MapProjectTags||(typeof require==="function"?require("../domain/project-tags.js"):null);
+  const tracks=root.Pin2MapTrackGeometry||(typeof require==="function"?require("../domain/track-geometry.js"):null);
   const clone=x=>JSON.parse(JSON.stringify(x));
   const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   const string=x=>String(x??"").trim();
@@ -347,11 +348,17 @@
         ...p,layerId:"private"};
     });
     const attachments=[];
+    const field=(node,name)=>Array.from(node.children||[]).find(child=>child.localName===name)?.textContent?.trim()||"";
+    const sample=node=>{
+      const ele=field(node,"ele"),time=field(node,"time");
+      return {...(ele&&Number.isFinite(Number(ele))?{ele:Number(ele)}:{}),
+        ...(time&&Number.isFinite(Date.parse(time))?{time}:{} )};
+    };
     const radians=Math.PI/180;
     function readTrack(element,segments,pointTag){
-      const track={name:names(element),chains:[],meters:0,minElevation:Infinity,maxElevation:-Infinity};
+      const track={name:field(element,"name")||string(filename).replace(/\.gpx$/i,"")||"Track",description:field(element,"desc"),chains:[],samples:[],meters:0,minElevation:Infinity,maxElevation:-Infinity};
       for(const segment of segments){
-        const chain=[];
+        const chain=[],samples=[];
         let meters=0,minElevation=Infinity,maxElevation=-Infinity,previousCos;
         for(const node of elements(segment,pointTag)){
           const p=point(node.getAttribute("lat"),node.getAttribute("lon"));
@@ -363,7 +370,7 @@
             meters+=12742000*Math.asin(Math.sqrt(Math.min(1,a)));
           }
           previousCos=cos;
-          chain.push([p.lat,p.lng]);
+          chain.push([p.lat,p.lng]);samples.push(sample(node));
           for(const child of node.children||[]){
             if(child.localName!=="ele")continue;
             const value=child.textContent.trim(),height=Number(value);
@@ -375,15 +382,22 @@
           }
         }
         if(chain.length<2)continue;
-        track.chains.push(chain);
+        track.chains.push(chain);track.samples.push(samples);
         track.meters+=meters;
         track.minElevation=Math.min(track.minElevation,minElevation);
         track.maxElevation=Math.max(track.maxElevation,maxElevation);
       }
       if(track.chains.length)attachments.push(track);
     }
-    for(const trk of elements(doc,"trk"))readTrack(trk,elements(trk,"trkseg"),"trkpt");
-    for(const route of elements(doc,"rte"))readTrack(route,[route],"rtept");
+    for(const element of Array.from(doc.documentElement.children||[])){
+      if(element.localName==="trk")readTrack(element,elements(element,"trkseg"),"trkpt");
+      if(element.localName==="rte")readTrack(element,[element],"rtept");
+    }
+    // Some legacy parser ports expose only namespace queries.
+    if(!doc.documentElement.children){
+      for(const trk of elements(doc,"trk"))readTrack(trk,elements(trk,"trkseg"),"trkpt");
+      for(const route of elements(doc,"rte"))readTrack(route,[route],"rtept");
+    }
     if(startPinOnly){
       if(!attachments.length)throw Error("GPX enthält keinen Track oder keine Route mit mindestens zwei Punkten.");
       const combined=attachments.reduce((track,part)=>{
@@ -399,15 +413,41 @@
       pins.push(trackPin(combined,filename,text,string(filename).replace(/\.gpx$/i,"")||combined.name,
         start?[start.lat,start.lng]:undefined));
     }
-    for(const track of startPinOnly?[]:attachments){
-      const single=attachments.length===1;
-      const label=single?(string(filename).replace(/\.gpx$/i,"")||track.name):track.name;
-      pins.push(trackPin(track,filename,single?text:undefined,label));
+    const rivers=startPinOnly?[]:attachments.map(track=>{
+      const item={id:id(),kind:"track",layerId:"private",name:track.name.slice(0,120),chains:track.chains,
+        trackGaps:[],waypoints:[],trackSamples:track.samples};
+      const duration=track.samples.reduce((sum,chain)=>{
+        const start=Date.parse(chain[0]?.time),end=Date.parse(chain.at(-1)?.time);
+        return sum+(end>start?end-start:0);
+      },0);
+      const first=track.samples.flat().find(p=>p.time);
+      const data=[first&&new Date(first.time).toLocaleDateString("de-DE"),
+        (track.meters/1000).toLocaleString("de-DE",{maximumFractionDigits:2})+" km",
+        duration&&Math.floor(duration/3600000)+" h "+Math.floor(duration/60000)%60+" min"].filter(Boolean);
+      const note=[track.description,data.join(" · ")].filter(Boolean);
+      let up=0,down=0,hasElevation=false;
+      for(const chain of track.samples)for(let i=1;i<chain.length;i++){
+        const delta=chain[i].ele-chain[i-1].ele;
+        if(!Number.isFinite(delta))continue;
+        hasElevation=true;up+=Math.max(0,delta);down+=Math.max(0,-delta);
+      }
+      if(hasElevation){
+        up=Math.round(up);down=Math.round(down);
+        const text="Aufstieg "+up+" m · Abstieg "+down+" m";
+        item.trackElevationLine={index:note.join("\n").split("\n").length,text,up,down};note.push(text);
+      }
+      item.note=note.join("\n");
+      return item;
+    });
+    if(rivers.length){
+      tracks.assign(rivers,waypoints.map(w=>({...point(w.getAttribute("lat"),w.getAttribute("lon")),
+        name:field(w,"name"),description:field(w,"desc"),...sample(w)})));
+      pins.length=0;
     }
-    if(!pins.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
-    if(pins.length>150000)throw Error("Projekt überschreitet die zulässigen Größen.");
-    return {project:{layers:[{id:"private",name:"Privat",color:model.DEFAULT_COLORS[0],visible:true}],
-      pins,areas:[],rivers:[],favorites:[]},unresolved:0,gpx:true};
+    if(!pins.length&&!rivers.length)throw Error("GPX enthält weder Wegpunkte noch Tracks/Routen.");
+    const project={layers:[{id:"private",name:"Privat",color:model.DEFAULT_COLORS[0],visible:true}],
+      pins,areas:[],rivers,favorites:[]};
+    return {project:safeProject(project),unresolved:0,gpx:true};
   }
   const xmlEscape=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;")
     .replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");
@@ -421,6 +461,13 @@
       xmlEscape(p.name||"Pin")+'</name>'+(validCategory(p.categoryId)?
         '<extensions><p2m:categoryId xmlns:p2m="'+GPX_CATEGORY_NS+'">'+
         p.categoryId+'</p2m:categoryId></extensions>':'')+'</wpt>');
+    const metadata=(sample,withTime=true)=>(Number.isFinite(sample?.ele)?"<ele>"+sample.ele+"</ele>":"")+
+      (withTime&&sample?.time?"<time>"+xmlEscape(sample.time)+"</time>":"");
+    for(const track of project.rivers)for(const wpt of track.waypoints||[]){
+      out.push('<wpt lat="'+wpt.lat+'" lon="'+wpt.lng+'">'+metadata(wpt)+
+        (wpt.name?"<name>"+xmlEscape(wpt.name)+"</name>":"")+
+        (wpt.description?"<desc>"+xmlEscape(wpt.description)+"</desc>":"")+'</wpt>');
+    }
     for(const pin of project.pins){
       const attachment=pin.gpxAttachment;
       if(!attachment?.chains?.length)continue;
@@ -433,10 +480,14 @@
       out.push('</trk>');
     }
     for(const river of project.rivers||[]){
-      out.push('<trk><name>'+xmlEscape(river.name)+'</name>');
-      for(const chain of river.chains){
+      out.push('<trk><name>'+xmlEscape(river.name)+'</name>'+
+        (river.kind==="track"&&river.note?"<desc>"+xmlEscape(river.note)+"</desc>":""));
+      const gaps=new Set(river.trackGaps);
+      for(const [index,chain] of river.chains.entries()){
+        if(gaps.has(index))continue;
         out.push('<trkseg>');
-        for(const pt of chain)out.push('<trkpt lat="'+pt[0]+'" lon="'+pt[1]+'"></trkpt>');
+        for(const [i,pt] of chain.entries())out.push('<trkpt lat="'+pt[0]+'" lon="'+pt[1]+'">'+
+          metadata(river.trackSamples?.[index]?.[i],!river.trackReversed)+'</trkpt>');
         out.push('</trkseg>');
       }
       out.push('</trk>');
@@ -459,7 +510,7 @@
     const project={...source,
       pins:source.pins.filter(pin=>(mapMode==="all"||mapMode==="pins")&&visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
       areas:(source.areas||[]).filter(a=>(mapMode==="all"||mapMode==="areas"&&a.kind!=="lake")&&visibleObject(a,a.kind==="lake"?"waters":"areas")),
-      rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode==="rivers")&&visibleObject(r,"waters")),
+      rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode===(r.kind==="track"?"tracks":"rivers"))&&visibleObject(r,"waters")),
       favorites:[],
       layers:source.layers.filter(l=>l.id==="private"||active.has(l.id))
     };

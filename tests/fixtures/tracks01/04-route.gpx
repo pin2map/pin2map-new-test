@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="pin2map Test">
+  <rte>
+    <name>Wege</name>
+    <rtept lat="52" lon="9" />
+    <rtept lat="52.01" lon="9.1" />
+    <rtept lat="52.02" lon="9.12" />
+  </rte>
+</gpx>

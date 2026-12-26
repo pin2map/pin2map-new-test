@@ -1,0 +1,31 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gpx xmlns="http://www.topografix.com/GPX/1/1" version="1.1" creator="pin2map Test">
+  <wpt lat="52" lon="9.05">
+    <name>Mitte</name>
+  </wpt>
+  <wpt lat="51.99" lon="9.05">
+    <name>Steg</name>
+  </wpt>
+  <wpt lat="52" lon="9">
+    <name>Gleichstand</name>
+  </wpt>
+  <trk>
+    <name>Nord</name>
+    <trkseg>
+      <trkpt lat="52" lon="9" />
+      <trkpt lat="52" lon="9.1" />
+    </trkseg>
+  </trk>
+  <trk>
+    <name>Süd</name>
+    <trkseg>
+      <trkpt lat="52" lon="9" />
+      <trkpt lat="51.99" lon="9" />
+    </trkseg>
+    <trkseg>
+      <trkpt lat="51.99" lon="9.049" />
+      <trkpt lat="51.99" lon="9.05" />
+      <trkpt lat="51.99" lon="9.051" />
+    </trkseg>
+  </trk>
+</gpx>

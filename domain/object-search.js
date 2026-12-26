@@ -6,7 +6,7 @@
  const filter=()=>root.Pin2MapPinFilter||
   (typeof require==="function"?require("./pin-filter.js"):null);
  const text=v=>String(v??"").normalize("NFKC").toLocaleLowerCase("de");
- const TYPES=Object.freeze(["all","all-name","pins","areas","lakes","rivers","texts"]);
+ const TYPES=Object.freeze(["all","all-name","pins","areas","lakes","rivers","tracks","texts"]);
  function dateKey(value){
   if(typeof value!=="string"||!value.trim())return null;
   const stamp=Date.parse(value);if(!Number.isFinite(stamp))return null;
@@ -87,7 +87,7 @@
     const hasTrack=Boolean(object.kind==="track"||gpx.chains?.length||object.gpxKey||object.gpxTrackId||
        object.gpxFileId||object.gpxRef);
     const hasNote=Boolean(text(object.note).trim());
-    if(!(kind==="all"||kind==="all-name"||kind===type||kind==="areas"&&type==="lakes"||
+    if(!(kind==="all"||kind==="all-name"||kind===type&&object.kind!=="track"||kind==="tracks"&&object.kind==="track"||kind==="areas"&&type==="lakes"||
       kind==="texts"&&hasNote))continue;
     if(track&&!hasTrack||link&&!links.hasLinks(object)||note&&!hasNote)continue;
     const day=dateKey(object.createdAt);

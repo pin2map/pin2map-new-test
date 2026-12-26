@@ -12,14 +12,13 @@ test("closing a pin dialog or selecting another pin does not hide its GPX overla
   assert.match(render,/pinSelection\.render\(\)/);
   const selection=read("ui/pin-selection-controller.js");
   assert.match(selection,/this\.renderGpxActions\(pin\)/);
-  assert.match(app,/renderGpxActions:pin=>pinGpxActions\.render\(pin\)/);
   assert.doesNotMatch(selection,/hideAttachedRoute\(|clearAttachedGpx/);
   assert.match(actions,/this\.activePins\.has\(pin\?\.id\)/);
   assert.match(actions,/Route verbergen/);
+  assert.doesNotMatch(app,/pinGpxActions\./);
 });
 test("displayed tracks clear on toggle, project replacement or loss of their owner",()=>{
   assert.match(actions,/if\(this\.activePins\.delete\(pin\.id\)\)this\.mapPort\.clear\(pin\.id\)/);
-  assert.match(app,/pinGpxActions\.reconcile\(id=>pinOps\.findPin\(state,id\)\)/);
   assert.match(actions,/this\.mapPort\.show\(pin\.id,attachment\.chains\)/);
   assert.match(adapter,/showAttachedGpx\(id,chains\)/);
   assert.match(adapter,/clearAttachedGpx\(id\)/);
@@ -27,7 +26,6 @@ test("displayed tracks clear on toggle, project replacement or loss of their own
   assert.match(transferController,/const next=await this\.session\.commit\(/);
   assert.match(transferController,/committed=true/);
   assert.match(transferController,/await this\.onApplied\(next,mode,previousPinCount\)/);
-  assert.match(app,/onApplied:\(project,choice,previousPinCount\)=>\{\s*if\(choice==="replace"\)pinGpxActions\.hide\(\)/);
 });
 test("NEW project export contains no predecessor raw document records",()=>{
   const transfer=require("../application/project-transfer.js");

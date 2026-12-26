@@ -47,7 +47,7 @@
       this.mapBound=true;
       if(this.onObjectMode){
         const modes=[["all","Alle","map-pinned"],["pins","Nur Pins","map-pin"],
-          ["areas","Nur Landflächen","layers"],["rivers","Nur Flüsse",null]];
+          ["areas","Nur Landflächen","layers"],["rivers","Nur Flüsse",null],["tracks","Nur Tracks","route"]];
         let index=0;
         this.listen("mapObjectFilter","click",event=>{
           index=(index+1)%modes.length;

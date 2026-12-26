@@ -4,11 +4,12 @@
  */
 (function(root){
   class GeometryEditor{
-    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,makeTagField=null,renderTagSummary=null}){
+    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,onTrackReverse,onTrackDownload,onTrackClose,makeTagField=null,renderTagSummary=null}){
       this.doc=doc;this.icons=icons;this.core=root.Pin2MapObjectDialogCore;
       if(!this.core)throw new TypeError("Object dialog core must be loaded");
       this.makeTagField=makeTagField;this.renderTagSummary=renderTagSummary;
       this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
+      this.onTrackReverse=onTrackReverse;this.onTrackDownload=onTrackDownload;this.onTrackClose=onTrackClose;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
       this.model=null;this.type=null;this.draft=null;this.layers=[];
       this.popupMode=null;this.noteEditor=null;
@@ -115,6 +116,15 @@
       this.core.configureOk(ok);
       actions=this.core.createFooter(doc,{remove,layer,wiki,ok});
       actions.insertBefore(color,wiki);
+      const reverse=this.makeButton("arrow-left-right","Track umkehren",()=>{
+        this.flush();this.onTrackReverse?.(this.model);
+        this.inlineNotes.setContent(this.model.note,this.model.noteLinks);
+      },"geometry-track-action hidden");
+      const download=this.makeButton("download","GPX herunterladen",()=>{
+        this.flush();this.onTrackDownload?.(this.model);
+      },"geometry-track-action hidden");
+      actions.insertBefore(reverse,color);actions.insertBefore(download,wiki);
+      Object.assign(this,{reverse,download,wiki});
       actions.classList.add("geometry-actions");
       panel.append(header);
       if(this.makeTagField){
@@ -286,6 +296,10 @@
       // and footer; the Pin's Navi/Routing/Meteo/Move are explicit extensions.
       this.panel.setAttribute("aria-label",item.kind==="track"?"Track bearbeiten":type==="river"?"Fluss bearbeiten":"Fläche bearbeiten");
       const kind=item.kind==="track"?"track":item.kind==="lake"?"lake":type==="river"?"river":"area";
+      const savedTrack=kind==="track"&&!draft;
+      for(const button of [this.reverse,this.download])button.classList.toggle("hidden",!savedTrack);
+      this.wiki.classList.toggle("hidden",savedTrack);
+      this.colorButton.classList.toggle("hidden",savedTrack);
       this.removeButton.classList.toggle("hidden",Boolean(draft));
       this.ok.textContent=draft?"Speichern":this.core.okLabel;
       this.ok.setAttribute("aria-label",draft?"Track speichern":"Dialog schließen");
@@ -336,6 +350,7 @@
       this.tip.classList.remove("hidden");
     }
     close(notify=true){
+      if(this.model?.kind==="track"&&!this.draft)this.onTrackClose?.();
       if(notify)this.onClose();
       this.dismissPopup();
       this.deleteController?.close();

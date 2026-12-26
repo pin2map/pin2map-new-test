@@ -33,6 +33,17 @@
     state.areas.push(area);return area;
   }
   function validateTrack(item){
+    const validMetadata=sample=>sample&&typeof sample==="object"&&!Array.isArray(sample)&&
+      (sample.ele===undefined||Number.isFinite(sample.ele))&&
+      (sample.time===undefined||typeof sample.time==="string"&&Number.isFinite(Date.parse(sample.time)));
+    const waypoints=item.waypoints;
+    if(waypoints!==undefined&&(!Array.isArray(waypoints)||waypoints.some(point=>
+      !validMetadata(point)||!Number.isFinite(point.lat)||Math.abs(point.lat)>90||
+      !Number.isFinite(point.lng)||Math.abs(point.lng)>180||
+      ["name","description"].some(key=>point[key]!==undefined&&typeof point[key]!=="string"))))return false;
+    if(item.trackSamples!==undefined&&(!Array.isArray(item.trackSamples)||!Array.isArray(item.chains)||
+      item.trackSamples.length!==item.chains.length||item.trackSamples.some((chain,i)=>
+        !Array.isArray(chain)||chain.length!==item.chains[i]?.length||!chain.every(validMetadata))))return false;
     return item.kind==="track"&&validateChains(item.chains)&&Array.isArray(item.trackGaps)&&
       item.trackGaps.every((index,position)=>Number.isInteger(index)&&index>=0&&index<item.chains.length&&
         item.chains[index].length===2&&(position===0||index>item.trackGaps[position-1]));
@@ -42,6 +53,9 @@
     const track=createRiver(state,item,layerId);
     track.kind="track";
     track.trackGaps=[...item.trackGaps];
+    if(item.waypoints)track.waypoints=structuredClone(item.waypoints);
+    if(item.trackSamples)track.trackSamples=structuredClone(item.trackSamples);
+    if(item.trackElevationLine)track.trackElevationLine={...item.trackElevationLine};
     if(item.tagIds?.length)track.tagIds=[...item.tagIds];
     if(item.noteLinks)notes.updateNote(track,item);
     return track;

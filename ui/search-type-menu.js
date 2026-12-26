@@ -75,7 +75,7 @@
    select.setAttribute("aria-label","Objektarten durchsuchen");
    for(const [value,label] of [["all","Alle Objekte (Name + Notiz)"],
       ["all-name","Alle Objekte (nur Name)"],["pins","Nur Pins"],
-      ["areas","Flächen und Seen"],["lakes","Nur Seen"],["rivers","Nur Flüsse"]]){
+      ["areas","Flächen und Seen"],["lakes","Nur Seen"],["rivers","Nur Flüsse"],["tracks","Nur Tracks"]]){
     const opt=this.makeElement("option",null,label);opt.value=value;select.append(opt);
    }
    select.addEventListener("change",()=>this.execute());
@@ -83,7 +83,7 @@
    hidden.querySelector("input").addEventListener("change",()=>this.execute());
    row.append(select,hidden);
    const flags=this.makeElement("div","object-search-flags");
-   for(const [id,label] of [["track","Mit Track"],["link","Mit Link"],["note","Mit Notiz"],["onlyHits","Nur Treffer"]]){
+   for(const [id,label] of [["link","Mit Link"],["note","Mit Notiz"],["onlyHits","Nur Treffer"]]){
     const field=this.makeCheck(id,label,false);
     field.querySelector("input").addEventListener("change",()=>this.execute());
     flags.append(field);
@@ -182,7 +182,7 @@
   searchOptions(){
    const checked=id=>!!this.searchPanel.querySelector('[data-search-flag="'+id+'"]')?.checked;
    return {kind:this.searchPanel.querySelector(".object-search-kind").value,
-      track:checked("track"),link:checked("link"),note:checked("note"),
+      link:checked("link"),note:checked("note"),
       includeHidden:checked("hidden"),onlyHits:checked("onlyHits")};
   }
   setResults(matches=[]){

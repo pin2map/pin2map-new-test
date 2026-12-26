@@ -107,10 +107,10 @@ test("v295 controls separate type from AND properties with hidden visibility",()
  assert.match(html,/placeholder="Suchen\/Finden"/);
  assert.doesNotMatch(html,/id="searchButton"/);
  for(const label of ["Alle Objekte (Name + Notiz)","Alle Objekte (nur Name)",
-  "Nur Pins","Mit Track","Mit Link","Mit Notiz","Nur Treffer","Auch Ausgeblendete"])
+  "Nur Pins","Nur Tracks","Mit Link","Mit Notiz","Nur Treffer","Auch Ausgeblendete"])
   assert.ok(ui.includes(label));
  assert.match(ui,/object-search-kind/);
- assert.match(ui,/track:checked\("track"\),link:checked\("link"\),note:checked\("note"\)/);
+ assert.match(ui,/link:checked\("link"\),note:checked\("note"\)/);
  assert.match(ui,/this\.onClearStart\(\);\s*this\.exitSearchMode\(\);/);
 });
 test("visible place results retain Escape before the object chooser can consume it",()=>{
