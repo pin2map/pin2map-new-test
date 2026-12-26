@@ -532,10 +532,6 @@ jobs:
         env:
           PIN2MAP_TEST_URL: ${{ steps.deployment.outputs.page_url }}preview/
         run: node tests/project-transfer-browser.cjs
-      - name: Verify published GPX naming and import dialog in Chromium and WebKit
-        env:
-          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
-        run: node tests/gpx-naming-browser.cjs
       - name: Confirm live autozoom disentangles pin hitboxes and allows exact-coordinate choice
         working-directory: preview-source
         env:
@@ -582,6 +578,10 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.56.1
           npx playwright install webkit chromium
+      - name: Verify published GPX naming and import dialog in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+        run: node tests/gpx-naming-browser.cjs
       - name: Verify installed iPad viewport lifecycle in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
