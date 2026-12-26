@@ -3879,6 +3879,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
   max-height:clamp(54px,calc(100dvh - 265px),145px);
  }
 }
+#map .project-track-popup-pane{z-index:1650}
 #map .project-track-symbol{
  display:grid;place-items:center;box-sizing:border-box;border:2px solid #fff;border-radius:50%;
  background:var(--track-symbol-color);color:#fff;box-shadow:0 1px 5px #253a4b70

@@ -1123,6 +1123,21 @@
       }
       return chain[0];
     }
+    getProjectTrackPopupPane(){
+      if(!this.projectTrackPopupPane){
+        const pane=this.map.createPane("projectTrackPopup",this.map.getContainer());
+        pane.classList.add("project-track-popup-pane");
+        this.projectTrackPopupPane=pane;
+        this.syncProjectTrackPopupPane=()=>{
+          const center=this.map.getCenter();
+          const offset=this.map.latLngToContainerPoint(center).subtract(this.map.latLngToLayerPoint(center));
+          window.L.DomUtil.setPosition(pane,offset);
+        };
+        this.map.on("move",this.syncProjectTrackPopupPane);
+      }
+      this.syncProjectTrackPopupPane();
+      return "projectTrackPopup";
+    }
     getProjectTrackHandle(item){
       if(item.trackHandle)return window.L.latLng(item.trackHandle);
       const gaps=new Set(item.trackGaps);
@@ -1203,7 +1218,7 @@
             for(const value of [waypoint.name,waypoint.description].filter(Boolean)){
               const text=document.createElement("div");text.textContent=value;content.append(text);
             }
-            hit.bindPopup(content,{autoPan:false});
+            hit.bindPopup(content,{pane:this.getProjectTrackPopupPane(),autoPan:false,maxWidth:220});
           }
         }
       }

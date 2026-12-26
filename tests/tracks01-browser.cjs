@@ -56,7 +56,7 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
     await page.screenshot({path:path.join(process.env.PIN2MAP_TRACK_ARTIFACTS,
       type.name()+"-"+name+"-"+width+"x"+height+".png")});
    };
-   const viewport={lat:52.009,lng:9.02,zoom:13};
+   const viewport={lat:52.014,lng:9.02,zoom:13};
    await load(single.rivers[0],viewport);
    const handle=page.locator(".project-track-symbol-route");
    await handle.waitFor();
@@ -67,11 +67,18 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
    assert.ok(await page.locator(".project-track-arrow").count());
    await capture("01-selected");
    const waypoint=page.locator(".project-track-waypoint-hit").first();
-   await waypoint.dispatchEvent("click");
+   await waypoint.click();
    const popup=page.locator(".leaflet-popup").filter({hasText:"Bank & Wegweiser <Nord>"});
    await popup.waitFor();
+   await page.waitForFunction(()=>{
+    const node=document.querySelector(".project-track-popup-pane .leaflet-popup-content");
+    if(!node)return false;
+    const rect=node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+   },null,{timeout:3500});
    await capture("03-waypoints");
-   await popup.locator(".leaflet-popup-close-button").dispatchEvent("click");
+   await popup.locator(".leaflet-popup-close-button").click();
+   await popup.waitFor({state:"detached"});
    for(const [width,height] of [[320,568],[390,844],[667,375],[768,1024],[1024,768],[1280,800]]){
     await page.setViewportSize({width,height});
     await page.waitForFunction(()=>{

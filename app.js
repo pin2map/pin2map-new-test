@@ -1608,6 +1608,7 @@
       onTrackReverse:item=>{
         window.Pin2MapTrackGeometry.reverse(item);save();renderGeometry();
         mapAdapter.selectProjectTrack(item);
+        void dbWrite().catch(()=>showNotice("Track konnte nicht gespeichert werden"));
       },
       onTrackDownload:item=>transferController.download(
         projectTransfer.encodeGpx({...state,pins:[],rivers:[item]}),"gpx","application/gpx+xml;charset=utf-8",item.name),

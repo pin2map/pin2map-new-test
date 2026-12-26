@@ -19,7 +19,7 @@
 
 ## 2. Aktueller Entwicklungsstand
 
-### v518 – Entwicklungsauftrag 01, einheitliche Tracks
+### v519 – Entwicklungsauftrag 01, einheitliche Tracks
 
 Live-GPS, explizit gespeicherte Routen und GPX-Dateien nutzen dieselbe Linienobjekt-Sammlung mit `kind: "track"`. GPX-Dateien mit ausschließlich Wegpunkten erzeugen weiterhin reguläre Pins. Enthält die Datei Linien, werden ihre Wegpunkte einmalig dem geografisch nächsten echten Segment zugeordnet. Bei Gleichstand entscheidet die Dateireihenfolge. Lücken zählen weder für die Zuordnung noch zur Streckenlänge. Bestehende Pin-Anhänge bleiben in den gespeicherten Daten.
 
