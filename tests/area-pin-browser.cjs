@@ -21,6 +21,7 @@ const {chromium,webkit,devices}=require("playwright");
     const p=Pin2MapProjectModel.defaultProject();
     p.viewport={lat:49,lng:8,zoom:11};
     p.labelsVisible=false;
+    p.layers[0].color="#0869c9";
     const ring=(x,y,n)=>[[x,y],[x+n,y],[x+n,y+n],[x,y+n],[x,y]];
     p.areas=[
      {id:"a",name:"Testgebiet",kind:"area",layerId:"private",color:"#bc1234",
@@ -40,7 +41,7 @@ const {chromium,webkit,devices}=require("playwright");
    assert.equal(await page.locator("#map .pin-icon").count(),1);
    assert.equal(await page.locator("#map .p2m-river-name-label").count(),0);
    const area=page.locator('.p2m-area-name-wrap[aria-label="Testgebiet"] .p2m-area-pin');
-   assert.equal(await area.evaluate(el=>el.style.getPropertyValue("--p2m-feature-layer-color")),"#bc1234");
+   assert.equal(await area.evaluate(el=>el.style.getPropertyValue("--p2m-feature-layer-color")),"#0869c9");
    const dimensions=async()=>{const {width,height}=await area.boundingBox();return {width,height};};
    const positions=()=>page.evaluate(()=>Object.fromEntries(
     window.areaPinTestMap.getAreaLabelTargets().map(({id,position})=>[id,position])));
@@ -71,8 +72,8 @@ const {chromium,webkit,devices}=require("playwright");
    await page.locator("#geometryEditor .geometry-color").tap();
    await page.locator(".geometry-native-color").fill("#102938");
    await page.locator("#geometryEditor .geometry-ok").tap();
-   await page.waitForFunction(()=>document.querySelector('.p2m-area-name-wrap[aria-label="Testgebiet"] .p2m-area-pin')
-    ?.style.getPropertyValue("--p2m-feature-layer-color").toLowerCase()==="#102938");
+   await page.waitForFunction(()=>[...document.querySelectorAll("#map path")].some(path=>path.getAttribute("fill")==="#102938"));
+   assert.equal(await area.evaluate(el=>el.style.getPropertyValue("--p2m-feature-layer-color")),"#0869c9");
    const labelToggle=page.locator("#labelsToggle");
    await labelToggle.tap(); // Global labels on.
    await labelToggle.tap(); // Open the per-type menu.

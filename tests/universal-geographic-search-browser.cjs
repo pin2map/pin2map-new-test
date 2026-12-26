@@ -41,7 +41,7 @@ async function run(engine){
     ["Hauptstraße 20",true],["HH",true]]){
     await input.fill(text);
     const guided=page.locator("#searchTypeMenu");
-    assert.equal(await guided.getByRole("button",{name:"Geografische Suche"}).isVisible(),true);
+    assert.equal(await guided.getByRole("button",{name:"Neu suchen"}).isVisible(),true);
     assert.equal(await guided.getByRole("button",{name:"Fluss",exact:true}).isVisible(),river);
   }
   assert.deepEqual(queries,[],"Classification must not contact a provider before submit");

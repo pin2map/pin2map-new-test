@@ -1258,7 +1258,8 @@
           touchDevice:touch,existingPoints:pointTotal
         });
         pointTotal=prepared.totalPoints;
-        const color=/^#[0-9a-f]{6}$/i.test(area.color||"")?area.color:(layerColors[area.layerId]||"#326cc2");
+        const layerColor=layerColors[area.layerId]||"#326cc2";
+        const color=/^#[0-9a-f]{6}$/i.test(area.color||"")?area.color:layerColor;
         const elapsed=flashDelay((area.kind==="lake"?"lakes":"areas")+":"+area.id);
         const geo=window.L.geoJSON(prepared.geometry,{
           interactive:false,
@@ -1273,9 +1274,9 @@
         const symbolOnly=!area.name||(labelTypes&&!labelTypes[kind==="lake"?"lakes":"areas"]);
         const position=symbolOnly?this.areaPinPosition(area.geometry,prepared.geometry):bounds.getCenter();
         if(!position)continue;
-        const createSymbol=()=>window.Pin2MapFeatureLabel.create(kind,area,color,document,{symbolOnly:true});
+        const createSymbol=()=>window.Pin2MapFeatureLabel.create(kind,area,layerColor,document,{symbolOnly:true});
         const content=symbolOnly?createSymbol():window.Pin2MapFeatureLabel.create(
-          area.kind==="lake"?"lake":"area",area,layerColors[area.layerId]||"#326cc2",document);
+          kind,area,layerColor,document);
         if(kind==="lake"&&!symbolOnly){
           const size=document.createElement("small");
           size.textContent=new Intl.NumberFormat("de-DE",{maximumFractionDigits:0})
@@ -1304,7 +1305,8 @@
       const riverPaths=window.L.layerGroup().addTo(group);
       this.projectTrackEntries=[];
       for(const river of rivers){
-        const color=river.kind!=="track"&&/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:(layerColors[river.layerId]||"#1689e5");
+        const layerColor=layerColors[river.layerId]||"#1689e5";
+        const color=river.kind!=="track"&&/^#[0-9a-f]{6}$/i.test(river.color||"")?river.color:layerColor;
         const active=river.kind==="track"&&river.id===activeTrackId;
         this.drawProjectLine(riverPaths,river,active?"#B91C1C":color,onRiverLine,flashIds?.has("rivers:"+river.id),false,onTrackPress,ignoreTrackClick);
         if(river.kind==="track"){
@@ -1314,7 +1316,7 @@
         if((river.chains||[]).some(chain=>chain.length>=2)){
           const symbolOnly=!river.name||(labelTypes&&!labelTypes.rivers);
           const name=window.Pin2MapFeatureLabel.create(
-            "river",river,symbolOnly?color:(layerColors[river.layerId]||"#1689e5"),document,{symbolOnly});
+            "river",river,layerColor,document,{symbolOnly});
           if(!symbolOnly)name.querySelector(".p2m-feature-label-name").append(riverLengthLabel(this.map,river.chains));
           // The initial coordinate is only a placeholder; updateRiverLabels
           // immediately moves it onto the currently visible section.

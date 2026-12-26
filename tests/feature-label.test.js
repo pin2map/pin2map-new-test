@@ -29,6 +29,7 @@ test("one object label factory colors only the layer segment for area, lake and 
   assert.equal(marker.className,"p2m-feature-marker");
   const [handle,label]=marker.children;
   assert.equal(handle.className,"p2m-area-pin");
+  assert.equal(handle.style.getPropertyValue("--p2m-feature-layer-color"),"#1E90FF");
   assert.equal(handle.children[0].className,"p2m-object-status");
   assert.equal(handle.children[0].children[0].children.length,3);
   assert.equal(label.className,cls);
@@ -45,7 +46,7 @@ test("all feature label types share one CSS layer strip which ends before the st
  assert.match(css,/#map \.p2m-area-name-label::before,#map \.p2m-river-name-label::before\{/);
  assert.match(css,/background:color-mix\(in srgb,var\(--p2m-feature-layer-color,#a4b0bd\) 35%,white\)/);
  assert.match(css,/width:var\(--p2m-feature-label-layer-strip\)/);
- assert.match(map,/Pin2MapFeatureLabel\.create\(\s*area\.kind==="lake"\?"lake":"area"/);
+ assert.match(map,/Pin2MapFeatureLabel\.create\(\s*kind,area,layerColor/);
  assert.match(map,/Pin2MapFeatureLabel\.create\(\s*"river",river/);
  assert.match(html,/<script defer src="\.\/ui\/feature-label\.js"><\/script>/);
  assert.match(sw,/"\.\/ui\/feature-label\.js"/);

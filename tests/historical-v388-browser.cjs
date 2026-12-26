@@ -245,7 +245,7 @@ async function run(browserType,name){
     if(page===devPage){
      await page.getByRole("region",{name:"Geführte Suche"}).waitFor();
      await input.fill("Testort");
-     await page.getByRole("button",{name:"Geografische Suche",exact:true}).waitFor();
+     await page.getByRole("button",{name:"Neu suchen",exact:true}).waitFor();
     }else{
      await page.locator('#searchTypeMenu button[data-search-type="pin"]').waitFor();
     }

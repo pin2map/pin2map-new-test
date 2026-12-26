@@ -1,7 +1,7 @@
 "use strict";
 /* One semantic layout owner for Gebiet, See and Fluss name labels.
- * The left color strip denotes the assigned LAYER, never an optional
- * individual geometry paint override. Note/URL circles are independent. */
+ * The type strip and status handle denote the assigned layer.
+ * Individual geometry paint remains a map-path concern. Note/URL circles are independent. */
 (function(root){
  function create(type,object,layerColor,doc,{symbolOnly=false}={}){
   if(type==="river"&&object?.kind==="track")type="track";
@@ -26,8 +26,7 @@
   label.append(symbol,title);
   const marker=doc.createElement("span");
   marker.className="p2m-feature-marker";
-  const handleColor=/^#[0-9a-f]{6}$/i.test(object?.color||"")?object.color:layerColor;
-  marker.append(create(type,object,handleColor,doc,{symbolOnly:true}),label);
+  marker.append(create(type,object,layerColor,doc,{symbolOnly:true}),label);
   return marker;
  }
  const api=Object.freeze({create});

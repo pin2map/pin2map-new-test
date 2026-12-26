@@ -1334,6 +1334,7 @@
         const kind=geographicSearch.classify(query);
         return state.allowGeocode&&!kind.coordinate&&!kind.postal&&!kind.numeric&&/\p{L}/u.test(query);
       },
+      cancelPending:()=>{searchForm.cancel();cancelGeometrySearch();searchView.hide();},
       external:runSearchMode,externalOpen:()=>searchView.isVisible(),
       capture:()=>({
         viewport:mapAdapter.getViewport(),persistableViewport:mapAdapter.getPersistableViewport(),

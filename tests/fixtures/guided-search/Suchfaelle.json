@@ -1,0 +1,23 @@
+{
+  "layers":[
+    {"id":"a","name":"Ausflüge","visible":true,"color":"#0869C9"},
+    {"id":"b","name":"Archiv","visible":false,"color":"#289D54"}
+  ],
+  "tags":[{"id":"tour","name":"Tour"},{"id":"rad","name":"Rad"}],
+  "pins":[
+    {"id":"p1","layerId":"a","name":"Stuttgart Hbf","tagIds":[]},
+    {"id":"p2","layerId":"a","name":"Treffpunkt","address":"Stuttgart, Schlossplatz","tagIds":[]},
+    {"id":"p3","layerId":"a","name":"Rastplatz","note":"Zug nach Stuttgart","tagIds":[]}
+  ],
+  "areas":[
+    {"id":"a1","layerId":"a","name":"Stuttgart Gebiet","color":"#ED3434","kind":"area"},
+    {"id":"a2","layerId":"a","name":"Stuttgart See","color":"#ED3434","kind":"lake"}
+  ],
+  "rivers":[
+    {"id":"f1","layerId":"a","kind":"river","name":"Stuttgart Fluss","color":"#ED3434"},
+    {"id":"t1","layerId":"a","kind":"track","name":"Stuttgart Nord","tagIds":["tour","rad"],"note":"Stuttgart Runde"},
+    {"id":"t2","layerId":"a","kind":"track","name":"Stuttgart Süd","tagIds":["tour"]},
+    {"id":"t3","layerId":"b","kind":"track","name":"Stuttgart West","tagIds":["tour","rad"]},
+    {"id":"t4","layerId":"a","kind":"track","name":"Feierabendrunde","note":"Start in Stuttgart","tagIds":[]}
+  ]
+}

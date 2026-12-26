@@ -2409,3 +2409,9 @@ Ein aktiver Track erhält die dunkelrote Präsentationsfarbe `#B91C1C`, weiße R
 Erfolgreiche GPX-Importe passen genau die neu importierten Tracks gemeinsam ein. Ein einzelner Track wird zusätzlich aktiviert. Importansichten pausieren eine laufende GPS-Nachführung nach dem bestehenden Suchvertrag. Gespeicherte Tracks verwenden auf Linie und Endpunkten denselben Langdruck wie Pins. Der gedrückte Kartenpunkt bleibt der Zoomanker. Der Wechsel zwischen Detail- und Übersichtsstufe gehört zum Track und gilt über Neuzeichnungen hinweg.
 
 Pin, Track, Fluss und Fläche verwenden denselben erweiterten mobilen Notizeditor. Oben rechts steht Schließen. Unten rechts wechselt Ändern zu grünem Fertig. Der Lesemodus lässt die Eingabewerkzeuge aus. Fertig führt zurück zum Lesen. Die Desktop-Bedienung behält ihren bisherigen Ablauf.
+
+## Ebenenfarben und geführte Suche
+
+Bei gespeicherten Flächen, Seen und Flüssen kennzeichnen der Hintergrund des Statusanfassers und der Typstreifen im Namenslabel die zugehörige Ebene. Beide verwenden die bestehende sRGB-Mischung aus 35 % Ebenenfarbe und 65 % Weiß. Das gilt auch für namenlose Objekte, ausgeblendete Namenslabels und Ersatzanfasser. Die individuelle Objektfarbe bestimmt die Geometrie, sofern sie gesetzt ist.
+
+Die geführte Suche öffnet sich beim ersten Tipp mit Eingabefokus. „Neu suchen“ und die verfügbare Flussaktion stehen über der Trennzeile „Vorhandene Objekte“. „inkl. unsichtbare“ ist die gemeinsam mit der Checkbox bedienbare Ebenenoption. Sind alle Ebenen sichtbar, bleibt die Überschrift bestehen. Das Suchfeld-X und das rote Karten-X beenden die gesamte Sitzung. Das graue X im Kategorietitel führt eine Stufe zurück. [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#ebenenfarben-und-geführte-suche)

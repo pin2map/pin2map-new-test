@@ -21,11 +21,11 @@ fs.mkdirSync(artifact,{recursive:true});
      const tap=()=>touch?input.tap():input.click();
      await tap();
      await panel.getByText("Bisher keine Tags").waitFor();
-     assert.equal(await input.evaluate(el=>document.activeElement===el),false);
-     await tap();
      assert.equal(await input.evaluate(el=>document.activeElement===el),true);
+     await page.keyboard.type("S");
+     assert.equal(await input.inputValue(),"S");
      await input.fill("48356");
-     const footer=panel.getByRole("button",{name:"Geografische Suche"});
+     const footer=panel.getByRole("button",{name:"Neu suchen"});
      await footer.waitFor();
      const verify=async bottom=>{
       const rect=await panel.boundingBox(),field=await input.boundingBox(),action=await footer.boundingBox();

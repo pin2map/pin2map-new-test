@@ -8,10 +8,17 @@
    const {doc,input,form,panel}=this;
    this.body=this.element("div","guided-body");
    this.head=this.element("div","guided-head");
-   this.foot=this.element("div","guided-foot");
-   panel.replaceChildren(this.head,this.body,this.foot);
+   this.externalActions=this.element("div","guided-external");
+   panel.replaceChildren(this.externalActions,this.head,this.body);
    form.addEventListener("submit",()=>this.end(true,{retainInput:true}),true);
-   this.clearButton.addEventListener("click",()=>this.clear(),true);
+   this.clearLabel=this.clearButton.getAttribute("aria-label");
+   this.clearTitle=this.clearButton.title;
+   this.clearButton.addEventListener("click",event=>{
+    if(!this.origin)return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    this.end(false);
+   },true);
    this.keepObjects.checked=this.initiallyKeepObjects;
    this.keepObjects.addEventListener("change",()=>this.onKeepObjects(this.keepObjects.checked));
    this.actions=this.element("div","guided-map-actions hidden");
@@ -23,21 +30,9 @@
    input.setAttribute("aria-controls",panel.id);
    input.setAttribute("aria-expanded","false");
    input.addEventListener("pointerdown",event=>{
-    if(this.open||event.button!==0)return;
-    event.preventDefault();
-    input.readOnly=true;
-    this.show();
+    if(event.button===0)this.show();
    });
-   const releasePointer=()=>{
-    if(!input.readOnly)return;
-    input.blur();input.readOnly=false;
-   };
-   input.addEventListener("click",releasePointer);
-   input.addEventListener("pointercancel",releasePointer);
-   input.addEventListener("pointerup",()=>{
-    if(input.readOnly)this.doc.defaultView.setTimeout(releasePointer,350);
-   });
-   input.addEventListener("focus",()=>{if(!this.open)this.show();});
+   input.addEventListener("focus",()=>this.show());
    input.addEventListener("input",()=>this.update());
    panel.addEventListener("pointerdown",event=>{
     if(event.pointerType==="mouse"&&doc.activeElement===input)event.preventDefault();
@@ -74,12 +69,16 @@
   }
   show(){
    if(this.open)return;
+   const wasFocused=this.doc.activeElement===this.input;
    this.beforeOpen();
    this.origin??=this.capture();
    this.open=true;
+   this.clearButton.setAttribute("aria-label","Suche abbrechen");
+   this.clearButton.title="Suche abbrechen";
    this.panel.classList.remove("hidden");
    this.input.setAttribute("aria-expanded","true");
    this.render(this.scroll);
+   if(wasFocused&&this.doc.activeElement!==this.input)this.input.focus({preventScroll:true});
   }
   close(){
    if(this.open)this.scroll=this.body.scrollTop;
@@ -89,10 +88,6 @@
    this.input.blur();
   }
   exitSearchMode(){this.end(true);}
-  clear(){
-   this.ids=[];this.level=null;this.scroll=0;
-   if(!this.input.value){if(this.open)this.end(false);else this.show();}
-  }
   update(){
    this.level=null;this.scroll=0;
    if(this.open)this.render();else this.show();
@@ -124,12 +119,12 @@
    }
    if(!this.open)return;
    if(event.target===this.input&&["arrowdown","arrowup","tab"].includes(key)&&!event.shiftKey){
-    const first=this.panel.querySelector("button");
+    const first=this.panel.querySelector("button,input");
     if(first){event.preventDefault();first.focus();}
    }
    if(!inside&&event.target!==this.clearButton)return;
    if(key==="arrowdown"||key==="arrowup"){
-    const buttons=[...this.panel.querySelectorAll("button")];
+    const buttons=[...this.panel.querySelectorAll("button,input")];
     const index=buttons.indexOf(event.target),delta=key==="arrowdown"?1:-1;
     event.preventDefault();buttons[(index+delta+buttons.length)%buttons.length]?.focus();return;
    }
@@ -147,21 +142,25 @@
    this.close();this.origin=null;this.previewing=false;
    this.ids=[];this.level=null;this.scroll=0;
    this.actions?.classList.add("hidden");
-   this.form.classList.remove("guided-map-preview");
+   this.clearButton.setAttribute("aria-label",this.clearLabel);
+   this.clearButton.title=this.clearTitle;
+   if(!keep)this.cancelPending();
    if(!retainInput)this.input.value="";
-   if(previewing)this.finish(origin,keep);
+   if(previewing||origin&&!keep)this.finish(origin,keep);
   }
   preview(matches,refresh){
    if(!matches.length)return;
    this.close();this.previewing=true;
    this.actions.classList.remove("hidden");
-   this.form.classList.add("guided-map-preview");
    this.onPreview(matches,refresh);
   }
   go(level){
+   const previous=this.level;
    if(level)this.rootScroll=this.body.scrollTop;
    this.level=level;this.render(level?0:this.rootScroll||0);
-   this.head.querySelector(".guided-back")?.focus({preventScroll:true});
+   const next=level?this.head.querySelector(".guided-category-close"):
+    [...this.body.querySelectorAll(".guided-category")].find(button=>button.dataset.category===previous);
+   next?.focus({preventScroll:true});
   }
   render(scroll=0){
    if(!this.open)return;
@@ -172,17 +171,22 @@
     distance:hit=>this.distance(hit,center)};
    const find=()=>this.search(this.getProject(),options);
    const result=find();
-   this.head.replaceChildren();this.body.replaceChildren();this.foot.replaceChildren();
+   this.head.replaceChildren();this.body.replaceChildren();this.externalActions.replaceChildren();
+   const scope=this.element("div","guided-scope");
+   scope.append(this.element("strong","","Vorhandene Objekte"));
    if(project.layers.some(layer=>!layer.visible)){
-    const row=this.element("div","guided-scope");
-    for(const [value,name] of [[true,"Alle Ebenen"],[false,"Sichtbare Ebenen"]]){
-     const button=this.button(name,()=>{
-      this.includeHidden=value;this.persistScope(value);this.go(null);
-     });
-     button.setAttribute("aria-pressed",String(this.includeHidden===value));row.append(button);
-    }
-    this.head.append(row);
+    const label=this.element("label","","inkl. unsichtbare");
+    const checkbox=this.element("input");
+    checkbox.type="checkbox";checkbox.checked=this.includeHidden;
+    checkbox.addEventListener("change",()=>{
+     this.includeHidden=checkbox.checked;this.persistScope(this.includeHidden);
+     const focused=this.doc.activeElement===checkbox;
+     this.render(this.body.scrollTop);
+     if(focused)this.head.querySelector(".guided-scope input")?.focus({preventScroll:true});
+    });
+    label.append(checkbox);scope.append(label);
    }
+   this.head.append(scope);
    if(selected.length){
     const row=this.element("div","guided-selected");
     for(const tag of project.tags||[])if(selected.includes(tag.id)){
@@ -196,9 +200,6 @@
    const tagLabel=selected.length?"Weitere Tags":"Tags";
    if(this.level){
     const title=this.element("div","guided-title");
-    const back=this.iconButton("Zurück","chevron-left",()=>this.go(null));
-    back.classList.add("guided-back");
-    title.append(back);
     const group=this.level;
     if(group==="tags")title.append(this.element("strong","",tagLabel));
     else{
@@ -207,6 +208,9 @@
      if(matches.length)title.append(this.iconButton(label+" auf Karte zeigen","map",
       ()=>this.preview(matches,()=>find().groups[group])));
     }
+    const close=this.iconButton("Kategorie schließen","x",()=>this.go(null));
+    close.classList.add("guided-category-close");
+    title.append(close);
     this.head.append(title);
    }
    if(this.level==="tags"||!query&&!selected.length){
@@ -222,28 +226,30 @@
      ()=>find().groups[group].filter(hit=>hit.id===match.id&&hit.type===match.type));
     if(!result.groups[this.level].length)this.message("Keine eigenen Treffer");
    }else{
-    if(result.tags.length)this.category(tagLabel,null,()=>this.go("tags"),"tag");
+    if(result.tags.length)this.category(tagLabel,null,()=>this.go("tags"),"tag",null,"tags");
     for(const [id,[label,symbol]] of Object.entries(groups)){
      const matches=result.groups[id];
-     if(matches.length)this.category(label,matches,()=>this.go(id),symbol,()=>find().groups[id]);
+     if(matches.length)this.category(label,matches,()=>this.go(id),symbol,()=>find().groups[id],id);
     }
     if(result.all.length)this.category("Alle Treffer",result.all,null,"layers",()=>find().all);
     else if(!result.tags.length)this.message("Keine eigenen Treffer");
    }
    if(query){
-    for(const [label,symbol,mode] of [["Geografische Suche","search","pin"],["Fluss","river","river"]]){
+    for(const [label,symbols,mode] of [["Neu suchen",["pin","area","plate"],"pin"],["Fluss",["river"],"river"]]){
      if(mode==="river"&&!this.canRiver(query))continue;
      const button=this.button("",()=>this.launch(mode));
      button.dataset.searchType=mode;
-     button.append(this.symbol(symbol),this.doc.createTextNode(label));this.foot.append(button);
+     button.append(...symbols.map(symbol=>this.symbol(symbol)),this.doc.createTextNode(label));
+     this.externalActions.append(button);
     }
    }
    this.position();this.body.scrollTop=scroll;
   }
   message(content){this.body.append(this.element("p","guided-message",content));}
-  category(label,matches,next,type,refresh){
+  category(label,matches,next,type,refresh,group){
    const row=this.element("div","guided-row");
    const button=this.button("",next||(()=>this.preview(matches,refresh)),"guided-category");
+   if(group)button.dataset.category=group;
    if(type)button.append(this.symbol(type));else button.append(this.element("span"));
    button.append(this.element(next?"span":"strong","",label));
    button.append(this.element("span","guided-count",matches?String(matches.length):""));

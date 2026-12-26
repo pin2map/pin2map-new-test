@@ -67,3 +67,11 @@ Der freigegebene Track-Stand v523 ist der Ausgangspunkt. Das gemeinsame Suchfeld
 - Die Oberfläche verwendet die tatsächlich sichtbare Browserhöhe und begrenzt Tablet- und Desktopdialoge auf 410 CSS-Pixel. Kopf und Fuß scrollen nicht mit. Tastaturbilder aus dem Designpaket sind keine App-Bedienelemente. Die frühere Höhenregression wird weiterhin mit einer künstlich beschränkten `visualViewport` und einem Wiederherstellungstest geprüft. Geräteabnahmen sind separat.
 
 - Aufgeklappte Objektkategorien zeigen die Trefferzahl im Titel und bieten dort die Kartenaktion für ihre gesamte Treffermenge. Namen und Notizauszüge kennzeichnen passende Textstellen. Die Funktion ist in v526 veröffentlicht. [Projektstatus und Nachweise](PROJEKTSTATUS.md#v526--auftrag-02-geführte-suche)
+
+## Ebenenfarben und geführte Suche
+
+Diese Entscheidung ersetzt den früheren zweiten Tipp. Der erste Tipp aktiviert die Eingabe, auch beim Wiederöffnen einer Kartenvorschau. Die Kategorie behält ihre Karte, die Zahl und ihre Scrollposition. Ihr graues X schließt die Kategorie. Der graue Suchfeld-Abbruch und der rote Karten-Abbruch teilen denselben Sitzungsabschluss einschließlich Fokusverlust, Invalidierung laufender Anfragen und Wiederherstellung von Karte und gegebenenfalls GPS-Nachführung. Der Haken übernimmt die Ansicht.
+
+Die feste externe Zeile steht bei verwertbarem Text zuerst. „Neu suchen“ verwendet Pin, Fläche und Auto auf Hellgelb. Die Flussaktion verwendet das vorhandene Symbol auf Flussblau. Darunter steht stets „Vorhandene Objekte“. Die nachgestellte Checkbox „inkl. unsichtbare“ steuert dieselbe lokale Bereichspräferenz wie zuvor und entfällt bei vollständig sichtbaren Ebenen. Ältere Auswahlwerte bleiben verfügbar, sobald eine Ebene wieder ausgeblendet wird.
+
+Der synthetische Ausgangsvergleich auf v526 ergab bei „Stuttgart“ drei beziehungsweise zwei Tracks für alle beziehungsweise nur sichtbare Ebenen. Die Notizsuche „Start in Stuttgart“ liefert T4 ausschließlich als Notiztreffer und einmal in der Gesamtmenge. Eine fehlende Trackgruppe in der Datenlogik ließ sich mit diesen Daten nicht nachweisen. Der Browsertest prüft getrennte Fluss- und Trackgruppen, GPX, gespeicherte Route und GPS-Track sowie die erreichbare letzte Zeile bei begrenzter sichtbarer Höhe.

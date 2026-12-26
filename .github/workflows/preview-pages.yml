@@ -61,6 +61,11 @@ jobs:
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
         run: node tests/object-search-browser.cjs
+      - name: REQUIRED guided search refinements and layer colors in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+          PIN2MAP_GUIDED_LIVE: '1'
+        run: node tests/guided-search-refinements-browser.cjs
       - name: REQUIRED standard palette reset and persistence in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/

@@ -78,10 +78,10 @@ async function seed(page){
      await input.click();
      assert.equal(await panel.locator(".guided-cloud button").count(),150);
      await shot("01-all-tags");
-     await button("Sichtbare Ebenen").click();
+     await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).uncheck();
      assert.equal(await panel.locator(".guided-cloud button").count(),149);
      await shot("02-visible-tags");
-     await button("Alle Ebenen").click();
+     await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).check();
      await button("Campingplatz").click();
      await count("Pins",2);
      await shot("04-active-tag");
@@ -102,7 +102,7 @@ async function seed(page){
      assert.deepEqual(await panel.locator("mark").allTextContents(),["Bodenprobe"]);
      assert.equal(await panel.locator(".guided-snippet em").count(),0);
      await shot("11-note");
-     await button("Zurück").click();
+     await button("Kategorie schließen").click();
      await category("Tags").click();
      await shot("12-tag-match");
      await button("Bodenprobe").click();
@@ -137,15 +137,15 @@ async function seed(page){
       buttons.map(button=>[button.offsetWidth,button.offsetHeight,getComputedStyle(button).borderRadius]));
      assert.deepEqual(controls,[[48,48,"50%"],[48,48,"50%"]]);
      assert.equal(await marker.count(),3);
-     assert.equal(await page.locator("#searchClear").isHidden(),true);
+     assert.equal(await page.locator("#searchClear").isVisible(),true);
      assert.equal(await page.locator("#pinPanel").isHidden(),true);
      await shot("19-one-pin");
      await input.click();
      assert.deepEqual(await panel.locator(".guided-object-name").allTextContents(),["Museum Karlsruhe","Museum Berlin"]);
-     await button("Zurück").click();
+     await button("Kategorie schließen").click();
      await category("Alle Treffer").click();
      await shot("18-all-hits");
-     await page.getByRole("button",{name:"Suchansicht verwerfen"}).click();
+     await page.getByRole("button",{name:"Suche abbrechen",exact:true}).click();
      assert.equal(await marker.count(),2);
      assert.equal(await input.inputValue(),"");
      await page.locator("#settingsButton").click();
@@ -224,7 +224,7 @@ async function seed(page){
       assert.equal(await page.getByRole("button",{name:"Suchansicht verwerfen"}).isVisible(),true);
       await page.getByRole("button",{name:"Suchansicht verwerfen"}).click();
       await input.fill("Museum");
-      await button("Sichtbare Ebenen").click();
+      await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).uncheck();
       await count("Pins",1);
       const project=async()=>page.evaluate(async()=>{
        const store=await window.Pin2MapIndexedDBProjectStore.open();
@@ -233,13 +233,13 @@ async function seed(page){
       assert.equal((await project())[1].visible,false);
       await page.reload({waitUntil:"domcontentloaded"});await ready();
       await input.fill("Museum");
-      assert.equal(await button("Sichtbare Ebenen").getAttribute("aria-pressed"),"true");
+      assert.equal(await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).isChecked(),false);
       await count("Pins",1);
      }
      await input.fill("48356");
      assert.equal(await button("Fluss").count(),0);
      assert.deepEqual(queries,[]);
-     await button("Geografische Suche").click();
+     await button("Neu suchen").click();
      await page.locator("#searchResults").waitFor();
      assert.equal(queries.length,1);
      assert.deepEqual(errors,[]);
