@@ -149,7 +149,7 @@ async function seed(page){
      assert.equal(await marker.count(),2);
      assert.equal(await input.inputValue(),"");
      await page.locator("#settingsButton").click();
-     await page.getByRole("tab",{name:"Oberfläche"}).click();
+     await page.locator("#settingsInterfaceTab").click();
      const keep=page.getByRole("checkbox",{name:"Andere Objekte bei der Suche sichtbar lassen"});
      assert.equal(await keep.isChecked(),true);
      await shot("20-keep-setting");

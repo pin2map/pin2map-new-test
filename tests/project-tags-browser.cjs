@@ -1,5 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
+const waitForProject=require("./fixtures/wait-for-project.cjs");
 const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 (async()=>{
@@ -103,19 +104,11 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       await page.getByRole("button",{name:"Tag 1 · 0 Objekte",exact:true}).click();
       await action.getByRole("button",{name:"Nur „Tag 1“ löschen",exact:true}).click();
       assert.equal(await page.locator('[data-tag-id="extra-1"]').count(),0);
-      await page.waitForFunction(async()=>{
-        const store=await Pin2MapIndexedDBProjectStore.open();
-        try{return !(await store.loadProject()).tags.some(tag=>tag.id==="extra-1");}
-        finally{store.close();}
-      });
+      await waitForProject(page,project=>project?.tags&&!project.tags.some(tag=>tag.id==="extra-1"),"tag deleted");
       await page.locator("#projectTagUndo").getByRole("button",{name:"Rückgängig",exact:true}).click();
       assert.equal(await page.locator('[data-tag-id="extra-1"]').getAttribute("aria-label"),"Tag 1 · 0 Objekte");
       assert.equal(await page.locator("#projectTagUndo").isHidden(),true);
-      await page.waitForFunction(async()=>{
-        const store=await Pin2MapIndexedDBProjectStore.open();
-        try{return (await store.loadProject()).tags.some(tag=>tag.id==="extra-1"&&tag.name==="Tag 1");}
-        finally{store.close();}
-      });
+      await waitForProject(page,project=>project?.tags?.some(tag=>tag.id==="extra-1"&&tag.name==="Tag 1"),"original tag restored");
       console.log(engine.name(),"Routing-Unterdialog, Schlagwortzuordnung, Umbenennen, Suche, Mehrfachmerge und Löschabbruch bestanden");
     }finally{await browser.close();}
   }

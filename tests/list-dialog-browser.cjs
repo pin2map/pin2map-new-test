@@ -2,6 +2,7 @@
 /* Isolated real-Chromium contract checks. The two list dialogs must share
  * filtering, inline actions, blue/white toggles and mobile keyboard layout. */
 const assert=require("node:assert/strict");
+const waitForProject=require("./fixtures/wait-for-project.cjs");
 const {chromium}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 async function verifyLayerTouch(context,page){
@@ -238,11 +239,8 @@ async function verifyLayerTouch(context,page){
     assert.equal(await layer.count(),1);
     assert.equal(await panel.isVisible(),true);
     await page.locator("#layersCloseBottom").click();
-    await page.waitForFunction(async()=>{
-     const store=await Pin2MapIndexedDBProjectStore.open();
-     try{return !(await store.loadProject()).layers.some(layer=>layer.id==="layer-1");}
-     finally{store.close();}
-    });
+    await waitForProject(page,project=>project?.layers.some(layer=>layer.name==="Contract Test Layer")&&
+      !project.layers.some(layer=>layer.id==="layer-1"),"merged layers");
     await page.reload({waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
     await page.locator("#layersButton").click();
