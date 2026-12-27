@@ -40,3 +40,10 @@ node tests/browser-smoke.cjs
 Der Browser-Test erzeugt einen frischen Browserkontext und verwendet nur lokal gespeicherte Testpins. Nicht gegen einen Produktivdatensatz laufen lassen.
 
 **Nächster Schritt:** Rückmeldungen der automatischen Chromium-/Node-Läufe auswerten und konkrete Fehler im Feature-Zweig beheben, statt weitere Module auf Verdacht auszulagern. Erst nach der integrierten Freigabe mit der Oberflächenentwicklung fortfahren.
+
+
+## Blockierender visueller Nachweis
+
+Verbindliche Referenzen und der abgenommene Bestand werden neben echten Aufnahmen in Chromium und WebKit verglichen. Identische Daten, Viewport, Engine und Skalierung geben den Vergleichsrahmen vor. Zu dynamischen Zuständen, kleinen Viewports, langen Namen und Mehrfachzählern gehören geeignete Fixtures. Prüfe gerenderte Boxen, berechnete Stile, sichtbare Textzeilen, Kontrast, Überlappungen, Scrollgrenzen und erreichbare Antippflächen. Gleiche Geometrie hat höchstens 1 CSS-px Rundungstoleranz. Normale Schrift hat mindestens 4,5:1 Kontrast, große Schrift und wesentliche grafische Controls mindestens 3:1.
+
+Eine Korrektur braucht einen belegten Gegenbefund am Fehlerstand, einen bestandenen Positivtest und eine tatsächliche Sichtbewertung pro Pflichtkriterium. Fehlende visuelle Nachweise sperren den Deploy. Die Tests gehören in die bestehenden Browser- und Preview-Gates. Prüfe anschließend dieselben relevanten Oberflächen in der tatsächlich ausgelieferten HTTPS-Preview. Die physische Geräteabnahme wird gesondert dokumentiert. Bei einer vereinbarten Pilot-Zwischenabnahme gilt die ausdrückliche Gestaltungsfreigabe als Voraussetzung für die Übertragung und Veröffentlichung.

@@ -2241,10 +2241,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel .favorite-confirm-actions.hidden{display:none}
 #app .settings-tabs{display:flex;gap:6px;margin:10px 0}
 #app .settings-tabs button{flex:1;border-radius:8px;border:1px solid #a7bacf;padding:8px;background:#edf3fa;color:#263a51}
-#app #settingsPanel button:not(.close){font-size:12px;font-weight:700}
+#app #settingsPanel .settings-body > :not(.settings-pilot) button:not(.close){font-size:12px;font-weight:700}
 #app .settings-tabs button[aria-selected="true"]{background:#1764bf;color:#fff}
-#app .color-settings-section{margin:12px 0;padding:8px 0}
-#app .color-settings-section h3{margin:0 0 8px}
 #app .settings-color-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #app .settings-color-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
 #app .settings-color-swatch{display:block;width:28px;height:28px;padding:0;border:0;border-radius:0;background:none;cursor:pointer}
@@ -2540,11 +2538,6 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 #app .settings-tabs{flex-wrap:wrap}
 #app .settings-tabs button{flex:1 1 calc(50% - 8px);min-width:0}
 #app :is(#settingsGeneralContent,#settingsInterfaceContent,#settingsServicesContent,#settingsRoutingContent).hidden{display:none}
-#app .settings-product-name{font-size:16px;margin:14px 0}
-#app .settings-product-name span{font-size:13px;color:#52667c;margin-left:8px}
-#app .settings-storage{margin:12px 0;padding:12px;border:1px solid #cbd4df;border-radius:10px}
-#app .settings-storage h3{font-size:15px;margin:0 0 10px}
-#app .settings-storage p{margin:7px 0}
 #app .settings-service-group{font-size:12px;margin:12px 0}
 #app .settings-service-group h3,#app .color-settings-section h3{font-size:13px;margin:0 0 8px}
 #app .settings-service-group ul{list-style:none;padding:0;margin:0}
@@ -3182,8 +3175,6 @@ body.pin-open #app #routeToggleHolder{display:none}
  content:"";position:absolute;width:86%;height:2px;background:#cf2634;
  transform:rotate(-45deg);pointer-events:none
 }
-#app #settingsRoutingContent label{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#app #settingsRoutingContent input{width:5em;margin:0}
 #map .p2m-route-time{
  display:grid;place-items:center;box-sizing:border-box;border-radius:50%;
  background:#f8fbff;border:1px solid #1764ab;color:#1764ab;font-size:10px;font-weight:700;
@@ -3445,7 +3436,6 @@ body.pin-open #app #routeToggleHolder{display:none}
  #app .journey-card p,#app .journey-heading{font-size:14px}
 }
 @media(prefers-reduced-motion:reduce){#app .journey-cards{transition:none}}
-#app #settingsRoutingContent #settingsHideRoutingPins{width:auto}
 
 
 #app #nameLabelMenu.basemap-menu{
@@ -3990,7 +3980,6 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
  display:flex;flex-direction:column;overflow:hidden;
  max-height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 30px - env(safe-area-inset-bottom,0px)));
 }
-#settingsPanel .panel-head{flex:none}
 #settingsPanel .settings-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 #settingsNavigation:not(.hidden){display:grid;gap:6px}
 #app #settingsNavigation button{
@@ -4005,19 +3994,19 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .settings-gps-states li:nth-child(2) span{background:#dcecff}
 .settings-gps-states li:nth-child(3) span{background:#1764bf;color:#fff}
 
-#settingsPanel details{border:1px solid #c8d3df;border-radius:8px;margin:6px 0;overflow:hidden;padding:0 8px}
-#settingsPanel summary{
+#settingsPanel .settings-service-group{border:1px solid #c8d3df;border-radius:8px;margin:6px 0;overflow:hidden;padding:0 8px}
+#settingsPanel .settings-service-group>summary{
  display:flex;align-items:center;justify-content:space-between;gap:6px;
  min-height:38px;margin:0 -8px;padding:4px 8px;
  list-style:none;background:#edf3fa;font-weight:700;cursor:pointer;
 }
-#settingsPanel summary::-webkit-details-marker{display:none}
-#settingsPanel summary::after{
+#settingsPanel .settings-service-group>summary::-webkit-details-marker{display:none}
+#settingsPanel .settings-service-group>summary::after{
  content:"";width:7px;height:7px;flex:none;margin-right:3px;
  border:solid #1764bf;border-width:0 2px 2px 0;transform:rotate(45deg);
 }
-#settingsPanel details[open]>summary::after{transform:rotate(225deg)}
-#settingsPanel details[open]>summary{margin-bottom:6px}
+#settingsPanel .settings-service-group[open]>summary::after{transform:rotate(225deg)}
+#settingsPanel .settings-service-group[open]>summary{margin-bottom:6px}
 .project-tag-search-row{display:flex;gap:8px;align-items:center}
 #settingsTagsContent .project-tag-search-row label{
  display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin:0;
@@ -4085,7 +4074,6 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 #app #layersList .layer-dragging .layer-eye svg{color:#fff;stroke:#fff}
 
-#settingsPanel .settings-product-name{display:flex;justify-content:space-between}
 #app #settingsNavigation button{
  background:#fff;border:0;border-bottom:1px solid #dfe6ee;border-radius:0;color:#263a51;
 }
@@ -4127,13 +4115,122 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #settingsColorEditor footer button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%}
 #settingsColorEditor footer button:last-child{background:#c9ebd0}
 #settingsColorEditor svg{width:18px;height:18px}
-#settingsPanel .panel-head{justify-content:flex-start;gap:8px}
-#settingsPanel .panel-head .close{margin-left:auto}
-#settingsHeadingIcon svg{display:block;width:19px;height:19px}
-#app #settingsBack{
- border:0;background:transparent;color:#1764bf;padding:0;min-width:28px;box-shadow:none;
-}
+
 
 #projectTagUndo:not(.hidden){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
 #projectTagUndo button{display:inline-flex;align-items:center;gap:5px}
 #projectTagUndo svg{width:16px;height:16px}
+
+/* Shared settings roles. The three pilot pages opt into these components. */
+#settingsPanel,#settingsColorEditor{
+ --settings-inset:16px;
+ --settings-band-bg:#edf3fa;
+ --settings-text:#172b49;
+ --settings-muted:#4a5b70;
+ --settings-accent:#1764bf;
+ --settings-field-border:#75899d;
+ --settings-field-height:42px;
+ --settings-field-radius:8px;
+ --settings-rule:#d8e1eb;
+ --settings-surface:#fff;
+}
+#settingsPanel{padding:0}
+#settingsPanel .settings-header{
+ flex:none;display:flex;justify-content:flex-start;align-items:center;
+ min-height:58px;gap:8px;padding:0 var(--settings-inset);margin:0;
+ border-bottom:1px solid var(--settings-rule);
+}
+#settingsPanel .settings-header h2{font-size:21px;font-weight:700;line-height:1.2;color:var(--settings-text)}
+#app #settingsPanel .settings-header-action{
+ display:grid;place-items:center;width:34px;height:44px;padding:0;border-radius:0;
+ border:0;background:transparent;color:var(--settings-accent);box-shadow:none;
+}
+#app #settingsPanel .settings-header-action.close{margin-left:auto;color:var(--settings-muted)}
+.settings-header :is(span,svg){display:block}
+.settings-header svg{width:24px;height:24px}
+#settingsPanel .settings-body > :not(.settings-pilot){margin:12px 15px 15px}
+#settingsPanel .settings-pilot{
+ font-size:15px;line-height:1.4;font-weight:400;color:var(--settings-text);
+ background:var(--settings-surface);
+}
+.settings-inset{padding-inline:var(--settings-inset)}
+.settings-block{padding-block:12px}
+.settings-row{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ min-height:34px;border-bottom:1px solid var(--settings-rule);
+}
+.settings-product-name{margin:0;min-height:44px}
+#settingsPanel .settings-field-label{
+ display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted);
+}
+#settingsPanel .settings-field,#settingsColorEditor .settings-field{
+ width:100%;min-width:0;height:var(--settings-field-height,42px);
+ margin:0;padding:0 9px;border:1px solid var(--settings-field-border,#75899d);
+ border-radius:var(--settings-field-radius,8px);background:#fff;color:var(--settings-text,#172b49);
+ font:inherit;font-weight:400;font-variant-numeric:tabular-nums;
+}
+#settingsPanel .settings-section{border:0;margin:0;padding:0}
+#settingsPanel .settings-band{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;
+ margin:0;min-height:46px;padding:6px var(--settings-inset);
+ border-block-end:1px solid #fff;background:var(--settings-band-bg);
+ color:var(--settings-text);font-size:15px;font-weight:700;list-style:none;cursor:pointer;
+}
+.settings-band::-webkit-details-marker{display:none}
+.settings-chevron{color:var(--settings-accent);flex:none}
+.settings-chevron svg{display:block;width:19px;height:19px}
+.settings-section[open]>.settings-band .settings-chevron{transform:rotate(180deg)}
+#settingsPanel .settings-check-row{
+ display:grid;grid-template-columns:minmax(0,1fr) 21px;align-items:center;gap:8px;
+ min-height:48px;margin:0;padding-block:8px;font:inherit;cursor:pointer;
+}
+.settings-check-row input{
+ appearance:none;display:grid;place-items:center;width:21px;height:21px;padding:0;margin:0;
+ border:1px solid var(--settings-field-border);border-radius:5px;background:#fff;cursor:pointer;
+}
+.settings-check-row input:checked{background:var(--settings-accent);border-color:var(--settings-accent)}
+.settings-check-row input:checked::after{
+ content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;
+ transform:translateY(-1px) rotate(45deg);
+}
+.settings-pilot .settings-list{margin:0;border:0;border-radius:0}
+.settings-list>div{
+ display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
+ min-height:34px;padding:3px 0;border-bottom:1px solid var(--settings-rule);
+}
+.settings-list dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.settings-list dt{font-weight:400}
+.settings-list.weather-legend dt span{width:18px;height:18px;border-radius:50%}
+.settings-list.weather-legend dd{font-weight:400;font-size:14px}
+.settings-help{font-size:13px;font-weight:400;color:var(--settings-muted);margin:8px 0 0}
+.settings-palette{display:grid;gap:8px}
+.settings-palette .settings-help{margin:0}
+#app #settingsPanel .settings-text-action{
+ display:flex;align-items:center;justify-content:center;gap:7px;
+ min-height:42px;width:100%;padding:6px 9px;
+ border:1px solid var(--settings-field-border);border-radius:var(--settings-field-radius);
+ background:var(--settings-band-bg);color:var(--settings-text);
+ font-size:14px;font-weight:700;text-align:left;
+}
+#app #settingsPanel .settings-text-action.settings-delete{
+ justify-content:flex-start;color:#ae242a;background:#fff3f3;border-color:#a76169;
+}
+.settings-text-action svg{display:block;width:18px;height:18px;flex:none}
+#settingsPanel .settings-percent-list{padding-bottom:12px}
+#settingsPanel .settings-percent{
+ display:grid;grid-template-columns:minmax(0,1fr) 63px max-content;
+ align-items:center;gap:8px;margin:0;padding:5px 0;font:inherit;
+}
+.settings-percent-unit{font-weight:600}
+
+@media (max-width:500px){
+ body:not(.pin-open) #app #settingsPanel.settings-panel:has(.settings-pilot:not(.hidden)){
+  height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
+  max-height:none;
+ }
+}
+#settingsColorEditor{color:var(--settings-text);font-size:15px}
+#settingsColorEditor .settings-color-preview{font-size:13px;color:var(--settings-muted)}
+#settingsColorEditor .settings-color-preview label{display:grid;gap:4px}
+#settingsColorEditor .settings-color-preview span::after,
+#settingsColorEditor .settings-color-preview .settings-field{height:var(--settings-field-height)}

@@ -2423,3 +2423,8 @@ Der Projektname ist ein optionaler Projektwert. Die Eigenschaften erlauben einen
 Die Ebenen speichern pro Ebene vier unabhängige Typfilter. Fehlende Werte bedeuten alle Arten. Historische Einzelwerte bleiben lesbar, insbesondere umfasst historisches `waters` auch die damals gemeinsam gefilterten Tracks. Neue Filteränderungen speichern die aktiven Typen gemeinsam in `objectVisibility`. Kartenausrichtung über den Ebenennamen erfasst die sichtbaren Pins, Flächen, Seen, Flüsse und Tracks dieser Ebene. Das Gesamtauge überlagert die Typfilter und bewahrt deren Werte.
 
 Eine dauerhafte, nutzerseitige Löschaktion verwendet das gemeinsame Lucide-Papierkorb-Symbol gemäß dem UI-Vertrag. Der erlaubte Löschumfang und die Sicherheitsregeln ändern sich dadurch nicht.
+
+
+## Visuelle Vertragstreue als Freigabekriterium
+
+Die freigegebenen Referenzen, das bestehende Designsystem und die konkrete Bediengeometrie sind verbindlich. Eigenschaften nutzen gemeinsame Controls über die Zielprofile. Ebenenkarten zeigen maximal zwei sichtbare Titelzeilen und vier gleich große Typfelder. Die Löschsemantik verwendet den gemeinsamen Papierkorb mit vertraglichem Kontrast. Die operative Regel steht in AGENTS.md sowie im UI- und Browser-Regressionsvertrag. Ein ungeprüfter oder visuell fehlerhafter Stand erhält keine gestalterische Freigabe.

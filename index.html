@@ -430,11 +430,11 @@
   </aside>
   <dialog id="layerEditor" aria-labelledby="layerEditorTitle"></dialog>
   <aside id="settingsPanel" class="panel settings-panel hidden" aria-label="Einstellungen">
-<div class="panel-head">
- <button id="settingsBack" type="button" class="hidden" data-pin-icon="chevron-left" aria-label="Zurück"></button>
+<div class="panel-head settings-header">
+ <button id="settingsBack" type="button" class="hidden settings-header-action" aria-label="Zurück"><span data-pin-icon="chevron-left"></span></button>
  <span id="settingsHeadingIcon" data-pin-icon="settings" aria-hidden="true"></span>
  <h2 id="settingsTitle" tabindex="-1">Eigenschaften</h2>
- <button class="close" data-pin-icon="x" data-close="settingsPanel" aria-label="Schließen">×</button>
+ <button class="close settings-header-action" data-close="settingsPanel" aria-label="Schließen"><span data-pin-icon="x"></span></button>
 </div>
 <div class="settings-body">
 <nav id="settingsNavigation" aria-label="Eigenschaften">
@@ -446,30 +446,50 @@
  <button type="button" id="settingsObsidianTab" aria-controls="settingsObsidianContent"><span data-pin-icon="file-text"></span><span><strong>Obsidian</strong><small>Vault und Ordner</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsServicesTab" aria-controls="settingsServicesContent"><span data-pin-icon="layers"></span><span><strong>Dienste</strong><small>Karten und externe Anbieter</small></span><span data-pin-icon="chevron-right"></span></button>
 </nav>
-<div id="settingsGeneralContent" class="hidden">
-<p class="settings-product-name"><span>pin2map NEW</span> <strong id="settingsProductVersion">Version wird ermittelt …</strong></p>
-<label>Projektname <input id="settingsProjectName" type="text" maxlength="96" autocomplete="off"></label>
-<details open><summary>Mein Projekt</summary><dl id="settingsProjectStats" class="settings-storage-details"></dl></details>
-<details class="settings-storage"><summary>Speicherbedarf</summary>
-<p id="settingsStorageUsage" class="muted small" role="status"></p>
-<dl id="settingsStorageDetails" class="settings-storage-details"></dl>
-<p class="muted small">Größe der gespeicherten Inhalte. Datenbank-Overhead und der HTTP-Cache des Browsers sind hier nicht messbar. Bei Kacheln, deren Größe der Browser verbirgt, wird die Anzahl angegeben.</p>
-</details>
-<button id="settingsResetData" type="button" class="danger delete-text"><span data-pin-icon="trash"></span>Lokale pin2map-Daten löschen</button>
-<p class="muted small">Löscht Projekt, Einstellungen und besuchte Kartenkacheln dieser App. Die Dateien für den PWA-Start bleiben erhalten.</p>
+<div id="settingsGeneralContent" class="settings-pilot hidden">
+  <p class="settings-product-name settings-row settings-inset"><span>pin2map NEW</span><strong id="settingsProductVersion">Version wird ermittelt …</strong></p>
+  <div class="settings-inset settings-block">
+    <label class="settings-field-label" for="settingsProjectName">Projektname</label>
+    <input id="settingsProjectName" class="settings-field" type="text" maxlength="96" autocomplete="off">
+  </div>
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Mein Projekt</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <dl id="settingsProjectStats" class="settings-list settings-inset"></dl>
+  </details>
+  <details class="settings-section settings-storage">
+    <summary class="settings-band"><span>Speicherbedarf</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset settings-block">
+      <p id="settingsStorageUsage" class="settings-help" role="status"></p>
+      <dl id="settingsStorageDetails" class="settings-list"></dl>
+      <p class="settings-help">Größe der gespeicherten Inhalte. Datenbank-Overhead und der HTTP-Cache des Browsers sind hier nicht messbar. Bei Kacheln, deren Größe der Browser verbirgt, wird die Anzahl angegeben.</p>
+    </div>
+  </details>
+  <div class="settings-inset settings-block">
+    <button id="settingsResetData" type="button" class="settings-text-action settings-delete"><span data-pin-icon="trash"></span>Lokale pin2map-Daten löschen</button>
+    <p class="settings-help">Löscht Projekt, Einstellungen und besuchte Kartenkacheln dieser App. Die Dateien für den PWA-Start bleiben erhalten.</p>
+  </div>
 </div>
-<div id="settingsInterfaceContent" class="hidden"><details open><summary>Darstellung und Bedienung</summary>
-<label class="checkbox-line"><input id="guidedKeepObjects" type="checkbox" checked> Andere Objekte bei der Suche sichtbar lassen</label>
-</details>
-<details open class="color-settings-section"><summary>Standardfarben</summary>
-<p class="small">Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p>
-<div id="standardColorGrid" class="settings-color-grid"></div>
-<button id="resetStandardColors" type="button" class="secondary">Farben zurücksetzen</button>
-</details>
-<details class="color-settings-section"><summary>Signalfarben</summary><div id="signalColorGrid" class="settings-color-grid"></div></details>
-<details class="color-settings-section"><summary>Temperatur-Farbskala</summary>
-  <dl id="settingsWeatherLegend" class="weather-legend small"></dl>
-</details>
+<div id="settingsInterfaceContent" class="settings-pilot hidden">
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Darstellung und Bedienung</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset"><label class="settings-check-row"><span>Andere Objekte bei der Suche sichtbar lassen</span><input id="guidedKeepObjects" type="checkbox" checked></label></div>
+  </details>
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Standardfarben</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset settings-block settings-palette">
+      <p class="settings-help">Diese Farben werden für Ebenen verwendet und stehen zum Einfärben von Flächen, Seen und Flüssen zur Verfügung.</p>
+      <div id="standardColorGrid" class="settings-color-grid"></div>
+      <button id="resetStandardColors" type="button" class="settings-text-action"><span data-pin-icon="undo-2"></span>Farben zurücksetzen</button>
+    </div>
+  </details>
+  <details class="settings-section">
+    <summary class="settings-band"><span>Signalfarben</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset settings-block"><div id="signalColorGrid" class="settings-color-grid"></div></div>
+  </details>
+  <details class="settings-section">
+    <summary class="settings-band"><span>Temperatur-Farbskala</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <dl id="settingsWeatherLegend" class="weather-legend settings-list settings-inset"></dl>
+  </details>
 </div>
 <div id="settingsServicesContent" class="hidden">
   <details class="settings-service-group"><summary>Karten</summary>
@@ -527,14 +547,20 @@
   <li><span data-pin-icon="locate-fixed"></span> Karte folgt</li>
  </ul>
 </div>
-<div id="settingsRoutingContent" class="hidden">
-  <label class="checkbox-line"><input id="settingsHideRoutingPins" type="checkbox"> Beim Routing andere Pins ausblenden</label>
-  <section><h3>Fahrzeiten</h3>
-    <label>Standard <input type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="standard" value="100"> %</label>
-    <label>Transporter <input type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="slow" value="130"> %</label>
-    <label>Zügig <input type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="quick" value="95"> %</label>
-    <p>100 % entspricht der errechneten Fahrzeit. Höhere Werte verlängern, niedrigere verkürzen sie.</p>
-  </section>
+<div id="settingsRoutingContent" class="settings-pilot hidden">
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Routing</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset"><label class="settings-check-row"><span>Beim Routing andere Pins ausblenden</span><input id="settingsHideRoutingPins" type="checkbox"></label></div>
+  </details>
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Fahrzeiten</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset settings-percent-list">
+      <label class="settings-row settings-percent"><span>Standard</span><input class="settings-field" type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="standard" value="100"><span class="settings-percent-unit" aria-hidden="true">%</span></label>
+      <label class="settings-row settings-percent"><span>Transporter</span><input class="settings-field" type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="slow" value="130"><span class="settings-percent-unit" aria-hidden="true">%</span></label>
+      <label class="settings-row settings-percent"><span>Zügig</span><input class="settings-field" type="text" inputmode="numeric" pattern="[0-9]{2,3}" maxlength="3" data-route-time-factor="quick" value="95"><span class="settings-percent-unit" aria-hidden="true">%</span></label>
+      <p class="settings-help">100 % entspricht der errechneten Fahrzeit. Höhere Werte verlängern, niedrigere verkürzen sie.</p>
+    </div>
+  </details>
 </div>
 <div id="settingsTagsContent" class="hidden">
   <div class="project-tag-search-row">

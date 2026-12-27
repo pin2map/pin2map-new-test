@@ -44,11 +44,12 @@
    const cursor=make("span");square.append(cursor);
    const hue=make("input");hue.type="range";hue.min=0;hue.max=359;
    hue.setAttribute("aria-label","Farbton");
-   const hex=make("input");hex.maxLength=7;hex.setAttribute("aria-label","HEX-Wert");
+   const hex=make("input");hex.maxLength=7;hex.className="settings-field";
+   const hexLabel=make("label","HEX-Wert");hexLabel.append(hex);
    const before=make("span","Bisher"),after=make("span","Neu"),colors=make("div");
    colors.className="settings-color-preview";
    before.style.setProperty("--swatch",entry.value);
-   colors.append(before,after,hex);
+   colors.append(before,after,hexLabel);
    const actions=make("footer");
    const cancel=make("button"),confirm=make("button");
    cancel.type=confirm.type="button";

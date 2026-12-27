@@ -313,3 +313,12 @@ Die Eigenschaften verwenden sieben Detailseiten mit gemeinsamer Bereichsnavigati
 Ebenenkarten zeigen links das Gesamtauge und den farbigen Bearbeiten-Schalter. Ein eigener Viererblock zeigt Pins, Flächen, Gewässer und Tracks mit unabhängiger Sichtbarkeit. Tracks zählen getrennt von Seen und Flüssen. Nur in der ausdrücklich geöffneten Zusammenführung erscheint die Checkbox im Farbkreis. Der Ziehvorgang nach einer Sekunde Halten bewegt die ausgewählte Karte und lässt gleich hohen Platz im Listenfluss. Favoriten verwenden weiterhin ihren bisherigen Ablauf.
 
 Tatsächliche Löschaktionen verwenden das Lucide-Symbol `trash`. Das Symbol ist weiß auf bereits rot gefüllten runden Löschschaltern. In beschrifteten Löschzeilen sind Symbol und Text rot. Das X bleibt Schließen und Abbrechen vorbehalten. Sicherheitsabfragen sowie die Bedeutung der Ampel- und Etappenfarben gelten weiter.
+
+
+## Gemeinsame Eigenschaften und visuelle Freigabe
+
+Die sieben Eigenschaftenbereiche verwenden gemeinsame Rollen für Kopf, Akzentband, Beschriftung, Eingabefeld, rechte Checkbox, Zeile und beschriftete Aktion. Die Inhaltsfluchtlinien sind gemeinsam. Prozentfelder liegen in gleichen Spalten mit direkt benachbartem Prozentzeichen. Der sichtbare Dialogkopf bleibt beim Scrollen erreichbar. Auf kleinen Geräten begrenzt der sichtbare Viewport die Fläche. Fachwerte und Datenpfade behalten ihre bestehenden Eigentümer.
+
+Für Ebenenkarten gelten maximal zwei sichtbare Titelzeilen, gleiche Kartenhöhen und ein gemeinsames Raster mit vier gleich großen Typfeldern. Beschriftete Löschzeilen zeigen den roten Lucide-Papierkorb und roten Text auf hellem Untergrund. Symbolbuttons mit vereinbartem rotem Hintergrund verwenden ein weißes Papierkorbsymbol. Löschwirkung und Bestätigung gehören zum jeweiligen Fachvertrag.
+
+Die visuelle Abnahme nach AGENTS.md und dem Browser-Regressionsvertrag ist vor jedem Deploy einer UI-Änderung verbindlich. Für die v528-Korrektur ist der gemeinsame Pilot Allgemein, Oberfläche und Routing vor der Weiterarbeit ausdrücklich abzunehmen.

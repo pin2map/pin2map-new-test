@@ -56,3 +56,8 @@ Maßgeblich ist die Arbeitsregel in docs/GRUNDENTSCHEIDUNGEN.md („Ein Auftrag 
 Der Entwicklungs-Workflow baut bei jeder Veröffentlichung zusätzlich `/historical/v388/` aus dem fest eingetragenen Commit `09a8df3a1bd78104e8796fa8487003db2531409c`. Der Build prüft den Commit, die v388-Kennung und die Integrität der unveränderten Leaflet-Distribution. Die veröffentlichten Kopien erhalten einen eigenen IndexedDB-Namen, eigene Worker- und Cache-Namen, eine eigene Installationsidentität und eigene Schlüssel für lokale Einstellungen und Startwiederherstellung. Der Root-Worker in der Pages-Kopie leitet historische Ressourcen am Root-Cache vorbei. Die Anwendungsdateien auf `main` und der bestehende Entwicklungs-Worker bleiben im Repository unverändert.
 
 Der gemeinsame Entwicklungs-Deploy liefert Stable, Preview und die historische Fassung zusammen aus. Ein eigenständiger Deploy des unveränderten Main-Workflows ersetzt weiterhin das vollständige Pages-Artefakt und benötigt anschließend einen erneuten Entwicklungs-Deploy, um beide Zusatzpfade wiederherzustellen.
+
+
+## Visueller Preflight
+
+Bei UI-Änderungen sperrt ein fehlender oder fehlgeschlagener visueller Nachweis den Deploy. Der Nachweis verbindet echte Chromium- und WebKit-Aufnahmen, Messungen und geprüfte Referenzvergleiche nach dem Browser-Regressionsvertrag. Die vereinbarte Pilot-Zwischenabnahme muss vor dem Weiterbau und der regulären Veröffentlichung abgeschlossen sein. Geänderte UI-Zustände werden auch auf der ausgelieferten HTTPS-Preview geprüft.

@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-27 (Entwicklung **v528 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-27 (Entwicklung **v528 veröffentlicht und technisch geprüft**. v528 ist gestalterisch ausdrücklich abgelehnt. Lokaler Korrekturpilot geprüft. Visuelle Zwischenabnahme und Geräteabnahme stehen aus. Die Schlagwort-Gerätesynchronisation bleibt offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -17,6 +17,14 @@
 - **Referenzzweige `reference/*`**, Nutzerdaten, IndexedDB, Offline-Caches und persistierte Pins nicht unbeabsichtigt ändern oder löschen.
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
+
+## Korrektur der visuellen Qualität von v528
+
+v528 ist technisch veröffentlicht und gestalterisch ausdrücklich abgelehnt. Ausgangspunkt ist der unveränderte dokumentierte Stand `f593fb455fc6370f7af02112aa326a9a4f648cd7`. Der lokale Pilot umfasst Allgemein, Oberfläche und Routing mit gemeinsamem Eigenschaften-Kopf. Der visuelle Zwischenentscheid G1 ist vor Übertragung auf die übrigen Seiten und Ebenen erforderlich. Die reguläre HTTPS-Preview bleibt während der Pilotphase auf v528.
+
+Die Browser-Reproduktion zeigt den alten Routing-Flexstil als Ursache der unterschiedlichen Feldachsen, alte Abschnitts-Inset-Regeln als Ursache versetzter Bänder und miteinander kollidierende Farbrollen in der Löschaktion. Die Pilotkomponenten verwenden einheitliche Bänder, Felder, Checkboxen und Fluchtlinien. Die Regeln zur visuellen Prüfung stehen in AGENTS.md und den bestehenden UI-, Browser- und Preview-Verträgen.
+
+Für G1 wurden Chromium und WebKit jeweils in fünf Viewports von 320 × 568 bis 1280 × 800 CSS-Pixeln geprüft. Die Pilotbänder messen 46 px, der gemeinsame Kopf 58 px, alle drei Prozentfelder 63 × 42 px bei 8 px Abstand zum Prozentzeichen. Der Textkontrast der Löschzeile stieg von 1,09:1 auf 6,28:1. 921 Node-Tests waren erfolgreich. Browseraufnahmen, der Vergleich mit v527, v528 und den Sollbildern sowie das Messprotokoll liegen im lokalen Pilotnachweis. Die sichtbare Höhe bei Tastatur wurde simuliert. G1 wartet auf den ausdrücklichen visuellen Zwischenentscheid. G2 und G3 sind offen.
 
 ## v528 · Suche, Eigenschaften und Ebenen
 
