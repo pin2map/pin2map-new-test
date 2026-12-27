@@ -65,10 +65,10 @@ function fixture(){
   editor.show("area",item,layers,{x:200,y:200});
   return {editor,item,patches,deleted,layers,doc};
 }
-test("area editor uses area deletion artwork and pin-style layer indicator",()=>{
+test("area editor uses the shared trash symbol and pin-style layer indicator",()=>{
   const {editor}=fixture();
   assert.equal(editor.removeButton.children[0].className,"object-delete-art");
-  assert.equal(editor.removeButton.children[0].children[0].src,"./assets/region.svg");
+  assert.equal(editor.removeButton.children[0].children[0].iconName,"trash");
   assert.equal(editor.layerButton.children[0].iconName,"layers");
   assert.equal(editor.layerDot.style.backgroundColor,"#326cc2");
   assert.equal(editor.colorButton.children[0].iconName,"palette");

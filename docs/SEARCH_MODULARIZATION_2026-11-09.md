@@ -75,3 +75,11 @@ Diese Entscheidung ersetzt den früheren zweiten Tipp. Der erste Tipp aktiviert 
 Die feste externe Zeile steht bei verwertbarem Text zuerst. „Neu suchen“ verwendet Pin, Fläche und Auto auf Hellgelb. Die Flussaktion verwendet das vorhandene Symbol auf Flussblau. Darunter steht stets „Vorhandene Objekte“. Die nachgestellte Checkbox „inkl. unsichtbare“ steuert dieselbe lokale Bereichspräferenz wie zuvor und entfällt bei vollständig sichtbaren Ebenen. Ältere Auswahlwerte bleiben verfügbar, sobald eine Ebene wieder ausgeblendet wird.
 
 Der synthetische Ausgangsvergleich auf v526 ergab bei „Stuttgart“ drei beziehungsweise zwei Tracks für alle beziehungsweise nur sichtbare Ebenen. Die Notizsuche „Start in Stuttgart“ liefert T4 ausschließlich als Notiztreffer und einmal in der Gesamtmenge. Eine fehlende Trackgruppe in der Datenlogik ließ sich mit diesen Daten nicht nachweisen. Der Browsertest prüft getrennte Fluss- und Trackgruppen, GPX, gespeicherte Route und GPS-Track sowie die erreichbare letzte Zeile bei begrenzter sichtbarer Höhe.
+
+## Eingabefokus und Sprung aus der Schlagwortverwaltung
+
+Die geführte Suche öffnet sich beim nativen Fokus des vorhandenen Suchfelds. Bei der Koordinierung konkurrierender Menüs ist dieses Feld von der Fokusbereinigung ausgenommen. Das erneute Öffnen bei bereits fokussiertem Feld erfolgt über dessen Klickereignis. Kategorien verwenden bei Tastaturnavigation einen sichtbaren Fokusindikator. Ein Tipp auf eine Kategorie erzwingt keinen Fokus auf deren Schließen-Schalter.
+
+Die Schlagwortverwaltung zählt eindeutige Objekte pro Sammlung und ID. Die Aktion „Objekte anzeigen“ öffnet die geführte Suche mit genau dem gewählten Schlagwort und schließt unsichtbare Ebenen für diese Suche ein. Diese Sitzungsoption ändert die gespeicherte Sichtbarkeitspräferenz der Suche nicht.
+
+Die direkte Löschung eines einzelnen ungenutzten Schlagworts bietet in der Schlagwortverwaltung für 15 Sekunden „Rückgängig“ an. Die Aktion stellt Namen und ID im selben Projekt über die reguläre Schlagwort-Persistenz wieder her. Für verwendete Schlagwörter und Sammellöschungen gelten die jeweiligen Bestätigungsabläufe.

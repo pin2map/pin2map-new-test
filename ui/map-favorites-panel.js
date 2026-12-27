@@ -55,6 +55,10 @@
        confirmLabel:isNew?"Speichern":isRename?"Umbenennen":
         isDeleteAll?"Alle löschen":isDelete?"Löschen":"Ersetzen",
        warning:isDeleteAll?"Alle gespeicherten Favoriten werden unwiderruflich entfernt.":"",
+       renderExtra:isDelete||isDeleteAll?({confirm})=>{
+        confirm.classList.add("delete-text");
+        confirm.prepend(this.icons.svg("trash",this.doc));
+       }:null,
        onConfirm:name=>{
         if(isNew)this.onAdd(name);
         else if(isRename)this.onRename(index,name);
@@ -117,7 +121,8 @@
       if(values.length&&!query){
         const removeAll=this.button(null,"Alle Favoriten löschen",
           ()=>this.start("deleteAll"),"favorite-delete-all");
-        removeAll.textContent="Alle Favoriten löschen";
+        removeAll.classList.add("delete-text");
+        removeAll.append(this.icons.svg("trash",this.doc),"Alle Favoriten löschen");
         list.append(removeAll);
         // Exactly mirror the actual last favorite row (including wrapped
         // names and responsive layout), not an assumed fixed pixel height.

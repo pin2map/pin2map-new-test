@@ -1,9 +1,6 @@
 "use strict";
-/* Map controls bind UI events; domain state and project persistence are ports.
- * The yellow hitbox indicator is device-local only and must never mutate
- * project data or the actual pointer hit region. */
+/* Map controls bind UI events; domain state and project persistence are ports. */
 (function(root){
-  const HITBOX_DISPLAY_KEY="pin2map-show-yellow-pin-hitboxes-v1";
   const HIDE_ROUTING_PINS_KEY="pin2map-hide-routing-pins-v1";
   class MapViewControls{
     constructor({getElement,document:doc,onLabelCycle=null,getLabelsVisible,setLabelsVisible,
@@ -25,18 +22,6 @@
       const node=this.getElement(id);
       node.addEventListener(type,handler);
       this.listeners.push({node,type,handler});
-    }
-    applyHitboxDisplay(visible){
-      this.doc.body.classList.toggle("pin-hitboxes-hidden",!visible);
-      this.getElement("showPinHitboxes").checked=visible;
-    }
-    readHitboxDisplay(){
-      try{return this.readLocalPreference(HITBOX_DISPLAY_KEY)!=="false";}
-      catch(_){return true;}
-    }
-    writeHitboxDisplay(visible){
-      this.applyHitboxDisplay(visible);
-      try{this.writeLocalPreference(HITBOX_DISPLAY_KEY,String(visible));}catch(_){}
     }
     readHideRoutingPins(){
       try{return this.readLocalPreference(HIDE_ROUTING_PINS_KEY)==="true";}
@@ -76,8 +61,6 @@
     bindSettingsAndLayerActions(){
       if(this.settingsBound)return;
       this.settingsBound=true;
-      this.applyHitboxDisplay(this.readHitboxDisplay());
-      this.listen("showPinHitboxes","change",event=>this.writeHitboxDisplay(event.target.checked));
       const hidePins=this.getElement("settingsHideRoutingPins");
       if(hidePins){
         hidePins.checked=this.readHideRoutingPins();

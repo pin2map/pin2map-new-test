@@ -21,5 +21,5 @@ test("delete action remains available and the footer OK is size-token driven",()
   assert.ok(!html.includes('id="pinCreated"')&&!html.includes('id="pinUpdated"'));
   assert.ok(html.includes('id="deletePin"'));
   assert.doesNotMatch(html,/id="cancelPin"/);
-  assert.match(html,/id="deletePin"[^>]*data-pin-icon="map-pin-off"/);
+  assert.match(html,/id="deletePin"[^>]*data-pin-icon="trash"/);
 });

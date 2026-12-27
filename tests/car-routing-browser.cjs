@@ -164,6 +164,18 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await markerAt(1).locator('[data-route-role="start"]').count(),1);
    await page.locator("#settingsButton").click();
    await page.locator("#settingsRoutingTab").click();
+   const percent=page.locator('[data-route-time-factor="standard"]');
+   assert.equal(await percent.getAttribute("inputmode"),"numeric");
+   assert.equal(await percent.inputValue(),"100");
+   await percent.fill("501");
+   await percent.press("Tab");
+   assert.equal(await percent.inputValue(),"100");
+   await percent.fill("105");
+   await percent.press("Tab");
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem(
+    "pin2map-route-time-factors:"+location.pathname)).standard),1.05);
+   await percent.fill("100");
+   await percent.press("Tab");
    const hideRoutingPins=page.getByRole("checkbox",{name:"Beim Routing andere Pins ausblenden"});
    await hideRoutingPins.check();
    assert.equal(await page.locator("#map .pin-icon").count(),2);
@@ -1104,6 +1116,8 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
     localStorage.setItem("pin2map-route-time-factors:"+location.pathname,"{}");
    });
    await page.locator("#settingsButton").click();
+   await page.locator("#settingsGeneralTab").click();
+   await page.locator("#settingsGeneralContent .settings-storage summary").click();
    const storageDetails=page.locator("#settingsStorageDetails");
    await storageDetails.getByText("Pins und Anhänge",{exact:true}).waitFor();
    assert.match(await storageDetails.getByText("Pins und Anhänge",{exact:true}).locator("..").textContent(),/· 3/);

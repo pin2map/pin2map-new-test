@@ -1,14 +1,14 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict");
 const Settings=require("../ui/settings-tabs-controller.js");
-const tabNames=["General","Interface","Services","Routing"];
+const tabNames=["General","Interface","Services","Routing","Gps","Tags","Obsidian"];
 function fixture({version="pin2map-preview-v319",rows=[{label:"Pins",bytes:2048,entries:2}],confirmed=true,worker=true}={}){
   const elements=new Map(),calls=[],pending=[];
   function element(id){
     if(!elements.has(id)){
       const classes=new Set(id==="settingsPanel"?["hidden"]:[]);
       const listeners=new Map();
-      elements.set(id,{id,classes,listeners,tabIndex:0,
+      elements.set(id,{id,classes,listeners,focus(){},querySelector(){return {textContent:id};},
         classList:{toggle:(name,enabled)=>{enabled?classes.add(name):classes.delete(name);},
           contains:name=>classes.has(name)},
         replaceChildren:(...children)=>{elements.get(id).children=children;},
@@ -36,19 +36,20 @@ function fixture({version="pin2map-preview-v319",rows=[{label:"Pins",bytes:2048,
   return {x,element,calls,pending};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
-test("bind initializes general tab, ARIA attributes, keyboard order and async storage values",async()=>{
+test("bind initializes navigation and General loads storage and version",async()=>{
   const f=fixture({version:"pin2map-preview-v319"});
-  f.x.bind();f.x.bind();await settle();
+  f.x.bind();f.x.bind();
+  assert.equal(f.element("settingsNavigation").classList.contains("hidden"),false);
+  f.element("settingsGeneralTab").listeners.get("click")();await settle();
   assert.equal(f.element("settingsProductVersion").textContent,"v319");
   assert.deepEqual(f.element("settingsStorageDetails").children[0].children.map(node=>node.textContent),["Pins","2 KiB · 2"]);
   for(const name of tabNames){
-    assert.equal(f.element("settings"+name+"Tab").tabIndex,name==="General"?0:-1);
     assert.equal(f.element("settings"+name+"Content").classList.contains("hidden"),name!=="General");
     assert.equal(f.element("settings"+name+"Tab").listeners.size,1,"no duplicate tab binding");
   }
-  assert.ok(f.calls.some(x=>x[0]==="attribute"&&x[1]==="settingsGeneralTab"&&x[3]==="true"));
+  assert.equal(f.element("settingsNavigation").classList.contains("hidden"),true);
 });
-test("switching settings tabs renders colors only on Interface and reopens General",async()=>{
+test("switching settings tabs renders colors only on Interface and reopens the navigation",async()=>{
   const f=fixture();f.x.bind();await settle();f.calls.length=0;
   f.element("settingsInterfaceTab").listeners.get("click")();
   assert.equal(f.element("settingsGeneralContent").classList.contains("hidden"),true);
@@ -59,13 +60,13 @@ test("switching settings tabs renders colors only on Interface and reopens Gener
   f.element("settingsPanel").classList.toggle("hidden",false);
   f.element("settingsButton").listeners.get("click")();
   await settle();
-  assert.equal(f.element("settingsGeneralContent").classList.contains("hidden"),false);
+  assert.equal(f.element("settingsNavigation").classList.contains("hidden"),false);
   assert.equal(f.element("settingsInterfaceContent").classList.contains("hidden"),true);
-  assert.ok(f.calls.some(x=>x[0]==="version"));
+  assert.ok(!f.calls.some(x=>x[0]==="version"));
 });
 test("version fallback fetch uses no-store and worker response is preferred",async()=>{
   const f=fixture({worker:false,version:"pin2map-new-v319",rows:[{label:"Kacheln",bytes:1048576,entries:2,unknown:1}]});
-  f.x.bind();await settle();
+  f.x.bind();f.element("settingsGeneralTab").listeners.get("click")();await settle();
   assert.equal(f.element("settingsProductVersion").textContent,"v319");
   assert.match(f.element("settingsStorageDetails").children[0].children[1].textContent,/1 MiB .*1 ohne messbare Größe/);
   assert.deepEqual(f.calls.filter(x=>x[0]==="fetch").map(x=>x[2]),[{cache:"no-store"}]);
@@ -74,7 +75,7 @@ test("version fallback fetch uses no-store and worker response is preferred",asy
 });
 test("unavailable version or storage reports not available without interfering with other tabs",async()=>{
   const f=fixture({worker:false,version:"unmatched",rows:null});
-  f.x.bind();await settle();
+  f.x.bind();f.element("settingsGeneralTab").listeners.get("click")();await settle();
   assert.equal(f.element("settingsProductVersion").textContent,"nicht verfügbar");
   assert.equal(f.element("settingsStorageUsage").textContent,"Details derzeit nicht verfügbar.");
   f.element("settingsServicesTab").listeners.get("click")();

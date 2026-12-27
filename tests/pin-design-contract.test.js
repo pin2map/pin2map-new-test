@@ -4,7 +4,7 @@ const fs=require("node:fs"),path=require("node:path");
 const marker=require("../ui/pin-marker-view.js");
 const NoteEditor=require("../ui/pin-note-editor.js");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
-test("compact 30x40 pin retains three status sectors and a yellow 52x56 test hitbox",()=>{
+test("compact 30x40 pin retains three status sectors and a transparent 52x56 hitbox",()=>{
  const pin={id:"p",name:"Test",categoryId:"city",note:"Eine Notiz",noteLinks:[{start:0,end:4,href:"obsidian://note/a"}],gpxKey:"track"};
  const look=marker.appearance({pin,color:"#2474b7",selected:true});
  assert.match(look.html,/pin-marker selected/);
@@ -18,7 +18,7 @@ test("compact 30x40 pin retains three status sectors and a yellow 52x56 test hit
  const css=read("styles.css");
  assert.match(css,/\.pin-marker\{[^}]*width:30px;height:40px/);
  assert.match(read("map-adapter-leaflet.js"),/iconSize:\[52,56\],iconAnchor:\[26,39\]/);
- assert.match(css,/#map \.leaflet-marker-icon\.pin-icon\{[^}]*background:rgba\(255,224,0,\.55\)/);
+ assert.doesNotMatch(css,/#map \.leaflet-marker-icon\.pin-icon\{[^}]*background:rgba\(255,224,0,\.55\)/);
  assert.match(read("map-adapter-leaflet.js"),/iconAnchor:\[0,47\]/);
 });
 test("note, link and GPX content maps to the corresponding sector colors",()=>{

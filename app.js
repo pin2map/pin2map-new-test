@@ -122,12 +122,14 @@
       fitVisibleProject.fit({project:state,pinFilter,currentFilter:currentPinFilter,
         mapPort:mapAdapter,onFit:updatePanelLayout});
     },
-    onObjectVisibility:(id,mode)=>{
+    onObjectVisibility:(id,kind)=>{
       const layer=layerById(id);
       if(!layer)return;
       revealedObjects.clear();
-      if(mode==="all")delete layer.objectVisibility;
-      else layer.objectVisibility=mode;
+      const enabled=pinFilter.OBJECT_KINDS.filter(type=>
+        type===kind?!pinFilter.showsObject(layer,type):pinFilter.showsObject(layer,type));
+      if(enabled.length===pinFilter.OBJECT_KINDS.length)delete layer.objectVisibility;
+      else layer.objectVisibility=enabled;
       save();renderLayers();renderMarkers();renderGeometry();
     },
     onDelete:id=>deleteLayerOrPrivatePins(id),
@@ -406,10 +408,10 @@
     getFavoritesOpen:()=>!!favoritesPanel?.open,
     getAdditionalMenuOpen:()=>!!pinOverlapZoom?.menu||!!featureOverlapZoom?.menu||
       !!noteEditor?.open||mapAdapter?.liveTrackActionsOpen(),
-    closeAdditionalMenus:()=>{
+    closeAdditionalMenus:({preserveFocus}={})=>{
       transferController.close();
       mapActionChooser?.close();
-      searchTypeMenu?.close();
+      if(preserveFocus!==$("searchInput"))searchTypeMenu?.close();
       gpsLocation?.close();
       mapAdapter?.closeLiveTrackActions();
       platePanel?.close();
@@ -903,8 +905,10 @@
       geometryCounts:Object.fromEntries(state.layers.map(layer=>{
         const areas=(state.areas||[]).filter(x=>x.layerId===layer.id);
         const rivers=(state.rivers||[]).filter(x=>x.layerId===layer.id);
-        return [layer.id,{areas:areas.length,
-          waters:areas.filter(a=>a.kind==="lake").length+rivers.length}];
+        const counts={areas:0,waters:0,tracks:0};
+        for(const area of areas)counts[pinFilter.objectKind("areas",area)]++;
+        for(const river of rivers)counts[pinFilter.objectKind("rivers",river)]++;
+        return [layer.id,counts];
       }))
     });
   }
@@ -1014,7 +1018,7 @@
   function revealIfHidden(type,object){
     const layer=state.layers.find(item=>item.id===object.layerId);
     if(!layer)return;
-    const visibilityType=type==="lakes"||type==="rivers"?"waters":type;
+    const visibilityType=pinFilter.objectKind(type,object);
     const key=type+":"+object.id,view=objectSearchController.view;
     if(!layer.visible||!pinFilter.showsObject(layer,visibilityType)||
       mapObjectMode!=="all"&&mapObjectMode!==type||view?.onlyHits&&!view.ids.has(key))
@@ -1327,7 +1331,7 @@
         objectSearchController.setOnlyHits(!value);
       },
       persistScope:value=>appStorage.writePreference("guidedAllLayers",value),
-      beforeOpen:()=>{closeAllMapMenus();searchForm.cancel();},
+      beforeOpen:input=>{overlayCoordinator.closeMapMenus({preserveFocus:input});searchForm.cancel();},
       getProject:()=>state,search:objectSearch.guidedGroups,
       distance:(hit,center)=>fitVisibleProject.distance(hit,center),
       canRiver:query=>{
@@ -1378,22 +1382,28 @@
     });
     colorSettings.bind();
     const tagSettings=new window.Pin2MapProjectTagSettings({
-      document,getElement:$,read:query=>projectTags.list(state,query),
+      document,getElement:$,getProject:()=>state,read:query=>projectTags.list(state,query),
+      icons:window.Pin2MapIcons,onShow:id=>searchTypeMenu.showTag(id),
+      hasName:(name,omitId)=>projectTags.hasName(state,name,omitId),
       mutate:(action,value,target)=>{
-        if(action==="create")projectTags.create(state,uid(),value);
+        let result;
+        if(action==="create")result=projectTags.create(state,uid(),value);
+        else if(action==="restore")result=projectTags.create(state,value.id,value.name);
         else if(action==="rename")projectTags.rename(state,value,target);
         else projectTags.remove(state,value,{targetId:target});
         const known=new Set((state.tags||[]).map(tag=>tag.id));
         searchTypeMenu.ids=searchTypeMenu.ids.filter(id=>known.has(id));
         searchTypeMenu.render(searchTypeMenu.body.scrollTop);
         renderPinPanel();geometryEditor?.renderTags();
-        save();
+        save();return result;
       },onError:showNotice
     });
     tagSettings.bind();
     const settingsTabs=new window.Pin2MapSettingsTabsController({
       getElement:$,
       renderColors:()=>colorSettings.render(),renderTags:()=>tagSettings.render(),
+      getProject:()=>state,
+      setProjectName:value=>{state.projectName=projectModel.normalizeProjectName(value);save();return state.projectName;},
       versionOf:(controller,MessageChannel,timeout)=>window.Pin2MapPwaRefresh.versionOf(controller,MessageChannel,timeout),
       parseVersion:code=>window.Pin2MapPwaRefresh.parseVersion(code),
       getWorkerController:()=>navigator.serviceWorker?.controller,

@@ -11,9 +11,16 @@
       throw new TypeError("matches must be a function or null");
     return Object.freeze({matches});
   }
+  const OBJECT_KINDS=Object.freeze(["pins","areas","waters","tracks"]);
+  function objectKind(type,object){
+    if(type==="tracks"||type==="rivers"&&object?.kind==="track")return "tracks";
+    if(type==="lakes"||type==="rivers"||type==="areas"&&object?.kind==="lake")return "waters";
+    return type;
+  }
   function showsObject(layer,kind){
     const mode=layer?.objectVisibility;
-    return !["pins","areas","waters"].includes(mode)||mode===kind;
+    if(Array.isArray(mode))return mode.includes(kind);
+    return !["pins","areas","waters"].includes(mode)||mode===kind||mode==="waters"&&kind==="tracks";
   }
   function isVisible(pin,layers,filter=createFilter()){
     if(!pin||!Array.isArray(layers))return false;
@@ -32,7 +39,7 @@
       layer.id,pins.filter(pin=>pin.layerId===layer.id).length
     ]));
   }
-  const api=Object.freeze({createFilter,showsObject,isVisible,visiblePins,countByLayer});
+  const api=Object.freeze({OBJECT_KINDS,objectKind,createFilter,showsObject,isVisible,visiblePins,countByLayer});
   root.Pin2MapPinFilter=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

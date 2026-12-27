@@ -5,15 +5,14 @@
 (function(root){
   class SettingsTabsController{
     constructor({getElement,renderColors,versionOf,parseVersion,getWorkerController,
-      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},renderTags=null,locale="de-DE"}){
+      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},renderTags=null,getProject=()=>null,setProjectName=value=>value,locale="de-DE"}){
       const ports=[getElement,renderColors,versionOf,parseVersion,getWorkerController,
         getMessageChannel,fetchWorker,inspectStorage,resetStorage,confirmReset,reload];
       if(!doc||ports.some(fn=>typeof fn!=="function"))
         throw new TypeError("Settings tabs ports required");
       Object.assign(this,{getElement,renderColors,versionOf,parseVersion,getWorkerController,
-        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,locale});
-      this.tabs=["General","Interface","Services","Routing","Obsidian"];
-      if(renderTags)this.tabs.push("Tags");
+        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,getProject,setProjectName,locale});
+      this.tabs=["General","Interface","Gps","Routing","Tags","Obsidian","Services"];
       this.handlers=[];this.bound=false;this.storageUpdate=0;
     }
     async updateVersion(){
@@ -73,16 +72,44 @@
         button.disabled=false;
       }
     }
+    renderProject(){
+      const project=this.getProject();
+      if(!project)return;
+      this.getElement("settingsProjectName").value=project.projectName||"";
+      const counts={"Ebenen":project.layers.length,"Pins":project.pins.length,
+        "Flächen":0,"Seen":0,"Flüsse":0,"Tracks":0,"Schlagwörter":project.tags?.length||0};
+      for(const area of project.areas||[])counts[area.kind==="lake"?"Seen":"Flächen"]++;
+      for(const river of project.rivers||[])counts[river.kind==="track"?"Tracks":"Flüsse"]++;
+      this.getElement("settingsProjectStats").replaceChildren(...Object.entries(counts).map(([label,count])=>{
+        const row=this.doc.createElement("div");
+        const name=this.doc.createElement("dt"),value=this.doc.createElement("dd");
+        name.textContent=label;value.textContent=count.toLocaleString(this.locale);
+        row.append(name,value);
+        return row;
+      }));
+    }
     select(key){
       for(const tab of this.tabs){
         const selected=key===tab;
         this.getElement("settings"+tab+"Content").classList.toggle("hidden",!selected);
-        this.getElement("settings"+tab+"Tab").setAttribute("aria-selected",String(selected));
-        this.getElement("settings"+tab+"Tab").tabIndex=selected?0:-1;
       }
+      this.getElement("settingsBack").classList.toggle("hidden",!key);
+      this.getElement("settingsHeadingIcon").classList.toggle("hidden",!!key);
+      this.getElement("settingsNavigation").classList.toggle("hidden",!!key);
+      this.getElement("settingsTitle").textContent=key?
+        this.getElement("settings"+key+"Tab").querySelector("strong").textContent:"Eigenschaften";
+      this.getElement("settingsPanel").querySelector(".settings-body").scrollTop=0;
+      this.updateViewport();
       if(key==="Interface")this.renderColors();
-      if(key==="Tags")this.renderTags();
-      if(key==="General"){void this.updateVersion();void this.updateStorage();}
+      if(key==="Tags")this.renderTags?.();
+      if(key==="General"){this.renderProject();void this.updateVersion();void this.updateStorage();}
+    }
+    updateViewport(){
+      const viewport=this.doc.defaultView?.visualViewport;
+      const panel=this.getElement("settingsPanel");
+      if(!viewport||panel.classList.contains("hidden"))return;
+      const top=panel.getBoundingClientRect().top;
+      panel.style.setProperty("--settings-visible-height",Math.max(1,viewport.offsetTop+viewport.height-top-8)+"px");
     }
     bind(){
       if(this.bound)return;
@@ -91,11 +118,26 @@
         node.addEventListener(type,handler);
         this.handlers.push({node,type,handler});
       };
+      const viewport=this.doc.defaultView?.visualViewport;
+      if(viewport){
+        listen(viewport,"resize",()=>this.updateViewport());
+        listen(viewport,"scroll",()=>this.updateViewport());
+      }
       for(const tab of this.tabs)
-        listen(this.getElement("settings"+tab+"Tab"),"click",()=>this.select(tab));
+        listen(this.getElement("settings"+tab+"Tab"),"click",()=>{
+          this.select(tab);
+          this.getElement("settingsTitle")?.focus({preventScroll:true});
+        });
+      const name=this.getElement("settingsProjectName");
+      if(name)listen(name,"change",()=>{name.value=this.setProjectName(name.value);});
+      const back=this.getElement("settingsBack");
+      if(back)listen(back,"click",()=>{
+        this.select(null);
+        this.getElement("settingsTitle").focus({preventScroll:true});
+      });
       listen(this.getElement("settingsResetData"),"click",()=>this.deleteData());
       listen(this.getElement("settingsButton"),"click",()=>{
-        if(!this.getElement("settingsPanel").classList.contains("hidden"))this.select("General");
+        if(!this.getElement("settingsPanel").classList.contains("hidden"))this.select(null);
       });
       const obsidian=this.getObsidian();
       for(const [field,id] of [["vault","obsidianVault"],["folder","obsidianFolder"]]){
@@ -103,7 +145,7 @@
         input.value=obsidian[field]||"";
         listen(input,"change",()=>this.setObsidian(field,input.value.trim()));
       }
-      this.select("General");
+      this.select(null);
     }
     dispose(){
       for(const {node,type,handler} of this.handlers)node.removeEventListener(type,handler);

@@ -29,9 +29,7 @@
    panel.setAttribute("aria-label","Geführte Suche");
    input.setAttribute("aria-controls",panel.id);
    input.setAttribute("aria-expanded","false");
-   input.addEventListener("pointerdown",event=>{
-    if(event.button===0)this.show();
-   });
+   input.addEventListener("click",()=>this.show());
    input.addEventListener("focus",()=>this.show());
    input.addEventListener("input",()=>this.update());
    panel.addEventListener("pointerdown",event=>{
@@ -69,8 +67,7 @@
   }
   show(){
    if(this.open)return;
-   const wasFocused=this.doc.activeElement===this.input;
-   this.beforeOpen();
+   this.beforeOpen(this.input);
    this.origin??=this.capture();
    this.open=true;
    this.clearButton.setAttribute("aria-label","Suche abbrechen");
@@ -78,7 +75,6 @@
    this.panel.classList.remove("hidden");
    this.input.setAttribute("aria-expanded","true");
    this.render(this.scroll);
-   if(wasFocused&&this.doc.activeElement!==this.input)this.input.focus({preventScroll:true});
   }
   close(){
    if(this.open)this.scroll=this.body.scrollTop;
@@ -86,6 +82,13 @@
    this.panel.classList.add("hidden");
    this.input.setAttribute("aria-expanded","false");
    this.input.blur();
+  }
+  showTag(id){
+   this.end(false);
+   this.input.value="";
+   this.ids=[id];
+   this.scopeOverride=true;
+   this.show();
   }
   exitSearchMode(){this.end(true);}
   update(){
@@ -140,7 +143,7 @@
   end(keep,{retainInput=false}={}){
    const {origin,previewing}=this;
    this.close();this.origin=null;this.previewing=false;
-   this.ids=[];this.level=null;this.scroll=0;
+   this.ids=[];this.level=null;this.scroll=0;this.scopeOverride=undefined;
    this.actions?.classList.add("hidden");
    this.clearButton.setAttribute("aria-label",this.clearLabel);
    this.clearButton.title=this.clearTitle;
@@ -154,20 +157,28 @@
    this.actions.classList.remove("hidden");
    this.onPreview(matches,refresh);
   }
-  go(level){
+  go(level,{restoreFocus=true}={}){
    const previous=this.level;
    if(level)this.rootScroll=this.body.scrollTop;
    this.level=level;this.render(level?0:this.rootScroll||0);
    const next=level?this.head.querySelector(".guided-category-close"):
     [...this.body.querySelectorAll(".guided-category")].find(button=>button.dataset.category===previous);
-   next?.focus({preventScroll:true});
+   if(restoreFocus&&next){
+    // WebKit can focus the replacement button without showing :focus-visible.
+    next.classList.add("guided-keyboard-focus");
+    const clearFocus=()=>next.classList.remove("guided-keyboard-focus");
+    next.addEventListener("blur",clearFocus,{once:true});
+    next.addEventListener("pointerdown",clearFocus,{once:true});
+    next.focus({preventScroll:true});
+   }
   }
   render(scroll=0){
    if(!this.open)return;
    const query=this.input.value.trim(),project=this.getProject();
    const selected=this.ids;
    const center=this.origin?.viewport.center;
-   const options={query,tagIds:selected,includeHidden:this.includeHidden,
+   const includeHidden=this.scopeOverride??this.includeHidden;
+   const options={query,tagIds:selected,includeHidden,
     distance:hit=>this.distance(hit,center)};
    const find=()=>this.search(this.getProject(),options);
    const result=find();
@@ -177,9 +188,10 @@
    if(project.layers.some(layer=>!layer.visible)){
     const label=this.element("label","","inkl. unsichtbare");
     const checkbox=this.element("input");
-    checkbox.type="checkbox";checkbox.checked=this.includeHidden;
+    checkbox.type="checkbox";checkbox.checked=includeHidden;
     checkbox.addEventListener("change",()=>{
-     this.includeHidden=checkbox.checked;this.persistScope(this.includeHidden);
+     if(this.scopeOverride!==undefined)this.scopeOverride=checkbox.checked;
+     else {this.includeHidden=checkbox.checked;this.persistScope(this.includeHidden);}
      const focused=this.doc.activeElement===checkbox;
      this.render(this.body.scrollTop);
      if(focused)this.head.querySelector(".guided-scope input")?.focus({preventScroll:true});
@@ -208,7 +220,7 @@
      if(matches.length)title.append(this.iconButton(label+" auf Karte zeigen","map",
       ()=>this.preview(matches,()=>find().groups[group])));
     }
-    const close=this.iconButton("Kategorie schließen","x",()=>this.go(null));
+    const close=this.iconButton("Kategorie schließen","x",event=>this.go(null,{restoreFocus:event.detail===0}));
     close.classList.add("guided-category-close");
     title.append(close);
     this.head.append(title);
@@ -226,10 +238,10 @@
      ()=>find().groups[group].filter(hit=>hit.id===match.id&&hit.type===match.type));
     if(!result.groups[this.level].length)this.message("Keine eigenen Treffer");
    }else{
-    if(result.tags.length)this.category(tagLabel,null,()=>this.go("tags"),"tag",null,"tags");
+    if(result.tags.length)this.category(tagLabel,null,event=>this.go("tags",{restoreFocus:event.detail===0}),"tag",null,"tags");
     for(const [id,[label,symbol]] of Object.entries(groups)){
      const matches=result.groups[id];
-     if(matches.length)this.category(label,matches,()=>this.go(id),symbol,()=>find().groups[id],id);
+     if(matches.length)this.category(label,matches,event=>this.go(id,{restoreFocus:event.detail===0}),symbol,()=>find().groups[id],id);
     }
     if(result.all.length)this.category("Alle Treffer",result.all,null,"layers",()=>find().all);
     else if(!result.tags.length)this.message("Keine eigenen Treffer");

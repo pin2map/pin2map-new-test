@@ -132,7 +132,7 @@ test("pin relocate composite renders two colored pins and dashed neutral connect
 test("framed pin editor retains active waypoint routing",()=>{
  const html=read("index.html"),css=read("styles.css");
  const section=html.match(/<section id="pinPanel"[\s\S]*?<\/section>/)?.[0]||"";
- assert.match(section,/id="deletePin"[^>]*data-pin-icon="map-pin-off"/);
+ assert.match(section,/id="deletePin"[^>]*data-pin-icon="trash"/);
  assert.doesNotMatch(section,/id="cancelPin"/);
  for(const title of ["Pin Name","Navi extern","pin2map Routing","Pin Notizen"])
    assert.ok(section.includes("<legend"+(title==="Pin Notizen"?" id=\"pinDetailTitle\"":"")+">"+title+"</legend>"),"Frame legend: "+title);

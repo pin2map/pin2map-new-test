@@ -65,7 +65,7 @@
     this.categoryId=pin.categoryId;
     core.configureName({legend:panel.querySelector?.(".pin-name-field legend"),input:name,
      type:"pin",categoryId:pin.categoryId});
-    core.mountDeleteSymbol(this.element("deletePin"),"pin",this.document,root.Pin2MapIcons,pin.categoryId);
+    core.mountDeleteSymbol(this.element("deletePin"),"pin",this.document,root.Pin2MapIcons);
    }
    if(this.document.activeElement!==name)name.value=pin.name||"";
    this.element("pinLayer").value=pin.layerId;

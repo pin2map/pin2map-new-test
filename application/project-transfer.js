@@ -527,8 +527,8 @@
     const visibleObject=(item,kind)=>active.has(item.layerId)&&filter.showsObject(active.get(item.layerId),kind);
     const project={...source,
       pins:source.pins.filter(pin=>(mapMode==="all"||mapMode==="pins")&&visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
-      areas:(source.areas||[]).filter(a=>(mapMode==="all"||mapMode==="areas"&&a.kind!=="lake")&&visibleObject(a,a.kind==="lake"?"waters":"areas")),
-      rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode===(r.kind==="track"?"tracks":"rivers"))&&visibleObject(r,"waters")),
+      areas:(source.areas||[]).filter(a=>(mapMode==="all"||mapMode==="areas"&&a.kind!=="lake")&&visibleObject(a,filter.objectKind("areas",a))),
+      rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode===(r.kind==="track"?"tracks":"rivers"))&&visibleObject(r,filter.objectKind("rivers",r))),
       favorites:[],
       layers:source.layers.filter(l=>l.id==="private"||active.has(l.id))
     };

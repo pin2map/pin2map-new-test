@@ -69,20 +69,54 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       assert.deepEqual(chips.toSorted(),["Neu vor Ort","Wartung 2026","Wasser"]);
       await page.locator("#closePin").click();
       await page.locator("#settingsButton").click();
-      await page.getByRole("tab",{name:"Schlagwörter"}).click();
-      const name=page.getByRole("textbox",{name:"Schlagwort Wartung 2026 umbenennen"});
-      const save=page.getByRole("button",{name:"Neuen Namen für Wartung 2026 speichern"});
+      await page.locator("#settingsTagsTab").click();
+      await page.getByRole("button",{name:"Wartung 2026 · 1 Objekte"}).click();
+      const action=page.locator("#projectTagAction");
+      const name=action.getByRole("textbox",{name:"Name des Schlagworts"});
+      const save=action.getByRole("button",{name:"Speichern"});
       assert.equal(await save.isEnabled(),false);
       await name.fill("Service 2026");
       await save.click();
-      assert.equal(await page.getByRole("textbox",{name:"Schlagwort Service 2026 umbenennen"}).inputValue(),"Service 2026");
-      await page.locator('[data-close="settingsPanel"]').click();
-      await page.locator("#searchInput").click();
+      await page.getByRole("button",{name:"Service 2026 · 1 Objekte"}).click();
+      await action.getByRole("button",{name:"1 Objekte anzeigen"}).click();
       const search=page.locator("#searchTypeMenu");
-      await search.getByRole("button",{name:"Service 2026",exact:true}).click();
       assert.equal(await search.locator(".guided-category").filter({hasText:"Pins"}).locator(".guided-count").innerText(),"1");
       assert.equal(await search.getByRole("button",{name:"Service 2026 entfernen"}).isVisible(),true);
-      console.log(engine.name(),"Routing-Unterdialog, Schlagwortzuordnung, Umbenennen und Suche bestanden");
+      await page.keyboard.press("Escape");
+      await page.locator("#settingsButton").click();
+      await page.locator("#settingsTagsTab").click();
+      await page.getByRole("button",{name:"Service 2026 · 1 Objekte"}).click();
+      await action.getByRole("button",{name:"Zusammenführen"}).click();
+      const query=action.getByRole("searchbox");
+      await query.fill("Neu");
+      await action.getByRole("checkbox",{name:"Neu vor Ort"}).check();
+      await query.fill("Wasser");
+      await action.getByRole("checkbox",{name:"Wasser"}).check();
+      await action.getByRole("button",{name:"Zusammenführen bestätigen"}).click();
+      assert.equal(await page.getByRole("button",{name:"Neu vor Ort · 1 Objekte"}).count(),0);
+      assert.equal(await page.getByRole("button",{name:"Wasser · 1 Objekte"}).count(),0);
+      await page.getByRole("button",{name:"Service 2026 · 1 Objekte"}).click();
+      await action.getByRole("button",{name:"Löschen",exact:true}).click();
+      assert.match(await action.innerText(),/Service 2026.*1 Objekten/);
+      await action.getByRole("button",{name:"Schließen"}).click();
+      assert.equal(await page.getByRole("button",{name:"Service 2026 · 1 Objekte"}).count(),1);
+      await page.getByRole("button",{name:"Tag 1 · 0 Objekte",exact:true}).click();
+      await action.getByRole("button",{name:"Nur „Tag 1“ löschen",exact:true}).click();
+      assert.equal(await page.locator('[data-tag-id="extra-1"]').count(),0);
+      await page.waitForFunction(async()=>{
+        const store=await Pin2MapIndexedDBProjectStore.open();
+        try{return !(await store.loadProject()).tags.some(tag=>tag.id==="extra-1");}
+        finally{store.close();}
+      });
+      await page.locator("#projectTagUndo").getByRole("button",{name:"Rückgängig",exact:true}).click();
+      assert.equal(await page.locator('[data-tag-id="extra-1"]').getAttribute("aria-label"),"Tag 1 · 0 Objekte");
+      assert.equal(await page.locator("#projectTagUndo").isHidden(),true);
+      await page.waitForFunction(async()=>{
+        const store=await Pin2MapIndexedDBProjectStore.open();
+        try{return (await store.loadProject()).tags.some(tag=>tag.id==="extra-1"&&tag.name==="Tag 1");}
+        finally{store.close();}
+      });
+      console.log(engine.name(),"Routing-Unterdialog, Schlagwortzuordnung, Umbenennen, Suche, Mehrfachmerge und Löschabbruch bestanden");
     }finally{await browser.close();}
   }
 })().catch(error=>{console.error(error);process.exitCode=1;});

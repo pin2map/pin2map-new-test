@@ -17,6 +17,17 @@
 - **Referenzzweige `reference/*`**, Nutzerdaten, IndexedDB, Offline-Caches und persistierte Pins nicht unbeabsichtigt ändern oder löschen.
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
+
+## Laufender Auftrag Suche, Eigenschaften und Ebenen
+
+Der lokale Kandidat v528 basiert auf dem veröffentlichten v527 und dem Branch-Stand `d19eaa0a6b975633058091469d40a8213a9e4d66`. Das freigegebene Übergabepaket spezifiziert die Suchfokus-Korrektur, sieben Eigenschaftenseiten, eine kompakte Schlagwortverwaltung und typgetrennte Ebenenkarten. Die fachlichen Entscheidungen sind in den Grundentscheidungen, im Suchvertrag und im UI-Vertrag hinterlegt. Die isolierte HTTPS-Preview liefert weiterhin v527.
+
+**Suchfokus.** Die instrumentierte Fehlersuche zeigte, dass das Öffnen des Suchmenüs im Fokusereignis über die Overlay-Bereinigung `GuidedSearch.close()` und `input.blur()` erreichen kann. Der Pfad hält jetzt das bereits fokussierte Eingabefeld aus dieser Bereinigung heraus. Die native Aktivierung wird dem Browser überlassen. Die Ausgangsversion v527 hielt in den Browseremulationen bereits den DOM-Fokus, daher reproduzieren diese Emulationen die gemeldete fehlende native Tastatur nicht. Die Ablaufspur und die erste simulierte Zeicheneingabe wurden getrennt ausgewertet.
+
+**Lokale Nachweise.** 921 Node-Tests und 23 Modul-/Architekturprüfungen erfolgreich. Vorher-/Nachher-Aufnahmen wurden in Chromium und WebKit mit fünf Geräteprofilen erstellt. Die lokalen Browserprüfungen haben unter anderem Sucheingabe, Palette, Zuordnung und Mehrfachmerge der Schlagwörter sowie die Rückkehr aus dem Löschdialog geprüft. Der Chromium-Ebenentest hat das Halten mit emuliertem Touch und das Scrollen zu weiteren Ebenen geprüft. Chromium-Smoke, Projekttransfer, Routing in Chromium und WebKit sowie der Geometrie-Ebenenwähler einschließlich lokaler installierter PWA wurden mit Testprojekten geprüft. Die lokale Testumgebung verwendet eine Kopie der Leaflet-Assets. Im lokalen Installationstest meldete der Worker v528. Der tatsächlich über HTTPS ausgelieferte Service Worker wurde nur am unveränderten Preview-Stand v527 geprüft.
+
+**Freigabe C3.** Die lokale Rückgängig-Aktion für die direkte Löschung eines einzelnen ungenutzten Schlagworts ist freigegeben und umgesetzt. Sie erscheint kurzzeitig in der Schlagwortverwaltung und stellt den ursprünglichen Namen und die ursprüngliche ID im selben Projekt wieder her. Die native Tastaturaktivierung und das native Halten/Ziehen auf iPhone und iPad bleiben gesonderte Geräteabnahmen.
+
 ## 2. Aktueller Entwicklungsstand
 
 ### v527 · Ebenenfarben und geführte Suche

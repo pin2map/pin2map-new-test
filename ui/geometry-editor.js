@@ -213,7 +213,9 @@
       const title=doc.createElement("h2");title.id="geometryDeleteQuestion";
       const actions=doc.createElement("div");actions.className="dialog-actions";
       const confirm=doc.createElement("button");confirm.type="submit";
-      confirm.value="confirm";confirm.className="danger";confirm.textContent="Löschen";
+      confirm.value="confirm";confirm.className="danger delete-text";
+      const confirmLabel=doc.createElement("span");confirmLabel.textContent="Löschen";
+      confirm.append(this.icons.svg("trash",doc),confirmLabel);
       const cancel=doc.createElement("button");cancel.type="submit";
       cancel.value="cancel";cancel.className="secondary";cancel.textContent="Abbrechen";
       actions.append(confirm,cancel);form.append(title,actions);dialog.append(form);
@@ -316,7 +318,7 @@
       }
       this.core.configureName({legend:this.legend,input:this.nameInput,type:kind,name:item.name,categoryId:item.categoryId});
       this.core.configureNotes({legend:this.notesLegend,type:kind});
-      this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons,item.categoryId);
+      this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons);
       this.notesRow.classList.remove("hidden");
       this.expandButton.classList.remove("hidden");
       const inheritedColor=this.layers.find(l=>l.id===item.layerId)?.color||"#a4b0bd";

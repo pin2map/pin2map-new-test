@@ -31,7 +31,7 @@
         if(view?.guided&&view.onlyHits)return false;
         if(layer&&revealed.has(type+":"+id))return true;
         if(mode!=="all"&&(mode!==type||!layer?.visible))return false;
-        if(!filter.showsObject(layer,type==="areas"?"areas":"waters"))return false;
+        if(!filter.showsObject(layer,filter.objectKind(type)))return false;
         return view?.onlyHits?view.ids.has((type==="tracks"?"rivers":type)+":"+id):
           layer?.visible||!!view?.ids.has((type==="tracks"?"rivers":type)+":"+id);
       };

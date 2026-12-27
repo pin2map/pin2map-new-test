@@ -11,8 +11,12 @@
   function cleanText(value,maxLength=120){
     return String(value??"").trim().slice(0,maxLength);
   }
+  function normalizeProjectName(value){
+    return cleanText(String(value??"").trim().replace(/\.pin2map$/i,""),96);
+  }
   function defaultProject(){
     return {
+      projectName:"",
       layers:[
         {id:PRIVATE_ID,name:"Privat",color:DEFAULT_COLORS[0],visible:true},
         {id:"layer-1",name:"Ebene 1",color:DEFAULT_COLORS[1],visible:true}
@@ -46,7 +50,7 @@
     return layers.some(l=>l?.id===pin.layerId);
   }
   const api=Object.freeze({
-    PRIVATE_ID,DEFAULT_COLORS,cleanText,defaultProject,
+    PRIVATE_ID,DEFAULT_COLORS,cleanText,normalizeProjectName,defaultProject,
     position,pointToGeoJSON,pointFromGeoJSON,validatePinLayer
   });
   root.Pin2MapProjectModel=api;

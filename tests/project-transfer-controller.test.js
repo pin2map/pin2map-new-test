@@ -72,3 +72,55 @@ test("UI controller preserves import mode, confirmation and download-only contra
  assert.deepEqual(applied,["yes"]);
  assert.deepEqual(notice,["Objekte in neue Ebene importiert"]);
 });
+
+test("project names follow successful pin2map imports and survive GPX and Obsidian imports",async()=>{
+ const model=require("../domain/project-model.js");
+ let state={...model.defaultProject(),projectName:"Bisher"};
+ let fail=false;
+ const session=new Session({
+  transfer:{safeProject:incoming=>({...incoming}),merge:original=>({...original})},
+  defaults:model.defaultProject,repairPrivate:()=>{},ensureFeatures:()=>{},cleanupSearch:()=>{},
+  getProject:()=>state,setProject:value=>{state=value;},getStore:()=>({}),
+  writeProject:async()=>{if(fail)throw Error("disk full");}
+ });
+ const incoming={...model.defaultProject(),projectName:"Dateiinhalt"};
+ await session.commit("replace",incoming,"Fahrt an die Küste.PIN2MAP",{nameFromFile:true});
+ assert.equal(state.projectName,"Fahrt an die Küste");
+ await session.commit("replace",incoming,"Tour.gpx",{preserveProjectName:true});
+ await session.commit("obsidian",incoming,"Dorf.md");
+ assert.equal(state.projectName,"Fahrt an die Küste");
+ fail=true;
+ await assert.rejects(session.commit("replace",incoming,"Fehlschlag.pin2map",{nameFromFile:true}),/disk full/);
+ assert.equal(state.projectName,"Fahrt an die Küste");
+});
+
+test("first successful export assigns a project name without renaming later exports",async()=>{
+ const state={projectName:"",layers:[]};
+ const elements={transferExportName:{value:" ",focus(){}},transferFeedback:{}};
+ const files=[],notices=[];
+ const c=new Controller({
+  getElement:id=>elements[id],document:{querySelector:selector=>({
+   value:selector.includes("transferFormat")?"project":"all"
+  })},getProject:()=>state,transfer:{
+   exportSubset:value=>({...value}),encodeProject:value=>JSON.stringify(value)
+  },onSave:async()=>{},onNotice:message=>notices.push(message)
+ });
+ c.close=()=>{};
+ c.handOffProjectFile=()=>Promise.reject(Object.assign(new Error(),{name:"AbortError"}));
+ await c.export();
+ assert.match(elements.transferFeedback.textContent,/Dateinamen/);
+ elements.transferExportName.value="Fränkische Schweiz.pin2map";
+ await c.export();
+ assert.equal(state.projectName,"");
+ assert.equal(elements.transferFeedback.textContent,"Speichern abgebrochen.");
+ c.handOffProjectFile=()=>null;
+ c.download=(data,format,mime,filename)=>files.push({filename,data:JSON.parse(data)});
+ await c.export();
+ assert.equal(state.projectName,"Fränkische Schweiz");
+ assert.equal(files[0].filename,"Fränkische Schweiz.pin2map");
+ assert.equal(files[0].data.projectName,"Fränkische Schweiz");
+ elements.transferExportName.value="Kopie";
+ await c.export();
+ assert.equal(files[1].filename,"Kopie.pin2map");
+ assert.equal(state.projectName,"Fränkische Schweiz");
+});

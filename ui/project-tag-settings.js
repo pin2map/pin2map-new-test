@@ -2,72 +2,171 @@
 
 (function(root){
   class ProjectTagSettings{
-    constructor({document:doc,getElement,read,mutate,onError}){
-      this.doc=doc;this.el=getElement;this.read=read;this.mutate=mutate;this.onError=onError;
-      this.selected=new Set();
+    constructor({document:doc,getElement,read,mutate,onError,onShow,hasName,icons,getProject}){
+      Object.assign(this,{doc,el:getElement,read,mutate,onError,onShow,hasName,icons,getProject});
     }
     bind(){
       this.el("projectTagSearch").addEventListener("input",()=>this.render());
-      this.el("projectTagAdd").addEventListener("submit",event=>{
-        event.preventDefault();
-        const field=this.el("projectTagNew");
-        if(this.change("create",field.value))field.value="";
+      this.el("projectTagCreate").addEventListener("click",()=>this.edit());
+    }
+    element(tag,text){
+      const node=this.doc.createElement(tag);
+      if(text)node.textContent=text;
+      return node;
+    }
+    button(label,action,icon,iconOnly=false){
+      const button=this.element("button");button.type="button";
+      if(icon)button.append(this.icons.svg(icon,this.doc));
+      if(iconOnly)button.setAttribute("aria-label",label);
+      else button.append(label);
+      button.addEventListener("click",action);
+      return button;
+    }
+    change(action,value,target){
+      try{
+        const result=this.mutate(action,value,target);
+        this.render(result?.id||target||(action==="rename"?value:null));
+        return true;
+      }catch(error){
+        const dialog=this.el("projectTagAction");
+        if(dialog.open){
+          const feedback=dialog.querySelector("[role=alert]")||this.element("p");
+          feedback.setAttribute("role","alert");
+          feedback.textContent=error.message;
+          if(!feedback.isConnected)dialog.append(feedback);
+        }else this.onError(error.message);
+        return false;
+      }
+    }
+    render(focusId){
+      const search=this.el("projectTagSearch");
+      const list=this.el("projectTagSettingsList"),tags=this.read(search.value);
+      this.el("projectTagCreate").disabled=this.hasName(search.value);
+      const chips=tags.map(tag=>{
+        const chip=this.button(tag.name,()=>this.edit(tag));
+        chip.className="project-tag-chip";
+        chip.classList.toggle("used",tag.count>0);
+        chip.append(this.element("span","("+tag.count+")"));
+        chip.setAttribute("aria-label",tag.name+" · "+tag.count+" Objekte");
+        chip.dataset.tagId=tag.id;
+        return chip;
       });
-      this.el("projectTagMerge").addEventListener("submit",event=>{
+      list.replaceChildren(...(chips.length?chips:[this.element("p",search.value.trim()?
+        "Keine passenden Schlagwörter.":"Bisher keine Tags.")]));
+      chips.find(chip=>chip.dataset.tagId===focusId)?.scrollIntoView({block:"nearest"});
+    }
+    present(title){
+      const dialog=this.el("projectTagAction");
+      const heading=this.element("h2",title);heading.id="projectTagActionTitle";
+      heading.tabIndex=-1;heading.setAttribute("autofocus","");
+      const header=this.element("header");
+      const close=this.button("Schließen",()=>dialog.close(),"x",true);
+      close.className="close";
+      header.append(heading,close);
+      dialog.replaceChildren(header);
+      if(!dialog.open)dialog.showModal();
+      heading.focus({preventScroll:true});
+      return dialog;
+    }
+    confirmButton(label,action){
+      const button=this.button(label,action,"check",true);
+      button.className="project-tag-confirm";
+      return button;
+    }
+    edit(tag){
+      const search=this.el("projectTagSearch"),dialog=this.present(tag?"Schlagwort":"Schlagwort anlegen");
+      const input=this.element("input");
+      input.maxLength=120;input.value=tag?.name??search.value;
+      input.setAttribute("aria-label","Name des Schlagworts");
+      input.addEventListener("click",()=>input.select(),{once:true});
+      const name=this.element("label");
+      name.append(input,this.icons.svg("pencil-line",this.doc));
+      const form=this.element("form");
+      const confirm=this.confirmButton("Speichern",()=>form.requestSubmit());
+      const validate=()=>{confirm.disabled=!input.value.trim()||
+        input.value===tag?.name||this.hasName(input.value,tag?.id);};
+      input.addEventListener("input",validate);validate();
+      form.addEventListener("submit",event=>{
         event.preventDefault();
-        const target=this.el("projectTagMergeTarget").value;
-        if(target&&this.selected.size>1&&this.change("merge",[...this.selected],target)){
-          this.selected.clear();this.render();
+        if(confirm.disabled)return;
+        const filter=search.value;
+        if(!tag)search.value="";
+        if(this.change(tag?"rename":"create",tag?.id??input.value,tag?input.value:undefined))dialog.close();
+        else search.value=filter;
+      });
+      form.append(name,confirm);
+      if(tag){
+        const header=dialog.querySelector("header");
+        header.querySelector("h2").classList.add("sr-only");
+        header.insertBefore(form,header.querySelector(".close"));
+      }else dialog.append(form);
+      if(!tag){input.focus();input.select();return;}
+      if(tag.count)dialog.append(this.button(tag.count+" Objekte anzeigen",()=>{
+        dialog.close();this.onShow(tag.id);
+      },"map"));
+      dialog.append(this.button("Zusammenführen",()=>this.merge(tag),"squares-unite"));
+      const unused=this.read().filter(item=>!item.count);
+      dialog.append(this.removeButton(!tag.count&&unused.length>1?'Nur „'+tag.name+'“ löschen':"Löschen",()=>{
+        const latest=this.read().find(item=>item.id===tag.id);
+        if(!latest)return;
+        if(latest.count)this.confirmDelete('„'+tag.name+'“ von '+latest.count+' Objekten entfernen?',()=>[tag.id]);
+        else if(this.change("remove",[latest.id])){
+          dialog.close();
+          this.offerUndo(latest);
         }
+      }));
+      if(!tag.count&&unused.length>1)
+        dialog.append(this.removeButton("Alle "+unused.length+" ungenutzten löschen",()=>this.confirmDelete(
+          unused.length+" ungenutzte Schlagwörter löschen?",()=>{
+            const ids=new Set(unused.map(item=>item.id));
+            return this.read().filter(item=>!item.count&&ids.has(item.id)).map(item=>item.id);
+          })));
+    }
+    offerUndo(tag){
+      const project=this.getProject();
+      const notice=this.el("projectTagUndo");
+      const clear=()=>{notice.replaceChildren();notice.classList.add("hidden");};
+      this.doc.defaultView.clearTimeout(this.undoTimer);
+      const undo=this.button("Rückgängig",()=>{
+        this.doc.defaultView.clearTimeout(this.undoTimer);
+        clear();
+        if(this.getProject()===project)this.change("restore",tag);
+      },"undo-2");
+      notice.replaceChildren(this.element("span","„"+tag.name+"“ gelöscht."),undo);
+      notice.classList.remove("hidden");
+      this.undoTimer=this.doc.defaultView.setTimeout(clear,15000);
+    }
+    removeButton(label,action){
+      const button=this.button(label,action,"trash");
+      button.className="project-tag-delete";
+      return button;
+    }
+    confirmDelete(message,ids){
+      const dialog=this.present("Schlagwörter löschen");
+      dialog.append(this.element("p",message),this.confirmButton("Löschen bestätigen",()=>{
+        if(this.change("remove",ids()))dialog.close();
+      }));
+    }
+    merge(tag){
+      const dialog=this.present('Zusammenführen mit „'+tag.name+'“');
+      const search=this.element("input"),list=this.element("div"),selected=new Set();
+      search.type="search";search.placeholder="Schlagwörter suchen";
+      search.setAttribute("aria-label","Quell-Schlagwörter suchen");
+      list.className="project-tag-merge-list";
+      const confirm=this.confirmButton("Zusammenführen bestätigen",()=>{
+        if(selected.size&&this.change("merge",[...selected],tag.id))dialog.close();
       });
-    }
-    change(action,...values){
-      try{this.mutate(action,...values);this.render();return true;}
-      catch(error){this.onError(error.message);return false;}
-    }
-    render(){
-      const query=this.el("projectTagSearch").value;
-      const all=this.read();
-      const current=new Set(all.map(tag=>tag.id));
-      for(const id of this.selected)if(!current.has(id))this.selected.delete(id);
-      const list=this.el("projectTagSettingsList");
-      list.replaceChildren(...this.read(query).map(tag=>{
-        const row=this.doc.createElement("form");
-        row.className="project-tag-settings-row";
-        const selected=this.doc.createElement("input");
-        selected.type="checkbox";selected.checked=this.selected.has(tag.id);
-        selected.setAttribute("aria-label",tag.name+" zum Zusammenführen wählen");
-        selected.addEventListener("change",()=>{
-          if(selected.checked)this.selected.add(tag.id);
-          else this.selected.delete(tag.id);
-          this.renderMerge(all);
+      confirm.disabled=true;
+      const render=()=>list.replaceChildren(...this.read(search.value).filter(item=>item.id!==tag.id).map(item=>{
+        const input=this.element("input");input.type="checkbox";input.checked=selected.has(item.id);
+        input.addEventListener("change",()=>{
+          if(input.checked)selected.add(item.id);else selected.delete(item.id);
+          confirm.disabled=selected.size===0;
         });
-        const name=this.doc.createElement("input");name.value=tag.name;name.maxLength=120;
-        name.setAttribute("aria-label","Schlagwort "+tag.name+" umbenennen");
-        const count=this.doc.createElement("span");count.textContent=String(tag.count);
-        count.setAttribute("aria-label",tag.count+" zugeordnete Objekte");
-        const save=this.doc.createElement("button");save.type="submit";save.textContent="Speichern";
-        save.setAttribute("aria-label","Neuen Namen für "+tag.name+" speichern");
-        const changed=()=>name.value.trim()!==tag.name&&name.value.trim()!=="";
-        save.disabled=true;
-        name.addEventListener("input",()=>{save.disabled=!changed();});
-        row.addEventListener("submit",event=>{event.preventDefault();if(changed())this.change("rename",tag.id,name.value);});
-        const remove=this.doc.createElement("button");remove.type="button";remove.textContent="Löschen";
-        remove.setAttribute("aria-label",tag.name+" löschen");
-        remove.addEventListener("click",()=>this.change("remove",[tag.id]));
-        row.append(selected,name,count,save,remove);
-        return row;
+        const label=this.element("label");label.append(input,item.name);return label;
       }));
-      this.renderMerge(all);
-    }
-    renderMerge(all){
-      const target=this.el("projectTagMergeTarget"),previous=target.value;
-      target.replaceChildren(...all.filter(tag=>this.selected.has(tag.id)).map(tag=>{
-        const option=this.doc.createElement("option");option.value=tag.id;option.textContent=tag.name;
-        return option;
-      }));
-      if(this.selected.has(previous))target.value=previous;
-      this.el("projectTagMerge").classList.toggle("hidden",this.selected.size<2);
+      search.addEventListener("input",render);render();
+      dialog.append(search,list,confirm);
     }
   }
   root.Pin2MapProjectTagSettings=ProjectTagSettings;

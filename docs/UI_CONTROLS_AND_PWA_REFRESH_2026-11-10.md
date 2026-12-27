@@ -305,3 +305,11 @@ Im Pin- und Geometriedialog liegt „Löschen“ links in der Fußleiste. Die Be
 ### Live-GPS und Routingdialoge ab v514
 
 Die Kartensteuerung ordnet Kartenwahl, Live-GPS und Routing von oben nach unten. Live-GPS verwendet die freigegebenen Zustände Weiß, kräftiges Hellblau für die freie Karte und Standardblau für Nachführung. Die Kartenansicht und ihre Routing-Unterdialoge bleiben beim Tipp, Verschieben und Zoomen auf der Karte bestehen. Das Kartenklick-Menü bleibt nutzbar. Andere Dialoge behalten ihre bestehende Schließlogik.
+
+## Eigenschaften, Ebenenkarten und Löschsymbol
+
+Die Eigenschaften verwenden sieben Detailseiten mit gemeinsamer Bereichsnavigation, festem Kopf und scrollendem Inhalt. Die tatsächliche sichtbare Höhe auf Mobilgeräten begrenzt den Inhalt. Nur eine bewusste Auswahl eines Eingabefelds aktiviert die Tastatur. Die GPS-Beispiele sind reine Anzeigen. Prozentwerte in Routing werden beim Speichern in die bisherigen Faktoren umgerechnet.
+
+Ebenenkarten zeigen links das Gesamtauge und den farbigen Bearbeiten-Schalter. Ein eigener Viererblock zeigt Pins, Flächen, Gewässer und Tracks mit unabhängiger Sichtbarkeit. Tracks zählen getrennt von Seen und Flüssen. Nur in der ausdrücklich geöffneten Zusammenführung erscheint die Checkbox im Farbkreis. Der Ziehvorgang nach einer Sekunde Halten bewegt die ausgewählte Karte und lässt gleich hohen Platz im Listenfluss. Favoriten verwenden weiterhin ihren bisherigen Ablauf.
+
+Tatsächliche Löschaktionen verwenden das Lucide-Symbol `trash`. Das Symbol ist weiß auf bereits rot gefüllten runden Löschschaltern. In beschrifteten Löschzeilen sind Symbol und Text rot. Das X bleibt Schließen und Abbrechen vorbehalten. Sicherheitsabfragen sowie die Bedeutung der Ampel- und Etappenfarben gelten weiter.

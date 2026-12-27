@@ -73,7 +73,7 @@
    this.el(this.clearId).disabled=!this.searchText.length;
   }
   row({name,detail,iconLeft=null,onChoose,extra=null,edit=null,remove=null,
-    itemId=null,selectedMode=null,selectedIndex=null}){
+    itemId=null,selectedMode=null,selectedIndex=null,chooseOnRow=true}){
    const row=this.doc.createElement("div");
    row.className="favorite-row list-dialog-row";
    if(itemId)row.dataset.itemId=itemId;
@@ -96,7 +96,7 @@
   }
   // Shared long-press reordering. Insertion lines sit geometrically midway
   // between their two immediate neighbors; no reorder on a stationary hold.
-  wireReorder({onMove,allow=()=>true,activation="longpress",handle="name",holdMs=450}){
+  wireReorder({onMove,allow=()=>true,activation="longpress",handle="name",holdMs=450,moveCard=false}){
    const list=this.el(this.listId);
    if(!list||typeof onMove!=="function"||typeof list.querySelectorAll!=="function")return;
    const doc=this.doc,win=doc.defaultView;
@@ -109,7 +109,10 @@
      if(handle==="row"&&event.target.closest?.("input,.layer-merge-check,.layer-eye,.layer-color-checkbox,.favorite-edit,.favorite-remove"))return;
      if(handle==="row"&&event.target.closest?.("button")&&!event.target.closest?.(".favorite-name"))return;
      const sourceId=row.dataset.itemId,origin={x:event.clientX,y:event.clientY};
-     let active=false,moved=false,targetId=null,timeout=null;
+     let active=false,moved=false,targetId=null,timeout=null,frameId=null,y=origin.y;
+     let originTop=0,grabOffset=0,eyeImage=null;
+     const originalRows=[...list.querySelectorAll(".list-dialog-row[data-item-id]")];
+     const placeholder=moveCard?doc.createElement("div"):null;
      const line=doc.createElement("div");
      line.className="list-reorder-insert";line.setAttribute("aria-hidden","true");
      const rows=()=>[...list.querySelectorAll(".list-dialog-row[data-item-id]")];
@@ -123,12 +126,22 @@
       doc.removeEventListener("pointermove",move);
       doc.removeEventListener("pointerup",up);
       doc.removeEventListener("pointercancel",cancel);
+      if(moveCard)doc.removeEventListener("keydown",escape,true);
       row.classList.remove("list-reorder-source");
       list.classList.remove("list-reorder-active");
       line.remove();
+      if(moveCard&&placeholder.isConnected){
+       if(frameId!==null)win.cancelAnimationFrame(frameId);
+       placeholder.remove();
+       row.style.removeProperty("transform");
+       row.style.removeProperty("width");
+       row.style.removeProperty("top");
+       row.classList.remove("layer-dragging");
+       if(eyeImage)row.querySelector(".layer-eye").replaceChildren(...eyeImage);
+      }
      };
      const updateSlot=y=>{
-      const all=rows(),peers=all.filter(candidate=>candidate!==row);
+      const all=moveCard?originalRows:rows(),peers=all.filter(candidate=>candidate!==row);
       if(!peers.length)return;
       // Every slot is a gap, not the nearest row center. Private remains
       // anchored at the start; never offer an insertion above it.
@@ -137,6 +150,13 @@
       if(slot<0)slot=peers.length;
       if(peers[0]?.dataset.itemId==="private")slot=Math.max(1,slot);
       const before=peers[slot-1],after=peers[slot];
+      if(moveCard){
+       if(after)list.insertBefore(placeholder,after);
+       else before.after(placeholder);
+       row.style.transform="translateY("+(y-grabOffset-originTop+list.scrollTop)+"px)";
+       targetId=all[Math.min(slot,all.length-1)]?.dataset.itemId||null;
+       return;
+      }
       const frame=list.getBoundingClientRect();
       const prevBottom=before?.getBoundingClientRect().bottom;
       const nextTop=after?.getBoundingClientRect().top;
@@ -158,11 +178,24 @@
       }
       if(ev.cancelable)ev.preventDefault();
       if(distance<8&&!moved)return;
-      moved=true;updateSlot(ev.clientY);
+      moved=true;y=ev.clientY;updateSlot(y);
+      if(moveCard&&frameId===null)frameId=win.requestAnimationFrame(scrollAtEdge);
+     };
+     const scrollAtEdge=()=>{
+      frameId=null;
+      if(!active)return;
+      const bounds=list.getBoundingClientRect();
+      if(y<bounds.top+28)list.scrollTop-=8;
+      else if(y>bounds.bottom-28)list.scrollTop+=8;
+      updateSlot(y);
+      frameId=win.requestAnimationFrame(scrollAtEdge);
      };
      const up=ev=>{
       if(ev.pointerId!==event.pointerId)return;
-      const committed=active&&moved&&targetId&&targetId!==sourceId;
+      const frame=list.getBoundingClientRect();
+      const inside=!moveCard||ev.clientY>=frame.top&&ev.clientY<=frame.bottom&&
+       ev.clientX>=frame.left&&ev.clientX<=frame.right;
+      const committed=active&&moved&&inside&&targetId&&targetId!==sourceId;
       if(active){
        this.reorderSuppressClick=true;
        win.setTimeout(()=>{this.reorderSuppressClick=false;},350);
@@ -171,9 +204,32 @@
       if(committed)onMove(sourceId,targetId);
      };
      const cancel=()=>cleanup();
+     const escape=ev=>{
+      if(!active||ev.key!=="Escape")return;
+      ev.preventDefault();ev.stopImmediatePropagation();cleanup();
+     };
      const activate=()=>{
-      active=true;list.classList.add("list-reorder-active");
-      row.classList.add("list-reorder-source");list.append(line);
+      active=true;
+      if(moveCard){
+       const box=row.getBoundingClientRect();
+       originTop=box.top+list.scrollTop;
+       grabOffset=origin.y-box.top;
+       placeholder.className="layer-drag-placeholder";
+       placeholder.style.height=box.height+"px";
+       row.before(placeholder);
+       row.style.width=box.width+"px";
+       const top=box.top-list.getBoundingClientRect().top+list.scrollTop;
+       row.style.top=top+"px";
+       row.classList.add("layer-dragging");
+       const offset=box.top-row.getBoundingClientRect().top;
+       row.style.top=(top+offset)+"px";
+       const eye=row.querySelector(".layer-eye");
+       eyeImage=[...eye.childNodes];
+       eye.replaceChildren(this.icons.svg("menu",doc));
+      }else{
+       list.classList.add("list-reorder-active");
+       row.classList.add("list-reorder-source");list.append(line);
+      }
       targetId=null;line.style.display="none";
      };
      timeout=win.setTimeout(activate,holdMs);
@@ -182,6 +238,7 @@
      doc.addEventListener("pointermove",move,{passive:false});
      doc.addEventListener("pointerup",up);
      doc.addEventListener("pointercancel",cancel);
+     if(moveCard)doc.addEventListener("keydown",escape,true);
     });
     grip.addEventListener("click",event=>{
      if(this.reorderSuppressClick){

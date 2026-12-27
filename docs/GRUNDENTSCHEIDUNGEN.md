@@ -2415,3 +2415,11 @@ Pin, Track, Fluss und Fläche verwenden denselben erweiterten mobilen Notizedito
 Bei gespeicherten Flächen, Seen und Flüssen kennzeichnen der Hintergrund des Statusanfassers und der Typstreifen im Namenslabel die zugehörige Ebene. Beide verwenden die bestehende sRGB-Mischung aus 35 % Ebenenfarbe und 65 % Weiß. Das gilt auch für namenlose Objekte, ausgeblendete Namenslabels und Ersatzanfasser. Die individuelle Objektfarbe bestimmt die Geometrie, sofern sie gesetzt ist.
 
 Die geführte Suche öffnet sich beim ersten Tipp mit Eingabefokus. „Neu suchen“ und die verfügbare Flussaktion stehen über der Trennzeile „Vorhandene Objekte“. „inkl. unsichtbare“ ist die gemeinsam mit der Checkbox bedienbare Ebenenoption. Sind alle Ebenen sichtbar, bleibt die Überschrift bestehen. Das Suchfeld-X und das rote Karten-X beenden die gesamte Sitzung. Das graue X im Kategorietitel führt eine Stufe zurück. [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#ebenenfarben-und-geführte-suche)
+
+## Eigenschaften, Projektname und Ebenenfilter
+
+Der Projektname ist ein optionaler Projektwert. Die Eigenschaften erlauben einen leeren Namen. Eine pin2map-Datei braucht beim Speichern einen Namen. Der erste erfolgreich ausgelöste Export übernimmt dessen Basisnamen, ein später abweichender Exportdateiname ändert einen gesetzten Projektnamen nicht. Ein erfolgreicher pin2map-Import übernimmt den Basisnamen der gewählten Datei. GPX und Obsidian lassen den Projektnamen bestehen. Das Feld ist keine Synchronisationskennung.
+
+Die Ebenen speichern pro Ebene vier unabhängige Typfilter. Fehlende Werte bedeuten alle Arten. Historische Einzelwerte bleiben lesbar, insbesondere umfasst historisches `waters` auch die damals gemeinsam gefilterten Tracks. Neue Filteränderungen speichern die aktiven Typen gemeinsam in `objectVisibility`. Kartenausrichtung über den Ebenennamen erfasst die sichtbaren Pins, Flächen, Seen, Flüsse und Tracks dieser Ebene. Das Gesamtauge überlagert die Typfilter und bewahrt deren Werte.
+
+Eine dauerhafte, nutzerseitige Löschaktion verwendet das gemeinsame Lucide-Papierkorb-Symbol gemäß dem UI-Vertrag. Der erlaubte Löschumfang und die Sicherheitsregeln ändern sich dadurch nicht.

@@ -28,12 +28,12 @@
       })||this.getAdditionalMenuOpen()||
         !!this.element("deleteDialog")?.open||this.getSelectedPinId()!==null;
     }
-    closeMapMenus(){
+    closeMapMenus({preserveFocus}={}){
       // The order is a behavior contract: first dismiss transient tools and
       // pending geometry requests, then clear overlays and any pin selection.
-      this.closeAdditionalMenus();
+      this.closeAdditionalMenus({preserveFocus});
       this.onCancelGeometrySearch();
-      this.closeAll();
+      this.closeAll({preserveFocus});
       this.onResetPinSelection();
     }
     preparePinSelection(){
@@ -45,7 +45,7 @@
       this.basemapMenu.close();
       this.pinInfoMenu?.close();
     }
-    closeAll(){
+    closeAll({preserveFocus}={}){
       this.searchView.hide();
       this.uiShell.closePanels();
       this.basemapMenu.close();
@@ -56,7 +56,7 @@
       // Test state after cancel, exactly as the old composition flow did.
       if(this.getSelectedPinId()!==null||this.getMoveMode())this.onClearSelection();
       const active=this.document.activeElement;
-      if(active&&typeof active.blur==="function")active.blur();
+      if(active&&active!==preserveFocus&&typeof active.blur==="function")active.blur();
     }
     togglePanel(id){
       this.basemapMenu.close();

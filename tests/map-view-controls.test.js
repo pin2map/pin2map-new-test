@@ -58,25 +58,10 @@ test("layers button keeps same-button close, competing overlay close and setting
   assert.deepEqual(x.calls,["layer-close"]);
   x.click("settingsButton");assert.equal(x.calls.at(-1),"settings-toggle");
 });
-test("yellow debug hitbox display is local-only; stored false hides only CSS overlay",()=>{
-  const x=fixture();const key="pin2map-show-yellow-pin-hitboxes-v1";
-  x.storage.set(key,"false");x.controller.bindSettingsAndLayerActions();
-  assert.equal(x.node("showPinHitboxes").checked,false);
-  assert.equal(x.bodyClasses.has("pin-hitboxes-hidden"),true);
-  assert.deepEqual(x.calls,[],"no project mutation, render or save");
-  x.change("showPinHitboxes",true);
-  assert.equal(x.storage.get(key),"true");
-  assert.equal(x.bodyClasses.has("pin-hitboxes-hidden"),false);
-  x.change("showPinHitboxes",false);
-  assert.equal(x.storage.get(key),"false");
-  assert.deepEqual(x.calls,[]);
-});
-test("unavailable localStorage retains default hitbox presentation and non-crashing toggles",()=>{
-  const x=fixture({storageFails:true});x.controller.bindSettingsAndLayerActions();
-  assert.equal(x.node("showPinHitboxes").checked,true);
-  assert.equal(x.bodyClasses.has("pin-hitboxes-hidden"),false);
-  x.change("showPinHitboxes",false);
-  assert.equal(x.bodyClasses.has("pin-hitboxes-hidden"),true);
+test("settings binding ignores the removed debug-hitbox preference",()=>{
+  const x=fixture();x.storage.set("pin2map-show-yellow-pin-hitboxes-v1","true");
+  x.controller.bindSettingsAndLayerActions();
+  assert.equal(x.node("showPinHitboxes").listeners.size,0);
   assert.deepEqual(x.calls,[]);
 });
 test("layer footer actions preserve exact semantics",()=>{
@@ -88,11 +73,11 @@ test("both binding phases are idempotent and dispose detaches all callbacks",()=
   const x=fixture();
   x.controller.bindMapButtons();x.controller.bindMapButtons();
   x.controller.bindSettingsAndLayerActions();x.controller.bindSettingsAndLayerActions();
-  for(const id of ["labelsToggle","layersButton","settingsButton","showPinHitboxes",
+  for(const id of ["labelsToggle","layersButton","settingsButton",
     "addLayer","layersClose","layersCloseBottom","layersUnite"])
     assert.equal(x.node(id).listeners.size,1,id);
   x.controller.dispose();
-  for(const id of ["labelsToggle","layersButton","settingsButton","showPinHitboxes",
+  for(const id of ["labelsToggle","layersButton","settingsButton",
     "addLayer","layersClose","layersCloseBottom","layersUnite"])
     assert.equal(x.node(id).listeners.size,0,id);
   x.controller.bindMapButtons();x.controller.bindSettingsAndLayerActions();

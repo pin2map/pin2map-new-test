@@ -71,25 +71,8 @@ dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max
 dialog::backdrop{background:#1629457a}
 dialog h2{font-size:18px;margin:0 0 24px}
 .dialog-actions{display:flex;justify-content:end;gap:10px}
-/* v163 TEMPORARY TEST ONLY: show the REAL Leaflet hitbox yellow.
-   The SVG remains a compact 30x40 droplet, independently selectable through
-   the surrounding 52x56 hitbox. Remove the yellow surface after device review. */
-#map .leaflet-marker-icon.pin-icon{
-  box-sizing:border-box;background:rgba(255,224,0,.55);
-  border:1px dashed #bb9100;
-}
-/* Hide only the temporary yellow visualization, NEVER the marker element,
-   actual 52×56 hitbox, pointer handlers, or the drawn 30×40 pin. */
-body.pin-hitboxes-hidden #map .leaflet-marker-icon.pin-icon{
-  background:transparent;
-  border-color:transparent;
-}
-/* New pink preview pins retain the same 52×56 interactive hitbox, but the
-   yellow debugging surface belongs only to stored/project pins. */
-#map .leaflet-marker-icon.pin-icon.p2m-temporary-pin{
-  background:transparent;
-  border-color:transparent;
-}
+#map .leaflet-marker-icon.pin-icon{box-sizing:border-box}
+
 /* Unsaved point previews (search, GPS and temporary pins) blink gently.
    Animate the inner SVG only: the Leaflet marker remains stationary and
    retains its full 52x56 hitbox, drag/tap listeners and label placement.
@@ -1277,7 +1260,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   top:var(--p2m-layer-panel-top,calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px)))!important;
   bottom:auto!important;
   transform:none!important;
-  max-height:var(--p2m-layer-panel-height,min(65dvh,calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px))))!important;
+  max-height:var(--p2m-layer-panel-height,calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 22px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)))!important;
 }
 #app #layersPanel.layers-panel.is-editing{
   position:fixed;
@@ -2109,8 +2092,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-ok.object-dialog-ok{font-size:14px}
 .object-delete-art{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px}
 .object-delete-art img,.object-delete-art svg{width:24px;height:24px;object-fit:contain}
-.object-delete-art img{filter:brightness(0) invert(1)}
-.object-delete-art:not(.object-category-art)::after{content:"";position:absolute;left:-2px;top:11px;width:28px;height:2px;transform:rotate(-45deg);background:currentColor;border-radius:2px;pointer-events:none}
 #app .geometry-editor .object-delete-trigger .object-delete-art{color:#fff}
 #app .geometry-editor .geometry-remove[aria-expanded="true"]{background:#1764bf;border-color:#1764bf;color:#fff}
 #app .geometry-editor .object-editor-notes{position:relative}
@@ -2448,7 +2429,6 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
  left:var(--p2m-top-corner-inset,12px);
  right:auto;
  top:calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px))!important;
- max-height:min(70vh,calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 30px));
 }
 
 /* v232 – NON-NEGOTIABLE: dialogs always paint ABOVE every map launcher.
@@ -3925,9 +3905,11 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .guided-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:9px}
 #app .guided-cloud button{background:#e2eefb;color:#164980}
-.guided-title{display:flex;min-height:44px;align-items:center;background:#edf4fc;border-bottom:1px solid #d5e0ea}
+.guided-title{display:flex;min-height:44px;align-items:center;background:#edf4fc;border-top:1px solid #fff;border-bottom:1px solid #d5e0ea}
 .guided-title strong{flex:1;padding-left:9px}
 #app .guided-title .guided-category-close{color:#697684}
+#app .guided-category-close:focus:not(:focus-visible):not(.guided-keyboard-focus){outline:none}
+#app :is(.guided-category-close:focus-visible,.guided-keyboard-focus:focus){outline:2px solid #1764bf;outline-offset:-2px}
 .guided-object-name mark{color:#0869c9;background:transparent;font-weight:700}
 .guided-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 .guided-row{display:flex;min-height:44px;border-bottom:1px solid #d5e0ea}
@@ -3964,3 +3946,194 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-map-actions button+button{color:#238344}
 .guided-map-actions svg{stroke-width:3}
 #app .guided-search[data-compact=true] .guided-body{flex:1 1 auto}
+
+#layersList .layer-card{
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr) auto;
+ align-items:center;
+ gap:6px;
+}
+#layersList .layer-card .favorite-name{
+ font-weight:700;
+ white-space:normal;
+ overflow-wrap:anywhere;
+ display:-webkit-box;
+ -webkit-box-orient:vertical;
+ -webkit-line-clamp:2;
+ overflow:hidden;
+}
+#app #layersPanel .layer-leading .layer-edit{
+ --p2m-button-bg:var(--layer-color);--p2m-button-ink:#fff;--p2m-button-border:var(--layer-color);
+ color:#fff;background:var(--layer-color);
+}
+#app #layersPanel .layer-leading .layer-color-checkbox{
+ border-color:var(--layer-color);background:#fff;
+}
+#layersList .layer-type-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+}
+#app #layersList .layer-type-button{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:2px;
+ border:1px solid #b9cee4;border-radius:6px;
+ padding:2px 3px;min-width:30px;min-height:25px;height:auto;
+ background:#edf3fa;color:#24374a;font-size:12px;white-space:nowrap;
+}
+#layersList .layer-type-button :is(svg,img){width:14px;height:14px;flex:none;display:block}
+#layersList .layer-type-button:disabled{opacity:.62;cursor:default}
+#layersList .layer-type-button[aria-pressed=false]::after{
+ content:"";position:absolute;inset:50% 2px auto;height:2px;
+ background:#ed3434;transform:rotate(-30deg);pointer-events:none;
+}
+#layersList .layer-merge-target{outline:2px solid #1764bf;outline-offset:-2px}
+
+body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.settings-body){
+ display:flex;flex-direction:column;overflow:hidden;
+ max-height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 30px - env(safe-area-inset-bottom,0px)));
+}
+#settingsPanel .panel-head{flex:none}
+#settingsPanel .settings-body{min-height:0;overflow:auto;overscroll-behavior:contain}
+#settingsNavigation:not(.hidden){display:grid;gap:6px}
+#app #settingsNavigation button{
+ display:grid;grid-template-columns:24px minmax(0,1fr) 18px;align-items:center;
+ gap:8px;text-align:left;height:auto;min-height:48px;padding:7px 10px;
+}
+#settingsNavigation small,#settingsNavigation strong{display:block}
+#settingsNavigation small{font-weight:400}
+.settings-gps-states{display:grid;gap:8px;padding:0;list-style:none}
+.settings-gps-states li{display:flex;align-items:center;gap:8px}
+.settings-gps-states li span{display:grid;place-items:center;width:34px;height:34px;border:1px solid #b9cee4;border-radius:50%;background:#fff}
+.settings-gps-states li:nth-child(2) span{background:#dcecff}
+.settings-gps-states li:nth-child(3) span{background:#1764bf;color:#fff}
+
+#settingsPanel details{border:1px solid #c8d3df;border-radius:8px;margin:6px 0;overflow:hidden;padding:0 8px}
+#settingsPanel summary{
+ display:flex;align-items:center;justify-content:space-between;gap:6px;
+ min-height:38px;margin:0 -8px;padding:4px 8px;
+ list-style:none;background:#edf3fa;font-weight:700;cursor:pointer;
+}
+#settingsPanel summary::-webkit-details-marker{display:none}
+#settingsPanel summary::after{
+ content:"";width:7px;height:7px;flex:none;margin-right:3px;
+ border:solid #1764bf;border-width:0 2px 2px 0;transform:rotate(45deg);
+}
+#settingsPanel details[open]>summary::after{transform:rotate(225deg)}
+#settingsPanel details[open]>summary{margin-bottom:6px}
+.project-tag-search-row{display:flex;gap:8px;align-items:center}
+#settingsTagsContent .project-tag-search-row label{
+ display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin:0;
+ border:1px solid #c8d3df;border-radius:8px;padding:0 6px;background:#fff;
+}
+.project-tag-search-row label svg{width:18px;height:18px;display:block}
+#settingsTagsContent .project-tag-search-row input{flex:1;border:0;margin:0;background:#fff}
+#app #projectTagCreate{--p2m-button-bg:#1764bf;--p2m-button-ink:#fff;border-radius:8px}
+.project-tag-list-caption{margin:8px 0 0;padding:6px 8px;background:#edf3fa;font-weight:650}
+#projectTagSettingsList{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+#app #projectTagSettingsList .project-tag-chip{
+ display:flex;align-items:center;gap:6px;max-width:100%;
+ height:auto;min-height:32px;padding:4px 8px;overflow-wrap:anywhere;
+ border:1px solid #c8d3df;border-radius:18px;background:#fff;
+}
+#app #projectTagSettingsList .project-tag-chip.used{background:#dcecff}
+.project-tag-chip span{font-size:.85em}
+#projectTagAction{width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+#projectTagAction header{display:flex;align-items:center;justify-content:space-between}
+#projectTagAction h2{margin:0;outline:none}
+#projectTagAction form,#projectTagAction label{display:flex;align-items:center;gap:6px}
+#projectTagAction input{min-width:0;font-size:16px}
+#projectTagAction form{flex:1;min-width:0}
+#projectTagAction form label{flex:1;min-width:0;border:1px solid #b9cee4;border-radius:8px;padding:4px 8px}
+#projectTagAction form input{width:100%;border:0;background:#fff;margin:0}
+#projectTagAction form label svg{color:#1764bf}
+#projectTagAction > button:not(.project-tag-confirm){
+ width:100%;min-height:44px;justify-content:flex-start;background:#fff;
+ border:0;border-top:1px solid #dfe6ee;border-radius:0;margin:0;padding:6px;
+}
+#projectTagAction > button:not(.project-tag-delete) svg{color:#1764bf}
+#projectTagAction button{display:inline-flex;align-items:center;gap:5px;margin:4px}
+#projectTagAction svg{width:20px;height:20px;flex:none}
+#projectTagAction .project-tag-delete{color:#ae242a}
+#projectTagAction .project-tag-confirm{background:#c9ebd0;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
+.project-tag-merge-list{max-height:38dvh;overflow:auto}
+.project-tag-merge-list label{min-height:36px}
+
+#layerEditor{width:min(360px,calc(100vw - 24px))}
+#layerEditor header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#layerEditor h2{margin:0;outline:none}
+#layerNameDraft{width:100%;font:inherit;font-size:16px;background:#fff;resize:none}
+.layer-editor-palette{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:12px 2px}
+#layerEditor .layer-palette-dot{min-width:0;width:100%;height:auto;aspect-ratio:1;border-radius:6px;padding:0}
+#layerEditor .layer-palette-dot[aria-pressed=true]{outline:2px solid #222;outline-offset:2px}
+.layer-editor-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.layer-editor-delete-actions{flex-direction:column}
+#layerEditor .layer-editor-delete,.delete-text{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#ae242a;
+}
+#layerEditor .layer-editor-delete{width:100%}
+.delete-text svg{width:18px;height:18px}
+
+#layersList{position:relative}
+#layersList .layer-card.layer-dragging{
+ position:absolute;z-index:2;pointer-events:none;
+ box-shadow:0 6px 16px #28415c45;
+}
+#layersList .layer-drag-placeholder{
+ border:1px dashed #9bb9d8;border-radius:9px;box-sizing:border-box;
+}
+#app #layersList .layer-dragging .layer-eye{
+ --p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf;
+ background:#1764bf;color:#fff;
+}
+#app #layersList .layer-dragging .layer-eye svg{color:#fff;stroke:#fff}
+
+#settingsPanel .settings-product-name{display:flex;justify-content:space-between}
+#app #settingsNavigation button{
+ background:#fff;border:0;border-bottom:1px solid #dfe6ee;border-radius:0;color:#263a51;
+}
+#settingsNavigation button>span:first-child{color:#1764bf;background:#ecf4fd;border-radius:6px;padding:3px}
+#settingsNavigation svg{width:18px;height:18px;display:block}
+#settingsPanel .settings-color-grid,#layerEditor .layer-editor-palette{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+}
+#app #settingsPanel .settings-color-swatch,#layerEditor .layer-palette-dot{
+ width:100%;height:28px;aspect-ratio:auto;border-radius:6px;border:1px solid #24374a26;
+}
+#settingsColorEditor{width:min(360px,calc(100vw - 24px))}
+#settingsColorEditor h2{margin-bottom:8px;outline:none}
+.settings-color-plane{
+ position:relative;height:130px;border-radius:6px;touch-action:none;
+ background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(var(--hue) 100% 50%));
+}
+.settings-color-plane span{
+ position:absolute;width:12px;height:12px;border:2px solid #fff;border-radius:50%;
+ box-shadow:0 0 1px #000;transform:translate(-50%,-50%);pointer-events:none;
+}
+#settingsColorEditor input[type=range]{
+ width:100%;accent-color:#1764bf;appearance:none;border:0;
+ background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);
+ height:9px;border-radius:6px;padding:0;margin:9px 0;
+}
+#settingsColorEditor input[type=range]::-webkit-slider-thumb{
+ appearance:none;width:17px;height:17px;border-radius:50%;border:2px solid #fff;background:#1764bf;
+}
+#settingsColorEditor input[type=range]::-moz-range-thumb{
+ width:14px;height:14px;border-radius:50%;border:2px solid #fff;background:#1764bf;
+}
+.settings-color-preview{display:grid;grid-template-columns:1fr 1fr 2fr;gap:6px;align-items:end}
+.settings-color-preview span::after{
+ content:"";display:block;background:var(--swatch);height:28px;border:1px solid #b9cee4;border-radius:6px;
+}
+.settings-color-preview input{min-width:0;font-size:16px}
+#settingsColorEditor footer{display:flex;justify-content:space-between;margin-top:8px}
+#settingsColorEditor footer button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%}
+#settingsColorEditor footer button:last-child{background:#c9ebd0}
+#settingsColorEditor svg{width:18px;height:18px}
+#settingsPanel .panel-head{justify-content:flex-start;gap:8px}
+#settingsPanel .panel-head .close{margin-left:auto}
+#settingsHeadingIcon svg{display:block;width:19px;height:19px}
+#app #settingsBack{
+ border:0;background:transparent;color:#1764bf;padding:0;min-width:28px;box-shadow:none;
+}
+
+#projectTagUndo:not(.hidden){display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+#projectTagUndo button{display:inline-flex;align-items:center;gap:5px}
+#projectTagUndo svg{width:16px;height:16px}

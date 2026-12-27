@@ -4,7 +4,7 @@
 (function(root){
  const filter=root.Pin2MapPinFilter||(typeof require==="function"?require("../domain/pin-filter.js"):null);
  function visiblePoints(project,pinFilter,currentFilter,layerId){
-  const visible=new Map((project.layers||[]).filter(l=>layerId==null?l.visible:l.id===layerId).map(l=>[l.id,l]));
+  const visible=new Map((project.layers||[]).filter(l=>l.visible&&(layerId==null||l.id===layerId)).map(l=>[l.id,l]));
   const shows=(item,kind)=>visible.has(item.layerId)&&filter.showsObject(visible.get(item.layerId),kind);
   const positions=[],seen=new Set();
   function push(lat,lng){
@@ -17,7 +17,6 @@
   const pins=layerId==null?pinFilter.visiblePins(project.pins||[],project.layers||[],currentFilter):
    (project.pins||[]).filter(pin=>shows(pin,"pins"));
   for(const pin of pins)push(pin.lat,pin.lng);
-  if(layerId!=null&&positions.length)return positions;
   function visitGeometry(node){
    if(!Array.isArray(node))return;
    if(node.length>=2&&typeof node[0]==="number"&&typeof node[1]==="number"){
@@ -26,10 +25,10 @@
    for(const child of node)visitGeometry(child);
   }
   for(const area of project.areas||[])
-   if(shows(area,area.kind==="lake"?"waters":"areas")&&["Polygon","MultiPolygon"].includes(area.geometry?.type))
+   if(shows(area,filter.objectKind("areas",area))&&["Polygon","MultiPolygon"].includes(area.geometry?.type))
     visitGeometry(area.geometry.coordinates);
   for(const river of project.rivers||[])
-   if(shows(river,"waters"))for(const chain of river.chains||[])
+   if(shows(river,filter.objectKind("rivers",river)))for(const chain of river.chains||[])
     for(const point of chain)if(Array.isArray(point))push(point[0],point[1]);
   return positions;
  }

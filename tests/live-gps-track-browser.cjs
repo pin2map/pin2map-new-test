@@ -18,7 +18,7 @@ const base=process.env.PIN2MAP_ROUTING_URL||"http://127.0.0.1:8765/";
     coords:{latitude:48.78,longitude,accuracy:6},timestamp:Date.now()+offset*1000
    }),[lng,seconds]);
    await page.locator("#settingsButton").click();
-   await page.locator("#settingsRoutingTab").click();
+   await page.locator("#settingsGpsTab").click();
    const option=page.getByRole("checkbox",{name:"Zurückgelegte Strecke anzeigen"});
    assert.equal(await option.isChecked(),false);
    await option.check();

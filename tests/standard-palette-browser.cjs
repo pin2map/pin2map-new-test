@@ -27,19 +27,23 @@ async function read(page,expected){
     await page.locator("#settingsInterfaceTab").click();
    };
    await open();
-   const values=page.locator("#standardColorGrid .settings-color-hex");
-   assert.deepEqual(await values.evaluateAll(elements=>elements.map(input=>input.value)),defaults);
-   await values.first().fill("#123456");await values.first().press("Tab");
+   const swatches=page.locator("#standardColorGrid .settings-color-swatch");
+   const values=()=>swatches.evaluateAll(elements=>elements.map(button=>
+    "#"+button.style.backgroundColor.match(/\d+/g).map(n=>Number(n).toString(16).padStart(2,"0")).join("").toUpperCase()));
+   assert.deepEqual(await values(),defaults);
+   await swatches.first().click();
+   await page.getByLabel("HEX-Wert").fill("#123456");
+   await page.getByRole("button",{name:"Farbe übernehmen"}).click();
    await read(page,"#123456");
    await page.reload();
    await open();
-   assert.equal(await values.first().inputValue(),"#123456");
+   assert.equal((await values())[0],"#123456");
    await page.getByRole("button",{name:"Farben zurücksetzen",exact:true}).click();
-   assert.deepEqual(await values.evaluateAll(elements=>elements.map(input=>input.value)),defaults);
+   assert.deepEqual(await values(),defaults);
    await read(page,"#0E5D1F");
    await page.reload();
    await open();
-   assert.equal(await values.first().inputValue(),"#0E5D1F");
+   assert.equal((await values())[0],"#0E5D1F");
    console.log(engine.name()+": defaults, Privat linkage, reload and reset passed");
   }finally{await browser.close();}
  }

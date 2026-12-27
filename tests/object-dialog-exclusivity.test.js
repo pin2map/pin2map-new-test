@@ -23,8 +23,8 @@ test("opening either object editor always closes competing object dialogs first"
  // still supplies the exact editor and selection cleanup through injected ports.
  const overlays=read("ui/map-overlay-coordinator.js");
  assert.match(app,/const closeAllMapMenus=\(\)=>overlayCoordinator\.closeMapMenus\(\)/);
- assert.match(overlays,/closeMapMenus\(\)\{[\s\S]*?this\.closeAdditionalMenus\(\);[\s\S]*?this\.onCancelGeometrySearch\(\);[\s\S]*?this\.closeAll\(\);[\s\S]*?this\.onResetPinSelection\(\)/);
- assert.match(app,/closeAdditionalMenus:\(\)=>\{[\s\S]*?geometryEditor\?\.close\(false\)/);
+ assert.match(overlays,/closeMapMenus\(\{preserveFocus\}=\{\}\)\{[\s\S]*?this\.closeAdditionalMenus\(\{preserveFocus\}\);[\s\S]*?this\.onCancelGeometrySearch\(\);[\s\S]*?this\.closeAll\(\{preserveFocus\}\);[\s\S]*?this\.onResetPinSelection\(\)/);
+ assert.match(app,/closeAdditionalMenus:\(\{preserveFocus\}=\{\}\)=>\{[\s\S]*?geometryEditor\?\.close\(false\)/);
  assert.match(app,/onResetPinSelection:\(\)=>\{[\s\S]*?uiState\.clearSelection\(\);renderMarkers\(\);renderPinPanel\(\)/);
 });
 test("properties tabs maintain version and scoped storage inventory and an explicit local data reset",()=>{
@@ -35,7 +35,7 @@ test("properties tabs maintain version and scoped storage inventory and an expli
  }
  assert.match(html,/id="settingsStorageUsage"/);
  assert.match(html,/id="settingsProductVersion"/);
- assert.match(html,/id="settingsInterfaceContent"[\s\S]*?id="showPinHitboxes"/);
+ assert.doesNotMatch(html,/id="showPinHitboxes"/);
  assert.doesNotMatch(html,/id="allowGeocode"/);
  assert.match(app,/inspectStorage:\(\)=>appStorage\.inspect\(\)/);
  assert.match(app,/new window\.Pin2MapSettingsTabsController/);

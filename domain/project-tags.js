@@ -37,17 +37,26 @@
   function list(project,query="",{count=true}={}){
     const phrase=normalized(query);
     const counts=new Map();
-    if(count)for(const item of objects(project)){
-      for(const id of new Set(item.tagIds||[]))counts.set(id,(counts.get(id)||0)+1);
+    if(count)for(const kind of kinds){
+      const seen=new Set();
+      for(const item of project[kind]||[]){
+        if(seen.has(item.id))continue;
+        seen.add(item.id);
+        for(const id of new Set(item.tagIds||[]))counts.set(id,(counts.get(id)||0)+1);
+      }
     }
     return (project.tags||[]).filter(tag=>normalized(tag.name).includes(phrase))
       .map(tag=>({...tag,count:counts.get(tag.id)||0}))
       .sort((a,b)=>collator.compare(a.name,b.name)||a.id.localeCompare(b.id));
   }
 
+  function hasName(project,name,omitId){
+    return (project.tags||[]).some(tag=>tag.id!==omitId&&normalized(tag.name)===normalized(name));
+  }
+
   function uniqueName(project,name,omitId){
     const text=displayName(name);
-    if((project.tags||[]).some(tag=>tag.id!==omitId&&normalized(tag.name)===normalized(text)))
+    if(hasName(project,text,omitId))
       throw new Error("Dieses Schlagwort gibt es bereits.");
     return text;
   }
@@ -116,7 +125,7 @@
     return mapping;
   }
 
-  const api=Object.freeze({validate,list,create,rename,assign,remove,matches,importTags});
+  const api=Object.freeze({validate,list,hasName,create,rename,assign,remove,matches,importTags});
   root.Pin2MapProjectTags=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

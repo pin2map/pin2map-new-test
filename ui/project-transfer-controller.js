@@ -87,8 +87,8 @@
       this.showStep("transferImportOptions","Importieren","transferImport");
     }
     showExport(){
-      if(!this.el("transferExportName").value.trim())
-        this.el("transferExportName").value="pin2map-"+new Date().toISOString().slice(0,10);
+      this.suggestedLayerName=null;
+      this.el("transferExportName").value=this.getProject().projectName||"";
       const layerSelect=this.el("transferExportLayer");
       const selected=layerSelect.value;
       layerSelect.length=1;
@@ -121,10 +121,12 @@
         visible,layerId,mapMode:this.getMapObjectMode(),filterPins:pin=>this.filterPins(pin,project)
       }):project;
     }
-    filename(ext){
-      const raw=this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx|txt|md)$/i,"")
+    exportName(){
+      return this.el("transferExportName").value.trim().replace(/\.(?:pin2map|gpx|txt|md)$/i,"")
         .replace(/[\\/:*?"<>|\r\n]+/g,"-").slice(0,96);
-      return (raw||"pin2map-"+new Date().toISOString().slice(0,10))+"."+ext;
+    }
+    filename(ext){
+      return (this.exportName()||"pin2map-"+new Date().toISOString().slice(0,10))+"."+ext;
     }
     handOffProjectFile(content,name){
       const nav=this.document.defaultView?.navigator;
@@ -175,19 +177,30 @@
           return;
         }
         const subset=visible||layerId?project:this.transfer.exportSubset(project);
+        const current=this.getProject();
+        const name=type==="project"?this.exportName():null;
+        if(type==="project"&&!name){
+          this.el("transferFeedback").textContent="Bitte einen Dateinamen eingeben.";
+          this.el("transferExportName").focus();
+          return;
+        }
+        const setName=type==="project"&&!current.projectName;
+        if(setName)subset.projectName=name;
         const content=type==="gpx"?this.transfer.encodeGpx(subset):this.transfer.encodeProject(subset);
-        const handoff=type==="project"?this.handOffProjectFile(content,this.filename("pin2map")):null;
-        void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
+        const handoff=type==="project"?this.handOffProjectFile(content,name+".pin2map"):null;
         if(handoff){
           await handoff;
           this.close();
           this.onNotice("Datei zum Speichern übergeben.");
         }else{
           this.download(content,type==="gpx"?"gpx":"pin2map",
-            type==="gpx"?"application/gpx+xml;charset=utf-8":"application/octet-stream");
+            type==="gpx"?"application/gpx+xml;charset=utf-8":"application/octet-stream",
+            name?name+".pin2map":null);
           this.close();
           this.onNotice("Download gestartet.");
         }
+        if(setName&&this.getProject()===current&&!current.projectName)current.projectName=name;
+        void this.onSave().catch(()=>this.onNotice("Lokale Speicherung nicht bestätigt"));
       }catch(error){
         this.el("transferFeedback").textContent=error?.name==="AbortError"
           ?"Speichern abgebrochen."
@@ -306,7 +319,9 @@
         const previousPinCount=this.getProject().pins.length;
         const existingLines=this.pending.gpx&&mode==="add"?new Set((this.getProject().rivers||[]).map(line=>line.id)):null;
         const gpx=this.pending.gpx;
-        const next=await this.session.commit(mode,this.pending.project,this.pending.filename,{ownedIncoming:true});
+        const next=await this.session.commit(mode,this.pending.project,this.pending.filename,{
+          ownedIncoming:true,nameFromFile:!gpx&&!this.pending.addOnly,preserveProjectName:gpx
+        });
         committed=true;
         this.close();
         const importedTracks=gpx?(next.rivers||[]).filter(line=>line.kind==="track"&&!existingLines?.has(line.id)):[];

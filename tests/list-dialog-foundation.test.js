@@ -112,7 +112,7 @@ test("Layers merge owns the helper slot and only the footer confirms or cancels"
  assert.doesNotMatch(header,/id="layersUnite"/);
  assert.match(header,/id="layersSearchClear"/);
  assert.match(helper,/1 Sek\. halten und an neue Pos\. verschieben\./);
- assert.match(helper,/Markieren zum Zusammenführen/);
+ assert.match(helper,/Zum Zusammenführen das Symbol antippen/);
  const controls=read("ui/map-view-controls.js");
  assert.match(app,/mapViewControls\.bindSettingsAndLayerActions\(\)/);
  assert.match(controls,/this\.listen\("addLayer","click",\(\)=>this\.layerView\.footerAction\(\)\)/);
@@ -145,15 +145,16 @@ test("new nine-color allocation cycles after the ninth slot",()=>{
   "An older 12-color allocation index normalizes to the nine-color cycle");
 });
 
-test("new layer editor uses the shared date-hour suggestion; merge control stays visible but disabled until two are marked",()=>{
+test("new layer editor uses the shared date-hour suggestion; merge control stays visible but disabled when fewer than two layers exist",()=>{
  const html=read("index.html"),layer=read("ui/layer-view.js");
- assert.match(layer,/const creating=mode==="new",name=creating\?this\.getSuggestedName\(\):layer\.name/);
+ assert.match(layer,/input\.value=creating\?this\.getSuggestedName\(\):layer\.name/);
  assert.match(read("app.js"),/getSuggestedName:\(\)=>[\s\S]{0,180}window\.Pin2MapLayerCreation\.suggestedName\(\)/);
  assert.match(layer,/holdMs:1000/);
- assert.match(layer,/unite\.disabled=!shown\|\|this\.mergeMode/);
+ assert.match(layer,/unite\.disabled=!shown/);
+ assert.match(layer,/!this\.mergeTargetId\|\|this\.selectedIds\.size<2/);
  assert.match(html,/id="layersUnite"[^>]*disabled/);
  assert.match(html,/1 Sek\. halten und an neue Pos\. verschieben\./);
- assert.match(html,/Markieren zum Zusammenführen\./);
+ assert.match(html,/Zum Zusammenführen das Symbol antippen\./);
  assert.doesNotMatch(html,/id="layersUnite"[^>]*class="hidden"/);
  const css=read("styles.css");
  assert.match(css,/\.layer-eye\.is-invisible svg/);

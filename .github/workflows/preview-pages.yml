@@ -66,6 +66,18 @@ jobs:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
           PIN2MAP_GUIDED_LIVE: '1'
         run: node tests/guided-search-refinements-browser.cjs
+      - name: REQUIRED settings navigation, mobile focus and layer filters in both browsers
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+          PIN2MAP_SETTINGS_ARTIFACTS: settings-layers-artifacts
+        run: node tests/settings-layers-browser.cjs
+      - name: Preserve settings and layer card preflight evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: settings-layers-preflight-evidence
+          path: settings-layers-artifacts/
+          if-no-files-found: ignore
       - name: REQUIRED standard palette reset and persistence in Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
@@ -656,6 +668,20 @@ jobs:
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: node tests/project-tags-browser.cjs
+
+      - name: Verify published settings and layer cards in Chromium and WebKit
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+          PIN2MAP_SETTINGS_LIVE: '1'
+          PIN2MAP_SETTINGS_ARTIFACTS: settings-layers-live-artifacts
+        run: node tests/settings-layers-browser.cjs
+      - name: Preserve published settings and layer card evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: settings-layers-https-evidence
+          path: settings-layers-live-artifacts/
+          if-no-files-found: ignore
 
       - name: Verify published map-tap area hierarchy in Chromium and WebKit
         env:

@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 const require=createRequire(import.meta.url);
+globalThis.Pin2MapIcons={mount(){},svg:()=>element("svg")};
 const LayerView=require("../ui/layer-view.js");
 const Shared=require("../ui/list-dialog-core.js");
 function element(tag){
  const listeners=new Map(),classes=new Set();
  return {
-  tagName:tag,children:[],value:"",checked:false,disabled:false,style:{},
+  tagName:tag,children:[],value:"",checked:false,disabled:false,style:{setProperty(key,value){this[key]=value;}},
   dataset:{},textContent:"",title:"",className:"",attrs:{},scrollTop:0,
   classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),
    toggle:(v,on)=>{if(on===false)classes.delete(v);else classes.add(v);},
@@ -16,13 +17,22 @@ function element(tag){
   addEventListener(name,cb){listeners.set(name,cb);},
   trigger(name){listeners.get(name)?.({target:this,preventDefault(){}});},
   replaceChildren(...children){this.children=[...children];},
-  append(...children){this.children.push(...children);},
-  querySelector(){return null;},
+  append(...children){this.children.push(...children);for(const child of children)if(typeof child==="object")child.parent=this;},
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(child=>child!==this);},
+  querySelector(selector){
+   for(const node of this.children){
+    if(typeof node==="string")continue;
+    if(selector.startsWith(".")&&node.className.split(" ").includes(selector.slice(1)))return node;
+    const desc=node.querySelector(selector);if(desc)return desc;
+   }
+   return null;
+  },
+  showModal(){this.open=true;},close(){this.open=false;this.trigger("close");},
   focus(){this.focused=true;}
  };
 }
 const els={
- layersPanel:element("aside"),layersList:element("div"),pinLayer:element("select"),
+ layerEditor:element("dialog"),layersPanel:element("aside"),layersList:element("div"),pinLayer:element("select"),
  layersSearch:element("input"),layersSearchClear:element("button"),
  layersUnite:element("button"),layersHelpers:element("div"),
  layersVisibilityCycle:element("button"),addLayer:element("button"),
@@ -48,69 +58,51 @@ assert.equal(els.pinLayer.children.length,2);
 assert.equal(els.pinLayer.value,"a");
 assert.equal(els.layersUnite.classList.contains("hidden"),false,
  "Merge button remains rendered before any selection");
-assert.equal(els.layersUnite.disabled,true,"Merge button starts disabled");
-const privateRow=els.layersList.children[0];
-const workRow=els.layersList.children[1];
-assert.equal(privateRow.children.length,4,"Privat has a color-only editor plus eye, selection and object filter");
-assert.equal(workRow.children.length,4,"Standard row has eye, selection, edit and object filter");
-assert.match(workRow.children[1].children[1].textContent,/2 Pins/);
-assert.match(workRow.children[1].children[1].textContent,/Flächen/);
-assert.match(workRow.children[1].children[1].textContent,/Gewässer/);
-assert.equal(workRow.children[0].children[1].className,"layer-color-checkbox");
-assert.equal(workRow.children[0].children[1].children[0].type,"checkbox");
-assert.equal(workRow.children[0].children[1].style.backgroundColor,"#555555");
-workRow.children[0].children[0].trigger("click");
+assert.equal(els.layersUnite.disabled,false,"Explicit merge mode is available with two layers");
+const privateRow=els.layersList.children[0],workRow=els.layersList.children[1];
+assert.equal(privateRow.querySelector(".layer-merge-check"),null);
+assert.equal(workRow.querySelector(".layer-type-grid").children.length,4);
+assert.equal(workRow.querySelector(".layer-type-grid").children[0].attrs["aria-pressed"],"true");
+assert.equal(workRow.querySelector(".layer-type-grid").children[3].disabled,true);
+workRow.querySelector(".layer-eye").trigger("click");
 assert.deepEqual(changed,[["a",true]]);
-assert.equal(view.selectedIds.size,0,"No level selected by default");
-workRow.children[1].children[0].trigger("click");
-assert.deepEqual(changed,[["a",true]],
- "Clicking a layer name must not change its visibility");
-workRow.children[0].children[1].children[0].checked=true;
-workRow.children[0].children[1].children[0].trigger("change");
-assert.equal(view.selectedIds.has("a"),true);
-assert.equal(els.layersUnite.classList.contains("hidden"),false,
- "Merge icon stays visible after the first selection");
-assert.equal(els.layersUnite.disabled,true,"One selected layer cannot be merged");
-workRow.children[3].trigger("click");
-assert.equal(view.objectMenuId,"a");
-assert.equal(els.layersPanel.children.at(-1).children.length,4);
-view.objectMenuId=null;
+workRow.querySelector(".favorite-name").trigger("click");
+assert.deepEqual(changed,[["a",true]],"A layer name does not change visibility");
 view.start("delete",1);
-assert.equal(view.mode,"delete");
-const confirmation=els.layersList.children.find(c=>c.className?.includes("favorite-confirm"));
-assert.ok(confirmation,"Delete button opens inline confirmation without deleting");
-const actions=confirmation.children.at(-1);
+assert.equal(els.layerEditor.open,true);
+const actions=els.layerEditor.children.at(-1);
 assert.equal(actions.children.length,3);
-assert.equal(removed.length,0);
-actions.children[1].trigger("click");
+assert.deepEqual(removed,[]);
+actions.children[0].trigger("click");
 assert.deepEqual(removed,["a"]);
 assert.deepEqual(deleted,[]);
 const reordered=[layers[1],layers[0]];
 view.render({layers:reordered,counts:{private:0,a:2},selectedLayerId:"a"});
-assert.equal(els.layersList.children[0].dataset.itemId,"private",
- "Private must be first in the UI even when stored layers are out of order");
+assert.equal(els.layersList.children[0].dataset.itemId,"private");
 assert.equal(reordered[0].id,"a","UI sorting must never rewrite stored layer order");
-view.selectedIds.add("private");
-view.render();
-assert.equal(els.layersUnite.disabled,false,"Two selections activate Merge");
 view.beginMerge();
 assert.equal(view.mergeMode,true);
 assert.equal(els.addLayer.textContent,"Zusammenführen");
-assert.equal(els.addLayer.disabled,true,"No merge without a chosen target");
+assert.equal(els.addLayer.disabled,true);
 assert.equal(els.layersCloseBottom.textContent,"Abbrechen");
-assert.equal(els.layersHelpers.classList.contains("hidden"),true);
-assert.equal(els.layersList.children[0].children.length,1,
- "Merge guidance has only its text; no redundant upper action buttons");
+assert.equal(els.layersVisibilityCycle.disabled,true);
+assert.equal(els.layersList.children[0].children.length,1,"Only one merge guidance message");
+assert.ok(els.layersList.children[1].querySelector(".layer-merge-check"));
 view.footerCancel();
 assert.equal(view.mergeMode,false);
 assert.equal(els.addLayer.textContent,"+ Ebene hinzufügen");
-assert.equal(els.layersPanel.classList.contains("hidden"),false,
- "Cancel from footer must preserve the open Layers dialog");
-assert.deepEqual(merged,[],"Cancel is never a data mutation");
+assert.equal(els.layersPanel.classList.contains("hidden"),false);
+assert.deepEqual(merged,[]);
 view.beginMerge();
+for(const row of els.layersList.children.slice(1)){
+ const checkbox=row.querySelector(".layer-merge-check");
+ checkbox.checked=true;checkbox.trigger("change");
+}
+view.chooseMergeTarget("private");
+assert.equal(els.addLayer.disabled,true,"Private cannot become the target");
 view.chooseMergeTarget("a");
 assert.equal(els.addLayer.disabled,false);
 assert.equal(view.footerAction(),true);
-assert.deepEqual(merged,[{ids:["a","private"],target:"a"}]);
+assert.deepEqual(merged,[{ids:["private","a"],target:"a"}]);
 assert.equal(view.mergeMode,false);
-console.log("Layer view: shared list layout, visibility, merge selection and safe inline deletion pass.");
+console.log("Layer view: visibility controls, explicit merge selection and safe deletion pass.");

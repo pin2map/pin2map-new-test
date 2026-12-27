@@ -89,7 +89,7 @@
  }
  function* candidates(project,{includeHidden,tagIds,tagOperator,respectLayerObjectFilter=true}){
   const layers=new Map((project?.layers||[]).map(layer=>[layer.id,layer]));
-  const {showsObject}=filter();
+  const {showsObject,objectKind}=filter();
   const seen=new Set();
   for(const collection of ["pins","areas","rivers"]){
    for(const object of project?.[collection]||[]){
@@ -103,7 +103,7 @@
     const layer=layers.get(object.layerId);
     if(!includeHidden&&layer?.visible!==true)continue;
     const type=collection==="areas"?(object.kind==="lake"?"lakes":"areas"):collection;
-    if(respectLayerObjectFilter&&!showsObject(layer,type==="pins"?"pins":type==="areas"?"areas":"waters"))continue;
+    if(respectLayerObjectFilter&&!showsObject(layer,objectKind(type,object)))continue;
     if(tagIds.length&&!tags().matches(object,tagIds,tagOperator))continue;
     yield {type,id:object.id,object};
    }

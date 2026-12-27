@@ -34,22 +34,13 @@
    notes?.classList.add("object-editor-notes");
    footer?.classList.add("object-editor-actions");
   }
-  static mountDeleteSymbol(button,type,doc,icons,categoryId){
-   const choice=this.descriptor(type);
+  static mountDeleteSymbol(button,type,doc,icons){
    const expanded=button.getAttribute?.("aria-expanded")||"false";
    button.replaceChildren();
    button.classList.add("object-delete-trigger");
    const holder=doc.createElement("span");
    holder.className="object-delete-art";
-   const objectIcons=root.Pin2MapObjectTypeIcons||
-    (typeof require==="function"?require("./object-type-icons.js"):null);
-   const path=root.Pin2MapAreaHierarchy?.iconPath(categoryId,type==="pin"?"other-object":"other-area");
-   if(path){
-    const symbol=doc.createElement("img");
-    holder.classList.add("object-category-art");
-    symbol.src=path;symbol.alt="";
-    holder.append(symbol);
-   }else holder.append(type==="track"?icons.svg("route",doc):objectIcons.element(choice.id,doc,icons));
+   holder.append(icons.svg("trash",doc));
    button.append(holder);
    button.setAttribute("aria-label",this.objectType(type)+" löschen");
    button.setAttribute("title",this.objectType(type)+" löschen");

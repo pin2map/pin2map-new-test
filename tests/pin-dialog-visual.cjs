@@ -468,7 +468,7 @@ async function metrics(page){
    assert.equal(editorButton.shadow,"none");
    assert.equal(editorButton.border,"0px");
    assert.ok(positions.logoComplete&&positions.logoWidth>0,"User-provided Wikipedia SVG must load locally");
-   assert.equal(positions.deleteIcon,"map-pin-off");
+   assert.equal(positions.deleteIcon,"trash");
    assert.ok(Math.abs(Number.parseFloat(positions.weatherStroke)-1.45)<.01);
    // Custom two-pin artwork is already SVG. Its per-element presentation
    // colors must be overridable by the shared white-hover contract.

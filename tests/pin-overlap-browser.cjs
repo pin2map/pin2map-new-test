@@ -185,40 +185,12 @@ async function zoom(page){
         await page.locator("#closePin").click();
         // The debug switch hides paint ONLY, not the 52x56 marker hitbox.
         const hitbox=page.locator("#map .leaflet-marker-icon.pin-icon").first();
-        const boundsBefore=await hitbox.boundingBox();
-        const visiblePaint=await hitbox.evaluate(el=>({
-          background:getComputedStyle(el).backgroundColor,
-          border:getComputedStyle(el).borderTopColor
-        }));
-        assert.equal(visiblePaint.background,"rgba(255, 224, 0, 0.55)");
-        await page.locator("#settingsButton").click();
-        await page.locator("#settingsInterfaceTab").click();
-        assert.equal(await page.locator("#showPinHitboxes").isChecked(),true);
-        await page.locator("#showPinHitboxes").uncheck();
-        const hiddenPaint=await hitbox.evaluate(el=>({
-          background:getComputedStyle(el).backgroundColor,
-          border:getComputedStyle(el).borderTopColor
-        }));
-        assert.equal(hiddenPaint.background,"rgba(0, 0, 0, 0)");
-        assert.equal(hiddenPaint.border,"rgba(0, 0, 0, 0)");
-        const boundsAfter=await hitbox.boundingBox();
-        assert.deepEqual({width:boundsAfter.width,height:boundsAfter.height},
-          {width:boundsBefore.width,height:boundsBefore.height},
-          "Hiding yellow hitboxes must not alter touch target dimensions");
-        await page.locator('#settingsPanel [data-close="settingsPanel"]').click();
+        const bounds=await hitbox.boundingBox();
+        assert.equal(await hitbox.evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+        assert.deepEqual({width:bounds.width,height:bounds.height},{width:52,height:56});
         await tap(hitbox);
         await page.locator("#pinPanel").waitFor({state:"visible",timeout:8000});
         await page.locator("#closePin").click();
-        await page.reload({waitUntil:"domcontentloaded"});
-        await page.waitForFunction(()=>document.querySelector("#map .pin-icon"),null,{timeout:10000});
-        await page.locator("#settingsButton").click();
-        await page.locator("#settingsInterfaceTab").click();
-        assert.equal(await page.locator("#showPinHitboxes").isChecked(),false,
-          "The debug visibility switch survives reload independently of the project");
-        await page.locator("#showPinHitboxes").check();
-        await page.locator('#settingsPanel [data-close="settingsPanel"]').click();
-        assert.equal(await hitbox.evaluate(el=>getComputedStyle(el).backgroundColor),
-          "rgba(255, 224, 0, 0.55)");
         // Favorites panel is modeless and must preserve all map content.
         const favoriteTrigger=page.locator("#favoritesButton");
         assert.equal(await favoriteTrigger.getAttribute("data-pin-icon"),"star");

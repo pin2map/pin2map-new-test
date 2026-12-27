@@ -73,10 +73,14 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#settingsGeneralContent #settingsStorageUsage").count(),1);
     assert.equal(await page.locator("#settingsGeneralContent #settingsProductVersion").count(),1);
     await page.locator("#settingsInterfaceTab").click();
-    assert.equal(await page.locator("#settingsInterfaceContent #showPinHitboxes").isVisible(),true);
+    assert.equal(await page.locator("#settingsInterfaceContent #showPinHitboxes").count(),0);
+    await page.locator("#settingsBack").click();
     await page.locator("#settingsServicesTab").click();
+    await page.locator("#settingsServicesContent summary").getByText("Geografische Suche",{exact:true}).click();
     assert.equal(await page.locator("#settingsServicesContent").getByText("Nominatim",{exact:true}).isVisible(),true);
+    await page.locator("#settingsServicesContent #settingsPinInfoSources summary").click();
     assert.equal(await page.locator("#settingsServicesContent #settingsPinInfoSources").isVisible(),true);
+    await page.locator("#settingsBack").click();
     await page.locator("#settingsInterfaceTab").click();
     assert.equal(await page.locator("#settingsInterfaceContent #standardColorGrid").isVisible(),true);
     await page.locator("#settingsButton").click();
@@ -115,6 +119,7 @@ async function longPress(page,x,y,ms=725){
       labelBefore,{timeout:6000});
     await page.locator("#settingsButton").click();
     await page.locator("#settingsInterfaceTab").click();
+    await page.locator("#settingsInterfaceContent summary").getByText("Temperatur-Farbskala",{exact:true}).click();
     const legend=page.locator("#settingsWeatherLegend");
     assert.equal(await legend.isVisible(),true);
     assert.equal(await legend.locator("dt").count(),8);
@@ -649,11 +654,11 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinPanel").waitFor({state:"hidden",timeout});
     await page.locator("#layersButton").click();
     await assertCircularControls(page,"layers panel");
-    step("layer creation via shared inline editor persists new layer without affecting private pin");
+    step("layer creation via layer dialog persists new layer without affecting private pin");
     await page.locator("#addLayer").click();
-    const inlineLayer=page.locator("#layersList .favorite-confirm");
+    const inlineLayer=page.locator("#layerEditor");
     await inlineLayer.waitFor({state:"visible",timeout});
-    await inlineLayer.locator(".favorite-name-input").fill("Reisen");
+    await inlineLayer.locator("#layerNameDraft").fill("Reisen");
     await inlineLayer.getByRole("button",{name:"Erstellen"}).click();
     await page.locator("#layersList .list-dialog-row").filter({hasText:"Reisen"}).waitFor({state:"visible",timeout});
     await page.waitForTimeout(650);
@@ -664,11 +669,11 @@ async function longPress(page,x,y,ms=725){
     });
     assert.ok(layerNames.includes("Reisen"),"New layer is saved in the existing project");
     console.log("[browser] PASS – create named layer, persisted in project");
-    await page.getByRole("button",{name:"Farbe von Privat ändern"}).click();
-    await page.locator("#layersList .layer-inline-editor").getByRole("button",{name:"Löschen",exact:true}).click();
-    const privateConfirm=page.locator("#layersList .favorite-confirm-danger");
+    await page.locator('#layersList [data-item-id="private"]').getByRole("button",{name:"Ebene bearbeiten"}).click();
+    await page.locator("#layerEditor").getByRole("button",{name:"Löschen …",exact:true}).click();
+    const privateConfirm=page.locator("#layerEditor");
     await privateConfirm.waitFor({state:"visible",timeout});
-    assert.match(await privateConfirm.textContent(),/Alle Objekte in der Ebene/);
+    assert.match(await privateConfirm.textContent(),/Privat.*1 Objekte/);
     await privateConfirm.getByRole("button",{name:"Abbrechen"}).click();
     await privateConfirm.waitFor({state:"hidden",timeout});
     assert.equal(await page.locator(".pin-marker").count(),1,"Cancel must preserve the existing private pin");
@@ -793,6 +798,8 @@ async function longPress(page,x,y,ms=725){
       try{
         const project=await store.loadProject();
         const time=Date.now();
+        // Keep the proximity ordering assertion independent of earlier map gestures.
+        project.viewport={lat:48.7758,lng:9.1829,zoom:12};
         project.geoCache={
           ...project.geoCache,
           "nohit":{time,requestLimit:25,results:[]},
@@ -805,6 +812,7 @@ async function longPress(page,x,y,ms=725){
           ]}
         };
         await store.saveProject(project);
+        await store.saveViewport(project.viewport);
       }finally{store.close();}
     });
     await page.reload({waitUntil:"domcontentloaded",timeout});
@@ -1014,7 +1022,9 @@ async function longPress(page,x,y,ms=725){
     await dismissInfoMenu();
     await page.locator("#settingsButton").click();
     assert.equal(await page.locator("#settingsPanel").isVisible(),true);
+    await page.locator("#settingsServicesTab").click();
     const credit=page.locator("#settingsPinInfoSources");
+    await credit.locator("summary").click();
     assert.equal(await credit.count(),1);
     assert.match(await credit.innerText(),/Monatsmittel/);
     assert.match(await credit.innerText(),/15\. des ausgewählten Monats/);

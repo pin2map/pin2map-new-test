@@ -65,12 +65,20 @@
    const fields=[...this.doc.querySelectorAll("[data-route-time-factor]")];
    const stored=this.readTimeFactors();
    for(const field of fields){
+    field.addEventListener("click",()=>field.select());
+    field.addEventListener("keydown",event=>{
+     if(["-","+","e","E",".",","].includes(event.key))event.preventDefault();
+    });
     const factor=stored[field.dataset.routeTimeFactor];
-    if(Number.isFinite(factor)&&factor>=0.1&&factor<=5)field.value=String(factor);
+    if(Number.isFinite(factor)&&factor>=0.1&&factor<=5)field.value=String(Math.round(factor*100));
     field.addEventListener("change",()=>{
-     if(!field.value||!field.validity.valid){field.value=field.defaultValue;return;}
+     const percent=Number(field.value);
+     if(!/^\d+$/.test(field.value)||percent<10||percent>500){
+      field.value=field.defaultValue;return;
+     }
+     field.value=String(percent);
      field.defaultValue=field.value;
-     this.writeTimeFactors(Object.fromEntries(fields.map(input=>[input.dataset.routeTimeFactor,input.valueAsNumber])));
+     this.writeTimeFactors(Object.fromEntries(fields.map(input=>[input.dataset.routeTimeFactor,Number(input.defaultValue)/100])));
     });
     field.defaultValue=field.value;
    }

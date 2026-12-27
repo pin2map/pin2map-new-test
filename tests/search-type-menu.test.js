@@ -134,7 +134,7 @@ test("v303 shared icons have one registry and no independent result copies",()=>
  const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
  assert.match(results,/this\.objectIcons\.element\(plate\?"plate":river\?"river":result\.postalCode\?"pin":result\.kind==="lake"\?"lake":"area"/);
  assert.match(results,/this\.objectIcons\.element\(featureIcon/);
- assert.match(core,/objectIcons\.element\(choice\.id/);
+ assert.match(core,/icons\.svg\("trash",doc\)/);
  assert.doesNotMatch(app,/featureIconOf:[\s\S]*?"vector-polygon"/);
  const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
  const worker=fs.readFileSync(path.join(__dirname,"../sw.js"),"utf8");
