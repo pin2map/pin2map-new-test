@@ -178,7 +178,8 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    await page.locator(".pin-marker").tap();
    await page.locator("#pinPanel").waitFor();
    assert.equal(await page.locator("#pinPanel .pin-name-field legend").textContent(),"Nationalpark");
-   assert.equal(await page.locator('#deletePin img[src$="32-national-park.svg"]').count(),1);
+   assert.equal(await page.locator("#deletePin svg").evaluate(svg=>
+    svg.innerHTML===Pin2MapIcons.svg("trash",document).innerHTML),true);
    await page.locator("#closePin").tap();
    await page.evaluate(()=>{
     document.querySelector("#searchResults").__pin2mapResultsKeyboardOwner.show(
