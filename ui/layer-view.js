@@ -151,6 +151,7 @@
    }else{
     const input=this.doc.createElement("textarea");input.rows=2;
     input.id="layerNameDraft";input.maxLength=120;input.className="settings-field";
+    input.setAttribute("aria-label","Name der Ebene");
     const nameLabel=this.doc.createElement("label");
     nameLabel.htmlFor=input.id;nameLabel.className="settings-field-label";nameLabel.textContent="Name";
     input.value=creating?this.getSuggestedName():layer.name;

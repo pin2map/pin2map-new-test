@@ -2219,7 +2219,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .favorite-row button.list-toggle-active svg{color:#fff;stroke:#fff}
 #app #layersPanel .layer-leading{display:grid;grid-template-columns:repeat(2,36px);align-items:center;gap:9px}
 #app #layersPanel .layer-merge-check{width:15px;height:15px;accent-color:#1764bf}
-#app #layersPanel .layer-eye{border:0;background:transparent;min-width:26px;width:26px;padding:0}
 #app #layersPanel .layer-eye.is-visible{color:#178754}
 #app #layersPanel .layer-eye.is-invisible{color:#c32339}
 /* Invisibility must tint the icon glyph, not only its label. */
@@ -2330,7 +2329,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 /* In-layer icon-only eye buttons retain their white circular surface. */
 #app #layersPanel .layer-eye{
- border:1px solid #c9d5e1;border-radius:50%;background:#fff;
+ border:1px solid #c9d5e1;border-radius:50%;background:#fff;padding:0;
  --p2m-button-bg:#fff;--p2m-button-border:#c9d5e1;
 }
 /* The launcher color matches its respective panel; blue means expanded. */

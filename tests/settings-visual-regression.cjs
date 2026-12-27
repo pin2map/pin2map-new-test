@@ -82,6 +82,10 @@ function assertLayerGeometry(rows) {
   for (const row of rows) {
     assert.ok(row.visibleLines <= 2, row.id + ": " + row.visibleLines + " Titelzeilen");
     assert.ok(row.title.height <= 2 * row.lineHeight + 1, row.id + ": Titelhöhe");
+    for (const leading of row.leading) {
+      assert.equal(leading.width, 36, row.id + ": Breite der runden Ebenencontrols");
+      assert.equal(leading.height, 36, row.id + ": Höhe der runden Ebenencontrols");
+    }
     const circle = row.leading[1];
     assert.ok(row.title.x - circle.x - circle.width >= 5, row.id + ": Titelabstand zum Farbkreis");
     for (const tile of row.tiles) {
