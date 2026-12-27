@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-26 (Entwicklung **v527 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-27 (Entwicklung **v528 veröffentlicht und technisch geprüft**. Gerätesynchronisation von Schlagwörtern und Geräteabnahme stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,15 +18,18 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
-## Laufender Auftrag Suche, Eigenschaften und Ebenen
+## v528 · Suche, Eigenschaften und Ebenen
 
-Der lokale Kandidat v528 basiert auf dem veröffentlichten v527 und dem Branch-Stand `d19eaa0a6b975633058091469d40a8213a9e4d66`. Das freigegebene Übergabepaket spezifiziert die Suchfokus-Korrektur, sieben Eigenschaftenseiten, eine kompakte Schlagwortverwaltung und typgetrennte Ebenenkarten. Die fachlichen Entscheidungen sind in den Grundentscheidungen, im Suchvertrag und im UI-Vertrag hinterlegt. Die isolierte HTTPS-Preview liefert weiterhin v527.
+Die isolierte [HTTPS-Preview](https://pin2map.github.io/pin2map-new-test/preview/) liefert v528. Der Anwendungscommit ist `1225a0b92dc0bf35b4ddcc94c24e78cf04c8ac66`. Prüf- und Veröffentlichungsstand ist `e4dfed645c7c769e5c412ab07c4e1562479498be`. Die freigegebenen Änderungen umfassen Suchfokus, sieben Eigenschaftenseiten, Schlagwortverwaltung mit zeitlich begrenztem Rückgängig für einzeln gelöschte ungenutzte Schlagwörter und typgetrennte Ebenenkarten. Die Entscheidungen stehen in den Grundentscheidungen, im Suchvertrag und im UI-Vertrag.
 
 **Suchfokus.** Die instrumentierte Fehlersuche zeigte, dass das Öffnen des Suchmenüs im Fokusereignis über die Overlay-Bereinigung `GuidedSearch.close()` und `input.blur()` erreichen kann. Der Pfad hält jetzt das bereits fokussierte Eingabefeld aus dieser Bereinigung heraus. Die native Aktivierung wird dem Browser überlassen. Die Ausgangsversion v527 hielt in den Browseremulationen bereits den DOM-Fokus, daher reproduzieren diese Emulationen die gemeldete fehlende native Tastatur nicht. Die Ablaufspur und die erste simulierte Zeicheneingabe wurden getrennt ausgewertet.
 
-**Lokale Nachweise.** 921 Node-Tests und 23 Modul-/Architekturprüfungen erfolgreich. Vorher-/Nachher-Aufnahmen wurden in Chromium und WebKit mit fünf Geräteprofilen erstellt. Die lokalen Browserprüfungen haben unter anderem Sucheingabe, Palette, Zuordnung und Mehrfachmerge der Schlagwörter sowie die Rückkehr aus dem Löschdialog geprüft. Der Chromium-Ebenentest hat das Halten mit emuliertem Touch und das Scrollen zu weiteren Ebenen geprüft. Chromium-Smoke, Projekttransfer, Routing in Chromium und WebKit sowie der Geometrie-Ebenenwähler einschließlich lokaler installierter PWA wurden mit Testprojekten geprüft. Die lokale Testumgebung verwendet eine Kopie der Leaflet-Assets. Im lokalen Installationstest meldete der Worker v528. Der tatsächlich über HTTPS ausgelieferte Service Worker wurde nur am unveränderten Preview-Stand v527 geprüft.
+**Lokale Nachweise.** 921 Node-Tests und 23 Modul-/Architekturprüfungen erfolgreich. Vorher-/Nachher-Aufnahmen wurden in Chromium und WebKit mit fünf Geräteprofilen erstellt. Die lokalen Browserprüfungen haben unter anderem Sucheingabe, Palette, Zuordnung und Mehrfachmerge der Schlagwörter sowie die Rückkehr aus dem Löschdialog geprüft. Der Chromium-Ebenentest hat das Halten mit emuliertem Touch und das Scrollen zu weiteren Ebenen geprüft. Chromium-Smoke, Projekttransfer, Routing in Chromium und WebKit sowie der Geometrie-Ebenenwähler einschließlich lokaler installierter PWA wurden mit Testprojekten geprüft. Die lokale Testumgebung verwendet eine Kopie der Leaflet-Assets. Im lokalen Installationstest meldete der Worker v528. Der technische HTTPS-Nachweis steht im Veröffentlichungsabschnitt.
 
 **Freigabe C3.** Die lokale Rückgängig-Aktion für die direkte Löschung eines einzelnen ungenutzten Schlagworts ist freigegeben und umgesetzt. Sie erscheint kurzzeitig in der Schlagwortverwaltung und stellt den ursprünglichen Namen und die ursprüngliche ID im selben Projekt wieder her. Die native Tastaturaktivierung und das native Halten/Ziehen auf iPhone und iPad bleiben gesonderte Geräteabnahmen.
+
+
+**Veröffentlichungsnachweis.** Node, Modul- und Architekturprüfungen, Chromium, Safari/WebKit, Routing und isolierte Pages-Preview sind für den maßgeblichen Prüfstand erfolgreich. Der über HTTPS ausgelieferte Worker hat die Version `pin2map-preview-v528`. 25 geänderte Anwendungsdateien wurden bytegenau über HTTPS abgeglichen. In vorhandenen Browserinstallationen wurde der Wechsel von v527 auf v528 einschließlich der Entfernung des alten App-Shell-Caches in Chromium und WebKit beobachtet. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/52138743237) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/52138743312) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52138743346) · [Safari/WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52138742414) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52138747642)
 
 ## 2. Aktueller Entwicklungsstand
 
