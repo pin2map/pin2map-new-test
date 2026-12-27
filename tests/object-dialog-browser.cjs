@@ -43,7 +43,6 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        {id:"stations",name:"Bahnhöfe",color:"#10816a",visible:true}];
       editor.show(type==="river"?"river":"area",item,layers,{
        x:viewport.width*.5,y:viewport.height*.65});
-      const desc=window.Pin2MapObjectDialogCore.descriptor(type);
       const symbol=editor.removeButton.querySelector("img,svg");
       const title=editor.legend.textContent;
       const notesVisible=getComputedStyle(editor.notesRow).display!=="none";
@@ -129,7 +128,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       editor.noteNodes.pinMobileNoteEditor.setAttribute("data-test-object-note-editor","true");
       window.__p2mDialogFixture={editor,item,layers,type};
       editor.close();
-      return {type,title,desc,symbol:desc.asset?symbol?.getAttribute("src"):symbol?.tagName,
+      return {type,title,trashIcon:symbol?.localName==="svg"&&
+        symbol.innerHTML===window.Pin2MapIcons.svg("trash",document).innerHTML,
        notesVisible,footer,visualSignature,surfaceParity,surfaceDifferences,panel:{left:panel.left,right:panel.right},
        before,after,filterRemoved,closedOnSecondTap,reopenedOnThirdTap,
        afterRendered,noteBg,noteDoneColor,
@@ -156,7 +156,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        "Geometry object Look-and-Feel must not drift by object type: "+JSON.stringify({type,viewport,state}));
      assert.ok(Math.abs(state.visualSignature.actionWidth-state.visualSignature.actionHeight)<=1.5,
        "All shared round action controls must really be round");
-     if(state.desc.asset)assert.equal(state.symbol,"./assets/"+state.desc.asset);
+     assert.equal(state.trashIcon,true,"The destructive action uses the shared Lucide trash icon");
      assert.deepEqual(state.before,[true,true,true],JSON.stringify(state));
      assert.equal(state.closedOnSecondTap,true,JSON.stringify(state));
      assert.equal(state.reopenedOnThirdTap,true,JSON.stringify(state));
