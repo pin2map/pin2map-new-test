@@ -199,12 +199,11 @@ async function metrics(page){
     const visiblePin=await page.locator(".pin-marker-shape").first().boundingBox();
     assert.ok(Math.abs(visiblePin.width-30)<=1&&Math.abs(visiblePin.height-40)<=1,
       "Visible droplet must return to the compact 30x40px proportions");
-    const yellowHitbox=await page.locator(".leaflet-marker-icon.pin-icon").first().evaluate(el=>({
+    const hitboxPaint=await page.locator(".leaflet-marker-icon.pin-icon").first().evaluate(el=>({
       color:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopStyle
     }));
-    assert.equal(yellowHitbox.color,"rgba(255, 224, 0, 0.55)",
-      "TEMPORARY v163: actual hitbox must be visibly yellow");
-    assert.equal(yellowHitbox.border,"dashed");
+    assert.equal(hitboxPaint.color,"rgba(0, 0, 0, 0)","The enlarged hitbox is transparent");
+    assert.equal(hitboxPaint.border,"none");
     const labelHit=await page.locator("#map .leaflet-tooltip.address-label").first().evaluate(el=>({
       pointer:getComputedStyle(el).pointerEvents,
       nose:getComputedStyle(el,"::before").borderRightColor
