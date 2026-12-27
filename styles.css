@@ -373,9 +373,9 @@ button.p2m-icon-control{
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.favorite-remove,.close)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.favorite-remove,.close)){background:#e9eff4!important}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
 #pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
@@ -1578,11 +1578,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   aspect-ratio:1;border-radius:50%;overflow:hidden;
   padding:7px;border:1px solid #d4deea;background:#f7f9fc;color:#24415d}
 #app .favorite-row .favorite-icon svg{width:19px;height:19px}
-#app #favoritesPanel .favorite-row .favorite-remove:not(.list-toggle-active){
- color:#fff!important;background:#bc2833;border-color:#bc2833;
- --p2m-button-bg:#bc2833;--p2m-button-ink:#fff;--p2m-button-border:#bc2833;
-}
-#app #favoritesPanel .favorite-row .favorite-remove:not(.list-toggle-active) .p2m-lucide{color:#fff!important;stroke:#fff!important}
+#app .favorite-row .favorite-remove:not(.list-toggle-active){color:#bf2431!important;background:#fff;border-color:#e5abab}
+#app .favorite-row .favorite-remove:not(.list-toggle-active) .p2m-lucide{color:#bf2431!important;stroke:#bf2431!important}
 #app .favorite-row .favorite-edit{color:#24415d}
 #app .favorite-open{flex:0 0 25px;min-width:25px;background:transparent;border:0;
   color:#243b54;font-weight:700;font-size:16px;padding:8px 1px;text-align:center}
@@ -1652,8 +1649,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-button-bg:var(--p2m-favorites-light);
   --p2m-button-border:var(--p2m-favorites-border);
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
   background:var(--p2m-favorites-light)!important;
 }
 #app #favoritesPanel button,
@@ -1698,6 +1695,9 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   border-color:#dccda5;
   color:#99917e;
 }
+#app #favoritesPanel .favorite-remove:not(.list-toggle-active) .p2m-lucide{
+  color:#bf2431!important;stroke:#bf2431!important;
+}
 
 /* v178: Lemon-yellow favorites surfaces. White is the invariant fill for
    circular buttons INSIDE the panel; rectangular actions retain pale lemon.
@@ -1724,8 +1724,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-button-bg:#fff;
   --p2m-button-border:#c9cbd0;
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
   background:#fff!important;
 }
 #app #favoritesPanel .favorite-row .favorite-icon,
