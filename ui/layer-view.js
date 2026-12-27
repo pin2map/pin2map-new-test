@@ -126,7 +126,7 @@
    const layer=this.values[index],creating=mode==="new";
    const heading=this.doc.createElement("h2");
    heading.id="layerEditorTitle";heading.tabIndex=-1;heading.setAttribute("autofocus","");
-   heading.textContent=creating?"Neue Ebene":mode==="delete"?'„'+layer.name+'“ löschen':"Ebene bearbeiten";
+   heading.textContent=creating?"Neue Ebene":mode==="delete"?"Was möchtest du löschen?":"Ebene bearbeiten";
    const header=this.doc.createElement("header");header.append(heading,
     this.button("x","Schließen",()=>this.start(null),"close"));
    dialog.replaceChildren(header);
@@ -137,6 +137,7 @@
     const savedRoutes=this.routingSets?.filter(route=>route.layerId===layer.id).length||0;
     const total=(this.counts[layer.id]||0)+(counts.areas||0)+(counts.waters||0)+(counts.tracks||0)+savedRoutes;
     const message=this.doc.createElement("p");
+    message.className="settings-help";
     message.textContent='Die Ebene „'+layer.name+'“ enthält '+total+' Objekte.';
     const removeContents=this.deleteButton("Nur die "+total+" Objekte",()=>{
      this.start(null);this.onDeleteContents(layer.id);
@@ -149,12 +150,16 @@
     actions.append(cancel);dialog.append(message,actions);
    }else{
     const input=this.doc.createElement("textarea");input.rows=2;
-    input.id="layerNameDraft";input.maxLength=120;
-    input.setAttribute("aria-label","Name der Ebene");
+    input.id="layerNameDraft";input.maxLength=120;input.className="settings-field";
+    const nameLabel=this.doc.createElement("label");
+    nameLabel.htmlFor=input.id;nameLabel.className="settings-field-label";nameLabel.textContent="Name";
     input.value=creating?this.getSuggestedName():layer.name;
     input.readOnly=layer?.id==="private";
     if(!input.readOnly)input.addEventListener("click",()=>input.select(),{once:true});
     const palette=this.doc.createElement("div");palette.className="layer-editor-palette";
+    const colorLabel=this.doc.createElement("div");
+    colorLabel.id="layerColorLabel";colorLabel.className="settings-field-label";colorLabel.textContent="Ebenenfarbe";
+    palette.setAttribute("role","group");palette.setAttribute("aria-labelledby",colorLabel.id);
     const colors=this.getPalette();
     let paletteIndex=creating?this.getNextIndex():layer.paletteIndex??0;
     let color=creating?colors[paletteIndex]:layer.color;
@@ -165,6 +170,9 @@
       for(const [j,button] of dots.entries())button.setAttribute("aria-pressed",String(j===i));
      },"layer-palette-dot");
      dot.style.backgroundColor=value;
+     const mark=this.doc.createElement("span");mark.className="layer-palette-check";mark.setAttribute("aria-hidden","true");
+     if(this.icons.svg)mark.append(this.icons.svg("check",this.doc));
+     dot.append(mark);
      dot.setAttribute("aria-pressed",String(i===chosen));
      return dot;
     });
@@ -179,15 +187,19 @@
     input.addEventListener("keydown",event=>{
      if(event.key==="Enter"){event.preventDefault();confirm.click();}
     });
-    dialog.append(input,palette);
+    confirm.classList.add("layer-editor-primary");
+    dialog.append(nameLabel,input,colorLabel,palette);
     if(!creating)dialog.append(this.deleteButton("Löschen …",()=>this.start("delete",index)));
     actions.append(confirm,cancel);dialog.append(actions);
    }
    if(!dialog.open)dialog.showModal();
+   const nameDraft=dialog.querySelector("#layerNameDraft");
+   if(nameDraft)nameDraft.style.height=Math.max(nameDraft.offsetHeight,nameDraft.scrollHeight+2)+"px";
    heading.focus({preventScroll:true});
   }
   deleteButton(label,action){
-   const button=this.button("trash",label,action,"layer-editor-delete");
+   const button=this.button(null,label,action,"settings-text-action settings-delete layer-editor-delete");
+   if(this.icons.svg)button.append(this.icons.svg("trash",this.doc));
    button.append(label);
    return button;
   }
@@ -203,6 +215,9 @@
    const previous=select.value;
    const scroll=list.scrollTop;
    list.replaceChildren();select.replaceChildren();
+   const maxCount=layers.reduce((max,layer)=>Math.max(max,counts[layer.id]||0,
+    ...OBJECT_TYPES.map(([kind])=>geometryCounts[layer.id]?.[kind]||0)),0);
+   list.style.setProperty("--layer-count-ch",String(Math.max(2,String(maxCount).length))+"ch");
    for(const layer of layers){
     const option=this.doc.createElement("option");
     option.value=layer.id;option.textContent=layer.name;select.append(option);
@@ -218,21 +233,14 @@
       cycleButton.title=cycleButton.getAttribute("aria-label");
       cycleButton.disabled=this.mergeMode;
     }
-    if(this.mergeMode){
-     const banner=this.doc.createElement("section");
-     banner.className="layer-merge-guidance list-dialog-confirm";
-     const title=this.doc.createElement("p");
-     title.textContent="Mindestens zwei Ebenen auswählen und auf den Namen der Zielebene tippen.";
-     banner.append(title);
-     if(this.mergeTargetId){
-      const target=layers.find(l=>l.id===this.mergeTargetId);
-      const note=this.doc.createElement("p");
-      note.textContent="Ziel: "+target.name+" · "+(this.selectedIds.size-1)+
-       " andere Ebenen werden nach Übertragung entfernt.";
-      banner.append(note);
-     }
-     list.append(banner);
-    }
+   const help=this.el("layersReorderHelp");
+   if(help){
+    const target=layers.find(layer=>layer.id===this.mergeTargetId);
+    help.textContent=!this.mergeMode?"1 Sek. halten zum Verschieben. Symbol zum Zusammenführen.":
+     target?"Ziel: "+target.name:this.selectedIds.size<2?"Mindestens zwei Ebenen zum Zusammenführen markieren.":
+      "Auf den Namen der Zielebene tippen.";
+    help.title=help.textContent;
+   }
    if(!matches.length){
     const empty=this.doc.createElement("p");empty.className="favorites-empty";
     empty.textContent=layers.length?"Keine passenden Ebenen gefunden.":"Keine Ebenen vorhanden.";
@@ -277,7 +285,9 @@
      const control=this.button(null,label+": "+count,()=>this.onObjectVisibility(id,kind),"layer-type-button");
      control.disabled=this.mergeMode||count===0;
      control.setAttribute("aria-pressed",String(enabled));
-     control.append(icon==="track"?this.icons.svg("route",this.doc):objectIcons().element(icon,this.doc,this.icons),String(count));
+     const number=this.doc.createElement("span");number.className="layer-type-count";number.textContent=String(count);
+     control.classList.toggle("layer-type-empty",count===0);
+     control.append(icon==="track"?this.icons.svg("route",this.doc):objectIcons().element(icon,this.doc,this.icons),number);
      grid.append(control);
     }
     const row=this.row({name:layer.name,iconLeft:leading,
@@ -288,6 +298,9 @@
     row.classList.toggle("layer-is-hidden",!layer.visible);
     row.classList.toggle("layer-merge-target",this.mergeTargetId===id);
     const name=row.querySelector(".favorite-name");
+    const nameText=this.doc.createElement("span");
+    nameText.className="layer-card-title";nameText.textContent=layer.name;
+    name.replaceChildren(nameText);
     name.disabled=this.mergeMode&&(privateLayer||!this.selectedIds.has(id)||this.selectedIds.size<2);
     row.append(grid);
     list.append(row);

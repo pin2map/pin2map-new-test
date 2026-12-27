@@ -34,7 +34,7 @@ function element(tag){
 const els={
  layerEditor:element("dialog"),layersPanel:element("aside"),layersList:element("div"),pinLayer:element("select"),
  layersSearch:element("input"),layersSearchClear:element("button"),
- layersUnite:element("button"),layersHelpers:element("div"),
+ layersUnite:element("button"),layersHelpers:element("div"),layersReorderHelp:element("span"),
  layersVisibilityCycle:element("button"),addLayer:element("button"),
  layersCloseBottom:element("button")
 };
@@ -86,15 +86,16 @@ assert.equal(els.addLayer.textContent,"Zusammenführen");
 assert.equal(els.addLayer.disabled,true);
 assert.equal(els.layersCloseBottom.textContent,"Abbrechen");
 assert.equal(els.layersVisibilityCycle.disabled,true);
-assert.equal(els.layersList.children[0].children.length,1,"Only one merge guidance message");
-assert.ok(els.layersList.children[1].querySelector(".layer-merge-check"));
+assert.match(els.layersReorderHelp.textContent,/Mindestens zwei Ebenen/,"Only the merge instructions appear in the fixed header");
+assert.equal(els.layersList.children.length,2,"Merge instructions do not shift any layer card");
+assert.ok(els.layersList.children[0].querySelector(".layer-merge-check"));
 view.footerCancel();
 assert.equal(view.mergeMode,false);
 assert.equal(els.addLayer.textContent,"+ Ebene hinzufügen");
 assert.equal(els.layersPanel.classList.contains("hidden"),false);
 assert.deepEqual(merged,[]);
 view.beginMerge();
-for(const row of els.layersList.children.slice(1)){
+for(const row of els.layersList.children){
  const checkbox=row.querySelector(".layer-merge-check");
  checkbox.checked=true;checkbox.trigger("change");
 }

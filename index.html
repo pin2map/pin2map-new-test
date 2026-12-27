@@ -423,7 +423,7 @@
     <div id="layersHelpers" class="layer-helpers" role="group" aria-label="Ebenen-Hilfsfunktionen">
       <button id="layersVisibilityCycle" type="button" data-pin-icon="eye" aria-label="Sichtbarkeit invertieren" title="Sichtbarkeit invertieren"></button>
       <button id="layersUnite" type="button" disabled data-pin-icon="squares-unite" aria-label="Ebenen zusammenführen" title="Ebenen zusammenführen"></button>
-      <span class="layer-reorder-help">1 Sek. halten und an neue Pos. verschieben.<br>Zum Zusammenführen das Symbol antippen.</span>
+      <span id="layersReorderHelp" class="layer-reorder-help">1 Sek. halten und an neue Pos. verschieben.<br>Zum Zusammenführen das Symbol antippen.</span>
     </div>
     <div id="layersList" class="favorites-list"></div>
     <div class="favorites-footer"><button id="addLayer" type="button" class="favorites-add">+ Ebene hinzufügen</button><button id="layersCloseBottom" type="button" class="favorites-close-bottom">Abbrechen</button></div>
@@ -438,15 +438,15 @@
 </div>
 <div class="settings-body">
 <nav id="settingsNavigation" aria-label="Eigenschaften">
- <button type="button" id="settingsGeneralTab" aria-controls="settingsGeneralContent"><span data-pin-icon="folder-open"></span><span><strong>Allgemein</strong><small>Projekt, Version und Speicher</small></span><span data-pin-icon="chevron-right"></span></button>
+ <button type="button" id="settingsGeneralTab" aria-controls="settingsGeneralContent"><span data-pin-icon="settings-2"></span><span><strong>Allgemein</strong><small>Projekt, Version und Speicher</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsInterfaceTab" aria-controls="settingsInterfaceContent"><span data-pin-icon="palette"></span><span><strong>Oberfläche</strong><small>Darstellung, Bedienung und Farben</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsGpsTab" aria-controls="settingsGpsContent"><span data-pin-icon="locate"></span><span><strong>Live-GPS</strong><small>Anzeige der zurückgelegten Strecke</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsRoutingTab" aria-controls="settingsRoutingContent"><span data-pin-icon="route"></span><span><strong>Routing</strong><small>Sichtbarkeit und Fahrzeiten</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsTagsTab" aria-controls="settingsTagsContent"><span data-pin-icon="tag"></span><span><strong>Schlagwörter</strong><small>Schlagwörter verwalten</small></span><span data-pin-icon="chevron-right"></span></button>
- <button type="button" id="settingsObsidianTab" aria-controls="settingsObsidianContent"><span data-pin-icon="file-text"></span><span><strong>Obsidian</strong><small>Vault und Ordner</small></span><span data-pin-icon="chevron-right"></span></button>
+ <button type="button" id="settingsObsidianTab" aria-controls="settingsObsidianContent"><span data-pin-icon="folder-open"></span><span><strong>Obsidian</strong><small>Vault und Ordner</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsServicesTab" aria-controls="settingsServicesContent"><span data-pin-icon="layers"></span><span><strong>Dienste</strong><small>Karten und externe Anbieter</small></span><span data-pin-icon="chevron-right"></span></button>
 </nav>
-<div id="settingsGeneralContent" class="settings-pilot hidden">
+<div id="settingsGeneralContent" class="settings-detail hidden">
   <p class="settings-product-name settings-row settings-inset"><span>pin2map NEW</span><strong id="settingsProductVersion">Version wird ermittelt …</strong></p>
   <div class="settings-inset settings-block">
     <label class="settings-field-label" for="settingsProjectName">Projektname</label>
@@ -469,7 +469,7 @@
     <p class="settings-help">Löscht Projekt, Einstellungen und besuchte Kartenkacheln dieser App. Die Dateien für den PWA-Start bleiben erhalten.</p>
   </div>
 </div>
-<div id="settingsInterfaceContent" class="settings-pilot hidden">
+<div id="settingsInterfaceContent" class="settings-detail hidden">
   <details class="settings-section" open>
     <summary class="settings-band"><span>Darstellung und Bedienung</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
     <div class="settings-inset"><label class="settings-check-row"><span>Andere Objekte bei der Suche sichtbar lassen</span><input id="guidedKeepObjects" type="checkbox" checked></label></div>
@@ -491,9 +491,9 @@
     <dl id="settingsWeatherLegend" class="weather-legend settings-list settings-inset"></dl>
   </details>
 </div>
-<div id="settingsServicesContent" class="hidden">
-  <details class="settings-service-group"><summary>Karten</summary>
-    <ul>
+<div id="settingsServicesContent" class="settings-detail hidden">
+  <details class="settings-section"><summary class="settings-band"><span>Karten</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> – Straßenkarte und Geodaten, darunter Flussverläufe.</li>
       <li><a href="https://openstreetmap.de/germanstyle/" target="_blank" rel="noopener">OSM Deutsch</a> – deutscher Kartenstil des FOSSGIS.</li>
       <li>Betreiberkontakt pin2map NEW: <a href="mailto:freddy.fleischer@gmx.de">freddy.fleischer@gmx.de</a></li>
@@ -502,33 +502,33 @@
       <li><a href="https://www.hotosm.org/" target="_blank" rel="noopener">Humanitarian OpenStreetMap</a> – humanitärer Kartenstil.</li>
     </ul>
   </details>
-  <details class="settings-service-group"><summary>Geografische Suche</summary>
-    <ul>
+  <details class="settings-section"><summary class="settings-band"><span>Geografische Suche</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://nominatim.org/" target="_blank" rel="noopener">Nominatim</a> – Orts- und Adresssuche, Rückwärtssuche und Suche nach Gebieten, Seen und Flüssen.</li>
     </ul>
   </details>
-  <details class="settings-service-group"><summary>Flüsse und Flächen</summary>
-    <ul>
+  <details class="settings-section"><summary class="settings-band"><span>Flüsse und Flächen</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://ovp.dresel.systems/" target="_blank" rel="noopener">Overpass bei dresel.systems</a> – Flächensuche per Kartenklick in Europa und Nordamerika.</li>
       <li><a href="https://maps.mail.ru/osm/tools/overpass/" target="_blank" rel="noopener">VK Maps Overpass</a> – Flächensuche per Kartenklick außerhalb der regionalen Abdeckung.</li>
       <li><a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Private.coffee Overpass</a> – Ausweichdienst für Flächen- und Flussabfragen.</li>
       <li><a href="https://overpass-api.de/" target="_blank" rel="noopener">Overpass API</a> – weiterer Anbieter für Flächen- und Flussabfragen.</li>
     </ul>
   </details>
-  <details class="settings-service-group"><summary>Routing</summary>
-    <ul>
+  <details class="settings-section"><summary class="settings-band"><span>Routing</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a> – Autorouting.</li>
       <li><a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla</a> – Auto-, Fahrrad- und Fußrouting.</li>
     </ul>
   </details>
-  <details class="settings-service-group"><summary>Öffentlicher Nahverkehr</summary>
-    <ul>
+  <details class="settings-section"><summary class="settings-band"><span>Öffentlicher Nahverkehr</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://transitous.org/" target="_blank" rel="noopener">Transitous</a> – ÖPNV-Verbindungen.</li>
       <li><a href="https://www.bahn.de/" target="_blank" rel="noopener">Deutsche Bahn</a> – Übernahme der ÖPNV-Suche in den DB-Fahrplan.</li>
     </ul>
   </details>
-  <details class="settings-service-group" id="settingsPinInfoSources"><summary>Externe Anwendungen</summary>
-    <ul>
+  <details class="settings-section" id="settingsPinInfoSources"><summary class="settings-band"><span>Externe Anwendungen</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-service-links">
       <li><a href="https://maps.apple.com/" target="_blank" rel="noopener">Apple Karten</a> – externe Kartenansicht und Navigation.</li>
       <li><a href="https://de.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> – Suche nach dem Namen eines Pins oder Gebiets.</li>
       <li><a href="https://weather.apple.com/" rel="noopener">Apple Wetter</a> – Wetter am Pin.</li>
@@ -538,16 +538,25 @@
     </ul>
   </details>
 </div>
-<div id="settingsGpsContent" class="hidden">
- <label class="checkbox-line"><input id="settingsLiveGpsTrack" type="checkbox"> Zurückgelegte Strecke anzeigen</label>
- <p>Bei aktivem Live-GPS zeichnet pin2map im Vordergrund einen temporären Pfad auf. Im Hintergrund pausiert die Aufzeichnung. Tippe auf die Linie, um sie zu speichern oder zu entfernen.</p>
- <ul class="settings-gps-states">
-  <li><span data-pin-icon="locate-off"></span> GPS aus</li>
-  <li><span data-pin-icon="locate"></span> Freie Karte bei aktivem GPS</li>
-  <li><span data-pin-icon="locate-fixed"></span> Karte folgt</li>
- </ul>
+<div id="settingsGpsContent" class="settings-detail hidden">
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>Track</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <div class="settings-inset settings-block">
+      <label class="settings-check-row"><span>Zurückgelegte Strecke anzeigen</span><input id="settingsLiveGpsTrack" type="checkbox"></label>
+      <p class="settings-help">Bei aktivem Live-GPS zeichnet pin2map im Vordergrund einen temporären Pfad auf. Im Hintergrund pausiert die Aufzeichnung.</p>
+      <p class="settings-help">Tippe auf die Linie, um den Track zu speichern oder zu entfernen.</p>
+    </div>
+  </details>
+  <details class="settings-section" open>
+    <summary class="settings-band"><span>GPS-Symbol auf der Karte</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
+    <ul class="settings-gps-states settings-inset">
+      <li><span class="settings-gps-icon" data-gps-mode="off" data-pin-icon="locate-off" aria-hidden="true"></span><div><strong>GPS aus</strong><small>Keine Standortbestimmung.</small></div></li>
+      <li><span class="settings-gps-icon" data-gps-mode="free" data-pin-icon="locate" aria-hidden="true"></span><div><strong>Freie Kartenansicht</strong><small>GPS bleibt aktiv.</small></div></li>
+      <li><span class="settings-gps-icon" data-gps-mode="follow" data-pin-icon="locate-fixed" aria-hidden="true"></span><div><strong>Karte folgt</strong><small>Dein Standort bleibt in der Mitte.</small></div></li>
+    </ul>
+  </details>
 </div>
-<div id="settingsRoutingContent" class="settings-pilot hidden">
+<div id="settingsRoutingContent" class="settings-detail hidden">
   <details class="settings-section" open>
     <summary class="settings-band"><span>Routing</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
     <div class="settings-inset"><label class="settings-check-row"><span>Beim Routing andere Pins ausblenden</span><input id="settingsHideRoutingPins" type="checkbox"></label></div>
@@ -562,21 +571,21 @@
     </div>
   </details>
 </div>
-<div id="settingsTagsContent" class="hidden">
-  <div class="project-tag-search-row">
+<div id="settingsTagsContent" class="settings-detail hidden">
+  <div class="project-tag-search-row settings-inset settings-block">
     <label><span data-pin-icon="search" aria-hidden="true"></span><input id="projectTagSearch" type="search" placeholder="Schlagwörter suchen" aria-label="Schlagwörter suchen"></label>
-    <button id="projectTagCreate" type="button" data-pin-icon="plus" aria-label="Schlagwort anlegen"></button>
+    <button id="projectTagCreate" type="button" aria-label="Schlagwort anlegen"><span data-pin-icon="plus"></span></button>
   </div>
-  <p class="project-tag-list-caption">Schlagwort (Anzahl der Objekte)</p>
+  <h3 class="settings-band settings-static-band">Schlagwort (Anzahl der Objekte)</h3>
   <div id="projectTagUndo" class="hidden" aria-live="polite"></div>
-  <div id="projectTagSettingsList"></div>
+  <div id="projectTagSettingsList" class="settings-inset settings-block"></div>
   <dialog id="projectTagAction" aria-labelledby="projectTagActionTitle"></dialog>
 </div>
-<div id="settingsObsidianContent" class="hidden">
-  <section><h3>Obsidian</h3>
-    <label>Vault-Name <input id="obsidianVault" type="text" autocomplete="off"></label>
-    <label>Ordner im Vault (optional) <input id="obsidianFolder" type="text" autocomplete="off" placeholder="z. B. Reisen/pin2map"></label>
-  </section>
+<div id="settingsObsidianContent" class="settings-detail hidden">
+  <div class="settings-inset settings-block settings-obsidian">
+    <div><label class="settings-field-label" for="obsidianVault">Vault-Name</label><input id="obsidianVault" class="settings-field" type="text" autocomplete="off"></div>
+    <div><label class="settings-field-label" for="obsidianFolder">Ordner im Vault (optional)</label><input id="obsidianFolder" class="settings-field" type="text" autocomplete="off" placeholder="z. B. Reisen/pin2map"></div>
+  </div>
 </div></div></aside>
   <dialog id="settingsColorEditor" aria-labelledby="settingsColorEditorTitle"></dialog>
   <div id="notesMapReturn" class="hidden">

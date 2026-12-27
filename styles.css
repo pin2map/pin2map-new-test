@@ -373,9 +373,9 @@ button.p2m-icon-control{
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.favorite-remove,.close)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#e9eff4!important}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.favorite-remove,.close)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
 #pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
@@ -1578,8 +1578,11 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   aspect-ratio:1;border-radius:50%;overflow:hidden;
   padding:7px;border:1px solid #d4deea;background:#f7f9fc;color:#24415d}
 #app .favorite-row .favorite-icon svg{width:19px;height:19px}
-#app .favorite-row .favorite-remove:not(.list-toggle-active){color:#bf2431!important;background:#fff;border-color:#e5abab}
-#app .favorite-row .favorite-remove:not(.list-toggle-active) .p2m-lucide{color:#bf2431!important;stroke:#bf2431!important}
+#app #favoritesPanel .favorite-row .favorite-remove:not(.list-toggle-active){
+ color:#fff!important;background:#bc2833;border-color:#bc2833;
+ --p2m-button-bg:#bc2833;--p2m-button-ink:#fff;--p2m-button-border:#bc2833;
+}
+#app #favoritesPanel .favorite-row .favorite-remove:not(.list-toggle-active) .p2m-lucide{color:#fff!important;stroke:#fff!important}
 #app .favorite-row .favorite-edit{color:#24415d}
 #app .favorite-open{flex:0 0 25px;min-width:25px;background:transparent;border:0;
   color:#243b54;font-weight:700;font-size:16px;padding:8px 1px;text-align:center}
@@ -1649,8 +1652,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-button-bg:var(--p2m-favorites-light);
   --p2m-button-border:var(--p2m-favorites-border);
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):active{
   background:var(--p2m-favorites-light)!important;
 }
 #app #favoritesPanel button,
@@ -1695,9 +1698,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   border-color:#dccda5;
   color:#99917e;
 }
-#app #favoritesPanel .favorite-remove:not(.list-toggle-active) .p2m-lucide{
-  color:#bf2431!important;stroke:#bf2431!important;
-}
 
 /* v178: Lemon-yellow favorites surfaces. White is the invariant fill for
    circular buttons INSIDE the panel; rectangular actions retain pale lemon.
@@ -1724,8 +1724,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-button-bg:#fff;
   --p2m-button-border:#c9cbd0;
 }
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):hover,
-#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.close):active{
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):hover,
+#app #favoritesPanel button.p2m-icon-control:not(.list-toggle-active,.favorite-remove,.close):active{
   background:#fff!important;
 }
 #app #favoritesPanel .favorite-row .favorite-icon,
@@ -2217,7 +2217,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .list-dialog-row button.list-toggle-active svg,
 #app .favorite-row button.list-toggle-active svg{color:#fff;stroke:#fff}
-#app #layersPanel .layer-leading{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+#app #layersPanel .layer-leading{display:grid;grid-template-columns:repeat(2,36px);align-items:center;gap:9px}
 #app #layersPanel .layer-merge-check{width:15px;height:15px;accent-color:#1764bf}
 #app #layersPanel .layer-eye{border:0;background:transparent;min-width:26px;width:26px;padding:0}
 #app #layersPanel .layer-eye.is-visible{color:#178754}
@@ -2241,7 +2241,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel .favorite-confirm-actions.hidden{display:none}
 #app .settings-tabs{display:flex;gap:6px;margin:10px 0}
 #app .settings-tabs button{flex:1;border-radius:8px;border:1px solid #a7bacf;padding:8px;background:#edf3fa;color:#263a51}
-#app #settingsPanel .settings-body > :not(.settings-pilot) button:not(.close){font-size:12px;font-weight:700}
+#app #settingsPanel .settings-body > :not(.settings-detail) button:not(.close){font-size:12px;font-weight:700}
 #app .settings-tabs button[aria-selected="true"]{background:#1764bf;color:#fff}
 #app .settings-color-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #app .settings-color-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0}
@@ -2266,7 +2266,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
  appearance:none;-webkit-appearance:none;
 }
 #app #layersPanel #layersSearch::-webkit-search-cancel-button{display:none}
-#app #layersPanel .layer-leading{gap:9px;margin-right:10px}
 #app #layersPanel .layer-merge-check{
  box-sizing:border-box;flex:0 0 17px;width:17px;height:17px;
  margin:0;cursor:pointer;
@@ -3153,8 +3152,8 @@ body.object-search-mode #app #searchClear.search-clear span{
  top:calc(35dvh + var(--p2m-map-circle-size) / 2 + 8px);
  --p2m-map-control-bg:#fff;--p2m-map-control-pressed:#fff;
 }
-#app #liveGpsButton[data-gps-mode="free"]{--p2m-map-control-bg:#90caf9;--p2m-map-control-pressed:#90caf9}
-#app #liveGpsButton[data-gps-mode="follow"]{
+#app :is(#liveGpsButton,.settings-gps-icon)[data-gps-mode="free"]{--p2m-map-control-bg:#90caf9;--p2m-map-control-pressed:#90caf9}
+#app :is(#liveGpsButton,.settings-gps-icon)[data-gps-mode="follow"]{
  --p2m-map-control-bg:#1764bf;--p2m-map-control-pressed:#1764bf;--p2m-map-control-ink:#fff
 }
 @media(max-width:630px){#app #liveGpsButton{right:10px}}
@@ -3495,7 +3494,6 @@ body.pin-open #app #routeToggleHolder{display:none}
 
 #app .layer-routing-set{display:block;text-align:left;max-width:100%;color:inherit;overflow-wrap:anywhere}
 
-#settingsObsidianContent label{display:grid;gap:6px;margin-block:12px}
 #pinNotesExport[open]{
   --notes-gutter:calc(var(--p2m-map-circle-size,44px) * 1.5);
   box-sizing:border-box;position:absolute;inset:auto;margin:0;
@@ -3937,45 +3935,59 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-map-actions svg{stroke-width:3}
 #app .guided-search[data-compact=true] .guided-body{flex:1 1 auto}
 
-#layersList .layer-card{
- display:grid;
- grid-template-columns:auto minmax(0,1fr) auto;
- align-items:center;
- gap:6px;
+#app #layersPanel .layer-card{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:6px;min-height:58px;
 }
-#layersList .layer-card .favorite-name{
- font-weight:700;
- white-space:normal;
- overflow-wrap:anywhere;
- display:-webkit-box;
- -webkit-box-orient:vertical;
- -webkit-line-clamp:2;
- overflow:hidden;
+#app #layersPanel .layer-card .favorite-name{
+ display:grid;align-items:center;min-height:42px;padding:2px 3px;
+ font-size:14px;font-weight:700;line-height:17px;text-align:left;opacity:1;
+}
+.layer-card-title{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+ white-space:normal;overflow-wrap:anywhere;overflow:hidden;max-height:34px;
 }
 #app #layersPanel .layer-leading .layer-edit{
  --p2m-button-bg:var(--layer-color);--p2m-button-ink:#fff;--p2m-button-border:var(--layer-color);
  color:#fff;background:var(--layer-color);
 }
 #app #layersPanel .layer-leading .layer-color-checkbox{
- border-color:var(--layer-color);background:#fff;
+ border:2px solid var(--layer-color);background:#fff;
+}
+#app #layersPanel .layer-color-checkbox .layer-merge-check{
+ border:1px solid #75899d;background:#fff;
+}
+#app #layersPanel .layer-color-checkbox .layer-merge-check:checked{background:#1764bf;border-color:#1764bf}
+#app #layersPanel .layer-color-checkbox .layer-merge-check:checked::after{
+ left:4px;top:1px;width:6px;height:10px;border-color:#fff;
+}
+#app #layersPanel .layer-helpers #layersUnite[aria-pressed=true]{
+ background:#1764bf;color:#fff;border-color:#1764bf;
+ --p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf;
 }
 #layersList .layer-type-grid{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;
+ display:grid;grid-template-columns:repeat(2,calc(14px + var(--layer-count-ch,2ch) + 11px));
+ gap:3px;font-size:12px;font-variant-numeric:tabular-nums;
 }
 #app #layersList .layer-type-button{
- position:relative;display:flex;align-items:center;justify-content:center;gap:2px;
- border:1px solid #b9cee4;border-radius:6px;
- padding:2px 3px;min-width:30px;min-height:25px;height:auto;
- background:#edf3fa;color:#24374a;font-size:12px;white-space:nowrap;
+ position:relative;display:grid;grid-template-columns:14px minmax(0,1fr);align-items:center;gap:2px;
+ border:1px solid #b9cee4;border-radius:6px;padding:2px 3px;
+ min-width:0;min-height:0;height:23px;
+ background:#edf3fa;color:#24374a;font-size:inherit;font-variant-numeric:inherit;white-space:nowrap;
 }
-#layersList .layer-type-button :is(svg,img){width:14px;height:14px;flex:none;display:block}
-#layersList .layer-type-button:disabled{opacity:.62;cursor:default}
+#layersList .layer-type-count{text-align:right}
+#layersList .layer-type-button :is(svg,img){width:14px;height:14px;display:block}
+#app #layersList .layer-type-button:disabled{opacity:1;cursor:default}
+#app #layersList .layer-type-empty{color:#536779}
 #layersList .layer-type-button[aria-pressed=false]::after{
  content:"";position:absolute;inset:50% 2px auto;height:2px;
  background:#ed3434;transform:rotate(-30deg);pointer-events:none;
 }
 #layersList .layer-merge-target{outline:2px solid #1764bf;outline-offset:-2px}
-
+#app #layersPanel .layer-reorder-help{
+ display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ overflow:hidden;overflow-wrap:anywhere;
+}
 body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.settings-body){
  display:flex;flex-direction:column;overflow:hidden;
  max-height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 30px - env(safe-area-inset-bottom,0px)));
@@ -3988,42 +4000,46 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 #settingsNavigation small,#settingsNavigation strong{display:block}
 #settingsNavigation small{font-weight:400}
-.settings-gps-states{display:grid;gap:8px;padding:0;list-style:none}
-.settings-gps-states li{display:flex;align-items:center;gap:8px}
-.settings-gps-states li span{display:grid;place-items:center;width:34px;height:34px;border:1px solid #b9cee4;border-radius:50%;background:#fff}
-.settings-gps-states li:nth-child(2) span{background:#dcecff}
-.settings-gps-states li:nth-child(3) span{background:#1764bf;color:#fff}
-
-#settingsPanel .settings-service-group{border:1px solid #c8d3df;border-radius:8px;margin:6px 0;overflow:hidden;padding:0 8px}
-#settingsPanel .settings-service-group>summary{
- display:flex;align-items:center;justify-content:space-between;gap:6px;
- min-height:38px;margin:0 -8px;padding:4px 8px;
- list-style:none;background:#edf3fa;font-weight:700;cursor:pointer;
+.settings-gps-states{margin:0;list-style:none}
+.settings-gps-states li{
+ display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--settings-rule);
 }
-#settingsPanel .settings-service-group>summary::-webkit-details-marker{display:none}
-#settingsPanel .settings-service-group>summary::after{
- content:"";width:7px;height:7px;flex:none;margin-right:3px;
- border:solid #1764bf;border-width:0 2px 2px 0;transform:rotate(45deg);
+.settings-gps-states small{display:block;font-size:13px;color:var(--settings-muted)}
+.settings-gps-icon{
+ display:grid;place-items:center;flex:none;width:34px;height:34px;
+ border:1px solid var(--settings-field-border);border-radius:50%;
+ background:var(--p2m-map-control-bg,#fff);color:var(--p2m-map-control-ink,var(--settings-text));
 }
-#settingsPanel .settings-service-group[open]>summary::after{transform:rotate(225deg)}
-#settingsPanel .settings-service-group[open]>summary{margin-bottom:6px}
-.project-tag-search-row{display:flex;gap:8px;align-items:center}
+.settings-gps-icon svg{width:20px;height:20px}
+.settings-service-links{margin:0;padding:8px var(--settings-inset) 12px calc(var(--settings-inset) + 16px)}
+.settings-service-links li+li{margin-top:6px}
+.settings-obsidian{display:grid;gap:14px}
+.project-tag-search-row{display:flex;gap:8px;align-items:stretch}
 #settingsTagsContent .project-tag-search-row label{
  display:flex;align-items:center;gap:6px;flex:1;min-width:0;margin:0;
- border:1px solid #c8d3df;border-radius:8px;padding:0 6px;background:#fff;
+ height:var(--settings-field-height);border:1px solid var(--settings-field-border);
+ border-radius:var(--settings-field-radius);padding-inline:8px;background:#fff;
 }
-.project-tag-search-row label svg{width:18px;height:18px;display:block}
-#settingsTagsContent .project-tag-search-row input{flex:1;border:0;margin:0;background:#fff}
-#app #projectTagCreate{--p2m-button-bg:#1764bf;--p2m-button-ink:#fff;border-radius:8px}
-.project-tag-list-caption{margin:8px 0 0;padding:6px 8px;background:#edf3fa;font-weight:650}
-#projectTagSettingsList{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.project-tag-search-row label svg{width:18px;height:18px;display:block;color:var(--settings-muted)}
+#app #settingsTagsContent .project-tag-search-row input{
+ flex:1;min-width:0;border:0;margin:0;padding:0;background:#fff;color:var(--settings-text);font:inherit;
+}
+#projectTagSearch::placeholder{font-weight:400;color:var(--settings-muted)}
+#app #projectTagCreate{
+ display:grid;place-items:center;min-width:42px;width:42px;height:var(--settings-field-height);padding:0;
+ color:#fff;background:var(--settings-accent);border:1px solid var(--settings-accent);border-radius:8px;
+}
+#projectTagCreate svg{display:block;width:20px;height:20px}
+#settingsPanel .settings-static-band{cursor:default}
+#projectTagSettingsList{display:flex;flex-wrap:wrap;align-content:start;gap:6px}
 #app #projectTagSettingsList .project-tag-chip{
- display:flex;align-items:center;gap:6px;max-width:100%;
- height:auto;min-height:32px;padding:4px 8px;overflow-wrap:anywhere;
- border:1px solid #c8d3df;border-radius:18px;background:#fff;
+ display:inline-flex;align-items:center;gap:4px;max-width:100%;
+ height:auto;min-height:30px;padding:4px 7px;overflow-wrap:anywhere;
+ border:1px solid #8b9eaf;border-radius:18px;background:#fff;color:var(--settings-text);
+ font:400 14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;
 }
-#app #projectTagSettingsList .project-tag-chip.used{background:#dcecff}
-.project-tag-chip span{font-size:.85em}
+#app #projectTagSettingsList .project-tag-chip.used{background:#dcecff;border-color:transparent}
+.project-tag-chip span{font-size:inherit;flex:none;font-variant-numeric:tabular-nums}
 #projectTagAction{width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 #projectTagAction header{display:flex;align-items:center;justify-content:space-between}
 #projectTagAction h2{margin:0;outline:none}
@@ -4031,7 +4047,10 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #projectTagAction input{min-width:0;font-size:16px}
 #projectTagAction form{flex:1;min-width:0}
 #projectTagAction form label{flex:1;min-width:0;border:1px solid #b9cee4;border-radius:8px;padding:4px 8px}
-#projectTagAction form input{width:100%;border:0;background:#fff;margin:0}
+#app #projectTagAction form input{
+ width:100%;border:0;background:#fff;margin:0;color:var(--settings-text);
+ font-size:15px;font-weight:400;
+}
 #projectTagAction form label svg{color:#1764bf}
 #projectTagAction > button:not(.project-tag-confirm){
  width:100%;min-height:44px;justify-content:flex-start;background:#fff;
@@ -4045,21 +4064,36 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .project-tag-merge-list{max-height:38dvh;overflow:auto}
 .project-tag-merge-list label{min-height:36px}
 
-#layerEditor{width:min(360px,calc(100vw - 24px))}
-#layerEditor header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-#layerEditor h2{margin:0;outline:none}
-#layerNameDraft{width:100%;font:inherit;font-size:16px;background:#fff;resize:none}
-.layer-editor-palette{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:12px 2px}
-#layerEditor .layer-palette-dot{min-width:0;width:100%;height:auto;aspect-ratio:1;border-radius:6px;padding:0}
-#layerEditor .layer-palette-dot[aria-pressed=true]{outline:2px solid #222;outline-offset:2px}
-.layer-editor-actions{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
-.layer-editor-delete-actions{flex-direction:column}
-#layerEditor .layer-editor-delete,.delete-text{
- display:inline-flex;align-items:center;justify-content:center;gap:6px;color:#ae242a;
+#layerEditor{width:min(360px,calc(100vw - 24px));color:var(--settings-text);font-size:15px;overflow-wrap:anywhere}
+#layerEditor header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+#layerEditor h2{margin:0;font-size:21px;line-height:1.2;outline:none}
+#layerEditor header .close{border:0;background:transparent;color:var(--settings-muted)}
+#layerEditor .settings-field-label{display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted)}
+#layerEditor #layerNameDraft{
+ height:auto;min-height:var(--settings-field-height);max-height:104px;
+ padding:6px 9px;resize:none;margin:0 0 12px;display:block;
 }
-#layerEditor .layer-editor-delete{width:100%}
-.delete-text svg{width:18px;height:18px}
-
+.layer-editor-palette{display:grid;gap:5px;margin:0 0 12px}
+#layerEditor .layer-palette-dot{min-width:0;padding:0;display:grid;place-items:center}
+.layer-palette-check{
+ display:none;place-items:center;width:18px;height:18px;border-radius:50%;
+ background:#fff;color:#1764bf;
+}
+.layer-palette-check svg{width:14px;height:14px}
+#layerEditor .layer-palette-dot[aria-pressed=true] .layer-palette-check{display:grid}
+.layer-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+#app #layerEditor .layer-editor-actions > button{
+ min-height:var(--settings-field-height);padding:6px 9px;border:1px solid var(--settings-field-border);
+ border-radius:var(--settings-field-radius);background:var(--settings-band-bg);color:var(--settings-text);
+ font-size:14px;font-weight:700;white-space:normal;
+}
+#app #layerEditor .layer-editor-actions > .layer-editor-primary{
+ background:var(--settings-accent);border-color:var(--settings-accent);color:#fff;
+}
+.layer-editor-delete-actions{grid-template-columns:minmax(0,1fr)}
+.delete-text{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.delete-text:not(.danger){color:#ae242a}
+.delete-text svg{width:18px;height:18px;flex:none}
 #layersList{position:relative}
 #layersList .layer-card.layer-dragging{
  position:absolute;z-index:2;pointer-events:none;
@@ -4121,8 +4155,8 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #projectTagUndo button{display:inline-flex;align-items:center;gap:5px}
 #projectTagUndo svg{width:16px;height:16px}
 
-/* Shared settings roles. The three pilot pages opt into these components. */
-#settingsPanel,#settingsColorEditor{
+/* Shared settings presentation roles. */
+#settingsPanel,#settingsColorEditor,#layerEditor,#projectTagAction{
  --settings-inset:16px;
  --settings-band-bg:#edf3fa;
  --settings-text:#172b49;
@@ -4148,8 +4182,8 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #app #settingsPanel .settings-header-action.close{margin-left:auto;color:var(--settings-muted)}
 .settings-header :is(span,svg){display:block}
 .settings-header svg{width:24px;height:24px}
-#settingsPanel .settings-body > :not(.settings-pilot){margin:12px 15px 15px}
-#settingsPanel .settings-pilot{
+#settingsPanel .settings-body > :not(.settings-detail){margin:12px 15px 15px}
+#settingsPanel .settings-detail{
  font-size:15px;line-height:1.4;font-weight:400;color:var(--settings-text);
  background:var(--settings-surface);
 }
@@ -4163,7 +4197,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #settingsPanel .settings-field-label{
  display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted);
 }
-#settingsPanel .settings-field,#settingsColorEditor .settings-field{
+#settingsPanel .settings-field,#settingsColorEditor .settings-field,#layerEditor .settings-field{
  width:100%;min-width:0;height:var(--settings-field-height,42px);
  margin:0;padding:0 9px;border:1px solid var(--settings-field-border,#75899d);
  border-radius:var(--settings-field-radius,8px);background:#fff;color:var(--settings-text,#172b49);
@@ -4193,7 +4227,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
  content:"";width:6px;height:10px;border:solid #fff;border-width:0 2px 2px 0;
  transform:translateY(-1px) rotate(45deg);
 }
-.settings-pilot .settings-list{margin:0;border:0;border-radius:0}
+.settings-detail .settings-list{margin:0;border:0;border-radius:0}
 .settings-list>div{
  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;
  min-height:34px;padding:3px 0;border-bottom:1px solid var(--settings-rule);
@@ -4205,14 +4239,15 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .settings-help{font-size:13px;font-weight:400;color:var(--settings-muted);margin:8px 0 0}
 .settings-palette{display:grid;gap:8px}
 .settings-palette .settings-help{margin:0}
-#app #settingsPanel .settings-text-action{
+#app :is(#settingsPanel,#layerEditor) .settings-text-action{
  display:flex;align-items:center;justify-content:center;gap:7px;
  min-height:42px;width:100%;padding:6px 9px;
  border:1px solid var(--settings-field-border);border-radius:var(--settings-field-radius);
  background:var(--settings-band-bg);color:var(--settings-text);
  font-size:14px;font-weight:700;text-align:left;
 }
-#app #settingsPanel .settings-text-action.settings-delete{
+#app :is(#settingsPanel,#layerEditor) .settings-text-action.settings-delete,
+#app #projectTagAction > .project-tag-delete{
  justify-content:flex-start;color:#ae242a;background:#fff3f3;border-color:#a76169;
 }
 .settings-text-action svg{display:block;width:18px;height:18px;flex:none}
@@ -4224,7 +4259,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .settings-percent-unit{font-weight:600}
 
 @media (max-width:500px){
- body:not(.pin-open) #app #settingsPanel.settings-panel:has(.settings-pilot:not(.hidden)){
+ body:not(.pin-open) #app #settingsPanel.settings-panel:has(.settings-detail:not(.hidden)){
   height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
   max-height:none;
  }
