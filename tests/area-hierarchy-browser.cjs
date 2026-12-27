@@ -262,7 +262,8 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    await handle.click();
    await page.locator("#geometryEditor").waitFor();
    assert.equal(await page.locator("#geometryNameLegend").textContent(),"Nationalpark");
-   assert.equal(await page.locator('#geometryEditor .geometry-remove img[src$="32-national-park.svg"]').count(),1);
+   const removeIcon=page.locator("#geometryEditor .geometry-remove svg");
+   assert.equal(await removeIcon.evaluate(svg=>svg.innerHTML===Pin2MapIcons.svg("trash",document).innerHTML),true);
   }else{
    pending[1-first].resolve();
    await expectNames(final);
