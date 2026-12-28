@@ -285,7 +285,7 @@
   function addInNewLayer(base,incoming,filename,{ownedIncoming=false}={}){
     const current=validateProject(base),other=ownedIncoming?incoming:validateProject(incoming);
     if(!other.pins.length&&!other.areas?.length&&!other.rivers?.length)throw Error("Die Datei enthält keine Pins, Flächen oder Flüsse zum Hinzufügen.");
-    const rawName=string(filename).split(/[\\/]/).pop().slice(0,120);
+    const rawName=string(filename).split(/[\\/]/).pop().replace(/\.pin2map$/i,"").slice(0,120);
     if(!rawName)throw Error("Der Dateiname für die neue Ebene fehlt.");
     const {legacySources,...retained}=current;
     const result=clone(retained);

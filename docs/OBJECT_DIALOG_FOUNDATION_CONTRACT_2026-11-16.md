@@ -123,3 +123,8 @@ Die folgenden acht bereits fachlich beschlossenen Unterschiede sind die **expliz
 **O06 – Ebenenauswahl stets an die untere Grenze angeheftet:** Ebenenunterdialoge beginnen optisch immer direkt oberhalb der unteren Button-Leiste und **wachsen von unten nach oben**. Bei wenigen Ebenen bleibt oberhalb des Menüs freier Raum; das Menü darf nicht stattdessen oben unter der Titelzeile hängen. Bei vielen Ebenen wird die maximal mögliche Höhe zwischen Footer und Titelzeile ausgenutzt. Die harte obere und untere Grenze aus O01 bleibt unverändert. Das gilt für alle vier Objekt-Dialoge und alle Geräte.
 
 **QS-Gates:** Unterschiedliche Ebenenanzahlen (1, 2, 5, 18) in der gemeinsamen Layoutfunktion mit exakter Prüfung von `menu.bottom = footer.top - gap`, `menu.top >= header.bottom + gap`; Browsertest auf Objekt-Dialog-Exklusivität, ohne Karten-/Fachdatenänderung.
+
+
+## Fußzeilen ab v533
+
+Die sichtbaren Fußzeilen aller fünf gespeicherten Objektarten teilen sich 42 × 42 CSS-Pixel große runde Controls mit 21 × 21 CSS-Pixel großen Symbolen und gemeinsamer horizontaler Mittelachse. Rahmen, Schatten und tatsächliche Trefferbereiche werden mit der gemeinsamen Komponente bemessen. Reihenfolge sowie semantische Symbol- und Farbrollen bleiben erhalten.

@@ -126,40 +126,73 @@
   }
   openMergeDialog(){
    if(!this.canChooseMergeTarget())return false;
+   const participants=this.mergeParticipants();
+   return this.chooseTarget({
+    title:"Ebenen zusammenführen",
+    prompt:"Alle Objekte aus den markierten Ebenen verschieben in:",
+    layers:participants.filter(layer=>layer.id!=="private"),
+    note:participants.some(layer=>layer.id==="private")?
+     "„Privat“ bleibt als leere, geschützte Systemebene erhalten.":"",
+    action:"Zusammenführen",onConfirm:id=>this.confirmMerge(id)
+   });
+  }
+  chooseMoveTarget(count,onConfirm){
+   return this.chooseTarget({
+    title:"Objekte verschieben",prompt:count+" gefundene Objekte verschieben in:",
+    layers:this.values,action:"Verschieben",onConfirm,allowNew:true
+   });
+  }
+  chooseTarget({title,prompt,layers,note,action,onConfirm,allowNew=false}){
    const dialog=this.el("layerMergeDialog");
    const heading=this.doc.createElement("h2");
-   heading.id="layerMergeTitle";heading.tabIndex=-1;heading.textContent="Ebenen zusammenführen";
+   heading.id="layerMergeTitle";heading.tabIndex=-1;heading.textContent=title;
    const header=this.doc.createElement("header");
-   header.append(heading,this.button("x","Schließen",()=>this.closeMergeDialog(),"close"));
+   header.append(heading);
+   if(!allowNew)header.append(this.button("x","Schließen",()=>this.closeMergeDialog(),"close"));
    const form=this.doc.createElement("form");
+   if(allowNew)form.className="layer-target-form";
    const choices=this.doc.createElement("fieldset");
    const legend=this.doc.createElement("legend");
-   legend.textContent="Alle Objekte aus den markierten Ebenen verschieben in:";
+   legend.textContent=prompt;
    choices.append(legend);
-   const participants=this.mergeParticipants();
-   let target=null;
+   let target=null,draft=null;
    const actions=this.doc.createElement("div");actions.className="layer-editor-actions";
-   const confirm=this.labeledButton("Zusammenführen",()=>this.confirmMerge(target));
+   const draftId=Symbol("new layer");
+   const confirm=this.labeledButton(action,()=>{
+    if(target&&onConfirm(target,target===draftId?draft:null)!==false)this.closeMergeDialog();
+   });
    confirm.classList.add("layer-editor-primary");confirm.disabled=true;
-   for(const layer of participants){
-    if(layer.id==="private")continue;
+   const rows=this.doc.createElement("div");
+   rows.className="layer-target-rows";choices.append(rows);
+   const row=layer=>{
     const label=this.doc.createElement("label");
     const option=this.doc.createElement("input");option.type="radio";option.name="layerMergeTarget";
-    option.value=layer.id;
+    option.value=layer.id===draftId?"":layer.id;option.checked=target===layer.id;
     option.addEventListener("change",()=>{
      if(option.checked){target=layer.id;confirm.disabled=false;}
     });
     const color=this.doc.createElement("span");color.className="layer-merge-color";
     color.style.backgroundColor=layer.color;
     const name=this.doc.createElement("span");name.textContent=layer.name;
-    label.append(option,color,name);choices.append(label);
-   }
+    label.append(option,color,name);
+    return label;
+   };
+   const update=query=>rows.replaceChildren(...Core.search(draft?[...layers,draft]:layers,query,item=>item.name).map(({item})=>row(item)));
+   if(allowNew){
+    const search=this.doc.createElement("input");search.type="search";
+    search.placeholder="Ebenen suchen";search.setAttribute("aria-label","Ebenen suchen");
+    search.addEventListener("input",()=>update(search.value));
+    choices.insertBefore(search,rows);
+    form.append(choices,this.labeledButton("+ Neue Ebene anlegen",()=>this.start("new",null,(name,color,index)=>{
+     draft={id:draftId,name,color,index};target=draft.id;
+     search.value="";update("");confirm.disabled=false;
+    }),"layer-target-create"));
+   }else form.append(choices);
+   update("");
    form.addEventListener("submit",event=>event.preventDefault());
-   form.append(choices);
-   if(participants.some(layer=>layer.id==="private")){
-    const note=this.doc.createElement("p");note.className="settings-help";
-    note.textContent="„Privat“ bleibt als leere, geschützte Systemebene erhalten.";
-    form.append(note);
+   if(note){
+    const message=this.doc.createElement("p");message.className="settings-help";
+    message.textContent=note;form.append(message);
    }
    actions.append(confirm,this.labeledButton("Abbrechen",()=>this.closeMergeDialog()));
    dialog.replaceChildren(header,form,actions);
@@ -184,7 +217,7 @@
    if(this.mergeMode){this.cancelMerge();return;}
    this.close();
   }
-  start(mode,index=null){
+  start(mode,index=null,onCreate=this.onCreate){
    const dialog=this.el("layerEditor");
    if(!mode){
     this.mode=null;this.index=null;
@@ -251,7 +284,7 @@
      const name=input.value.trim().replace(/\r?\n/g," ");
      if(!name){input.focus();return;}
      this.start(null);
-     if(creating){this.el("layersList").scrollTop=0;this.onCreate(name,color,paletteIndex);}
+     if(creating){this.el("layersList").scrollTop=0;onCreate(name,color,paletteIndex);}
      else this.onRename(layer.id,layer.id==="private"?"Privat":name,color,paletteIndex);
     });
     input.addEventListener("keydown",event=>{
@@ -297,10 +330,22 @@
    const matches=Core.search(layers,this.mergeMode?"":this.searchText,l=>l.name);
     const cycleButton=this.el("layersVisibilityCycle");
     if(cycleButton){
-      cycleButton.setAttribute("aria-label",
-       ["Sichtbarkeit invertieren","Alle Ebenen sichtbar machen",
-        "Alle Ebenen ausblenden","Ursprüngliche Sichtbarkeit wiederherstellen"][this.visibilityCycle]);
-      cycleButton.title=cycleButton.getAttribute("aria-label");
+      const [state,icon]=[
+       ["Wie ursprünglich ausgewählt","eye-original"],
+       ["Ursprüngliche Auswahl umgekehrt","eye-inverted"],
+       ["Alle eingeblendet","eye-all-on"],["Alle ausgeblendet","eye-all-off"],
+       ["Wie ursprünglich ausgewählt","eye-original"]
+      ][this.visibilityCycle];
+      const label="Sichtbarkeit: "+state;
+      cycleButton.setAttribute("aria-label",label);cycleButton.title=label;
+      const status=this.el("layersVisibilityStatus");
+      if(status&&this.icons.svg){
+       this.icons.mount(cycleButton,icon);
+       status.textContent=label;
+       const symbol=cycleButton.querySelector("svg").getBoundingClientRect();
+       status.style.setProperty("--layer-visibility-inset",
+        Math.max(0,symbol.left-status.getBoundingClientRect().left)+"px");
+      }
       cycleButton.disabled=this.mergeMode;
     }
    const help=this.el("layersReorderHelp");

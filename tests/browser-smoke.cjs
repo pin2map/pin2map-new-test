@@ -920,7 +920,7 @@ async function longPress(page,x,y,ms=725){
           box.bottom<=pin.top||box.top>=pin.bottom);
       });
     },null,{timeout:2000});
-    await labelToggle.click();
+    await labelToggle.click({button:"right"});
     const names=page.locator("#nameLabelMenu");
     assert.equal(await names.isVisible(),true);
     assert.equal(await names.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(255, 255, 255)");
@@ -1003,8 +1003,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await infoButton.getAttribute("aria-busy"),"false","Off starts idle");
     const showInfoMenu=async()=>{
       if(await infoMenu.isVisible())return;
-      await infoButton.click();
-      if(await infoMenu.isHidden())await infoButton.click();
+      await infoButton.click({button:"right"});
       assert.equal(await infoMenu.isVisible(),true);
     };
     const dismissInfoMenu=()=>page.keyboard.press("Escape");
@@ -1346,7 +1345,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#basemapMenu").isHidden(),true);
     assert.equal(await page.locator("#satelliteInspect").isChecked(),true);
     assert.equal(await page.locator("#map").evaluate(el=>getComputedStyle(el).cursor),"crosshair");
-    await page.locator("#map").click({position:{x:38,y:305}});
+    await page.locator("#map").click({position:{x:140,y:305}});
     await page.waitForFunction(()=>document.querySelector("#satelliteInfoFields")?.textContent?.includes("20240115"),null,{timeout:6000});
     const infoRows=page.locator("#satelliteInfoFields .satellite-info-row");
     assert.deepEqual(await infoRows.locator("strong").allTextContents(),[
@@ -1360,7 +1359,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await wayback.getAttribute("rel"),"noopener noreferrer");
     assert.ok((await wayback.getAttribute("href")).startsWith("https://livingatlas.arcgis.com/wayback/#mapCenter="));
     assert.equal(await page.locator("#map .p2m-satellite-selection-icon").count(),1);
-    await page.locator("#map").click({position:{x:58,y:326}});
+    await page.locator("#map").click({position:{x:165,y:326}});
     assert.equal(await page.locator("#map .p2m-satellite-selection-icon").count(),1);
     await page.locator("#satelliteInfoClose").click();
     assert.equal(await page.locator("#satelliteInfoPanel").isHidden(),true);

@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## v533 · Nachbesserungen und Bedienoptimierungen nach v532
+
+K01 vereinheitlicht die Fußzeilen der fünf gespeicherten Objektdialoge. K02 zeigt Treffer aus der Schlagwortverwaltung direkt als Kartenansicht. K03 nutzt die gemeinsame grüne Bestätigungsrolle. A01 eröffnet die bewusste Trefferverschiebung über eine separate Zielebenenauswahl. A02 entfernt die terminale Dateiendung beim Ebenenimport. A03 zeigt den bereits erzeugten Ebenen-Sichtbarkeitszustand. A04 ergänzt zentral berechnete Kartenbutton-Schutzbereiche. A05 öffnet das bestehende Kartenklick-Menü per Rechtsklick auf freier Karte. A06 trennt die kurze Label-Umschaltung von langem Druck und Rechtsklick auf die Konfiguration. A07 präzisiert die Exportoption „Ebene wählen ...“.
+
+Dieser Kandidat ist der erste reguläre Freigabezyklus für die Messung nach T02. Der technische Status folgt nach FULL und Prüfung der tatsächlich ausgelieferten HTTPS-Preview. Physische Geräteprüfung und Schlagwort-Gerätesynchronisation bleiben offen.
+
 ## T02 · Optimierung der Test- und Freigabeabläufe
 
 T01 ist fachlich abgenommen. T02 führt die verbindlichen Prüfstufen QUICK und FULL, kompakte JSON-Prüfergebnisse mit Rohlog-Artefakten und genaue Kandidaten- und Paketbindung ein. Die lokale Routingprüfung ist vom Pages-Deploy entkoppelt. Build, Deploy und HTTPS-Nachprüfung besitzen getrennte Wiederholungsgrenzen. Die App bleibt für diese Infrastrukturänderung auf v532. [Arbeitsablaufvertrag](ENTWICKLUNGSARBEITSABLAUF_2026-11-15.md#7-verbindliche-prüfstufen-und-wiederholungen-ab-t02)

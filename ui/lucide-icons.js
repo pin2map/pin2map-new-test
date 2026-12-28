@@ -12,6 +12,11 @@
   const NS="http://www.w3.org/2000/svg";
   // Node tuples follow Lucide's SVG icon-node representation.
   const SHAPES=Object.freeze({
+    "eye-original": [["path",{"d":"M12 5.5 Q6 5.5 2 12 Q6 18.5 12 18.5 M12 9 A3 3 0 0 0 12 15 M12 3.5V20.5","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],
+    "eye-inverted": [["path",{"d":"M12 5.5 Q18 5.5 22 12 Q18 18.5 12 18.5 M12 9 A3 3 0 0 1 12 15 M12 3.5V20.5","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],
+    "eye-all-on": [["path",{"d":"M2 12 Q6 5.5 12 5.5 Q18 5.5 22 12 Q18 18.5 12 18.5 Q6 18.5 2 12 Z","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12 Z","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],
+    "eye-all-off": [["path",{"d":"M2 12 Q6 5.5 12 5.5 Q18 5.5 22 12 Q18 18.5 12 18.5 Q6 18.5 2 12 Z","fill":"none","stroke":"#bd2837","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12 Z","fill":"none","stroke":"#bd2837","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M3 3 L21 21","stroke":"#d4e8fb","stroke-width":"4","stroke-linecap":"round"}],["path",{"d":"M3 3 L21 21","fill":"none","stroke":"#bd2837","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round"}]],
+    "layers-arrow-down": [["path",{"d":"M3 7l9-4 9 4-9 4z M3 12l9 4 5-2.2 M3 17l9 4 M20 13v8m-3-3 3 3 3-3"}]],
     "clipboard-list": [["rect",{"x":"8","y":"2","width":"8","height":"4","rx":"1"}],["path",{"d":"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2m4 7h4m-4 5h4m-8-5h.01M8 16h.01"}]],
     "file-text": [["path",{"d":"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"}],["path",{"d":"M14 2v6h6M10 9H8m0 4h8m-8 4h8"}]],
     "chevrons-left": [["path",{"d":"m11 17-5-5 5-5"}],["path",{"d":"m18 17-5-5 5-5"}]],

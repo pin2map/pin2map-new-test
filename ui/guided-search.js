@@ -22,8 +22,11 @@
    this.keepObjects.checked=this.initiallyKeepObjects;
    this.keepObjects.addEventListener("change",()=>this.onKeepObjects(this.keepObjects.checked));
    this.actions=this.element("div","guided-map-actions hidden");
+   this.moveButton=this.button("Treffer verschieben",()=>this.onMoveMatches?.(),"guided-move-matches");
+   this.moveButton.prepend(this.icon("layers-arrow-down"));
+   this.moveButton.hidden=true;
    this.actions.append(this.iconButton("Suchansicht verwerfen","x",()=>this.end(false)),
-    this.iconButton("Kartenansicht behalten","check",()=>this.end(true)));
+    this.moveButton,this.iconButton("Kartenansicht behalten","check",()=>this.end(true)));
    this.app.append(panel,this.actions);
    panel.setAttribute("role","region");
    panel.setAttribute("aria-label","Geführte Suche");
@@ -85,10 +88,12 @@
   }
   showTag(id){
    this.end(false);
-   this.input.value="";
-   this.ids=[id];
-   this.scopeOverride=true;
-   this.show();
+   this.beforeOpen(this.input);
+   const find=()=>this.search(this.getProject(),{tagIds:[id],includeHidden:true}).all;
+   const matches=find();
+   if(!matches.length)return;
+   this.origin=this.capture();
+   this.preview(matches,find);
   }
   exitSearchMode(){this.end(true);}
   update(){
@@ -155,6 +160,7 @@
    if(!matches.length)return;
    this.close();this.previewing=true;
    this.actions.classList.remove("hidden");
+   this.moveButton.hidden=!this.onMoveMatches;
    this.onPreview(matches,refresh);
   }
   go(level,{restoreFocus=true}={}){

@@ -330,7 +330,7 @@
       <fieldset id="transferScope" class="transfer-scope"><legend>Was speichern?</legend>
         <label><input type="radio" name="transferScope" value="all" checked> Alles</label>
         <label><input type="radio" name="transferScope" value="visible"> Nur Sichtbare</label>
-        <label><input id="transferLayerScope" type="radio" name="transferScope" value="layer"> Bitte wählen …</label>
+        <label><input id="transferLayerScope" type="radio" name="transferScope" value="layer"> Ebene wählen ...</label>
         <select id="transferExportLayer" aria-label="Ebene zum Exportieren" disabled required><option value="">Bitte wählen …</option></select>
       </fieldset>
       <fieldset id="transferFormat" class="transfer-scope"><legend>Dateiformat</legend>
@@ -425,6 +425,7 @@
       <button id="layersUnite" type="button" disabled data-pin-icon="squares-unite" aria-label="Ebenen zusammenführen" title="Ebenen zusammenführen"></button>
       <span id="layersReorderHelp" class="layer-reorder-help">1 Sek. halten und an neue Pos. verschieben.<br>Zum Zusammenführen das Symbol antippen.</span>
     </div>
+    <div id="layersVisibilityStatus" class="layer-visibility-status" aria-live="polite">Sichtbarkeit: Wie ursprünglich ausgewählt</div>
     <div id="layersList" class="favorites-list"></div>
     <div class="favorites-footer"><button id="addLayer" type="button" class="favorites-add">+ Ebene hinzufügen</button><button id="layersCloseBottom" type="button" class="favorites-close-bottom">Abbrechen</button></div>
   </aside>

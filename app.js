@@ -150,7 +150,6 @@
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
     },
     onCreate:(name,color,index)=>{
-      if(moveSearchMatches(null,{name,color,index}))return;
       const result=layerCreation.createConfigured(name,color,index);
       if(!result)return;
       renderGeometry();layerView.start(null);showNotice("Ebene hinzugefügt");
@@ -169,19 +168,12 @@
     },
     onChooseLayer:id=>{
       clearSearchObject();
-      if(moveSearchMatches(id))return;
       layerView.close();
       fitVisibleProject.fit({project:state,layerId:id,mapPort:mapAdapter,onFit:updatePanelLayout});
     },
-    onAddLayer:()=>{
-      if(!objectSearchController.view?.matches.length||objectSearchController.view.query.trim())return false;
-      showNotice("Für eine neue Ebene bitte einen Suchbegriff eingeben");
-      return true;
-    },
     getPalette:()=>palette.colors(state).standard,
     getNextIndex:()=>palette.nextLayerColorIndex(state),
-    getSuggestedName:()=>objectSearchController.view?.matches.length?
-      objectSearchController.view.query.trim():window.Pin2MapLayerCreation.suggestedName(),
+    getSuggestedName:()=>window.Pin2MapLayerCreation.suggestedName(),
     onVisibilityCycle:visibleById=>{
       clearSearchObject();
       revealedObjects.clear();
@@ -1182,29 +1174,20 @@
     hidePlaceResults:()=>searchView.hide(),
     updateClear:()=>searchForm.updateClear()
   });
-  function moveSearchMatches(id,draft=null){
+  function chooseSearchMoveTarget(){
     const view=objectSearchController.view;
-    if(!view?.matches.length)return false;
-    const existing=id===null?null:layerById(id);
-    const name=existing?.name||draft?.name;
-    if(!name){
-      showNotice("Für eine neue Ebene bitte einen Suchbegriff eingeben");
-      return true;
-    }
-    const target=existing?'die Ebene „'+name+'“':'die neue Ebene „'+name+'“';
-    if(!window.confirm("Sollen die gefundenen Objekte in "+target+
-      " eingefügt und aus ihren bisherigen Ebenen entfernt werden?")){
-      if(draft)layerView.start(null);
-      return true;
-    }
-    const layer=existing||layerCreation.createConfigured(name,draft.color,draft.index);
-    if(!layer)return true;
-    const moved=layerOps.moveMatches(state,view.matches,layer.id);
-    if(moved){
+    if(!view?.matches.length)return;
+    layerView.chooseMoveTarget(view.matches.length,(id,draft)=>{
+      if(objectSearchController.view!==view||!view.matches.length)return false;
+      const layer=draft?layerCreation.createConfigured(draft.name,draft.color,draft.index):layerById(id);
+      if(!layer)return false;
+      const moved=layerOps.moveMatches(state,view.matches,layer.id);
+      if(!moved)return false;
+      searchTypeMenu.end(true);
       save();renderLayers();renderPinPanel();
       showNotice(moved+" Objekte verschoben");
-    }
-    return true;
+      return true;
+    });
   }
   const resetObjectSearch=()=>objectSearchController.reset();
   const refreshObjectSearch=()=>objectSearchController.refresh();
@@ -1294,6 +1277,7 @@
     getElement:$,document,
     getLayers:()=>state.layers,
     onLabelCycle:()=>nameLabelMenu.cycle(),
+    labelMenus:{labelsToggle:()=>nameLabelMenu.open(),pinInfoButton:()=>pinInfoMenu.open()},
     onObjectMode:mode=>{
       if(mapObjectMode!=="all"&&mapObjectMode!==mode)revealedObjects.clear();
       mapObjectMode=mode;
@@ -1347,6 +1331,7 @@
         viewport:mapAdapter.getViewport(),persistableViewport:mapAdapter.getPersistableViewport(),
         gpsMode:liveGps?.mode
       }),
+      onMoveMatches:chooseSearchMoveTarget,
       onPreview:(matches,refresh)=>{
         clearImportSpotlight();
         closeAllMapMenus();

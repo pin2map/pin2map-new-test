@@ -116,6 +116,14 @@ let mapClick;
 adapter.onMapClick(position=>{mapClick=position;});
 events.click({latlng:{lat:10,lng:20}});
 assert.deepEqual(JSON.parse(JSON.stringify(mapClick)),{lat:10,lng:20});
+let nativeContextBlocked=false;
+events.contextmenu({type:"contextmenu",latlng:{lat:30,lng:40},originalEvent:{
+  target:{closest:()=>false},preventDefault:()=>{nativeContextBlocked=true;}
+}});
+assert.equal(nativeContextBlocked,true);
+assert.deepEqual(JSON.parse(JSON.stringify(mapClick)),{lat:30,lng:40});
+events.contextmenu({type:"contextmenu",latlng:{lat:50,lng:60},originalEvent:{target:{closest:()=>true}}});
+assert.deepEqual(JSON.parse(JSON.stringify(mapClick)),{lat:30,lng:40});
 let cancellations=0;
 const unbind=adapter.on('dragstart zoomstart',()=>cancellations++);
 events.dragstart();events.zoomstart();

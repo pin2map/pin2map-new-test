@@ -91,7 +91,7 @@ async function verifyLayerTouch(context,page){
     const infoButton=page.locator("#pinInfoButton");
     await infoButton.click();
     assert.equal(await infoButton.getAttribute("aria-pressed"),"true");
-    await labelsButton.click();
+    await labelsButton.click({button:"right"});
     const areaLabels=page.locator('[data-name-label="areas"]');
     await areaLabels.uncheck();
     await page.locator("#favoritesButton").click();
@@ -134,18 +134,18 @@ async function verifyLayerTouch(context,page){
     assert.equal(await page.locator("#favoritesList .favorite-row:visible").count(),1);
     assert.equal(await search.evaluate(el=>document.activeElement===el),true);
     await page.locator("#favoritesClose").click();
-    await labelsButton.click();
+    await labelsButton.click({button:"right"});
     await areaLabels.check();
     await labelsButton.click();
     assert.equal(await labelsButton.getAttribute("aria-pressed"),"false");
-    await infoButton.click();
+    await infoButton.click({button:"right"});
     await infoButton.click();
     assert.equal(await infoButton.getAttribute("aria-pressed"),"false");
     await page.locator("#favoritesButton").click();
     await favorite.locator(".favorite-name").click();
     assert.equal(await labelsButton.getAttribute("aria-pressed"),"true");
     assert.equal(await infoButton.getAttribute("aria-pressed"),"true");
-    await labelsButton.click();
+    await labelsButton.click({button:"right"});
     assert.equal(await areaLabels.isChecked(),false);
     await page.keyboard.press("Escape");
 

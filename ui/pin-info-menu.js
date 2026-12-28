@@ -26,7 +26,7 @@
       const icons={elevation:"mountain-snow",temperature:"thermometer",daily:"thermometer-sun",
         precipitation:"cloud-rain-wind",sun:"sunrise",zone:"rotate-cw-clock"};
       this.icons.mount(this.button,icons[mode]||"message-square-exclamation-point-off");
-      this.button.setAttribute("aria-label","Obere Labels anzeigen, auswählen oder ausblenden");
+      this.button.setAttribute("aria-label","Obere Labels ein- oder ausblenden");
       this.updateTitle();
     }
     setLoading(loading){
@@ -37,7 +37,7 @@
     }
     updateTitle(){
       this.button.title=this.button.classList.contains("is-loading")?"Pin-Informationen werden geladen":
-        this.isOpen()?"Obere Labels ausblenden":this.mode==="off"?"Obere Labels anzeigen":"Menü für obere Labels öffnen";
+        (this.mode==="off"?"Obere Labels anzeigen":"Obere Labels ausblenden")+" · Menü: 1 Sek. halten oder Rechtsklick";
     }
     close(){this.menu.classList.add("hidden");this.button.setAttribute("aria-expanded","false");this.updateTitle();}
     open(){this.onOpening();this.menu.classList.remove("hidden");this.button.setAttribute("aria-expanded","true");this.updateTitle();}
@@ -45,9 +45,8 @@
       if(this.listeners.length)return;
       const listen=(el,type,fn)=>{el.addEventListener(type,fn);this.listeners.push({el,type,fn});};
       listen(this.button,"click",()=>{
-        if(this.isOpen()){this.close();this.onSelect("off");}
-        else if(this.mode==="off")this.onSelect(this.getRestoredMode());
-        else this.open();
+        this.close();
+        this.onSelect(this.mode==="off"?this.getRestoredMode():"off");
       });
       for(const [mode,id] of [["daily","pinInfoDailyPeriod"],["precipitation","pinInfoPrecipitationPeriod"],["sun","pinInfoSunPeriod"]]){
         const selector=this.element(id);
@@ -77,18 +76,16 @@
     isOpen(){return !this.menu.classList.contains("hidden");}
     render(){
       for(const input of this.inputs)input.checked=this.getTypes()?.[input.dataset.nameLabel]!==false;
-      this.button.title=this.isOpen()?"Namenslabels ausblenden":
-        this.getVisible()?"Menü für Namenslabels öffnen":"Namenslabels anzeigen";
+      this.button.title=(this.getVisible()?"Namenslabels ausblenden":"Namenslabels anzeigen")+
+        " · Menü: 1 Sek. halten oder Rechtsklick";
     }
     close(){this.menu.classList.add("hidden");this.button.setAttribute("aria-expanded","false");this.render();}
+    open(){
+      this.onOpening();this.menu.classList.remove("hidden");
+      this.button.setAttribute("aria-expanded","true");this.render();
+    }
     cycle(){
-      if(this.isOpen()){
-        this.close();this.onChange(false,this.getTypes());
-      }else if(!this.getVisible())this.onChange(true,this.getTypes());
-      else{
-        this.onOpening();this.menu.classList.remove("hidden");
-        this.button.setAttribute("aria-expanded","true");this.render();
-      }
+      this.close();this.onChange(!this.getVisible(),this.getTypes());
     }
     bind(){
       for(const input of this.inputs)input.addEventListener("change",()=>{

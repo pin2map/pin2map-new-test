@@ -76,7 +76,7 @@ const {chromium,webkit,devices}=require("playwright");
    assert.equal(await area.evaluate(el=>el.style.getPropertyValue("--p2m-feature-layer-color")),"#0869c9");
    const labelToggle=page.locator("#labelsToggle");
    await labelToggle.tap(); // Global labels on.
-   await labelToggle.tap(); // Open the per-type menu.
+   await labelToggle.click({button:"right"}); // Open the per-type menu without toggling.
    await page.locator('[data-name-label="areas"]').check();
    await page.locator('[data-name-label="lakes"]').check();
    await page.locator('[data-name-label="rivers"]').check();

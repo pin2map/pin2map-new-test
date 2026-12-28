@@ -260,8 +260,8 @@ test("add import places every pin, area and river in ONE new file-named layer",(
   incoming.viewport={lat:1,lng:2,zoom:3};incoming.basemap="topo";
   incoming.favorites.push({id:"newFav",name:"Other favorite"});
   const copy=JSON.parse(JSON.stringify(current));
-  const merged=transfer.addInNewLayer(current,incoming,"Wanderung.pin2map");
-  const target=merged.layers.find(l=>l.name==="Wanderung.pin2map");
+  const merged=transfer.addInNewLayer(current,incoming,"Wanderung 2.0.PIN2MAP");
+  const target=merged.layers.find(l=>l.name==="Wanderung 2.0");
   assert.ok(target);
   assert.equal(merged.layers.length,current.layers.length+1);
   assert.equal(merged.pins.length,current.pins.length+incoming.pins.length);

@@ -908,7 +908,7 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(toggleStacks[0],toggleStacks[1]);
    assert.ok(toggleStacks[0]<toggleStacks[2]);
    await page.locator("#routePanelToggle").click();
-   await page.locator("#labelsToggle").click();
+   await page.locator("#labelsToggle").click({button:"right"});
    const transitLabels=page.locator('[data-name-label="transit"]');
    await transitLabels.uncheck();
    assert.equal(await page.locator(".p2m-route-line-label").count(),0);

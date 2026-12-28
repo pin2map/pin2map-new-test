@@ -250,7 +250,6 @@ async function scenario(browser,{first,select=false,cancel=false,pin=false}){
    assert.deepEqual(lookups,["R112"]);
    await page.locator('.p2m-feature-label-type[src$="32-national-park.svg"]').waitFor();
    const labels=page.locator("#labelsToggle");
-   await labels.click(); // Open the type menu.
    await labels.click(); // Turn name labels off.
    const handle=page.locator('.p2m-area-pin:has(.p2m-object-status)');
    await handle.waitFor();

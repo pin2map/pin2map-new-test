@@ -330,3 +330,10 @@ Die visuelle Abnahme nach AGENTS.md und dem Browser-Regressionsvertrag ist vor j
 Die neue Zielwahl für Ebenen ersetzt die frühere Inline-Wahl und die davon abhängige Footer-Sperre. Der aktuelle Ablauf steht im [Ebenenvertrag](LAYER_MODULARIZATION.md#zusammenführen-in-zwei-schritten-k05). Die Schlagwort-Zusammenführung verwendet dieselben Chips wie die Verwaltung. Mehrfachmarkierungen bleiben beim Filtern erhalten und erscheinen hellrot mit rotem Rand, roter Schrift und Haken.
 
 Der Karten-Objektanzeige-Wechsler zeigt einen roten, klickdurchlässigen Hinweis mit weißem Ausrufezeichen, wenn eine sichtbare Ebene einen zum gewählten Modus passenden Typfilter setzt. Die Gesamtanzeige berücksichtigt alle vier Typen, der Gewässermodus den gemeinsamen Ebenenfilter für Seen und Flüsse. Der Hinweis wird aus der aktuellen Ebenensichtbarkeit und den vorhandenen Filtereinstellungen abgeleitet.
+
+
+## Karteninteraktion ab v533
+
+Kartenbuttons erhalten einen zentral berechneten unsichtbaren Trefferbereich, erweitert um ungefähr die Hälfte des nächstgelegenen freien Buttonabstands. Die Geometrie richtet sich nach tatsächlich sichtbaren Controls und dem Viewport. Ein deaktivierter sichtbarer Button blockiert seine Fläche, und ein sichtbarer Dialog oder ein Menü behält seine Priorität. Eine im Schutzbereich begonnene Ziehgeste aktiviert weder die Karte noch den Button beim Loslassen.
+
+Ein Rechtsklick auf freie Kartenfläche verwendet den vorhandenen Kartenklick-Pfad. Objekte und UI-Steuerelemente behalten ihre eigenen Interaktionen. Namenslabels und obere Labels schalten beim kurzen Klick direkt um. Die gespeicherte Konfiguration ist über einen einsekündigen Druck oder Rechtsklick zugänglich. Der Menüaufruf wechselt die Sichtbarkeit nicht und verbraucht die lange Geste.

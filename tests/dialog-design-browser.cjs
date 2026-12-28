@@ -33,6 +33,23 @@ async function objectStyle(page,panel,handle,name,notes,expand,close){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),await page.evaluate(()=>innerWidth));
 }
 
+async function footer(panel,selector){
+ const sample=await panel.locator(selector).evaluateAll(buttons=>buttons.filter(button=>button.getClientRects().length).map(button=>{
+  const box=button.getBoundingClientRect();
+  const symbol=button.querySelector("svg,img")?.getBoundingClientRect();
+  const style=getComputedStyle(button);
+  return {id:button.id||button.className,width:box.width,height:box.height,axis:box.y+box.height/2,
+   symbol:[symbol?.width,symbol?.height],border:style.borderTopWidth,shadow:style.boxShadow,
+   hit:button.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))};
+ }));
+ assert.ok(sample.length>=5,JSON.stringify(sample));
+ for(const item of sample){
+  assert.deepEqual([item.width,item.height,...item.symbol,item.border,item.hit],[42,42,21,21,"1px",true],JSON.stringify(item));
+  assert.equal(item.axis,sample[0].axis,JSON.stringify(sample));
+  assert.equal(item.shadow,sample[0].shadow,JSON.stringify(sample));
+ }
+}
+
 async function exercise(page,engine,width,height){
  const ready=()=>page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
  const capture=async (name,locator)=>{
@@ -116,6 +133,7 @@ async function exercise(page,engine,width,height){
  const pin=page.locator("#pinPanel");
  await objectStyle(page,pin,"#movePin","#pinName","#pinNotes","#pinNotesExpand","#closePin");
  await capture("Pin",pin);
+ await footer(pin,".pin-actions button,.pin-actions a");
  await page.locator("#pinTagField").click();
  const picker=page.locator(".project-tag-dialog");
  const search=await geometry(picker.getByLabel("Schlagwörter suchen"));
@@ -152,6 +170,7 @@ async function exercise(page,engine,width,height){
   await objectStyle(page,panel,"#geometryFitArea","#geometryName","#geometryNotes",".geometry-expand",".geometry-ok");
   assert.equal(await panel.locator(".project-tag-summary .project-tag-chip").count(),2);
   await capture(kind,panel);
+  await footer(panel,".geometry-actions button");
   await panel.locator(".geometry-expand").click();
   const note=page.locator("#geometryMobileNoteEditor").last();
   assert.equal(await note.locator(".pin-note-editor-header strong").textContent(),name);

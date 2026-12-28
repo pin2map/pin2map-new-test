@@ -17,3 +17,10 @@ Die Auswahl der beteiligten Ebenen und die Wahl der Zielebene sind getrennt. Das
 Die vorhandene Fachoperation überträgt die Objekte und behält ID, Farbe, Namen und Einstellungen des Ziels. Privat darf Inhalte abgeben. Die leere Systemebene bleibt erhalten und ist als Ziel ausgeschlossen. Reguläre Quellen werden entfernt, unmarkierte Ebenen bleiben erhalten. Die frühere Inline-Zielwahl ist durch K05 ersetzt.
 
 Ein Tipp auf einen Ebenennamen im Normalmodus schließt die Liste und führt das bestehende Autozoom aus. Der bestehende Zuweisungspfad aus der Suche sowie das Halten, Ziehen und die Merge- und Filterbedienung bleiben davon getrennt.
+
+
+## Ebenenname und Sichtbarkeitszyklus ab v533
+
+Beim Import als zusätzliche Ebene entfällt allein die abschließende Endung `.pin2map` unabhängig von ihrer Schreibweise. Basisdateiname, innere Punkte und vorhandene Konfliktauflösung bleiben maßgeblich. Die Exportoption für eine einzelne Ebene heißt „Ebene wählen ...“.
+
+Der bestehende Sichtbarkeitszyklus kennzeichnet den erzeugten Zustand mit Text und Auge. Ein grünes linkes halbes Auge steht für die Ausgangsauswahl, ein grünes rechtes für ihre Umkehrung, ein vollständiges grünes Auge für alle eingeblendeten Ebenen und ein rotes durchgestrichenes Auge für alle ausgeblendeten Ebenen. Die Textkante richtet sich am linken Symbolrand aus.

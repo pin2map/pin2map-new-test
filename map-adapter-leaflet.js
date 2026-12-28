@@ -570,11 +570,13 @@
         // pin relocation and satellite inspection modes are exceptions:
         // their own SVG preview target may cover the map click position.
         if(event.originalEvent&&!this.isMapSurface(event.originalEvent.target)&&
-          !allowNonSurface())return;
+          (event.type==="contextmenu"||!allowNonSurface()))return;
+        if(event.type==="contextmenu")event.originalEvent?.preventDefault();
         callback({lat:event.latlng.lat,lng:event.latlng.lng});
       };
       this.map.on("click",handler);
-      return ()=>this.map.off("click",handler);
+      this.map.on("contextmenu",handler);
+      return ()=>{this.map.off("click",handler);this.map.off("contextmenu",handler);};
     }
     updateZoomUndo(enabled){if(this.zoomUndoButton)this.zoomUndoButton.disabled=!enabled;}
     updateZoomRedo(enabled){if(this.zoomRedoButton)this.zoomRedoButton.disabled=!enabled;}
