@@ -21,6 +21,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
+      - name: Trust the exact runner checkout in this container
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Verify candidate checkout
         run: python3 scripts/preview-evidence.py checkout
       - uses: actions/setup-node@v4
