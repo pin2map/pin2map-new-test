@@ -66,7 +66,11 @@ dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max
 #quickMapRouteCurrentPin:not([hidden]) + #quickMapRouteLocation:not([hidden]){margin-top:6px}
 #quickMapRouteTarget .p2m-lucide{width:18px;height:18px;display:block}
 #quickMapRouteSearch{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px}
-#quickMapRoutePins{display:grid;grid-auto-rows:40px;gap:6px;max-height:224px;overflow:auto;margin:8px 0}
+#quickMapRoutePins{
+ display:grid;grid-auto-rows:minmax(var(--dialog-button-height),auto);gap:var(--dialog-action-gap);
+ max-height:min(50dvh,calc(5 * var(--dialog-button-height) + 4 * var(--dialog-action-gap)));
+ overflow:auto;margin:8px 0;
+}
 #quickMapRoutePins button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog::backdrop{background:#1629457a}
 dialog h2{font-size:18px;margin:0 0 24px}
@@ -614,7 +618,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 #pinPanel .pin-navigation-buttons .p2m-lucide{width:21px;height:21px;stroke-width:2.3}
 #pinPanel .pin-nav-add .p2m-lucide{width:24px;height:24px;stroke-width:3}
 #pinPanel #pinLayerTrigger.pin-layer-trigger{
-  position:relative;background:#fff;color:#26394c;
+  position:relative;background:var(--p2m-button-bg);color:var(--p2m-button-ink);
   border:1px solid var(--p2m-button-border);box-shadow:var(--p2m-button-shadow);
 }
 #pinPanel #pinLayerTrigger .pin-layer-trigger-icon{width:23px;height:23px}
@@ -3783,6 +3787,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  --ui-tag-size:12px;
  --ui-legend-size:11px;
  --dialog-button-height:42px;
+ --dialog-action-gap:8px;
  --dialog-button-background:#edf3fa;
  --dialog-button-border:#75899d;
  --dialog-button-text:#172b49;
@@ -4338,7 +4343,7 @@ dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--
  font-size:var(--ui-label-size);font-weight:700;
 }
 :is(#app,dialog,.pin-note-editor) :is(button,input,select,textarea,[contenteditable=true]):not(
- .pin-note-editor.is-note-writing > .note-link-field):focus-visible{
+ .pin-note-editor.is-note-writing > .note-link-field,.guided-category-close):focus-visible{
  outline:3px solid #8bb8ec;outline-offset:2px;
 }
 @media(hover:hover) and (pointer:fine){
