@@ -162,7 +162,12 @@ async function exercise(page,engine,width,height){
  }
  await page.locator("#transferButton").click();await page.locator("#transferOpenImport").click();
  const transfer=page.locator("#transferPanel");
- assert.equal((await geometry(page.locator("#transferImport"))).height,42);
+ await page.mouse.move(1,1);
+ for(const id of ["#transferImport","#transferImportFolder"]){
+  const option=await geometry(page.locator(id));
+  assert.equal(option.height,42);
+  assert.equal(option.background,"rgb(237, 243, 250)");
+ }
  await capture("Import",transfer);
  await page.locator("#transferFileInput").setInputFiles(path.join(__dirname,"fixtures/track-notes/Ordner/Kuestenwege/Jobourg.gpx"));
  await page.locator("#transferConfirm").waitFor();

@@ -48,8 +48,14 @@ const baseline=process.env.PIN2MAP_GPX_BASELINE==="1";
        const buttons=page.locator("#transferImportOptions button:visible");
        assert.deepEqual(await buttons.allInnerTexts(),hasVault?["pin2map / GPX","GPX-Ordner","Obsidian-Notiz"]:
         ["pin2map / GPX","GPX-Ordner"]);
-       assert.deepEqual(await buttons.evaluateAll(nodes=>nodes.slice(1).map(node=>getComputedStyle(node).backgroundColor)),
-        hasVault?["rgb(255, 243, 189)","rgb(238, 226, 255)"]:["rgb(255, 243, 189)"]);
+       await page.mouse.move(1,1);
+       const navigation=await buttons.evaluateAll(nodes=>nodes.map(node=>{
+        const style=getComputedStyle(node);
+        return {background:style.backgroundColor,radius:style.borderRadius,height:node.offsetHeight};
+       }));
+       assert.deepEqual(navigation.map(item=>item.background),
+        Array(hasVault?3:2).fill("rgb(237, 243, 250)"));
+       assert.ok(navigation.every(item=>item.radius==="8px"&&item.height>=42));
       }
       const bounds=await panel.boundingBox();
       assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height);

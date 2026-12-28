@@ -2400,6 +2400,8 @@ Neu importierte GPX-Dateien mit genau einer gültigen Strecke übernehmen den vo
 
 Im Importdialog folgen auf „pin2map / GPX“ der hellgelbe „GPX-Ordner“ (`#FFF3BD`) und die helllila „Obsidian-Notiz“ (`#EEE2FF`). Die letzte Aktion ist nur bei einem gespeicherten, nach Trimmen nicht leeren Vault-Namen sichtbar. Der Dialog liest die Einstellung bei jedem Öffnen neu.
 
+Der freigegebene Gestaltungsvertrag K12 ersetzt die früheren Sonderfarben der Importnavigation durch die gemeinsamen neutralen Aktionen. Reihenfolge und Sichtbarkeitsregel bleiben Teil des Importvertrags. [Gestaltungsvertrag K12](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md#geltende-gestaltung-k01-und-k12-auftrag-nach-v530)
+
 ## Track-Aktivierung, Kartenkamera und mobile Objektnotizen
 
 Beim Öffnen eines gespeicherten Tracks darf sich die Karte einmalig mit gleicher Zoomstufe verschieben. Der vollständige bedienbare Dialog sitzt möglichst oberhalb des Tracks. Bei Platzmangel hat der gedrückte Abschnitt oder Endpunkt Vorrang. Die Position der Spitze folgt einem Punkt der Strecke. Die Gesamtansicht bleibt eine separate Aktion.
