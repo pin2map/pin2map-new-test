@@ -76,11 +76,20 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
       continue;
      }
      const menu=page.locator(".pin-overlap-chooser");
-     if(await menu.isVisible()){
-      const choice=menu.locator(".pin-overlap-choice").filter({hasText:name});
-      if(await choice.count())await choice.first().click();
+     const choice=menu.locator(".pin-overlap-choice").filter({hasText:name});
+     if(await menu.isVisible()&&await choice.count())await choice.first().click();
+     else{
+      // Pin order in the DOM is independent of stacking order. A click on
+      // the front pin at this point opens the real overlap chooser in WebKit.
+      const overlap=await markerAt(index).evaluate(marker=>{
+       const {left,top,width,height}=marker.getBoundingClientRect();
+       const x=left+width/2,y=top+height/2;
+       const front=document.elementFromPoint(x,y)?.closest(".leaflet-marker-icon.pin-icon");
+       return front&&front!==marker?{x,y}:null;
+      });
+      if(overlap)await page.mouse.click(overlap.x,overlap.y);
       else await markerAt(index).click();
-     }else await markerAt(index).click();
+     }
      if(await page.locator("#pinPanel").isVisible()&&await page.locator("#pinName").inputValue()===name)return;
      await page.waitForTimeout(120);
     }

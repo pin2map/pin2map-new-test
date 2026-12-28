@@ -49,7 +49,7 @@
           this.createButton.focus();
         }catch(failure){error.textContent=failure.message;}
       });
-      const done=make("button",{type:"button",className:"dialog-dismiss",textContent:"Fertig"});
+      const done=make("button",{type:"button",className:"dialog-dismiss dialog-confirm",textContent:"Fertig"});
       done.addEventListener("click",()=>{
         const session=this.session,ids=[...this.selected];
         this.close(true);
@@ -109,10 +109,11 @@
       const live=trigger.id==="searchTagField";
       trigger.classList.toggle("project-tag-object",!live);
       if(live){
-        summary.textContent=names.length?names.slice(0,2).join(", "):"Auswählen";
+        summary.replaceChildren(...names.slice(0,2).map(name=>this.make("span",{className:"project-tag-chip used",textContent:name})));
+        if(!names.length)summary.textContent="Auswählen";
         trigger.dataset.more=names.length>2?"+"+(names.length-2):"";
       }else{
-        summary.replaceChildren(...names.map(name=>this.make("span",{className:"project-tag-chip",textContent:name})));
+        summary.replaceChildren(...names.map(name=>this.make("span",{className:"project-tag-chip used",textContent:name})));
         if(!names.length)summary.textContent="Auswählen";
         trigger.setAttribute("aria-label",names.length?"Schlagwörter: "+names.join(", "):"Schlagwörter auswählen");
       }
@@ -157,7 +158,18 @@
         row.append(input,this.doc.createTextNode(tag.name));
         return row;
       };
-      this.list.replaceChildren(...this.getTags(project,this.search.value).map(createRow));
+      const createChip=tag=>{
+        const chip=this.make("button",{type:"button",className:"project-tag-chip",textContent:tag.name});
+        chip.setAttribute("aria-pressed",String(this.selected.has(tag.id)));
+        chip.addEventListener("click",()=>{
+          if(this.selected.has(tag.id))this.selected.delete(tag.id);
+          else this.selected.add(tag.id);
+          chip.setAttribute("aria-pressed",String(this.selected.has(tag.id)));
+        });
+        return chip;
+      };
+      this.list.classList.toggle("project-tag-chips",!this.session.live);
+      this.list.replaceChildren(...this.getTags(project,this.search.value).map(this.session.live?createRow:createChip));
       this.renderChosen(project);
 
     }
@@ -165,8 +177,9 @@
     renderChosen(project){
       if(!this.session.live)return;
       this.chosen.replaceChildren(...this.getTags(project).filter(tag=>this.selected.has(tag.id)).map(tag=>{
-        const button=this.make("button",{type:"button",textContent:tag.name+" ×"});
+        const button=this.make("button",{type:"button",className:"project-tag-chip",textContent:tag.name+" ×"});
         button.setAttribute("aria-label",tag.name+" entfernen");
+        button.setAttribute("aria-pressed","true");
         button.addEventListener("click",()=>{this.selected.delete(tag.id);this.change();});
         return button;
       }));

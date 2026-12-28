@@ -170,7 +170,7 @@ const viewports=[
    const initialCopyStyle=await page.locator("#pinNavCopy").evaluate(el=>({
      background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color
    }));
-   assert.deepEqual(initialCopyStyle,{background:"rgb(237, 241, 245)",color:"rgb(38, 57, 76)"});
+   assert.deepEqual(initialCopyStyle,{background:"rgb(237, 243, 250)",color:"rgb(23, 43, 73)"});
    await page.locator("#pinNavCopy").click();
    await page.waitForFunction(()=>window.__copiedPinCoords==="47.650100, 9.180200");
    await page.waitForFunction(()=>document.querySelector("#pinNavCopy")?.classList.contains("is-copied"));

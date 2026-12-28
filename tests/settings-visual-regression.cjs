@@ -192,8 +192,8 @@ async function exercise(page, directory) {
     same(buttons.map(button => button.width), "Editor-Fußbreite");
     same(buttons.map(button => button.height), "Editor-Fußhöhe");
     assert.equal(buttons[0].height, 42);
-    assert.equal(buttons[0].background, "rgb(23, 100, 191)");
-    assert.equal(buttons[0].color, "rgb(255, 255, 255)");
+    assert.equal(buttons[0].background, "rgb(217, 239, 223)");
+    assert.equal(buttons[0].color, "rgb(35, 94, 57)");
   }
   await editor.getByRole("button", { name: "Löschen …" }).click();
   assert.equal(await editor.getByRole("button", { name: "Nur die 76 Objekte" }).isVisible(), true);

@@ -340,6 +340,21 @@
      const edit=this.button("pencil-line","Ebene bearbeiten",
       ()=>this.start(privateLayer?"private-color":"rename",index),"favorite-icon favorite-edit layer-edit");
      edit.style.setProperty("--layer-color",color);
+     const hex=color.match(/^#([0-9a-f]{6})$/i)?.[1];
+     if(hex){
+      const channels=hex.match(/../g).map(channel=>parseInt(channel,16));
+      const [red,green,blue]=channels.map(value=>{
+       const unit=value/255;
+       return unit<=0.04045?unit/12.92:((unit+0.055)/1.055)**2.4;
+      });
+      const luminance=0.2126*red+0.7152*green+0.0722*blue;
+      const ink=luminance>0.179?"#172b49":"#fff";
+      const darken=amount=>"rgb("+channels.map(value=>Math.round(value*amount)).join(", ")+")";
+      const reference=hex.toLowerCase()==="2196f3";
+      edit.style.setProperty("--layer-edit-ink",ink);
+      edit.style.setProperty("--layer-edit-hover",reference?"#126cb1":darken(luminance>0.5?0.54:0.7));
+      edit.style.setProperty("--layer-edit-hover-border",reference?"#0f5189":darken(0.54));
+     }
      leading.append(edit);
     }
     const grid=this.doc.createElement("div");grid.className="layer-type-grid";

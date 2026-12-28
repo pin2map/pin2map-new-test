@@ -47,12 +47,12 @@ test("note editing and deletion use shared controllers",()=>{
  assert.match(geometry,/this\.deleteController=new Controller\(/);
  assert.doesNotMatch(geometry,/geometry-confirm-remove/);
 });
-test("single green OK label and shared footer can be changed in one place",()=>{
- assert.match(core,/const OK_LABEL="OK"/);
+test("single green check and shared footer can be changed in one place",()=>{
+ assert.match(core,/button\.replaceChildren\(icons\.svg\("check",button\.ownerDocument\)\)/);
  assert.match(core,/static arrangeFooter\(/);
  assert.match(core,/\[remove,layer,routing,wiki,meteo,ok\]/);
  assert.match(pin,/core\.configureOk\(this\.element\("closePin"\)\)/);
- assert.match(geometry,/this\.core\.configureOk\(ok\)/);
+ assert.match(geometry,/this\.core\.configureOk\(ok,this\.icons\)/);
  assert.match(geometry,/this\.core\.makeNotes\(/);
  assert.match(geometry,/this\.core\.bindNoteLaunch\(/);
  assert.match(read("app.js"),/Pin2MapObjectDialogCore\.bindNoteLaunch\(/);
@@ -81,7 +81,7 @@ test("Pin and geometry launch the same note editor on mobile focus and explicit 
  assert.match(core,/textarea\.addEventListener\("focus"/);
  const css=read("styles.css");
  assert.match(css,/\.pin-note-editor > \.note-link-field\{/);
- assert.match(css,/\.pin-note-editor-actions button:last-child\{/);
+ assert.match(css,/\.pin-note-editor\.is-desktop button:is\(#pinNoteEditorDone,#geometryNoteEditorDone\)\{/);
 });
 
 test("all object dialogs share overlay layout and map anchoring owner",()=>{

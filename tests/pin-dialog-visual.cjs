@@ -470,12 +470,12 @@ async function metrics(page){
    assert.equal(positions.deleteIcon,"trash");
    assert.ok(Math.abs(Number.parseFloat(positions.weatherStroke)-1.45)<.01);
    // Custom two-pin artwork is already SVG. Its per-element presentation
-   // colors must be overridable by the shared white-hover contract.
+   // colors must be overridable by the shared neutral hover contract.
    await page.locator("#movePin").hover();
    const moveStrokes=await page.locator("#movePin .p2m-relocate-icon path, #movePin .p2m-relocate-icon circle")
     .evaluateAll(nodes=>nodes.map(node=>getComputedStyle(node).stroke));
-   assert.ok(moveStrokes.length>=5&&moveStrokes.every(value=>value==="rgb(255, 255, 255)"),
-     "Custom SVG lines must turn white on hover: "+JSON.stringify(moveStrokes));
+   assert.ok(moveStrokes.length>=5&&moveStrokes.every(value=>value==="rgb(23, 78, 131)"),
+     "Custom SVG lines must use the neutral hover ink: "+JSON.stringify(moveStrokes));
    const tip=await page.locator("#pinDialogTip").evaluate(el=>({
      baseCover:getComputedStyle(el,"::before").backgroundColor,
      baseHeight:getComputedStyle(el,"::before").height

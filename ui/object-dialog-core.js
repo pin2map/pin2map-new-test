@@ -1,11 +1,9 @@
 "use strict";
-/* Shared visual/interaction contract for the four editable map object dialogs.
+/* Shared visual/interaction contract for the five editable map object dialogs.
  * Type identity is read from the SEARCH chooser, never duplicated here.
  * No project mutation, maps, networking or storage in this module. */
 (function(root){
- const OK_LABEL="OK";
  class ObjectDialogCore{
-  static get okLabel(){return OK_LABEL;}
   static descriptor(type){
    if(type==="track")return {id:"track",label:"Track",icon:"route",asset:null};
    const id=type==="lake"?"lake":type==="river"?"river":type==="area"?"area":"pin";
@@ -22,10 +20,11 @@
    button.setAttribute("aria-expanded",String(Boolean(open)));
    button.classList.toggle("is-active",Boolean(open));
   }
-  static configureOk(button){
+  static configureOk(button,icons=root.Pin2MapIcons){
    if(!button)return;
-   button.textContent=OK_LABEL;
+   button.replaceChildren(icons.svg("check",button.ownerDocument));
    button.classList.add("object-dialog-ok");
+   button.title="Dialog schließen";
    button.setAttribute("aria-label","Dialog schließen");
   }
   static configureSurface(panel,header,notes,footer){
@@ -69,16 +68,16 @@
    return {note,legend,input,expand,editor};
   }
   static configureNotes({legend,type}){
-   const labels={pin:"Pin Notizen",area:"Flächen Notizen",lake:"See Notizen",river:"Fluss Notizen"};
+   const labels={pin:"Pin Notizen",area:"Flächen Notizen",lake:"See Notizen",river:"Fluss Notizen",track:"Track-Notizen"};
    legend.textContent=labels[type]||"Notizen";
   }
-  static bindNoteLaunch({textarea,expand,editor,getName,getNote,getNoteLinks=()=>[],closeTransient=()=>{},matchMedia,directTouchFocus=false,tapToExpandOnMobile=false}){
+  static bindNoteLaunch({textarea,expand,editor,getName,getNote,getFallbackTitle=()=>"Pin Notizen",getNoteLinks=()=>[],closeTransient=()=>{},matchMedia,directTouchFocus=false,tapToExpandOnMobile=false}){
    if(!textarea||!expand||!editor||!getName||!getNote)
     throw new TypeError("Shared note-editor launch ports required");
    const open=desktop=>{
     if(editor.open)return;
     closeTransient();
-    editor.show({name:getName(),note:getNote(),noteLinks:getNoteLinks(),desktop});
+    editor.show({name:getName(),fallbackTitle:getFallbackTitle(),note:getNote(),noteLinks:getNoteLinks(),desktop});
    };
    const mobile=()=>Boolean(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches);
    expand.addEventListener("click",()=>open(tapToExpandOnMobile?!mobile():true));

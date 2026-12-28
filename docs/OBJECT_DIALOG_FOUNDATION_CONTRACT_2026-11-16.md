@@ -2,6 +2,18 @@
 
 **Beschlossen durch Nutzer am 16.11.2026. Status: verbindliche Zielarchitektur.**
 
+## Geltender Sollzustand K14 (Auftrag nach v530)
+
+Dieser Beschluss gilt für **Pin, Fläche, See, Fluss und gespeicherten Track** und ersetzt abweichende ältere Aussagen im nachfolgenden Vertragsverlauf. `ObjectDialogCore` besitzt die gemeinsamen Rollen, Produktionstasten und den Start des erweiterten Notizeditors. Der bestehende Trackentwurf behält seine eigenen Aktionen Speichern und Abbrechen.
+
+- Die Namenszeile beginnt mit der fachlichen Aktion. Pin verschiebt, Fläche, See, Fluss und gespeicherter Track zeigen das Objekt als Ganzes. Danach nutzt das Namensfeld die verfügbare Breite mit 16 px und Gewicht 600. Die schwebende typbezogene Legende hat 11 px und Gewicht 700.
+- Das Notizfeld verwendet 16 px und Gewicht 400 bei rund 145 px Inhaltshöhe. Bei engem Viewport kann es kleiner werden. Die 20 × 20 px große Erweiterung sitzt stets in der unteren Ecke und ist auch auf Touchgeräten sichtbar. Auf Touch öffnet Tippen ins Feld den vorhandenen Editor, während Links und Scrollgesten ihre Funktion behalten. Der Editortitel zeigt den vorhandenen Namen oder die typbezogene Notizbezeichnung.
+- Die Fußzeile endet rechts mit dem gemeinsamen hellgrünen 42-px-Haken mit 21-px-Symbol. Die bestehende Persistenz und Abschlussaktion gelten weiter. Reihenfolge für Pin: Löschen, Ebene, Routing, Wikipedia, Apple Weather, Haken. Für Fläche, See und Fluss: Löschen, Ebene, Farbe, Wikipedia, Haken. Für gespeicherte Tracks: Löschen, Ebene, Richtung umkehren, GPX-Download, Haken. Das runde Objektlöschen bleibt rot.
+- Schlagwort-Chips verwenden in Verwaltung, Suche, Objektzusammenfassung, Auswahl und Merge eine gemeinsame Darstellung mit Radius 5 px, Rahmen 1 px, Mindesthöhe 22 px, Padding 2/5 px und 12 px Schrift in Gewicht 400, auch für Zähler. In Verwendung `#dceafd / #172b49 / #aac3df`, unbenutzt `weiß / #172b49 / #8b9eaf`, ausgewählt `#1764bf / weiß / #1764bf`, für Merge ausgewählt `#fbe0e2 / #a91e2b / #c92339` mit Haken. Zähler und Entfernen-X bleiben kontextbezogen erhalten. Im Objekt bleibt die Übersicht kompakt und horizontal. In der Objekt-Auswahl sind Chips umschaltbar, mit Anlegen links, grünem Fertig rechts und X zum Schließen. Die bestehende Übernahme- und Abbruchlogik bleibt maßgeblich.
+- Unterdialoge dürfen den Hauptdialog nicht verschieben. Bestehende Regeln zur Erreichbarkeit, Kartenpositionierung, Datenhaltung und fachlichen Funktionen gelten weiter. Technische Abnahme erfordert reale Browseraufnahmen und Messungen gegen die Sollansichten auf Chromium und WebKit, einschließlich schmaler und niedriger Viewports. Physische Geräteprüfung wird separat ausgewiesen.
+
+Die folgenden Abschnitte halten den Vertragsverlauf und die weiterhin geltenden Detailregeln fest.
+
 ## Geltung und Primärreferenz
 Dieser Vertrag betrifft ausschließlich die vier Objektbearbeitungsdialoge Pin, Gebiet/Fläche, See und Fluss. Andere Dialoge, Karten-Popups und Ebenenverwaltungsdialoge sind nicht Gegenstand dieses Vertrages. Funktionale und visuelle Referenz ist der aktuell abgenommene Pin-Bearbeitungsdialog. Ein neues Objektmerkmal wird als Konfiguration oder eingesteckte objektspezifische Zeile umgesetzt, niemals als zweite Implementierung einer identischen Dialogfunktion.
 

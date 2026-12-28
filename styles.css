@@ -367,15 +367,15 @@ button.p2m-icon-control{
   min-width:var(--p2m-button-size);min-height:var(--p2m-button-size);
   max-width:var(--p2m-button-size);max-height:var(--p2m-button-size);
   padding:0;border-radius:var(--p2m-button-radius,50%)!important;
-  border:1px solid var(--p2m-button-border)!important;
+  border:var(--p2m-button-border-width,1px) solid var(--p2m-button-border)!important;
   background:var(--p2m-button-bg)!important;color:var(--p2m-button-ink)!important;
   box-shadow:var(--p2m-button-shadow);line-height:1
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,#pinNotesExpand,#showPinLayer)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close)){background:#e9eff4!important}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,#pinNotesExpand,#showPinLayer)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
 #pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
@@ -576,7 +576,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   display:block;box-sizing:border-box;width:100%;height:145px;min-height:0;
   margin:0;padding:3px 4px;border:0;resize:none;overflow-y:auto;
   background:#fff;color:#283a4c;
-  font-family:inherit;font-size:14px;font-weight:400;line-height:1.35;
+  font-family:inherit;font-size:var(--ui-input-size);font-weight:400;line-height:1.35;
 }
 #pinPanel #pinNotes:focus-visible{outline:2px solid #a9c6eb;outline-offset:-1px}
 #pinPanel .pin-actions{
@@ -638,12 +638,6 @@ body.pin-relocation-picking #map .leaflet-interactive{
   --p2m-button-bg:#fff;--p2m-button-ink:#1c2733;
   opacity:1;cursor:pointer;
 }
-#pinPanel .pin-actions #closePin.pin-ok-button{
-  background:var(--p2m-confirm-background)!important;color:#245b30!important;
-  border:1px solid #a6ceaa!important;font-size:14px!important;font-weight:750!important;
-  box-shadow:var(--p2m-button-shadow);
-}
-/* Pin OK hover is owned by the common dialog-button rule below. */
 /* Shared blue-open-state contract for internal Pin-dialog views.
    Explicit ARIA state beats mouse hover, sticky iOS :active and the red
    default delete trigger; the confirmation's destructive action stays red. */
@@ -677,24 +671,14 @@ body.pin-relocation-picking #map .leaflet-interactive{
 .pin-note-editor.is-tablet-keyboard{padding-bottom:16px}
 /* A keyboard-visible editor may not reserve the iPhone home-indicator area. */
 .pin-note-editor.is-keyboard-visible:not(.is-tablet-keyboard){padding-bottom:4px}
-#pinPanel #pinNotesExpand{display:none}
+#pinPanel .pin-detail-region{position:relative}
+#pinPanel .pin-detail-region #pinNotes{padding-inline-end:24px;padding-bottom:22px}
+#pinPanel button#pinNotesExpand.p2m-icon-control{
+ position:absolute;right:-1px;bottom:-1px;
+ --p2m-button-size:20px;--p2m-icon-size:20px;--p2m-button-radius:0;
+ --p2m-button-shadow:none;--p2m-button-border:transparent;--p2m-button-border-width:0px;
+}
 @media(min-width:701px) and (pointer:fine){
-  #pinPanel .pin-detail-region{position:relative}
-  #pinPanel .pin-detail-region #pinNotes{padding-right:40px;padding-bottom:34px}
-  /* The sole exception to circular buttons: the 20px glyph IS the button. */
-  #pinPanel button#pinNotesExpand.p2m-icon-control{
-    position:absolute;right:-1px;bottom:-1px;display:block!important;
-    box-sizing:border-box!important;
-    width:20px!important;height:20px!important;
-    min-width:20px!important;min-height:20px!important;
-    max-width:20px!important;max-height:20px!important;
-    padding:0!important;border:0!important;border-radius:0!important;
-    background:#fff!important;color:#26394c!important;box-shadow:none!important;
-    --p2m-button-bg:#fff;--p2m-button-shadow:none;
-  }
-  #pinPanel #pinNotesExpand .p2m-lucide{
-    position:absolute;inset:0;width:20px;height:20px;
-  }
   .pin-note-editor.is-desktop{
     inset:50% auto auto 50%;transform:translate(-50%,-50%);
     width:min(900px,calc(100vw - 48px));
@@ -728,31 +712,36 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 .pin-note-editor-actions{display:flex;align-items:center;gap:8px}
 .pin-note-editor-actions button{
-  padding:9px 12px;border-radius:7px;border:1px solid #bdcbd9;
-  background:#edf1f5;color:#26394c;font-weight:700;font-size:14px;
-}
-.pin-note-editor-actions button:last-child{
-  background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa;
+  min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;
+  border:1px solid var(--dialog-button-border);box-shadow:none;
+  background:var(--dialog-button-background);color:var(--dialog-button-text);
+  font-weight:700;font-size:var(--ui-label-size);
 }
 .pin-note-editor-spacer{flex:1}
 body.pin-note-editor-open{overflow:hidden}
-/* One dialog-owned mouse hover contract; no sticky hover on touch. The
-   explicit selector beats earlier global and component color overrides. */
+/* Keep active roles, the copy confirmation and the compact editor icon distinct. */
 @media(hover:hover) and (pointer:fine){
-  #pinPanel .pin-actions #pinWeather:hover,
-  #pinPanel button:is(#deletePin,#movePin,#closePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer,#pinNotesExpand):not(:disabled):not([aria-expanded="true"],[aria-pressed="true"],.is-active):hover,
-  #pinPanel .pin-navigation-row .pin-nav-add:hover,
-  #pinPanel .pin-navigation-row button:not(:disabled):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)):hover,
-  .pin-note-editor .pin-note-editor-actions button:not(:disabled):hover{
-    --p2m-button-bg:#52606d;--p2m-button-ink:#fff;
-    background:#52606d!important;color:#fff!important;border-color:#52606d!important;
-  }
-  #pinPanel button:hover .pin-wikipedia-logo{filter:invert(1)}
-  #pinPanel button#pinNotesExpand.p2m-icon-control:hover{
-    background:#fff!important;border-color:transparent!important;
-    color:#1764bf!important;
-  }
-  #pinPanel #movePin:hover .p2m-relocate-icon :is(path,circle){stroke:#fff}
+ #pinPanel .pin-actions #pinWeather:hover,
+ #pinPanel button:is(#movePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer):not(:disabled):not(
+ [aria-expanded="true"],[aria-pressed="true"],.is-active):hover{
+  --p2m-button-bg:#cfe4fd;--p2m-button-ink:#174e83;--p2m-button-border:#1764bf;
+  --p2m-button-shadow:inset 0 0 0 1px #1764bf;
+ }
+ #pinPanel #movePin:hover .p2m-relocate-icon :is(path,circle){stroke:currentColor}
+ #pinPanel #deletePin:not([aria-expanded="true"]):hover{
+  --p2m-button-bg:#8b1925;--p2m-button-ink:#fff;--p2m-button-border:#71141f;
+ }
+ #pinPanel button#pinNotesExpand.p2m-icon-control:hover{
+  --p2m-button-ink:#1764bf;
+ }
+}
+#pinPanel button:is(#movePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer,#pinWeather):not(:disabled):not(
+ [aria-expanded="true"],[aria-pressed="true"],.is-active):active{
+ --p2m-button-bg:#253a4b;--p2m-button-ink:#fff;--p2m-button-border:#253a4b;
+ --p2m-button-shadow:none;
+}
+#pinPanel #deletePin:not([aria-expanded="true"]):active{
+ --p2m-button-bg:#fff3f3;--p2m-button-ink:#ae242a;--p2m-button-border:#ae242a;
 }
 #pinPanel button .p2m-lucide{stroke-width:1.8}
 #pinPanel #deletePin.p2m-icon-control .p2m-lucide{stroke-width:1.7}
@@ -1873,7 +1862,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor fieldset legend{padding:0 5px;color:#4c5c6b;font-size:12px;font-weight:600}
 #app .geometry-editor #geometryName{
   box-sizing:border-box;width:100%;min-height:29px;padding:4px 0;border:0;
-  background:transparent;color:#243b54;font-size:16px;outline:none;
+  background:transparent;color:#243b54;font-size:var(--ui-input-size);font-weight:600;outline:none;
 }
 #app .geometry-editor .geometry-notes{
   min-width:0;margin:0;padding:5px 10px 8px;border:1px solid #c0c8d1;border-radius:9px;
@@ -1892,10 +1881,10 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   width:var(--p2m-pin-dialog-action-size);height:var(--p2m-pin-dialog-action-size);
   min-width:var(--p2m-pin-dialog-action-size);min-height:var(--p2m-pin-dialog-action-size);
   max-width:var(--p2m-pin-dialog-action-size);max-height:var(--p2m-pin-dialog-action-size);
-  padding:0;border:1px solid #c2cbd6;border-radius:50%;
-  background:#fff;color:#243b54;cursor:pointer;
+  padding:0;border:1px solid var(--p2m-button-border);border-radius:50%;
+  background:var(--p2m-button-bg);color:var(--p2m-button-ink);box-shadow:var(--p2m-button-shadow);cursor:pointer;
 }
-#app .geometry-editor .geometry-round svg{width:22px;height:22px}
+#app .geometry-editor .geometry-round svg{width:var(--p2m-icon-size);height:var(--p2m-icon-size)}
 #app .geometry-editor .geometry-remove{background:#bc2837;border-color:#a81f2e;color:#fff}
 #app .geometry-editor .geometry-remove svg{stroke:#fff}
 #app .geometry-editor .geometry-ok{background:var(--p2m-confirm-background);border-color:#a6ceaa;color:#245b30}
@@ -2052,7 +2041,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor:not(.is-river) .geometry-head{gap:10px}
 #app .geometry-editor:not(.is-river) .geometry-head fieldset{border-radius:12px}
 #app .geometry-editor:not(.is-river) .geometry-notes{position:relative;border-radius:12px}
-#app .geometry-editor:not(.is-river) .geometry-notes .note-link-field{height:142px;resize:none;padding:9px 3px 15px}
+#app .geometry-editor:not(.is-river) .geometry-notes .note-link-field{height:145px;resize:none;padding:9px 3px 15px}
 #app .geometry-editor .geometry-expand{position:absolute;right:4px;bottom:4px;min-width:28px;min-height:28px;width:28px;height:28px;border:0;background:transparent;border-radius:5px}
 #app .geometry-editor .geometry-expand svg{width:20px;height:20px}
 #app .geometry-editor .geometry-layer{position:relative}
@@ -2075,21 +2064,20 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #geometryLayerMenu .pin-layer-filter-clear svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-empty{margin:6px;padding:8px;color:#61748a}
 #geometryMobileNoteEditor #geometryNoteEditorText{box-sizing:border-box;flex:1;min-height:70px;width:100%;padding:12px;border:1px solid #c7cfd9;border-radius:11px;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui}
-#geometryMobileNoteEditor.is-desktop #geometryNoteEditorDone{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
 
 /* The destructive area action uses the same region asset as search, visibly crossed out. */
 #app .geometry-editor .geometry-remove{position:relative}
 #app .geometry-editor .geometry-region-off-icon{width:24px;height:24px;object-fit:contain;filter:brightness(0) invert(1)}
 #app .geometry-editor .geometry-remove:has(.geometry-region-off-icon)::after{content:"";position:absolute;width:29px;height:2px;background:#fff;transform:rotate(-45deg);border-radius:2px;pointer-events:none}
 
-/* Shared object-dialog owner: all four variants receive the same core controls. */
-.object-editor .object-editor-actions .object-dialog-ok{
-  border-radius:50%;background:var(--p2m-confirm-background);color:#245b30;
-  border:1px solid #a6ceaa;font-weight:750;
+/* Saved objects use the same accessible check action. Drafts have their own save flow. */
+#app .object-editor .object-dialog-ok{
+ background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border-color:var(--dialog-consent-border);
+ --p2m-button-bg:var(--dialog-consent-bg);
+ --p2m-button-ink:var(--dialog-consent-ink);
+ --p2m-button-border:var(--dialog-consent-border);
 }
-#app .geometry-editor .geometry-ok.object-dialog-ok{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
-#app .geometry-editor .geometry-ok.object-dialog-ok svg{display:none}
-#app .geometry-editor .geometry-ok.object-dialog-ok{font-size:14px}
+#app .object-editor .object-dialog-ok svg{display:block;width:21px;height:21px}
 .object-delete-art{position:relative;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px}
 .object-delete-art img,.object-delete-art svg{width:24px;height:24px;object-fit:contain}
 #app .geometry-editor .object-delete-trigger .object-delete-art{color:#fff}
@@ -2593,15 +2581,9 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 #transferPanel.transfer-fixed-surface:not(.transfer-exporting)[open]{inset:0}
 #transferPanel::backdrop{background:rgba(12,22,32,.32)}
 #transferPanel .panel-head h2{font-size:21px}
-#transferPanel .transfer-options{display:grid;gap:10px}
+#transferPanel .transfer-options{display:grid;gap:8px}
 #transferPanel .transfer-options.hidden{display:none}
-#transferPanel .transfer-options button{
-  min-height:42px;padding:8px 12px;border:0;border-radius:9px;
-  background:#dce9fa;color:#193a62;font:600 14px system-ui;cursor:pointer;
-}
-#transferPanel .transfer-options .secondary{background:#edf0f3;color:#263340}
-#transferPanel .transfer-options .danger{background:#ae3030;color:#fff}
-#transferPanel .transfer-options #transferExport{background:#278348;color:#fff}
+#transferPanel .transfer-options button{padding:8px 12px}
 #transferPanel h3{margin:4px 0 0;font-size:15px}
 #transferPanel p{margin:0}
 #transferPanel #transferFeedback:not(:empty){margin-top:12px}
@@ -2616,8 +2598,8 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   box-sizing:border-box;width:100%;padding:9px;border:1px solid #aeb9c4;
   border-radius:8px;font:16px system-ui;
 }
-#transferPanel .transfer-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#transferFileInfo{overflow-wrap:anywhere}
+#transferPanel .transfer-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#transferFileInfo{overflow-wrap:anywhere;font-size:var(--ui-section-size);font-weight:700}
 body.pin-open #app #transferButton,
 body.pin-open #app #transferPanel{display:none}
 
@@ -3581,8 +3563,6 @@ dialog button.danger{border-color:#bc2833;background:#bc2833;color:#fff}
 }
 #app #layersPanel .layer-object-options :is(svg,img){width:18px;height:18px;flex:none}
 #app #layersPanel .layer-object-options button[aria-pressed=true]{background:#e2edfb;color:#19436c}
-#transferPanel .transfer-options button,
-#pinNotesExport :is(footer button,#pinNotesExportHideEmpty){border-radius:7px}
 
 /* A hit surface above the inert map for dialogs outside the native top layer. */
 #fixedDialogBackdrop{display:none}
@@ -3678,8 +3658,8 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  border:1px solid #b9c9da;border-radius:8px;background:#edf2f7;color:#233c58;text-align:left;
 }
 .project-tag-title{font-size:12px;font-weight:650;flex:none}
-.project-tag-summary{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.project-tag-trigger[data-more]:not([data-more=""])::after{content:attr(data-more);flex:none}
+.project-tag-summary{display:flex;align-items:center;gap:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
+.project-tag-trigger[data-more]:not([data-more=""])::after{content:attr(data-more);flex:none;font-size:var(--ui-tag-size);font-weight:400}
 .project-tag-picker{
  position:fixed;z-index:1880;display:flex;flex-direction:column;gap:7px;min-height:0;
  background:#fff;color:#233c58;border:1px solid #b9c9da;border-radius:10px;padding:8px;
@@ -3691,7 +3671,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .project-tag-row{display:flex;gap:8px;align-items:center;min-height:38px;border-bottom:1px solid #e2e8ef}
 .project-tag-row input,.project-tag-settings-row input[type="checkbox"]{width:18px;height:18px;flex:none}
 .project-tag-picker :is(input,select),#settingsTagsContent :is(input,select){min-width:0;font-size:16px}
-.project-tag-picker button,.project-tag-controls button,.project-tag-settings-row button{padding:6px 9px}
+.project-tag-picker button:not(.project-tag-chip),.project-tag-settings-row button{padding:6px 9px}
 .project-tag-picker input[type="search"],#projectTagSearch{width:100%;min-height:34px}
 .project-tag-settings-row{
  display:grid;grid-template-columns:24px minmax(0,1fr) auto auto auto;
@@ -3727,24 +3707,29 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  position:absolute;top:-8px;left:12px;padding:0 4px;background:#f5f6f8;color:#687787;font-size:11px;
 }
 .project-tag-object .project-tag-summary{display:flex;align-items:center;gap:4px;font-size:12px}
-.project-tag-chip{
- flex:0 0 auto;max-width:100%;overflow:hidden;text-overflow:ellipsis;
- border:1px solid #aac3df;border-radius:5px;background:#dceafd;color:#203e61;padding:2px 5px;
-}
 .project-tag-object[aria-expanded="true"] .project-tag-title{background:#f5f6f8;color:#687787}
 .project-tag-dialog{
  box-sizing:border-box;width:min(360px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);
- padding:14px;background:#fff;color:#233c58;
+ padding:24px;background:#fff;color:#233c58;
 }
 .project-tag-dialog[open]{display:flex;flex-direction:column;overflow:auto}
 .project-tag-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.project-tag-dialog h2{margin:0;font-size:17px}
+.project-tag-dialog h2{margin:0;font-size:var(--ui-title-size)}
 .project-tag-dialog .close{flex:none}
 .project-tag-dialog .project-tag-picker{
  position:static;box-shadow:none;border:0;border-radius:0;padding:0;overflow:visible;
 }
 .project-tag-dialog .project-tag-list{max-height:min(48dvh,360px)}
-.project-tag-dialog .project-tag-row{min-height:32px;font-size:13px}
+.project-tag-dialog .project-tag-picker input[type="search"]{
+ box-sizing:border-box;min-height:42px;padding:8px 9px;border:1px solid var(--dialog-button-border);
+ border-radius:8px;background:#fff;color:var(--dialog-button-text);font-size:var(--ui-input-size);font-weight:400;
+}
+@media(min-height:330px){
+ .project-tag-dialog[open]{overflow:hidden}
+ .project-tag-dialog .project-tag-picker{flex:1 1 auto;overflow:hidden}
+ .project-tag-dialog .project-tag-list{flex:0 1 auto;min-height:22px}
+ .project-tag-dialog .project-tag-picker > :not(.project-tag-list){flex-shrink:0}
+}
 .project-tag-dialog .project-tag-controls button,.project-tag-create button{font-size:13px}
 .project-tag-create{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .project-tag-create input{flex:1}
@@ -3769,10 +3754,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  display:flex;justify-content:space-between;gap:4px
 }
 #pinRouteChooseTarget svg{transform:rotate(180deg)}
-.project-tag-dialog .project-tag-controls button{
- min-height:36px;padding:9px 12px;border:1px solid #bdcbd9;border-radius:7px;font-size:14px;font-weight:700
-}
-.project-tag-dialog .project-tag-controls button:last-child{background:var(--p2m-confirm-background);color:#245b30;border-color:#a6ceaa}
+.project-tag-dialog .project-tag-controls{gap:8px}
 .pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
 .pin-note-editor.is-note-writing > .note-link-field:focus{outline:1px solid #c9202b;outline-offset:0}
 .pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
@@ -3792,13 +3774,30 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 
 :root{
  --p2m-confirm-background:#c9eecb;
- --dialog-button-height:36px;
- --dialog-button-background:#edf1f5;
- --dialog-button-border:#bdcbd9;
- --dialog-button-text:#26394c;
+ --ui-title-size:21px;
+ --ui-section-size:15px;
+ --ui-body-size:15px;
+ --ui-label-size:14px;
+ --ui-input-size:16px;
+ --ui-hint-size:13px;
+ --ui-tag-size:12px;
+ --ui-legend-size:11px;
+ --dialog-button-height:42px;
+ --dialog-button-background:#edf3fa;
+ --dialog-button-border:#75899d;
+ --dialog-button-text:#172b49;
+ --dialog-consent-bg:#d9efdf;
+ --dialog-consent-ink:#235e39;
+ --dialog-consent-border:#79ad88;
+ --dialog-destructive-bg:#fff3f3;
+ --dialog-destructive-ink:#ae242a;
+ --dialog-destructive-border:#a76169;
+ --dialog-disabled-bg:#e4e7eb;
+ --dialog-disabled-ink:#84909a;
+ --dialog-disabled-border:#ccd2da;
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
- button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,
+ button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,.project-tag-chip,.layer-palette-dot,
  .temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
 #app :is(.dialog-button,#pinMobileNoteEditor:not(.is-desktop) #pinNoteEditorDone):not(.dialog-confirm){
@@ -3807,7 +3806,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  border:1px solid var(--dialog-button-border);
  background:var(--dialog-button-background);
  color:var(--dialog-button-text);
- font-weight:700;
+ border-radius:8px;box-shadow:none;font-size:var(--ui-label-size);font-weight:700;
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.pin-ok-button,.temporary-layer-eye)){
@@ -3818,7 +3817,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .dialog-dismiss{margin-inline-start:auto}
 .pin-note-editor-header{justify-content:space-between;gap:12px}
 .pin-note-mode{flex:none;padding:6px 12px}
-.pin-note-mode.dialog-confirm{background:var(--p2m-confirm-background);color:#245b30;border:1px solid #a6ceaa}
+
 #plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
 #pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
 #pinPanel .pin-routing-tools .pin-navigation-group{
@@ -3848,7 +3847,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #app .live-track-popup .leaflet-popup-tip-container{translate:var(--p2m-live-track-tip-shift,0px) 0}
 
 #app .geometry-editor .geometry-track-action{color:#1764bf}
-#app .saved-track-editor .geometry-ok.object-dialog-ok svg{display:block}
 @media (orientation:landscape) and (max-height:460px){
  #app .saved-track-editor .geometry-notes .object-editor-notes-input{
   max-height:clamp(54px,calc(100dvh - 265px),145px);
@@ -3881,7 +3879,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-search svg,.guided-search img,.guided-map-actions svg{
   width:20px;height:20px;flex:none;
 }
-#app .guided-search button{
+#app .guided-search button:not(.project-tag-chip){
   background:transparent;color:inherit;text-align:left;border-radius:0;
 }
 .guided-search button:hover{background:#edf4fc}
@@ -3890,14 +3888,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
   min-height:36px;padding:2px 9px;background:#EAF0F6;font-size:13px}
 .guided-scope label{display:flex;align-items:center;gap:4px;min-height:36px;cursor:pointer}
 .guided-scope input{width:18px;height:18px;margin:0;accent-color:#0869c9}
-#app .guided-selected button{background:#0869c9;color:#fff}
 .guided-selected{display:flex;gap:6px;padding:5px 9px;overflow-x:auto;background:#f2f6fa}
-#app .guided-selected button,#app .guided-cloud button{
-  flex:none;border-radius:16px;padding:6px 11px;font-size:14px;
-  min-height:32px;overflow-wrap:anywhere;max-width:100%;
-}
+.guided-selected .project-tag-chip{flex:none}
 .guided-cloud{display:flex;flex-wrap:wrap;gap:6px;padding:9px}
-#app .guided-cloud button{background:#e2eefb;color:#164980}
 .guided-title{display:flex;min-height:44px;align-items:center;background:#edf4fc;border-top:1px solid #fff;border-bottom:1px solid #d5e0ea}
 .guided-title strong{flex:1;padding-left:9px}
 #app .guided-title .guided-category-close{color:#697684}
@@ -3953,10 +3946,19 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  white-space:normal;overflow-wrap:anywhere;overflow:hidden;max-height:34px;
 }
 #app #layersPanel .layer-leading .layer-edit{
- --p2m-button-bg:var(--layer-color);--p2m-button-ink:#fff;--p2m-button-border:var(--layer-color);
- color:#fff;background:var(--layer-color);
+ --p2m-button-bg:var(--layer-color);--p2m-button-ink:var(--layer-edit-ink,#253a4b);
+ --p2m-button-border:var(--layer-color);
 }
-#layersPanel .layer-edit:is(:hover,:active) svg{filter:drop-shadow(0 0 1px #172b49)}
+@media (hover:hover) and (pointer:fine){
+ #app #layersPanel .layer-leading .layer-edit:hover{
+  --p2m-button-bg:var(--layer-edit-hover,#253a4b);--p2m-button-ink:#fff;
+  --p2m-button-border:var(--layer-edit-hover-border,#172b49);
+ }
+}
+#app #layersPanel .layer-leading .layer-edit:active{
+ --p2m-button-bg:#fff;--p2m-button-ink:var(--layer-edit-hover,#253a4b);
+ --p2m-button-border:var(--layer-color);
+}
 #app #layersPanel .layer-leading .layer-color-checkbox{
  border:2px solid var(--layer-color);background:#fff;
 }
@@ -4005,7 +4007,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
  gap:8px;text-align:left;height:auto;min-height:48px;padding:7px 10px;
 }
 #settingsNavigation small,#settingsNavigation strong{display:block}
-#settingsNavigation small{font-weight:400}
+#settingsNavigation small{font-size:var(--ui-hint-size);font-weight:400}
 .settings-gps-states{margin:0;list-style:none}
 .settings-gps-states li{
  display:flex;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--settings-rule);
@@ -4028,39 +4030,49 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 .project-tag-search-row label svg{width:18px;height:18px;display:block;color:var(--settings-muted)}
 #app #settingsTagsContent .project-tag-search-row input{
- flex:1;min-width:0;border:0;margin:0;padding:0;background:#fff;color:var(--settings-text);font:inherit;
+ flex:1;min-width:0;border:0;margin:0;padding:0;background:#fff;color:var(--settings-text);font:400 var(--ui-input-size)/1.35 system-ui,-apple-system,sans-serif;
 }
 #projectTagSearch::placeholder{font-weight:400;color:var(--settings-muted)}
 #app #projectTagCreate{
  display:grid;place-items:center;min-width:42px;width:42px;height:var(--settings-field-height);padding:0;
  color:#fff;background:var(--settings-accent);border:1px solid var(--settings-accent);border-radius:8px;
 }
+#app #projectTagCreate:disabled{
+ background:var(--dialog-disabled-bg);color:var(--dialog-disabled-ink);border-color:var(--dialog-disabled-border);opacity:1;cursor:default;
+}
 #projectTagCreate svg{display:block;width:20px;height:20px}
 #settingsPanel .settings-static-band{cursor:default}
 .project-tag-chips{display:flex;flex-wrap:wrap;align-content:start;gap:6px}
-#app .project-tag-chips .project-tag-chip{
- display:inline-flex;align-items:center;gap:4px;max-width:100%;
- height:auto;min-height:30px;margin:0;padding:4px 7px;overflow-wrap:anywhere;
- border:1px solid #8b9eaf;border-radius:18px;background:#fff;color:var(--settings-text);
- font:400 14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;
+:is(#app,dialog,.project-tag-picker) .project-tag-chip{
+ display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;
+ max-width:100%;height:auto;min-height:22px;margin:0;padding:2px 5px;
+ border:1px solid #8b9eaf;border-radius:5px;background:#fff;color:var(--dialog-button-text);
+ font:400 var(--ui-tag-size)/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;
+ text-align:left;overflow-wrap:anywhere;box-shadow:none;
 }
-#app .project-tag-chips .project-tag-chip.used{background:#dcecff;border-color:transparent}
-.project-tag-chip-name{min-width:0;overflow-wrap:anywhere}
-.project-tag-chip-count{font-size:inherit;flex:none;font-variant-numeric:tabular-nums}
-#app .project-tag-chips .project-tag-chip[aria-pressed=true]{
+:is(#app,dialog,.project-tag-picker) .project-tag-chip.used{
+ background:#dceafd;border-color:#aac3df;
+}
+:is(#app,dialog,.project-tag-picker) .project-tag-chip[aria-pressed=true]{
+ background:#1764bf;border-color:#1764bf;color:#fff;
+}
+#app .project-tag-merge-list .project-tag-chip[aria-pressed=true]{
  background:#fbe0e2;border-color:#c92339;color:#a91e2b;
 }
-.project-tag-chip[aria-pressed=true]::before{content:"✓";font-weight:700;flex:none}
+.project-tag-merge-list .project-tag-chip[aria-pressed=true]::before{content:"✓";font-weight:700;flex:none}
+.project-tag-summary .project-tag-chip{flex:none}
+.project-tag-chip-name{min-width:0;overflow-wrap:anywhere}
+.project-tag-chip-count{font-size:inherit;flex:none;font-variant-numeric:tabular-nums}
 #projectTagAction{width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 #projectTagAction header{display:flex;align-items:center;justify-content:space-between}
 #projectTagAction h2{margin:0;outline:none}
 #projectTagAction form,#projectTagAction label{display:flex;align-items:center;gap:6px}
-#projectTagAction input{min-width:0;font-size:16px}
+#projectTagAction input{min-width:0;font-size:var(--ui-input-size)}
 #projectTagAction form{flex:1;min-width:0}
 #projectTagAction form label{flex:1;min-width:0;border:1px solid #b9cee4;border-radius:8px;padding:4px 8px}
 #app #projectTagAction form input{
  width:100%;border:0;background:#fff;margin:0;color:var(--settings-text);
- font-size:15px;font-weight:400;
+ font-size:var(--ui-input-size);font-weight:400;
 }
 #projectTagAction form label svg{color:#1764bf}
 #projectTagAction > button:not(.project-tag-confirm){
@@ -4071,11 +4083,18 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #projectTagAction button{display:inline-flex;align-items:center;gap:5px;margin:4px}
 #projectTagAction svg{width:20px;height:20px;flex:none}
 #projectTagAction .project-tag-delete{color:#ae242a}
-#projectTagAction .project-tag-confirm{background:#c9ebd0;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
+#projectTagAction .project-tag-confirm{
+ background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border:1px solid var(--dialog-consent-border);
+ width:36px;height:36px;min-height:36px;padding:0;justify-content:center;border-radius:50%;
+}
+#projectTagAction .project-tag-confirm svg{width:19px;height:19px}
+#projectTagAction .project-tag-confirm:disabled,#app #projectTagAction .project-tag-merge-confirm:disabled{
+ background:var(--dialog-disabled-bg);color:var(--dialog-disabled-ink);border-color:var(--dialog-disabled-border);opacity:1;
+}
 .project-tag-merge-list{max-height:38dvh;overflow:auto;margin-block:8px;overscroll-behavior:contain}
 #app #projectTagAction > .project-tag-merge-confirm{
- min-height:var(--settings-field-height);background:#1764bf;color:#fff;border-radius:8px;
- justify-content:center;
+ min-height:var(--dialog-button-height);background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);
+ border:1px solid var(--dialog-consent-border);border-radius:8px;justify-content:center;
 }
 #app #projectTagAction .project-tag-merge-confirm svg{color:inherit}
 
@@ -4098,12 +4117,16 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #layerEditor .layer-palette-dot[aria-pressed=true] .layer-palette-check{display:grid}
 .layer-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
 #app :is(#layerEditor,#layerMergeDialog) .layer-editor-actions > button{
- min-height:var(--settings-field-height);padding:6px 9px;border:1px solid var(--settings-field-border);
- border-radius:var(--settings-field-radius);background:var(--settings-band-bg);color:var(--settings-text);
+ min-height:var(--dialog-button-height);padding:6px 9px;border:1px solid var(--dialog-button-border);
+ border-radius:var(--settings-field-radius);background:var(--dialog-button-background);color:var(--dialog-button-text);
  font-size:14px;font-weight:700;white-space:normal;
 }
 #app :is(#layerEditor,#layerMergeDialog) .layer-editor-actions > .layer-editor-primary{
- background:var(--settings-accent);border-color:var(--settings-accent);color:#fff;
+ background:var(--dialog-consent-bg);border-color:var(--dialog-consent-border);color:var(--dialog-consent-ink);
+}
+#app :is(#layerEditor,#layerMergeDialog) .layer-editor-actions > button:disabled{
+ background:var(--dialog-disabled-bg);color:var(--dialog-disabled-ink);border-color:var(--dialog-disabled-border);
+ opacity:1;cursor:default;
 }
 #layerMergeDialog fieldset{
  min-width:0;border:0;padding:0;margin:0;max-height:45dvh;overflow:auto;overscroll-behavior:contain;
@@ -4116,8 +4139,8 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 #layerMergeDialog input[type=radio]{margin:0;accent-color:var(--settings-accent)}
 .layer-merge-color{width:24px;height:24px;border-radius:50%}
-#layerMergeDialog .layer-editor-actions{grid-template-columns:repeat(2,minmax(max-content,1fr))}
-#app #layerMergeDialog .layer-editor-actions > button{padding-inline:6px;white-space:nowrap}
+#layerMergeDialog .layer-editor-actions{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+#app #layerMergeDialog .layer-editor-actions > button{padding-inline:6px;white-space:normal}
 .layer-editor-delete-actions{grid-template-columns:minmax(0,1fr)}
 .delete-text{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .delete-text:not(.danger){color:#ae242a}
@@ -4147,7 +4170,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #app #settingsPanel .settings-color-swatch,#layerEditor .layer-palette-dot{
  width:100%;height:28px;aspect-ratio:auto;border-radius:6px;border:1px solid #24374a26;
 }
-#app #layerEditor .layer-palette-dot{block-size:var(--dialog-button-height);min-block-size:var(--dialog-button-height)}
+#app #layerEditor .layer-palette-dot{block-size:36px;min-block-size:36px}
 #settingsColorEditor{width:min(360px,calc(100vw - 24px))}
 #settingsColorEditor h2{margin-bottom:8px;outline:none}
 .settings-color-plane{
@@ -4230,7 +4253,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
  width:100%;min-width:0;height:var(--settings-field-height,42px);
  margin:0;padding:0 9px;border:1px solid var(--settings-field-border,#75899d);
  border-radius:var(--settings-field-radius,8px);background:#fff;color:var(--settings-text,#172b49);
- font:inherit;font-weight:400;font-variant-numeric:tabular-nums;
+ font:inherit;font-size:var(--ui-input-size);font-weight:400;font-variant-numeric:tabular-nums;
 }
 #settingsPanel .settings-section{border:0;margin:0;padding:0}
 #settingsPanel .settings-band{
@@ -4265,7 +4288,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .settings-list dt{font-weight:400}
 .settings-list.weather-legend dt span{width:18px;height:18px;border-radius:50%}
 .settings-list.weather-legend dd{font-weight:400;font-size:14px}
-.settings-help{font-size:13px;font-weight:400;color:var(--settings-muted);margin:8px 0 0}
+.settings-help{font-size:var(--ui-hint-size);font-weight:400;color:var(--settings-muted);margin:8px 0 0}
 .settings-palette{display:grid;gap:8px}
 .settings-palette .settings-help{margin:0}
 #app :is(#settingsPanel,#layerEditor) .settings-text-action{
@@ -4292,3 +4315,65 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #settingsColorEditor .settings-color-preview label{display:grid;gap:4px}
 #settingsColorEditor .settings-color-preview span::after,
 #settingsColorEditor .settings-color-preview .settings-field{height:var(--settings-field-height)}
+
+
+/* Shared dialog typography and actions (K01/K12). */
+dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--ui-title-size);font-weight:700}
+#settingsPanel .settings-header h2{font-size:var(--ui-title-size)}
+#settingsPanel .settings-band{font-size:var(--ui-section-size)}
+#settingsPanel .settings-field-label{font-size:var(--ui-label-size)}
+#app #layersPanel .layer-card .favorite-name{font-size:var(--ui-label-size)}
+#layerMergeDialog legend,#layerMergeDialog fieldset label{font-size:var(--ui-body-size)}
+#app .object-editor .object-editor-head legend,
+#app .object-editor .object-editor-notes legend,
+#app .object-editor .project-tag-title{font-size:var(--ui-legend-size);font-weight:700}
+:is(#app,dialog) :is(input:not([type]),input[type=text],input[type=search],input[type=number],
+ input[type=email],input[type=url],input[type=password],input[type=tel],textarea,[contenteditable=true]){
+ font-size:var(--ui-input-size);
+}
+:is(dialog,#app,.pin-note-editor) button.dialog-confirm,
+.pin-note-editor.is-desktop button:is(#pinNoteEditorDone,#geometryNoteEditorDone){
+ min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;box-shadow:none;
+ background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border:1px solid var(--dialog-consent-border);
+ font-size:var(--ui-label-size);font-weight:700;
+}
+:is(#app,dialog,.pin-note-editor) :is(button,input,select,textarea,[contenteditable=true]):not(
+ .pin-note-editor.is-note-writing > .note-link-field):focus-visible{
+ outline:3px solid #8bb8ec;outline-offset:2px;
+}
+@media(hover:hover) and (pointer:fine){
+ :is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-dismiss,.layer-editor-actions > button,#transferPanel .transfer-options button):not(
+ :disabled,.dialog-confirm,.dialog-destructive,.layer-editor-primary,.is-active,.object-dialog-ok,.pin-note-editor.is-desktop .dialog-dismiss):hover{
+  --dialog-button-background:#cfe4fd;--dialog-button-text:#174e83;--dialog-button-border:#1764bf;
+  background:var(--dialog-button-background);color:var(--dialog-button-text);
+  border-color:var(--dialog-button-border);box-shadow:inset 0 0 0 1px #1764bf;
+ }
+ :is(#app,dialog,.pin-note-editor) button:is(.dialog-confirm,.layer-editor-primary,.object-dialog-ok,.project-tag-confirm,
+ .project-tag-merge-confirm,.pin-note-editor.is-desktop .dialog-dismiss):not(:disabled):hover{
+  --dialog-consent-bg:#aedbb7;--dialog-consent-border:#3d8952;
+ }
+}
+:is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-dismiss,.layer-editor-actions > button,#transferPanel .transfer-options button):not(
+ :disabled,.dialog-confirm,.dialog-destructive,.layer-editor-primary,.object-dialog-ok,.pin-note-editor.is-desktop .dialog-dismiss):active{
+ --dialog-button-background:#253a4b;--dialog-button-text:#fff;--dialog-button-border:#253a4b;
+ background:var(--dialog-button-background);color:var(--dialog-button-text);border-color:var(--dialog-button-border);
+}
+:is(#app,dialog,.pin-note-editor) button:is(.dialog-confirm,.layer-editor-primary,.object-dialog-ok,.project-tag-confirm,
+ .project-tag-merge-confirm,.pin-note-editor.is-desktop .dialog-dismiss):not(:disabled):active{
+ --dialog-consent-bg:#235e39;--dialog-consent-ink:#fff;--dialog-consent-border:#235e39;
+}
+:is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-confirm,.layer-editor-actions > button):disabled{
+ background:var(--dialog-disabled-bg);color:var(--dialog-disabled-ink);border-color:var(--dialog-disabled-border);
+ box-shadow:none;opacity:1;cursor:default;
+}
+#transferPanel .transfer-options .dialog-destructive{
+ background:var(--dialog-destructive-bg);color:var(--dialog-destructive-ink);border-color:var(--dialog-destructive-border);
+}
+@media (hover:hover) and (pointer:fine){
+ #transferPanel .transfer-options .dialog-destructive:hover{
+  background:#fbe0e2;color:var(--dialog-destructive-ink);border-color:var(--dialog-destructive-ink);
+ }
+}
+#transferPanel .transfer-options .dialog-destructive:active{
+ background:var(--dialog-destructive-ink);color:#fff;border-color:var(--dialog-destructive-ink);
+}

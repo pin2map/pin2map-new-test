@@ -204,7 +204,8 @@
     for(const tag of project.tags||[])if(selected.includes(tag.id)){
      const chip=this.button(tag.name+" ×",()=>{
       this.ids=selected.filter(id=>id!==tag.id);this.go(null);
-     });
+     },"project-tag-chip");
+     chip.setAttribute("aria-pressed","true");
      chip.setAttribute("aria-label",tag.name+" entfernen");row.append(chip);
     }
     this.head.append(row);
@@ -229,7 +230,7 @@
     const cloud=this.element("div","guided-cloud");
     for(const tag of result.tags)cloud.append(this.button(tag.name,()=>{
      this.ids=[...selected,tag.id];this.input.value="";this.input.blur();this.go(null);
-    }));
+    },"project-tag-chip used"));
     this.body.append(cloud);
     if(!result.tags.length)this.message(project.tags?.length?"Keine passenden Tags":"Bisher keine Tags");
    }else if(this.level){

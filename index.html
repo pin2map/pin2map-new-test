@@ -340,19 +340,19 @@
       </fieldset>
       <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
       <div class="transfer-footer">
+        <button type="submit" id="transferExport" class="dialog-confirm">Exportieren</button>
         <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
-        <button type="submit" id="transferExport">Exportieren</button>
       </div>
     </form>
     <div id="transferConfirm" class="transfer-options hidden">
       <strong id="transferFileInfo"></strong><p id="transferFileSummary" class="muted small"></p>
-      <button type="button" id="transferAdd">Hinzufügen: Neue Ebene mit Importnamen</button>
-      <button type="button" id="transferReplace" class="danger">Alles ersetzen: Gesamtes Projekt laden</button>
+      <button type="button" id="transferAdd" class="dialog-confirm">Hinzufügen: Neue Ebene mit Importnamen</button>
+      <button type="button" id="transferReplace" class="dialog-destructive">Alles ersetzen: Gesamtes Projekt laden</button>
       <button type="button" id="transferBack" class="secondary">Abbrechen</button>
     </div>
     <div id="transferReplaceConfirm" class="transfer-options hidden">
       <p>Alle aktuellen Pins, Flächen, Flüsse, Ebenen und Favoriten werden durch das importierte Projekt ersetzt. Das kann nicht rückgängig gemacht werden.</p>
-      <button type="button" id="transferReplaceProceed" class="danger">Projekt ersetzen</button>
+      <button type="button" id="transferReplaceProceed" class="dialog-destructive">Projekt ersetzen</button>
       <button type="button" id="transferReplaceBack" class="secondary">Abbrechen</button>
     </div>
     <p id="transferFeedback" class="muted small" role="status" aria-live="polite"></p>
@@ -601,7 +601,7 @@
     <p id="pinNotesExportFeedback" role="status"></p>
     <footer>
       <button type="button" id="pinNotesExportCopy">Kopieren</button>
-      <button type="button" id="pinNotesExportSave">Speichern</button>
+      <button type="button" id="pinNotesExportSave" class="dialog-confirm">Speichern</button>
       <button type="button" id="pinNotesExportObsidian"><img src="./assets/obsidian.svg" alt="">Obsidian</button>
       <button type="button" id="pinNotesExportDone" class="dialog-dismiss">Fertig</button>
     </footer>
@@ -660,7 +660,7 @@
       <button id="pinRoutingToolsButton" type="button" data-pin-icon="route-arrow-right" aria-label="Routing" title="Routing" aria-expanded="false" aria-controls="pinRoutingTools"></button>
       <button id="pinWikipedia" type="button" title="Wikipedia zum Pin-Namen suchen" aria-label="Wikipedia zum Pin-Namen suchen"><img class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg" alt="" aria-hidden="true"></button>
       <a id="pinWeather" data-pin-icon="thermometer-snowflake" title="Apple Wetter" aria-label="Apple Wetter"></a>
-      <button id="closePin" type="button" class="pin-ok-button" data-close="pinPanel" title="Dialog schließen" aria-label="Dialog schließen">OK</button>
+      <button id="closePin" type="button" class="pin-ok-button p2m-icon-control" data-close="pinPanel" title="Dialog schließen" aria-label="Dialog schließen"></button>
     </div>
   </section>
   <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Pin Notizen">

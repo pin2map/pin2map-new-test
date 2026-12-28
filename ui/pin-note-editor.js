@@ -302,9 +302,9 @@
       node.style.left=(vv.offsetLeft||0)+"px";
       node.style.width=vv.width+"px";
     }
-    show({name="",note="",noteLinks=[],desktop=false}={}){
+    show({name="",fallbackTitle="Pin Notizen",note="",noteLinks=[],desktop=false}={}){
       const field=this.el("pinNoteEditorText");
-      this.el("pinNoteEditorTitle").textContent=String(name).trim()||"Pin Notizen";
+      this.el("pinNoteEditorTitle").textContent=String(name).trim()||fallbackTitle;
       this.note=String(note);this.noteLinks=noteLinks;
       this.setLinkMode(false);
       const editor=this.el("pinMobileNoteEditor");

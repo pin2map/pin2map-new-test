@@ -582,8 +582,14 @@ async function longPress(page,x,y,ms=725){
         const style=getComputedStyle(el);
         return {background:style.backgroundColor,color:style.color,stroke:el.querySelector("svg")?.getAttribute("stroke")||""};
       });
-      assert.equal(hover.background,"rgb(82, 96, 109)","Dark hover background: "+id+" "+JSON.stringify(hover));
-      assert.equal(hover.color,"rgb(255, 255, 255)","White icon color: "+id+" "+JSON.stringify(hover));
+      const [background,ink]={
+        deletePin:["rgb(139, 25, 37)","rgb(255, 255, 255)"],
+        pinLayerTrigger:["rgb(207, 228, 253)","rgb(23, 78, 131)"],
+        pinWeather:["rgb(207, 228, 253)","rgb(23, 78, 131)"],
+        closePin:["rgb(174, 219, 183)","rgb(35, 94, 57)"]
+      }[id];
+      assert.equal(hover.background,background,"Hover background: "+id+" "+JSON.stringify(hover));
+      assert.equal(hover.color,ink,"Contrasting icon color: "+id+" "+JSON.stringify(hover));
     }
     await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinPanel .pin-nav-add").hover({force:true});

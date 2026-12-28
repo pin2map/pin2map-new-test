@@ -79,6 +79,7 @@ jobs:
           node tests/settings-pilot-visual.cjs
           node tests/settings-visual-regression.cjs
           node tests/settings-corrections-browser.cjs
+          node tests/dialog-design-browser.cjs
       - name: Preserve settings and layer card preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -691,6 +692,7 @@ jobs:
           node tests/settings-pilot-visual.cjs
           node tests/settings-visual-regression.cjs
           node tests/settings-corrections-browser.cjs
+          node tests/dialog-design-browser.cjs
       - name: Preserve published settings and layer card evidence
         if: always()
         uses: actions/upload-artifact@v4

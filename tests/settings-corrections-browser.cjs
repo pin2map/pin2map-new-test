@@ -101,7 +101,7 @@ async function exercise(page, width, directory) {
   assert.equal(await option.getAttribute("aria-pressed"), "true");
   await shot("Tags-Quellen");
   await option.click();
-  assert.equal(await option.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(220, 236, 255)");
+  assert.equal(await option.evaluate(node => getComputedStyle(node).backgroundColor), "rgb(220, 234, 253)");
   assert.equal(await confirmTags.isEnabled(), true);
   await tagDialog.getByRole("button", { name: "Schließen" }).click();
   assert.equal(await example.count(), 1);
@@ -171,11 +171,13 @@ async function exercise(page, width, directory) {
     getComputedStyle(button.querySelector("svg")).stroke]);
   assert.deepEqual(await ink(), ["rgb(0, 45, 114)", "rgb(255, 255, 255)"]);
   await edit.hover();
-  assert.deepEqual(await ink(), ["rgb(0, 45, 114)", "rgb(255, 255, 255)"]);
+  const mouseHover = await page.evaluate(() => matchMedia("(hover:hover) and (pointer:fine)").matches);
+  assert.deepEqual(await ink(), [mouseHover ? "rgb(0, 31, 80)" : "rgb(0, 45, 114)", "rgb(255, 255, 255)"]);
   const hit = await edit.boundingBox();
   await page.mouse.move(hit.x + hit.width / 2, hit.y + hit.height / 2);
   await page.mouse.down();
-  assert.deepEqual(await ink(), ["rgb(0, 45, 114)", "rgb(255, 255, 255)"]);
+  if(mouseHover)assert.deepEqual(await ink(), ["rgb(255, 255, 255)", "rgb(0, 31, 80)"]);
+  assert.deepEqual(await edit.boundingBox(),hit);
   await page.mouse.up();
   const editor = page.locator("#layerEditor");
   const palette = editor.locator(".layer-palette-dot");
@@ -224,6 +226,11 @@ async function exercise(page, width, directory) {
   await merge.click();
   assert.equal(await targetDialog.getByRole("radio").count(), 1);
   assert.equal(await finalMerge.isDisabled(), true);
+  assert.deepEqual(await finalMerge.evaluate(button=>{
+    const style=getComputedStyle(button);
+    return [style.backgroundColor,style.color,style.borderTopColor];
+  }),["rgb(228, 231, 235)","rgb(132, 144, 154)","rgb(204, 210, 218)"]);
+
   await targetDialog.getByRole("radio", { name: "Dunkelblau" }).check();
   await page.keyboard.press("Escape");
   assert.equal(await targetDialog.isVisible(), false);

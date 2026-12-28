@@ -72,7 +72,7 @@
       },"geometry-fit");
       fit.id="geometryFitArea";
       this.fitArea=fit;
-      field.append(legend,name);header.append(field,fit);
+      field.append(legend,name);header.append(fit,field);
       const parts=this.core.makeNotes(doc,{
         type:"area",icons:this.icons,onChange:(note,noteLinks)=>this.update({note,noteLinks})
       });
@@ -103,7 +103,7 @@
       colorMenu.append(chooseColor,noColor);
       this.colorMenu=colorMenu;this.noColorButton=noColor;this.nativeColor=nativeColor;
       const wiki=this.makeButton("wikipedia","Wikipedia",()=>this.onWikipedia(this.model?.name||""),"geometry-wiki");
-      const ok=this.makeButton(null,this.core.okLabel,async()=>{
+      const ok=this.makeButton(null,"Dialog schließen",async()=>{
         this.flush();
         if(this.draft){
           if(this.saving)return;
@@ -113,7 +113,7 @@
           finally{this.saving=false;}
         }else this.close();
       },"geometry-ok");
-      this.core.configureOk(ok);
+      this.core.configureOk(ok,this.icons);
       actions=this.core.createFooter(doc,{remove,layer,wiki,ok});
       actions.insertBefore(color,wiki);
       const reverse=this.makeButton("arrow-left-right","Track umkehren",()=>{
@@ -274,7 +274,7 @@
         this.noteEditor.bind();
         this.core.bindNoteLaunch({
           textarea:this.notesInput,expand:this.expandButton,editor:this.noteEditor,
-          getName:()=>this.model?.name||"",getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
+          getName:()=>this.model?.name||"",getFallbackTitle:()=>this.notesLegend.textContent,getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
           closeTransient:()=>this.dismissPopup(),tapToExpandOnMobile:true,
           matchMedia:query=>this.doc.defaultView?.matchMedia?.(query)
         });
@@ -308,8 +308,15 @@
         this.download.replaceWith(this.wiki);
       }
       this.removeButton.classList.toggle("hidden",Boolean(draft));
-      this.ok.textContent=draft?"Speichern":this.core.okLabel;
-      if(savedTrack)this.ok.replaceChildren(this.icons.svg("check",this.doc));
+      if(draft){
+        this.header.append(this.fitArea);
+        this.ok.classList.remove("object-dialog-ok");
+        this.ok.textContent="Speichern";
+        this.ok.title="Track speichern";
+      }else{
+        this.header.prepend(this.fitArea);
+        this.core.configureOk(this.ok,this.icons);
+      }
       this.ok.setAttribute("aria-label",draft?"Track speichern":"Dialog schließen");
       this.cancelDraft?.remove();
       if(draft){
