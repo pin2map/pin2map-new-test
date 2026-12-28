@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-27 (Entwicklung **v529 veröffentlicht und technisch geprüft**. Die Korrektur basiert auf dem visuell freigegebenen Pilot. Physische Geräteabnahme steht aus. Die Schlagwort-Gerätesynchronisation bleibt offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-28 (Entwicklung **v530 veröffentlicht, technisch geprüft und vom Auftraggeber abgenommen**. Gesonderte physische Geräteprüfung und Schlagwort-Gerätesynchronisation bleiben offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -24,7 +24,11 @@ Der Auftrag vom 28.12.2026 umfasst K02–K06 und K08–K11. Der veröffentlichte
 
 Die kurzen Einstellungsseiten folgen dem Inhalt. Auf Chromium mit 390 × 844 CSS-Pixeln misst Obsidian 229 statt 776 Pixel, die kurze Schlagwortliste 226 statt 776 Pixel. Der Startdialog behält seine v529-Box. Die Ebenenpalette bleibt bei Auswahl auf 36 Pixel Feldhöhe. Der Hover-Hintergrund behält die Ebenenfarbe. Beim Ziehen einer unsichtbaren Ebene wird der Menüstrich weiß statt rot. In der Kartenansicht zeigt die vorhandene Objektanzeige bei passenden Typfiltern sichtbarer Ebenen eine Warnmarkierung. In der Schlagwort-Zusammenführung kommen dieselben Chips wie in der Verwaltung zum Einsatz. Die Pages-Vor- und Nachprüfung enthält zusätzlich die gezielte Browserregression für den Auftrag.
 
-Die Ergebnisse der Veröffentlichung und die gesonderte physische Geräteabnahme werden auf dem ausgelieferten Stand dokumentiert.
+Der Auftraggeber hat das Korrekturpaket v530 mit „Korrekturpaket ist abgenommen“ abgenommen. Die Abnahme benennt keinen gesonderten physischen Geräteprüflauf. Anwendungs- und Prüfcommit ist `b26f806e6b53fb1658f789da5c77f768f78238df`.
+
+**Technische Abnahme v530.** 921 Node-Tests, Modul-/Architekturprüfungen, Browserregressionen, Routing, visuelle Pages-Vorprüfung, Deploy und HTTPS-Nachprüfung sind erfolgreich. Der erste Pages-Lauf meldete im veröffentlichten Suchtest für das Tablet-Profil ein Start-Timeout. Die gezielte Wiederholung bestand auf demselben Commit. Der separate HTTPS-Suchlauf in beiden Engines reproduzierte das Timeout nicht. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/52260281103) · [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/52260281063) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52260281109) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52260281096) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52260281068)
+
+Auf der [HTTPS-Preview](https://pin2map.github.io/pin2map-new-test/preview/) waren der Einstieg, der releasegebundene HTML-Einstieg, CSS, Worker und geänderte Module bytegenau. Chromium und WebKit wechselten in vor dem Deployment geöffneten HTTPS-Sitzungen vom aktiven v529-Worker auf `pin2map-preview-v530` und entfernten den alten App-Shell-Cache. Das neue Einstellungs- und Ebenengate bestand direkt auf HTTPS in den fünf Zielprofilen je Engine. Die lokalen Vergleichsaufnahmen dokumentieren die neun Korrekturen einschließlich reproduzierter v529-Negativzustände und emulierter Touch-Geste. Die physischen Geräte wurden separat nicht geprüft. `main` und `reference/*` blieben unverändert.
 
 ## Korrektur der visuellen Qualität von v528
 
