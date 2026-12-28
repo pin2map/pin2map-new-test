@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-28 (v533 veröffentlicht und technisch geprüft. Physische Geräteprüfung und Schlagwort-Gerätesynchronisation sind offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-28 (v533 veröffentlicht, technisch geprüft und vom Auftraggeber abgenommen und freigegeben. Physische Geräteprüfung und Schlagwort-Gerätesynchronisation sind offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,6 +21,8 @@
 ## v533 · Nachbesserungen und Bedienoptimierungen nach v532
 
 K01 vereinheitlicht die Fußzeilen der fünf gespeicherten Objektdialoge. K02 zeigt Treffer aus der Schlagwortverwaltung direkt als Kartenansicht. K03 nutzt die gemeinsame grüne Bestätigungsrolle. A01 eröffnet die bewusste Trefferverschiebung über eine separate Zielebenenauswahl. A02 entfernt die terminale Dateiendung beim Ebenenimport. A03 zeigt den bereits erzeugten Ebenen-Sichtbarkeitszustand. A04 ergänzt zentral berechnete Kartenbutton-Schutzbereiche. A05 öffnet das bestehende Kartenklick-Menü per Rechtsklick auf freier Karte. A06 trennt die kurze Label-Umschaltung von langem Druck und Rechtsklick auf die Konfiguration. A07 präzisiert die Exportoption „Ebene wählen ...“.
+
+**Abnahme durch den Auftraggeber am 28.12.2026.** Der Auftraggeber hat die Umsetzung des Funktionspakets v533 für die Entwicklungs-Preview mit „Umsetzung abgenommen und freigegeben“ bestätigt. Die gesonderten Nachweise auf physischen Geräten und zur Schlagwort-Gerätesynchronisation sind weiterhin offen.
 
 **Technische Abnahme v533.** Alle fünf Pflichtworkflows für den Anwendungs- und Prüfcommit `ebd48edf6c69a29f5b579110030d0d6a01214366` sind erfolgreich. 921 Node-Fälle, 23 lokale Architekturprüfungen, Chromium, WebKit, Routing sowie die visuellen Vor- und Nachprüfungen sind belegt. Der Bildvergleich mit v532 zeigt unter anderem die um 5 px korrigierte Achse des Pin-Löschbuttons, einheitliche 21-px-Symbole, den grünen Speichern-Haken und die ausgerichtete Ebenen-Sichtbarkeitszeile. Die Live-Funktionsprüfung verwendete vier Profile je Engine. [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/52349863796/attempts/2) · [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52349863910) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52349864142) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52349863795) · [Lokales Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52349863791)
 
