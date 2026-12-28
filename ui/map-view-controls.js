@@ -5,7 +5,7 @@
   class MapViewControls{
     constructor({getElement,document:doc,onLabelCycle=null,getLabelsVisible,setLabelsVisible,
       onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-      onToggleSettings,onObjectMode=null,
+      onToggleSettings,onObjectMode=null,getLayers=()=>[],
       readLocalPreference,writeLocalPreference}){
       const callbacks=[getElement,getLabelsVisible,setLabelsVisible,onSave,
         onRenderMarkers,onUpdateLabelButton,onToggleSettings,readLocalPreference,writeLocalPreference];
@@ -14,9 +14,10 @@
         throw new TypeError("Map view control ports required");
       Object.assign(this,{getElement,doc,getLabelsVisible,setLabelsVisible,onLabelCycle,
         onSave,onRenderMarkers,onUpdateLabelButton,layerView,overlayCoordinator,
-        onToggleSettings,onObjectMode,
+        onToggleSettings,onObjectMode,getLayers,
         readLocalPreference,writeLocalPreference});
       this.listeners=[];this.mapBound=false;this.settingsBound=false;
+      this.objectView=["all","Alle"];
     }
     listen(id,type,handler){
       const node=this.getElement(id);
@@ -26,6 +27,19 @@
     readHideRoutingPins(){
       try{return this.readLocalPreference(HIDE_ROUTING_PINS_KEY)==="true";}
       catch{return false;}
+    }
+    updateObjectWarning(){
+      const button=this.getElement("mapObjectFilter");
+      if(!button||!this.onObjectMode)return;
+      const [mode,label]=this.objectView;
+      const filter=root.Pin2MapPinFilter;
+      const kinds=mode==="all"?filter.OBJECT_KINDS:[filter.objectKind(mode)];
+      const restricted=this.getLayers().some(layer=>layer.visible===true&&
+        kinds.some(kind=>!filter.showsObject(layer,kind)));
+      const warning="Sichtbare Ebenen blenden Objektarten dieser Ansicht aus";
+      button.toggleAttribute("data-layer-filter-warning",restricted);
+      button.setAttribute("aria-label","Objektanzeige wechseln: "+label+(restricted?". "+warning:""));
+      button.title=label+(restricted?" · "+warning:"");
     }
     bindMapButtons(){
       if(this.mapBound)return;
@@ -39,10 +53,10 @@
           const [mode,label,icon]=modes[index],button=event.currentTarget;
           button.replaceChildren(icon?root.Pin2MapIcons.svg(icon,this.doc):
             root.Pin2MapObjectTypeIcons.element("river",this.doc));
-          button.setAttribute("aria-label","Objektanzeige wechseln: "+label);
-          button.title=label;
+          this.objectView=[mode,label];
           button.setAttribute("aria-pressed",String(index!==0));
           this.onObjectMode(mode);
+          this.updateObjectWarning();
         });
       }
       this.listen("labelsToggle","click",()=>{

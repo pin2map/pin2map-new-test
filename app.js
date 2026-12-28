@@ -170,6 +170,7 @@
     onChooseLayer:id=>{
       clearSearchObject();
       if(moveSearchMatches(id))return;
+      layerView.close();
       fitVisibleProject.fit({project:state,layerId:id,mapPort:mapAdapter,onFit:updatePanelLayout});
     },
     onAddLayer:()=>{
@@ -911,6 +912,7 @@
         return [layer.id,counts];
       }))
     });
+    mapViewControls.updateObjectWarning();
   }
   const updatePanelLayout = ()=>mapOverlayLayout.layout();
   const scheduleMapOverlayUpdate = ()=>mapOverlayLayout.schedule();
@@ -1290,6 +1292,7 @@
   };
   const mapViewControls=new window.Pin2MapMapViewControls({
     getElement:$,document,
+    getLayers:()=>state.layers,
     onLabelCycle:()=>nameLabelMenu.cycle(),
     onObjectMode:mode=>{
       if(mapObjectMode!=="all"&&mapObjectMode!==mode)revealedObjects.clear();

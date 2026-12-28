@@ -89,7 +89,7 @@
    if(edit)ListDialogCore.toggleButton(edit,selectedMode==="rename"&&selectedIndex===this.index);
    if(remove)ListDialogCore.toggleButton(remove,selectedMode==="delete"&&selectedIndex===this.index);
    if(extra)ListDialogCore.toggleButton(extra,selectedMode==="replace"&&selectedIndex===this.index);
-   row.addEventListener("click",event=>{
+   if(chooseOnRow)row.addEventListener("click",event=>{
     if(!event.target.closest?.("button,input"))onChoose();
    });
    return row;
@@ -190,23 +190,24 @@
       updateSlot(y);
       frameId=win.requestAnimationFrame(scrollAtEdge);
      };
+     const suppressClick=()=>{
+      this.reorderSuppressClick=true;
+      win.setTimeout(()=>{this.reorderSuppressClick=false;},350);
+     };
      const up=ev=>{
       if(ev.pointerId!==event.pointerId)return;
       const frame=list.getBoundingClientRect();
       const inside=!moveCard||ev.clientY>=frame.top&&ev.clientY<=frame.bottom&&
        ev.clientX>=frame.left&&ev.clientX<=frame.right;
       const committed=active&&moved&&inside&&targetId&&targetId!==sourceId;
-      if(active){
-       this.reorderSuppressClick=true;
-       win.setTimeout(()=>{this.reorderSuppressClick=false;},350);
-      }
+      if(active)suppressClick();
       cleanup();
       if(committed)onMove(sourceId,targetId);
      };
      const cancel=()=>cleanup();
      const escape=ev=>{
       if(!active||ev.key!=="Escape")return;
-      ev.preventDefault();ev.stopImmediatePropagation();cleanup();
+      ev.preventDefault();ev.stopImmediatePropagation();suppressClick();cleanup();
      };
      const activate=()=>{
       active=true;

@@ -322,3 +322,11 @@ Die sieben Eigenschaftenbereiche verwenden gemeinsame Rollen für Kopf, Akzentba
 Für Ebenenkarten gelten maximal zwei sichtbare Titelzeilen, gleiche Kartenhöhen und ein gemeinsames Raster mit vier gleich großen Typfeldern. Beschriftete Löschzeilen zeigen den roten Lucide-Papierkorb und roten Text auf hellem Untergrund. Symbolbuttons mit vereinbartem rotem Hintergrund verwenden ein weißes Papierkorbsymbol. Löschwirkung und Bestätigung gehören zum jeweiligen Fachvertrag.
 
 Die visuelle Abnahme nach AGENTS.md und dem Browser-Regressionsvertrag ist vor jedem Deploy einer UI-Änderung verbindlich. Für die v528-Korrektur ist der gemeinsame Pilot Allgemein, Oberfläche und Routing vor der Weiterarbeit ausdrücklich abzunehmen.
+
+## Gezielte Korrekturen am abgenommenen Stand v529
+
+„Einstellungen“ ist der sichtbare und zugängliche Name. Die sieben Detailansichten enden in der Inhaltshöhe und scrollen im Inhaltsbereich erst an der nutzbaren Viewport-Grenze. Der Startdialog behält seine v529-Geometrie. Die Ebenenpalette zeigt in allen Auswahlzuständen gleich große 36-Pixel-Farbfelder. Bearbeiten behält die Ebenenfarbe auch bei Hover und gedrücktem Zustand. Beim Ziehen wechselt das bestehende Auge unabhängig von der Ebenensichtbarkeit zu Standardblau mit weißem Menü-Icon.
+
+Die neue Zielwahl für Ebenen ersetzt die frühere Inline-Wahl und die davon abhängige Footer-Sperre. Der aktuelle Ablauf steht im [Ebenenvertrag](LAYER_MODULARIZATION.md#zusammenführen-in-zwei-schritten-k05). Die Schlagwort-Zusammenführung verwendet dieselben Chips wie die Verwaltung. Mehrfachmarkierungen bleiben beim Filtern erhalten und erscheinen hellrot mit rotem Rand, roter Schrift und Haken.
+
+Der Karten-Objektanzeige-Wechsler zeigt einen roten, klickdurchlässigen Hinweis mit weißem Ausrufezeichen, wenn eine sichtbare Ebene einen zum gewählten Modus passenden Typfilter setzt. Die Gesamtanzeige berücksichtigt alle vier Typen, der Gewässermodus den gemeinsamen Ebenenfilter für Seen und Flüsse. Der Hinweis wird aus der aktuellen Ebenensichtbarkeit und den vorhandenen Filtereinstellungen abgeleitet.

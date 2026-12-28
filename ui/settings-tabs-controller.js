@@ -97,7 +97,7 @@
       this.getElement("settingsHeadingIcon").classList.toggle("hidden",!!key);
       this.getElement("settingsNavigation").classList.toggle("hidden",!!key);
       this.getElement("settingsTitle").textContent=key?
-        this.getElement("settings"+key+"Tab").querySelector("strong").textContent:"Eigenschaften";
+        this.getElement("settings"+key+"Tab").querySelector("strong").textContent:"Einstellungen";
       this.getElement("settingsPanel").querySelector(".settings-body").scrollTop=0;
       this.updateViewport();
       if(key==="Interface")this.renderColors();

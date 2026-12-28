@@ -32,7 +32,7 @@ function element(tag){
  };
 }
 const els={
- layerEditor:element("dialog"),layersPanel:element("aside"),layersList:element("div"),pinLayer:element("select"),
+ layerEditor:element("dialog"),layerMergeDialog:element("dialog"),layersPanel:element("aside"),layersList:element("div"),pinLayer:element("select"),
  layersSearch:element("input"),layersSearchClear:element("button"),
  layersUnite:element("button"),layersHelpers:element("div"),layersReorderHelp:element("span"),
  layersVisibilityCycle:element("button"),addLayer:element("button"),
@@ -99,11 +99,13 @@ for(const row of els.layersList.children){
  const checkbox=row.querySelector(".layer-merge-check");
  checkbox.checked=true;checkbox.trigger("change");
 }
-view.chooseMergeTarget("private");
-assert.equal(els.addLayer.disabled,true,"Private cannot become the target");
-view.chooseMergeTarget("a");
-assert.equal(els.addLayer.disabled,false);
+assert.equal(els.addLayer.disabled,false,"Two participants enable the target step");
+assert.equal(view.confirmMerge("private"),false,"Private cannot become the target");
 assert.equal(view.footerAction(),true);
+assert.equal(els.layerMergeDialog.open,true);
+assert.deepEqual(merged,[],"Opening the target dialog does not merge");
+assert.equal(els.layerMergeDialog.children[1].children[0].children.length,2,"Only the regular marked layer is eligible");
+assert.equal(view.confirmMerge("a"),true);
 assert.deepEqual(merged,[{ids:["private","a"],target:"a"}]);
 assert.equal(view.mergeMode,false);
 console.log("Layer view: visibility controls, explicit merge selection and safe deletion pass.");

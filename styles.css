@@ -373,9 +373,9 @@ button.p2m-icon-control{
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.close)){background:#e9eff4!important}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close)){background:#e9eff4!important}
 button.p2m-icon-control:focus-visible,
 #pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
@@ -2222,9 +2222,9 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #layersPanel .layer-eye.is-visible{color:#178754}
 #app #layersPanel .layer-eye.is-invisible{color:#c32339}
 /* Invisibility must tint the icon glyph, not only its label. */
-#app #layersPanel .favorite-row .layer-eye.is-invisible,
-#app #layersPanel .favorite-row .layer-eye.is-invisible .p2m-lucide,
-#app #layersPanel .favorite-row .layer-eye.is-invisible svg{
+#app #layersPanel .favorite-row:not(.layer-dragging) .layer-eye.is-invisible,
+#app #layersPanel .favorite-row:not(.layer-dragging) .layer-eye.is-invisible .p2m-lucide,
+#app #layersPanel .favorite-row:not(.layer-dragging) .layer-eye.is-invisible svg{
  color:#c32339;stroke:#c32339;
  --p2m-button-ink:#c32339;
 }
@@ -3599,6 +3599,12 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #app #mapObjectFilter.p2m-icon-control[aria-pressed=true]{
  --p2m-map-control-bg:#1764bf;--p2m-map-control-ink:#fff;--p2m-map-control-border:#1764bf;
 }
+#app #mapObjectFilter[data-layer-filter-warning]::after{
+ content:"!";position:absolute;inset:-4px -4px auto auto;
+ display:grid;place-items:center;width:16px;height:16px;border:1px solid #fff;
+ border-radius:50%;background:#c92339;color:#fff;font:700 12px/1 system-ui,sans-serif;
+ pointer-events:none;
+}
 #mapObjectFilter img{width:21px;height:21px;filter:brightness(0) invert(1);pointer-events:none}
 #transferPanel.transfer-compact[open]{width:min(360px,calc(100% - 24px))}
 #transferPanel.transfer-compact.transfer-exporting[open]{width:min(360px,calc(var(--transfer-view-width,100vw) - 24px))}
@@ -3950,6 +3956,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  --p2m-button-bg:var(--layer-color);--p2m-button-ink:#fff;--p2m-button-border:var(--layer-color);
  color:#fff;background:var(--layer-color);
 }
+#layersPanel .layer-edit:is(:hover,:active) svg{filter:drop-shadow(0 0 1px #172b49)}
 #app #layersPanel .layer-leading .layer-color-checkbox{
  border:2px solid var(--layer-color);background:#fff;
 }
@@ -3982,15 +3989,15 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  content:"";position:absolute;inset:50% 2px auto;height:2px;
  background:#ed3434;transform:rotate(-30deg);pointer-events:none;
 }
-#layersList .layer-merge-target{outline:2px solid #1764bf;outline-offset:-2px}
 #app #layersPanel .layer-reorder-help{
  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
  overflow:hidden;overflow-wrap:anywhere;
 }
 body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.settings-body){
  display:flex;flex-direction:column;overflow:hidden;
- max-height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 30px - env(safe-area-inset-bottom,0px)));
+ max-height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - var(--settings-viewport-gap,30px) - env(safe-area-inset-bottom,0px)));
 }
+#settingsPanel:has(.settings-detail:not(.hidden)){--settings-viewport-gap:calc(16px + env(safe-area-inset-top,0px))}
 #settingsPanel .settings-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 #settingsNavigation:not(.hidden){display:grid;gap:6px}
 #app #settingsNavigation button{
@@ -4030,15 +4037,20 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 #projectTagCreate svg{display:block;width:20px;height:20px}
 #settingsPanel .settings-static-band{cursor:default}
-#projectTagSettingsList{display:flex;flex-wrap:wrap;align-content:start;gap:6px}
-#app #projectTagSettingsList .project-tag-chip{
+.project-tag-chips{display:flex;flex-wrap:wrap;align-content:start;gap:6px}
+#app .project-tag-chips .project-tag-chip{
  display:inline-flex;align-items:center;gap:4px;max-width:100%;
- height:auto;min-height:30px;padding:4px 7px;overflow-wrap:anywhere;
+ height:auto;min-height:30px;margin:0;padding:4px 7px;overflow-wrap:anywhere;
  border:1px solid #8b9eaf;border-radius:18px;background:#fff;color:var(--settings-text);
  font:400 14px/1.35 system-ui,-apple-system,"Segoe UI",sans-serif;text-align:left;
 }
-#app #projectTagSettingsList .project-tag-chip.used{background:#dcecff;border-color:transparent}
-.project-tag-chip span{font-size:inherit;flex:none;font-variant-numeric:tabular-nums}
+#app .project-tag-chips .project-tag-chip.used{background:#dcecff;border-color:transparent}
+.project-tag-chip-name{min-width:0;overflow-wrap:anywhere}
+.project-tag-chip-count{font-size:inherit;flex:none;font-variant-numeric:tabular-nums}
+#app .project-tag-chips .project-tag-chip[aria-pressed=true]{
+ background:#fbe0e2;border-color:#c92339;color:#a91e2b;
+}
+.project-tag-chip[aria-pressed=true]::before{content:"✓";font-weight:700;flex:none}
 #projectTagAction{width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
 #projectTagAction header{display:flex;align-items:center;justify-content:space-between}
 #projectTagAction h2{margin:0;outline:none}
@@ -4060,13 +4072,17 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #projectTagAction svg{width:20px;height:20px;flex:none}
 #projectTagAction .project-tag-delete{color:#ae242a}
 #projectTagAction .project-tag-confirm{background:#c9ebd0;width:36px;height:36px;padding:0;justify-content:center;border-radius:50%}
-.project-tag-merge-list{max-height:38dvh;overflow:auto}
-.project-tag-merge-list label{min-height:36px}
+.project-tag-merge-list{max-height:38dvh;overflow:auto;margin-block:8px;overscroll-behavior:contain}
+#app #projectTagAction > .project-tag-merge-confirm{
+ min-height:var(--settings-field-height);background:#1764bf;color:#fff;border-radius:8px;
+ justify-content:center;
+}
+#app #projectTagAction .project-tag-merge-confirm svg{color:inherit}
 
-#layerEditor{width:min(360px,calc(100vw - 24px));color:var(--settings-text);font-size:15px;overflow-wrap:anywhere}
-#layerEditor header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-#layerEditor h2{margin:0;font-size:21px;line-height:1.2;outline:none}
-#layerEditor header .close{border:0;background:transparent;color:var(--settings-muted)}
+:is(#layerEditor,#layerMergeDialog){width:min(360px,calc(100vw - 24px));color:var(--settings-text);font-size:15px;overflow-wrap:anywhere}
+:is(#layerEditor,#layerMergeDialog) header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+:is(#layerEditor,#layerMergeDialog) h2{margin:0;font-size:21px;line-height:1.2;outline:none}
+:is(#layerEditor,#layerMergeDialog) header .close{border:0;background:transparent;color:var(--settings-muted)}
 #layerEditor .settings-field-label{display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted)}
 #layerEditor #layerNameDraft{
  height:auto;min-height:var(--settings-field-height);max-height:104px;
@@ -4081,14 +4097,27 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 .layer-palette-check svg{width:14px;height:14px}
 #layerEditor .layer-palette-dot[aria-pressed=true] .layer-palette-check{display:grid}
 .layer-editor-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
-#app #layerEditor .layer-editor-actions > button{
+#app :is(#layerEditor,#layerMergeDialog) .layer-editor-actions > button{
  min-height:var(--settings-field-height);padding:6px 9px;border:1px solid var(--settings-field-border);
  border-radius:var(--settings-field-radius);background:var(--settings-band-bg);color:var(--settings-text);
  font-size:14px;font-weight:700;white-space:normal;
 }
-#app #layerEditor .layer-editor-actions > .layer-editor-primary{
+#app :is(#layerEditor,#layerMergeDialog) .layer-editor-actions > .layer-editor-primary{
  background:var(--settings-accent);border-color:var(--settings-accent);color:#fff;
 }
+#layerMergeDialog fieldset{
+ min-width:0;border:0;padding:0;margin:0;max-height:45dvh;overflow:auto;overscroll-behavior:contain;
+}
+#layerMergeDialog legend{font-weight:600;margin-bottom:8px}
+#layerMergeDialog fieldset label{
+ display:grid;grid-template-columns:20px 24px minmax(0,1fr);align-items:center;
+ gap:8px;min-height:42px;padding:5px 0;border-bottom:1px solid var(--settings-rule);
+ overflow-wrap:anywhere;cursor:pointer;
+}
+#layerMergeDialog input[type=radio]{margin:0;accent-color:var(--settings-accent)}
+.layer-merge-color{width:24px;height:24px;border-radius:50%}
+#layerMergeDialog .layer-editor-actions{grid-template-columns:repeat(2,minmax(max-content,1fr))}
+#app #layerMergeDialog .layer-editor-actions > button{padding-inline:6px;white-space:nowrap}
 .layer-editor-delete-actions{grid-template-columns:minmax(0,1fr)}
 .delete-text{display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .delete-text:not(.danger){color:#ae242a}
@@ -4118,6 +4147,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #app #settingsPanel .settings-color-swatch,#layerEditor .layer-palette-dot{
  width:100%;height:28px;aspect-ratio:auto;border-radius:6px;border:1px solid #24374a26;
 }
+#app #layerEditor .layer-palette-dot{block-size:var(--dialog-button-height);min-block-size:var(--dialog-button-height)}
 #settingsColorEditor{width:min(360px,calc(100vw - 24px))}
 #settingsColorEditor h2{margin-bottom:8px;outline:none}
 .settings-color-plane{
@@ -4155,7 +4185,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #projectTagUndo svg{width:16px;height:16px}
 
 /* Shared settings presentation roles. */
-#settingsPanel,#settingsColorEditor,#layerEditor,#projectTagAction{
+#settingsPanel,#settingsColorEditor,#layerEditor,#layerMergeDialog,#projectTagAction{
  --settings-inset:16px;
  --settings-band-bg:#edf3fa;
  --settings-text:#172b49;
@@ -4196,7 +4226,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 #settingsPanel .settings-field-label{
  display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted);
 }
-#settingsPanel .settings-field,#settingsColorEditor .settings-field,#layerEditor .settings-field{
+#settingsPanel .settings-field,#settingsColorEditor .settings-field,#layerEditor .settings-field,#projectTagAction .settings-field{
  width:100%;min-width:0;height:var(--settings-field-height,42px);
  margin:0;padding:0 9px;border:1px solid var(--settings-field-border,#75899d);
  border-radius:var(--settings-field-radius,8px);background:#fff;color:var(--settings-text,#172b49);
@@ -4257,12 +4287,6 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 }
 .settings-percent-unit{font-weight:600}
 
-@media (max-width:500px){
- body:not(.pin-open) #app #settingsPanel.settings-panel:has(.settings-detail:not(.hidden)){
-  height:min(var(--settings-visible-height,100dvh),calc(100dvh - var(--p2m-top-corner-offset) - var(--p2m-map-circle-size) - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
-  max-height:none;
- }
-}
 #settingsColorEditor{color:var(--settings-text);font-size:15px}
 #settingsColorEditor .settings-color-preview{font-size:13px;color:var(--settings-muted)}
 #settingsColorEditor .settings-color-preview label{display:grid;gap:4px}

@@ -9,3 +9,11 @@ Die bestehende Bedienung wird unverändert beibehalten. Keine Änderung am gespe
 - `application/routing-service.js`: unabhängige Routing-Schnittstelle ohne Anbieterfestlegung oder aktive Routenberechnung.
 
 Test: `node --test tests/layer-operations.test.js`. Syntax und Browserintegration separat prüfen. Noch kein vollständig verifizierter Browser-/Mobiltest.
+
+## Zusammenführen in zwei Schritten, K05
+
+Die Auswahl der beteiligten Ebenen und die Wahl der Zielebene sind getrennt. Das obere Symbol öffnet den Markierungsmodus, sobald mindestens zwei Ebenen vorhanden sind und wenigstens eine regulär ist. Zwei oder mehr markierte Ebenen mit mindestens einer regulären schalten den unteren Befehl frei. Er öffnet ausschließlich den Zielwahldialog. Dort werden nur die markierten regulären Ebenen mit vollständigem Namen und ihrer Farbe angeboten. Erst eine ausdrückliche Zielwahl schaltet die dortige Bestätigung frei. Abbruch und Schließen der Zielwahl behalten die Markierungen. Abbruch des Markierungsmodus verwirft sie.
+
+Die vorhandene Fachoperation überträgt die Objekte und behält ID, Farbe, Namen und Einstellungen des Ziels. Privat darf Inhalte abgeben. Die leere Systemebene bleibt erhalten und ist als Ziel ausgeschlossen. Reguläre Quellen werden entfernt, unmarkierte Ebenen bleiben erhalten. Die frühere Inline-Zielwahl ist durch K05 ersetzt.
+
+Ein Tipp auf einen Ebenennamen im Normalmodus schließt die Liste und führt das bestehende Autozoom aus. Der bestehende Zuweisungspfad aus der Suche sowie das Halten, Ziehen und die Merge- und Filterbedienung bleiben davon getrennt.

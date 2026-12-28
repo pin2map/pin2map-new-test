@@ -101,7 +101,7 @@ test("central list reordering is reusable by Layers, Favorites and future Filter
  assert.match(read("styles.css"),/list-reorder-active/);
 });
 
-test("Layers merge owns the helper slot and only the footer confirms or cancels",()=>{
+test("Layers merge owns the helper slot and confirmation lives in the separate target dialog",()=>{
  const html=read("index.html"),layer=read("ui/layer-view.js"),app=read("app.js");
  const p=html.slice(html.indexOf('id="layersPanel"'),html.indexOf('id="settingsPanel"'));
  const helper=p.slice(p.indexOf('id="layersHelpers"'),p.indexOf('id="layersList"'));
@@ -118,7 +118,7 @@ test("Layers merge owns the helper slot and only the footer confirms or cancels"
  assert.match(controls,/this\.listen\("addLayer","click",\(\)=>this\.layerView\.footerAction\(\)\)/);
  assert.match(controls,/this\.listen\("layersCloseBottom","click",\(\)=>this\.layerView\.footerCancel\(\)\)/);
  assert.match(controls,/this\.listen\("layersUnite","click",\(\)=>this\.layerView\.beginMerge\(\)\)/);
- assert.match(layer,/confirmMerge\(\)/);
+ assert.match(layer,/confirmMerge\(targetId\)/);
  assert.match(layer,/this\.mergeMode\?"Zusammenführen":"\+ Ebene hinzufügen"/);
  assert.doesNotMatch(layer,/banner\.append\(this\.labeledButton/);
 });
@@ -151,7 +151,7 @@ test("new layer editor uses the shared date-hour suggestion; merge control stays
  assert.match(read("app.js"),/getSuggestedName:\(\)=>[\s\S]{0,180}window\.Pin2MapLayerCreation\.suggestedName\(\)/);
  assert.match(layer,/holdMs:1000/);
  assert.match(layer,/unite\.disabled=!shown/);
- assert.match(layer,/!this\.mergeTargetId\|\|this\.selectedIds\.size<2/);
+ assert.match(layer,/participants\.length>=2&&participants\.some\(layer=>layer\.id!=="private"\)/);
  assert.match(html,/id="layersUnite"[^>]*disabled/);
  assert.match(html,/1 Sek\. halten und an neue Pos\. verschieben\./);
  assert.match(html,/Zum Zusammenführen das Symbol antippen\./);

@@ -38,19 +38,25 @@
         return false;
       }
     }
+    chip(tag,action,pressed){
+      const chip=this.button("",action);
+      chip.className="project-tag-chip";
+      chip.classList.toggle("used",tag.count>0);
+      const name=this.element("span",tag.name);
+      name.className="project-tag-chip-name";
+      const count=this.element("span","("+tag.count+")");
+      count.className="project-tag-chip-count";
+      chip.append(name,count);
+      chip.setAttribute("aria-label",tag.name+" · "+tag.count+" Objekte");
+      chip.dataset.tagId=tag.id;
+      if(pressed!==undefined)chip.setAttribute("aria-pressed",String(pressed));
+      return chip;
+    }
     render(focusId){
       const search=this.el("projectTagSearch");
       const list=this.el("projectTagSettingsList"),tags=this.read(search.value);
       this.el("projectTagCreate").disabled=this.hasName(search.value);
-      const chips=tags.map(tag=>{
-        const chip=this.button(tag.name,()=>this.edit(tag));
-        chip.className="project-tag-chip";
-        chip.classList.toggle("used",tag.count>0);
-        chip.append(this.element("span","("+tag.count+")"));
-        chip.setAttribute("aria-label",tag.name+" · "+tag.count+" Objekte");
-        chip.dataset.tagId=tag.id;
-        return chip;
-      });
+      const chips=tags.map(tag=>this.chip(tag,()=>this.edit(tag)));
       list.replaceChildren(...(chips.length?chips:[this.element("p",search.value.trim()?
         "Keine passenden Schlagwörter.":"Bisher keine Tags.")]));
       chips.find(chip=>chip.dataset.tagId===focusId)?.scrollIntoView({block:"nearest"});
@@ -152,18 +158,20 @@
       const search=this.element("input"),list=this.element("div"),selected=new Set();
       search.type="search";search.placeholder="Schlagwörter suchen";
       search.setAttribute("aria-label","Quell-Schlagwörter suchen");
-      list.className="project-tag-merge-list";
-      const confirm=this.confirmButton("Zusammenführen bestätigen",()=>{
+      search.className="settings-field";
+      list.className="project-tag-chips project-tag-merge-list";
+      const confirm=this.button("Zusammenführen",()=>{
         if(selected.size&&this.change("merge",[...selected],tag.id))dialog.close();
-      });
+      },"check");
+      confirm.className="project-tag-merge-confirm";
       confirm.disabled=true;
       const render=()=>list.replaceChildren(...this.read(search.value).filter(item=>item.id!==tag.id).map(item=>{
-        const input=this.element("input");input.type="checkbox";input.checked=selected.has(item.id);
-        input.addEventListener("change",()=>{
-          if(input.checked)selected.add(item.id);else selected.delete(item.id);
+        const chip=this.chip(item,()=>{
+          if(!selected.delete(item.id))selected.add(item.id);
+          chip.setAttribute("aria-pressed",String(selected.has(item.id)));
           confirm.disabled=selected.size===0;
-        });
-        const label=this.element("label");label.append(input,item.name);return label;
+        },selected.has(item.id));
+        return chip;
       }));
       search.addEventListener("input",render);render();
       dialog.append(search,list,confirm);

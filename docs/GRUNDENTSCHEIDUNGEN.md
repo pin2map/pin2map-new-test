@@ -2428,3 +2428,9 @@ Eine dauerhafte, nutzerseitige Löschaktion verwendet das gemeinsame Lucide-Papi
 ## Visuelle Vertragstreue als Freigabekriterium
 
 Die freigegebenen Referenzen, das bestehende Designsystem und die konkrete Bediengeometrie sind verbindlich. Eigenschaften nutzen gemeinsame Controls über die Zielprofile. Ebenenkarten zeigen maximal zwei sichtbare Titelzeilen und vier gleich große Typfelder. Die Löschsemantik verwendet den gemeinsamen Papierkorb mit vertraglichem Kontrast. Die operative Regel steht in AGENTS.md sowie im UI- und Browser-Regressionsvertrag. Ein ungeprüfter oder visuell fehlerhafter Stand erhält keine gestalterische Freigabe.
+
+## v530 · Ebenenzusammenführung und sichtbare Filtereinschränkung
+
+K05 ersetzt die frühere Inline-Zielwahl. Der Ebenen-Footer öffnet für mindestens zwei markierte Ebenen mit regulärem Zielkandidaten die separate Zielebenenauswahl. Erst deren ausdrückliche Bestätigung schreibt die unveränderte Fachoperation. Privat bleibt als geschützte Quelle möglich und als Ziel ausgeschlossen. Siehe [Ebenenvertrag](LAYER_MODULARIZATION.md#zusammenführen-in-zwei-schritten-k05).
+
+Der Warnhinweis in K09 ist flüchtig und zeigt nur die Auswirkung persistierter Typfilter sichtbarer Ebenen auf den aktuellen Kartenmodus. Globale Objektanzeige und Ebenenfilter bleiben unabhängige Zustände.

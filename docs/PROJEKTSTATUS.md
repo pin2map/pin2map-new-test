@@ -18,6 +18,14 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## Korrekturen nach v529
+
+Der Auftrag vom 28.12.2026 umfasst K02–K06 und K08–K11. Der veröffentlichte Ausgangsstand v529 und das akzeptierte Erscheinungsbild bleiben die Referenz. Die neue Zielebenenauswahl ist im Ebenenvertrag festgehalten. Der bisherige Footer- und Inline-Zielwahlablauf ist durch K05 ersetzt.
+
+Die kurzen Einstellungsseiten folgen dem Inhalt. Auf Chromium mit 390 × 844 CSS-Pixeln misst Obsidian 229 statt 776 Pixel, die kurze Schlagwortliste 226 statt 776 Pixel. Der Startdialog behält seine v529-Box. Die Ebenenpalette bleibt bei Auswahl auf 36 Pixel Feldhöhe. Der Hover-Hintergrund behält die Ebenenfarbe. Beim Ziehen einer unsichtbaren Ebene wird der Menüstrich weiß statt rot. In der Kartenansicht zeigt die vorhandene Objektanzeige bei passenden Typfiltern sichtbarer Ebenen eine Warnmarkierung. In der Schlagwort-Zusammenführung kommen dieselben Chips wie in der Verwaltung zum Einsatz. Die Pages-Vor- und Nachprüfung enthält zusätzlich die gezielte Browserregression für den Auftrag.
+
+Die Ergebnisse der Veröffentlichung und die gesonderte physische Geräteabnahme werden auf dem ausgelieferten Stand dokumentiert.
+
 ## Korrektur der visuellen Qualität von v528
 
 v528 ist technisch veröffentlicht und gestalterisch ausdrücklich abgelehnt. Ausgangspunkt ist der unveränderte dokumentierte Stand `f593fb455fc6370f7af02112aa326a9a4f648cd7`. Der lokale Pilot umfasst Allgemein, Oberfläche und Routing mit gemeinsamem Eigenschaften-Kopf. Der Auftraggeber hat den Pilotstand `5d891a7269d05968af326fc5460b33889e8c8f6b` mit „Freigabe erteilt“ visuell abgenommen und damit die Übertragung auf die übrigen Seiten und Ebenen freigegeben. Bis zur erfolgreichen Vorprüfung blieb die reguläre HTTPS-Preview auf v528.

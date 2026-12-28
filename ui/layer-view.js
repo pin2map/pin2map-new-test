@@ -29,11 +29,24 @@
    this.onReorder=onReorder;this.onObjectVisibility=onObjectVisibility;this.getPalette=getPalette;
    this.getSuggestedName=getSuggestedName;this.getNextIndex=getNextIndex;
    this.onClose=onClose;this.onOpen=onOpen;
-   this.selectedIds=new Set();this.mergeMode=false;this.mergeTargetId=null;
+   this.selectedIds=new Set();this.mergeMode=false;
    this.counts={};this.geometryCounts={};this.selectedLayerId=null;
    this.visibilityCycle=0;this.originalVisibility=null;
    this.el("layerEditor")?.addEventListener("close",()=>{
     if(!this.el("layerEditor").open){this.mode=null;this.index=null;}
+   });
+   const mergeDialog=this.el("layerMergeDialog");
+   let backdropDown=false;
+   const onBackdrop=event=>{
+    if(event.target!==mergeDialog)return false;
+    const box=mergeDialog.getBoundingClientRect();
+    return event.clientX<box.left||event.clientX>=box.right||
+     event.clientY<box.top||event.clientY>=box.bottom;
+   };
+   mergeDialog?.addEventListener("pointerdown",event=>{backdropDown=onBackdrop(event);});
+   mergeDialog?.addEventListener("click",event=>{
+    if(backdropDown&&onBackdrop(event))mergeDialog.close();
+    backdropDown=false;
    });
    this.el("layersVisibilityCycle")?.addEventListener("click",()=>this.cycleVisibility());
    if(this.el("layersSearch")&&this.el("layersSearchClear"))this.bindFilter();
@@ -44,7 +57,8 @@
     this.visibilityObserver=new Observer(()=>{
      if(this.el("layersPanel").classList.contains("hidden")){
         this.start(null);
-        this.open=false;this.mergeMode=false;this.mergeTargetId=null;
+        this.closeMergeDialog();
+        this.open=false;this.mergeMode=false;
         this.selectedIds.clear();
         this.el("layersButton")?.setAttribute("aria-expanded","false");
         this.el("layersButton")?.setAttribute("aria-pressed","false");
@@ -56,7 +70,7 @@
   }
   show(){
    this.open=true;this.mode=null;this.index=null;
-   this.mergeMode=false;this.mergeTargetId=null;this.selectedIds.clear();
+   this.mergeMode=false;this.selectedIds.clear();
    this.resetVisibilityCycle();
    this.el("layersPanel").classList.remove("hidden");
    this.el("layersButton")?.setAttribute("aria-expanded","true");
@@ -67,7 +81,8 @@
   }
   close(){
    this.start(null);
-   this.open=false;this.mode=null;this.index=null;this.mergeMode=false;this.mergeTargetId=null;
+   this.closeMergeDialog();
+   this.open=false;this.mode=null;this.index=null;this.mergeMode=false;
    this.el("layersPanel").classList.add("hidden");
    this.el("layersButton")?.setAttribute("aria-expanded","false");
    this.el("layersButton")?.setAttribute("aria-pressed","false");
@@ -79,7 +94,7 @@
   beginMerge(){
    if(this.mergeMode){this.cancelMerge();return;}
    if(this.values.filter(layer=>layer.id!=="private").length===0||this.values.length<2)return;
-   this.mergeMode=true;this.mergeTargetId=null;this.mode=null;this.index=null;this.render();
+   this.mergeMode=true;this.mode=null;this.index=null;this.render();
   }
   cycleVisibility(){
    if(!this.values.length)return;
@@ -94,20 +109,74 @@
    if(this.visibilityCycle===4){this.visibilityCycle=0;this.originalVisibility=null;}
   }
   resetVisibilityCycle(){this.visibilityCycle=0;this.originalVisibility=null;}
-  cancelMerge(){this.mergeMode=false;this.mergeTargetId=null;this.selectedIds.clear();this.render();}
-  chooseMergeTarget(id){
-   if(!this.mergeMode||id==="private"||!this.selectedIds.has(id))return;
-   this.mergeTargetId=id;this.render();
+  closeMergeDialog(){
+   const dialog=this.el("layerMergeDialog");
+   if(dialog?.open)dialog.close();
   }
-  confirmMerge(){
-   if(!this.mergeMode||!this.mergeTargetId||this.selectedIds.size<2)return false;
-   const ids=[...this.selectedIds],targetId=this.mergeTargetId;
-   if(this.onMergeRequest(ids,targetId)===false)return false;
-   this.mergeMode=false;this.mergeTargetId=null;this.selectedIds.clear();this.render();
+  cancelMerge(){
+   this.closeMergeDialog();
+   this.mergeMode=false;this.selectedIds.clear();this.render();
+  }
+  mergeParticipants(){
+   return this.values.filter(layer=>this.selectedIds.has(layer.id));
+  }
+  canChooseMergeTarget(){
+   const participants=this.mergeParticipants();
+   return this.mergeMode&&participants.length>=2&&participants.some(layer=>layer.id!=="private");
+  }
+  openMergeDialog(){
+   if(!this.canChooseMergeTarget())return false;
+   const dialog=this.el("layerMergeDialog");
+   const heading=this.doc.createElement("h2");
+   heading.id="layerMergeTitle";heading.tabIndex=-1;heading.textContent="Ebenen zusammenführen";
+   const header=this.doc.createElement("header");
+   header.append(heading,this.button("x","Schließen",()=>this.closeMergeDialog(),"close"));
+   const form=this.doc.createElement("form");
+   const choices=this.doc.createElement("fieldset");
+   const legend=this.doc.createElement("legend");
+   legend.textContent="Alle Objekte aus den markierten Ebenen verschieben in:";
+   choices.append(legend);
+   const participants=this.mergeParticipants();
+   let target=null;
+   const actions=this.doc.createElement("div");actions.className="layer-editor-actions";
+   const confirm=this.labeledButton("Zusammenführen",()=>this.confirmMerge(target));
+   confirm.classList.add("layer-editor-primary");confirm.disabled=true;
+   for(const layer of participants){
+    if(layer.id==="private")continue;
+    const label=this.doc.createElement("label");
+    const option=this.doc.createElement("input");option.type="radio";option.name="layerMergeTarget";
+    option.value=layer.id;
+    option.addEventListener("change",()=>{
+     if(option.checked){target=layer.id;confirm.disabled=false;}
+    });
+    const color=this.doc.createElement("span");color.className="layer-merge-color";
+    color.style.backgroundColor=layer.color;
+    const name=this.doc.createElement("span");name.textContent=layer.name;
+    label.append(option,color,name);choices.append(label);
+   }
+   form.addEventListener("submit",event=>event.preventDefault());
+   form.append(choices);
+   if(participants.some(layer=>layer.id==="private")){
+    const note=this.doc.createElement("p");note.className="settings-help";
+    note.textContent="„Privat“ bleibt als leere, geschützte Systemebene erhalten.";
+    form.append(note);
+   }
+   actions.append(confirm,this.labeledButton("Abbrechen",()=>this.closeMergeDialog()));
+   dialog.replaceChildren(header,form,actions);
+   dialog.showModal();
+   heading.focus({preventScroll:true});
+   return true;
+  }
+  confirmMerge(targetId){
+   const participants=this.mergeParticipants();
+   if(!this.canChooseMergeTarget()||targetId==="private"||
+    !participants.some(layer=>layer.id===targetId))return false;
+   if(this.onMergeRequest([...this.selectedIds],targetId)===false)return false;
+   this.cancelMerge();
    return true;
   }
   footerAction(){
-   if(this.mergeMode)return this.confirmMerge();
+   if(this.mergeMode)return this.openMergeDialog();
    if(!this.onAddLayer())this.start("new");
    return true;
   }
@@ -236,10 +305,8 @@
     }
    const help=this.el("layersReorderHelp");
    if(help){
-    const target=layers.find(layer=>layer.id===this.mergeTargetId);
-    help.textContent=!this.mergeMode?"1 Sek. halten zum Verschieben. Symbol zum Zusammenführen.":
-     target?"Ziel: "+target.name:this.selectedIds.size<2?"Mindestens zwei Ebenen zum Zusammenführen markieren.":
-      "Auf den Namen der Zielebene tippen.";
+    help.textContent=this.mergeMode?"Mindestens zwei Ebenen zum Zusammenführen markieren.":
+     "1 Sek. halten zum Verschieben. Symbol zum Zusammenführen.";
     help.title=help.textContent;
    }
    if(!matches.length){
@@ -265,10 +332,7 @@
      check.setAttribute("aria-label",layer.name+" zum Zusammenführen auswählen");
      check.addEventListener("change",()=>{
       if(check.checked)this.selectedIds.add(id);
-      else {
-       this.selectedIds.delete(id);
-       if(this.mergeTargetId===id)this.mergeTargetId=null;
-      }
+      else this.selectedIds.delete(id);
       this.render();
      });
      circle.append(check);leading.append(circle);
@@ -292,17 +356,16 @@
      grid.append(control);
     }
     const row=this.row({name:layer.name,iconLeft:leading,
-     onChoose:()=>{if(this.mergeMode)this.chooseMergeTarget(id);else this.onChooseLayer(id);},
+     onChoose:()=>{if(!this.mergeMode)this.onChooseLayer(id);},
      selectedMode:this.mode,selectedIndex:index,itemId:id,chooseOnRow:false});
     row.querySelector(".favorite-date").remove();
     row.classList.add("layer-card");
     row.classList.toggle("layer-is-hidden",!layer.visible);
-    row.classList.toggle("layer-merge-target",this.mergeTargetId===id);
     const name=row.querySelector(".favorite-name");
     const nameText=this.doc.createElement("span");
     nameText.className="layer-card-title";nameText.textContent=layer.name;
     name.replaceChildren(nameText);
-    name.disabled=this.mergeMode&&(privateLayer||!this.selectedIds.has(id)||this.selectedIds.size<2);
+    name.disabled=this.mergeMode;
     row.append(grid);
     list.append(row);
     if(!this.mergeMode){
@@ -329,7 +392,7 @@
    const add=this.el("addLayer"),cancel=this.el("layersCloseBottom");
    if(add){
     add.textContent=this.mergeMode?"Zusammenführen":"+ Ebene hinzufügen";
-    add.disabled=!!this.mergeMode&&(!this.mergeTargetId||this.selectedIds.size<2);
+    add.disabled=this.mergeMode&&!this.canChooseMergeTarget();
     add.setAttribute("aria-disabled",String(!!add.disabled));
    }
    if(cancel){

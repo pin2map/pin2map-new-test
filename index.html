@@ -429,15 +429,16 @@
     <div class="favorites-footer"><button id="addLayer" type="button" class="favorites-add">+ Ebene hinzufügen</button><button id="layersCloseBottom" type="button" class="favorites-close-bottom">Abbrechen</button></div>
   </aside>
   <dialog id="layerEditor" aria-labelledby="layerEditorTitle"></dialog>
+  <dialog id="layerMergeDialog" aria-labelledby="layerMergeTitle"></dialog>
   <aside id="settingsPanel" class="panel settings-panel hidden" aria-label="Einstellungen">
 <div class="panel-head settings-header">
  <button id="settingsBack" type="button" class="hidden settings-header-action" aria-label="Zurück"><span data-pin-icon="chevron-left"></span></button>
  <span id="settingsHeadingIcon" data-pin-icon="settings" aria-hidden="true"></span>
- <h2 id="settingsTitle" tabindex="-1">Eigenschaften</h2>
+ <h2 id="settingsTitle" tabindex="-1">Einstellungen</h2>
  <button class="close settings-header-action" data-close="settingsPanel" aria-label="Schließen"><span data-pin-icon="x"></span></button>
 </div>
 <div class="settings-body">
-<nav id="settingsNavigation" aria-label="Eigenschaften">
+<nav id="settingsNavigation" aria-label="Einstellungen">
  <button type="button" id="settingsGeneralTab" aria-controls="settingsGeneralContent"><span data-pin-icon="settings-2"></span><span><strong>Allgemein</strong><small>Projekt, Version und Speicher</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsInterfaceTab" aria-controls="settingsInterfaceContent"><span data-pin-icon="palette"></span><span><strong>Oberfläche</strong><small>Darstellung, Bedienung und Farben</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsGpsTab" aria-controls="settingsGpsContent"><span data-pin-icon="locate"></span><span><strong>Live-GPS</strong><small>Anzeige der zurückgelegten Strecke</small></span><span data-pin-icon="chevron-right"></span></button>
@@ -578,7 +579,7 @@
   </div>
   <h3 class="settings-band settings-static-band">Schlagwort (Anzahl der Objekte)</h3>
   <div id="projectTagUndo" class="hidden" aria-live="polite"></div>
-  <div id="projectTagSettingsList" class="settings-inset settings-block"></div>
+  <div id="projectTagSettingsList" class="project-tag-chips settings-inset settings-block"></div>
   <dialog id="projectTagAction" aria-labelledby="projectTagActionTitle"></dialog>
 </div>
 <div id="settingsObsidianContent" class="settings-detail hidden">
