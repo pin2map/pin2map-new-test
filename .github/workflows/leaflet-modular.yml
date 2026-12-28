@@ -15,11 +15,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify candidate checkout
+        run: python3 scripts/preview-evidence.py checkout
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Syntax checks for active Leaflet application and pure domain
         run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Syntax checks for active Leaflet application and pure domain' --script <<'P2M_CHECK'
           node --check domain/project-model.js
           node --check domain/pin-filter.js
           node --check application/pin-operations.js
@@ -50,30 +56,55 @@ jobs:
           node --check tests/check-future-services.mjs
           node --check tests/check-layer-operations.mjs
           node --check tests/check-layer-view.mjs
+          P2M_CHECK
+
       - name: Pure domain contract tests
-        run: node tests/check-project-model.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Pure domain contract tests' -- node tests/check-project-model.mjs
       - name: Existing database schema remains stable
-        run: node tests/check-project-store.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Existing database schema remains stable' -- node tests/check-project-store.mjs
       - name: Presentation shell regression tests
-        run: node tests/check-ui-shell.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Presentation shell regression tests' -- node tests/check-ui-shell.mjs
       - name: Search results view regression tests
-        run: node tests/check-search-results.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Search results view regression tests' -- node tests/check-search-results.mjs
       - name: UI state and pin editor regression tests
         run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'UI state and pin editor regression tests' --script <<'P2M_CHECK'
           node tests/check-ui-state.mjs
           node tests/check-pin-editor.mjs
+          P2M_CHECK
+
       - name: Pin operations and composed layer/content filters
         run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Pin operations and composed layer/content filters' --script <<'P2M_CHECK'
           node tests/check-pin-filter.mjs
           node tests/check-pin-operations.mjs
           node tests/check-filter-operations.mjs
+          P2M_CHECK
+
       - name: Provider-agnostic routing contracts
-        run: node tests/check-routing-service.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Provider-agnostic routing contracts' -- node tests/check-routing-service.mjs
       - name: Geographic information and watercourse port contracts
-        run: node tests/check-future-services.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Geographic information and watercourse port contracts' -- node tests/check-future-services.mjs
       - name: Layer use cases and view regression tests
         run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Layer use cases and view regression tests' --script <<'P2M_CHECK'
           node tests/check-layer-operations.mjs
           node tests/check-layer-view.mjs
+          P2M_CHECK
+
       - name: Layer dependency contract
-        run: node tests/check-architecture.mjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Layer dependency contract' -- node tests/check-architecture.mjs
+      - name: Archive complete check results and raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs-${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pin2map-checks/
+          if-no-files-found: warn

@@ -56,3 +56,24 @@ Insbesondere bedeutet ein `fetch_commit_workflow_runs`-Ergebnis ohne PR-Runs **n
 - **Offen:** alles, was nicht nachweisbar abgeschlossen ist. Bei reinem Dokumentationsauftrag nur Dokumentspeicherort, Commit und Dokumentationsstatus; keinen App-Deploy als nötig behaupten.
 
 **Ziel:** Weniger redundante GitHub-Actions-Läufe und eine verständlichere Git-Historie bei unverändert strengen Qualitäts- und Sicherheitsgates.
+
+## 7. Verbindliche Prüfstufen und Wiederholungen ab T02
+
+**QUICK** ist die Entwicklungsprüfung für laufende Änderungen und Zwischenkorrekturen. Sie umfasst risikogerecht Syntax, betroffene Node- und Architekturtests, gezielte lokale Browserprüfungen und bei Korrekturen die Reproduktion vor sowie den Positivnachweis nach der Änderung. Die 16 T01-Szenarien dienen als Orientierung. Bei unklarer Tragweite, zentraler Änderung oder Pflicht aus einem Fachvertrag wird der Prüfumfang bis FULL ausgeweitet. Die vollständige Node-Suite bleibt als einfacher Vorprüfungsaufruf verfügbar. Optionale fachliche Gruppen sind zulässig. Zwei verbindliche Stufen genügen.
+
+```bash
+python3 scripts/check-result.py --purpose "Syntax" -- node --check ui/pin-note-editor.js
+python3 scripts/check-result.py --purpose "Notizlinks" --tap -- node --test --test-reporter=tap tests/note-links.test.js
+python3 scripts/check-result.py --purpose "Node suite" --tap -- node --test --test-reporter=tap tests/*.test.js
+python3 scripts/check-result.py --purpose "Architektur" -- node tests/check-architecture.mjs
+PIN2MAP_TEST_URL=http://127.0.0.1:8765/ python3 scripts/check-result.py \
+  --purpose "Mobile Notizen" -- node tests/pin-mobile-note-browser.cjs
+```
+
+Der Browseraufruf setzt den lokal gestarteten Kandidatenserver und die vorhandene Projekt-Playwright-Installation voraus. Bei QUICK kennzeichnet der Ergebnisdatensatz Änderungen an getrackten Dateien am lokalen Prüfstand. `PIN2MAP_CHECK_LOGS` kann auf ein dauerhaftes Verzeichnis außerhalb des Checkouts gesetzt werden.
+
+**FULL** gilt vor jeder technischen Freigabe. Modul-/Node-, Architektur-, Chromium-, WebKit-, visuelle und fachliche Gates, Packaging, Veröffentlichung und HTTPS einschließlich Worker, Cache, Offline und Isolation von Stable, Preview und v388 sind Pflicht wie bisher. Die getrennten GitHub-Workflows `modular-core.yml`, `leaflet-modular.yml`, `geometry-layer-webkit-gate.yml`, `car-routing-preview.yml` und `preview-pages.yml` müssen für den tatsächlichen Kandidaten erfolgreich belegt sein. Fachvertraglich erforderliche Sondergates kommen hinzu. Bei manuellen Läufen den Branch wählen und anschließend in sämtlichen Runs die identische SHA kontrollieren. Aktivierungsbedingungen für reine Dokumentationsänderungen stehen in den jeweiligen YAML-Dateien. Die persönliche Pilot- und physische Geräteabnahme bleiben eigenständig.
+
+**Ergebnisformat.** `scripts/check-result.py` schreibt standardmäßig je Prüfschritt eine JSON-Zeile mit Stufe, Zweck, Soll-/Ist-Commit, Umfang, vorhandenen Fallzahlen, Wandzeit, Werkzeugprofil, Exitcode und Fundort des Rohprotokolls. Beim Fehler folgen höchstens 48 relevante Protokollzeilen. Vollständiges `output.log`, `result.json` und bei gebündelten Prüfungen `command.sh` stehen in `check-logs-<job>-<attempt>`. Playwright-Skripte mit direktem Einstieg haben keinen gemeinsamen Fallreporter. Ihre Fallzahlen werden als unbekannt ausgegeben. Node-TAP mit fehlendem Abschluss, Nullfällen, Fehlern, Abbrüchen oder unerwarteten Skips/TODOs ist ein Fehlschlag. Abgebrochene Jobs können kein lokales Abschlussprotokoll schreiben. Maßgeblich bleiben GitHub-Jobstatus und vertragliche Belege.
+
+**Fehler und Wiederholung.** Zuerst exakten Run, Versuch, fehlgeschlagenen Job und Schritt ermitteln. Den kompakten Fehlerauszug auswerten. Bei zusätzlichem Diagnosebedarf das Rohlog dieses Jobs abrufen, etwa über `gh run view RUN_ID --attempt VERSUCH --job JOB_ID --log-failed` oder das zugehörige Artefakt. Danach bei unverändert gültigem Prüfeingang `gh run rerun RUN_ID --job JOB_ID` nutzen. GitHub startet auch erforderliche Nachfolger. Erfolgreiche Vorgänger bleiben erhalten. Bei neuem Quellstand, falschem/ersetztem Artefakt, abgelaufenem notwendigen Paket oder unklarem Eingang den erforderlichen Umfang frisch ausführen. Fehlende, abgebrochene und unerwartet übersprungene Gates offenhalten. Die Stop-Regel aus AGENTS.md hat Vorrang. T02 führt keinen workflow-übergreifenden Ergebnisersatz ein.

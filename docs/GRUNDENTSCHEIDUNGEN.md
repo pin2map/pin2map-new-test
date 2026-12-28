@@ -1887,6 +1887,8 @@ Dieses Dokument hält die für die neue modulare Basisversion beschlossenen Ents
 
 ## Verbindliche Arbeitsregel – Ein Auftrag endet erst mit nachgewiesener Veröffentlichung und Prüfung (2026-11-10)
 
+**Prüfstufen ab T02:** QUICK steuert die Vorprüfung während der Entwicklung. FULL bleibt vor der technischen Freigabe verpflichtend und bindet alle bestehenden Pflichtgates an den maßgeblichen Commit und die ausgelieferte Vorschau. Die operative Regel steht im [Arbeitsablaufvertrag § 7](ENTWICKLUNGSARBEITSABLAUF_2026-11-15.md#7-verbindliche-prüfstufen-und-wiederholungen-ab-t02).
+
 **Beschlossen:** Ein Anwendungsauftrag ist nicht mit Codeänderung, Commit oder Auslösen eines Workflows abgeschlossen. Der gesamte Auftrag umfasst **Implementierung → technische Prüfungen → Browser-/Regressionstest → Veröffentlichung → Prüfung der tatsächlich ausgelieferten Version**.
 
 1. **Ende-zu-Ende:** Implementierung, Prüfung und Veröffentlichung gehören zusammen. Keine vorzeitige Fertigmeldung nach einem Commit oder während eines noch unbekannten Deployments.

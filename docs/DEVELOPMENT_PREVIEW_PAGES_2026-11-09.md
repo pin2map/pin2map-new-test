@@ -12,13 +12,13 @@
 
 ## So funktioniert die Veröffentlichung
 
-`.github/workflows/preview-pages.yml` reagiert auf Pushes in den Entwicklungszweig (außer reinen docs-/tests-Änderungen) und lässt zunächst Syntax-, Node- und Architekturprüfungen laufen. Anschließend:
+`.github/workflows/preview-pages.yml` startet bei Pushes auf `feature/leaflet-modular-core` außer reinen Änderungen an `docs/**` und `AGENTS.md`. Er ist auf diesem Branch auch manuell auslösbar. Workflow und Git-Checkout binden alle Kandidatenjobs an die Ausführungs-SHA.
 
-1. Checkt **main** in `site-root/` aus – für den bisherigen Website-Startpfad.
-2. Checkt den Entwicklungszweig separat nach `preview-source/` aus.
-3. Kopiert die Entwicklungsvorschau nach `site-root/preview/`.
-4. Isoliert nur **in der veröffentlichten Vorschaukopie** die Datenhaltung und PWA-Caches: Datenbank `pin2map-new-preview-v1`, App-Shell `pin2map-preview-vNN`, eigene Tile-/Metadaten-Caches.
-5. Veröffentlicht das Gesamtpaket als **eine** GitHub-Pages-Site und teilt sich die `pages`-Concurrency-Sperre mit dem alten main-Workflow.
+1. `webkit-geometry-preflight` führt lokale Chromium-/WebKit- und visuelle Pflichtprüfungen aus.
+2. `build` prüft Syntax, Node und Architektur. Er pinnt Stable/main und die historische v388-Quelle und verpackt den Kandidaten als isolierte Preview. Er erzeugt die Liste der Paket-Prüfsummen mit Kandidat, Stable, v388, Run, Build-Versuch und Workerkennung. Das Prüfsummenmanifest `preview/release-evidence.json` liegt außerhalb des App-Shell-Precaches. Sein SHA-256 und der Name des in demselben Job archivierten Pages-Pakets werden als Job-Outputs weitergegeben.
+3. `deploy` veröffentlicht genau dieses Paket über GitHub Pages. Vor dem Deploy prüft er den aktuellen Feature- und Stable-Ref gegen die festgehaltenen SHA. Der Preview-Concurrency-Schlüssel serialisiert Feature-Releases und bricht überholte Läufe ab. Der unveränderte Main-Workflow hat eine eigene Concurrency-Gruppe.
+4. `chromium-postpublish` und `webkit-geometry-postpublish` prüfen nach Deploy die ausgelieferte Identität sowie die bestehenden Live-, Isolations- und visuellen Gates. `routing-postpublish` hängt ebenfalls von Build und erfolgreichem Deploy ab. Jede Live-Nachprüfung vergleicht das Manifest mit dem Digest ihres Build-Jobs und die benötigten Auslieferungsbytes mit dem Manifest. Am Ende wird der ausgelieferte Manifeststand erneut geprüft.
+5. `release-check` erfordert Erfolg aller Pages-Pflichtjobs. Bei einem reinen Live-Fehler kann der betroffene Job auf derselben Auslieferung wiederholt werden. Ändert sich der Inhalt oder fehlt der Build-/Deploynachweis, muss das Gate fehlschlagen. Kompakte Schritte und vollständige Protokolle stehen getrennt zur Verfügung.
 
 Weder `main` noch die Referenzen noch die Entwicklungs-App selbst müssen dafür umgeschrieben werden. Vorhandene Pins im bisherigen Website-Pfad liegen in der Datenbank `pin2map-new-v1` und werden durch die Vorschau nicht überschrieben.
 
@@ -28,7 +28,7 @@ GitHub Pages kennt pro Repository nur eine Website. Die zwei URLs sind also **un
 
 **Bei späteren Pushes nach main** startet dessen bestehender Pages-Workflow und veröffentlicht ausschließlich `main`; dabei würde `/preview/` vorübergehend verschwinden. In diesem Fall genügt ein erneuter manueller Lauf von **Deploy modular development preview alongside stable site**, der die Vorschau wieder neben main veröffentlicht. Ein dauerhafterer Doppel-Publishing-Workflow auf main kann später unabhängig geprüft werden; main wird jetzt bewusst nicht geändert.
 
-Der neue Veröffentlichungsworkflow führt Node- und Architekturtests aus, aber keinen echten Chromium-Test im selben Job. Der bereits vorhandene separate Chromium-Gate `Modular core checks` bleibt für die fachliche Freigabe maßgeblich.
+Das separate Chromium-Gate `Modular core checks` bleibt als eigener Bestandteil von FULL erforderlich. [Arbeitsablaufvertrag](ENTWICKLUNGSARBEITSABLAUF_2026-11-15.md#7-verbindliche-prüfstufen-und-wiederholungen-ab-t02)
 
 Ein erfolgreicher Workflowlauf und ein echter HTTPS-Aufruf der Vorschau müssen vor der ersten Mobilgeräteprüfung nachgewiesen werden. **Bis dahin ist die URL eine vorgesehene Adresse, keine bestätigte Live-Adresse.**
 
@@ -47,7 +47,7 @@ Maßgeblich ist die Arbeitsregel in docs/GRUNDENTSCHEIDUNGEN.md („Ein Auftrag 
 - Die konkrete Funktion auf der **veröffentlichten Preview** in einem echten Browser getestet, mit relevantem mobilem und weitem Viewport sowie Regression bestehender Funktionen.
 - Abschlussmeldung mit Version, Commit, URL, tatsächlichen Tests und nicht nachgewiesenen Geräteprüfungen. Bei fehlendem Deployment-/Live-Nachweis bleibt der Auftrag offen.
 
-**Aktualisierung einer früheren Aussage:** Der Preview-Workflow umfasst inzwischen nach Deployment HTTPS-Asset-Kontrollen und den Chromium-Browserstarttest tests/preview-live-smoke.cjs. Die oben stehende ältere Aussage, er führe keinen Chromium-Test im selben Job aus, ist daher **überholt**. Ein UI-Auftrag erfordert darüber hinaus einen passenden konkreten Interaktions-/Geometrietest.
+Der Chromium-Browserstarttest `tests/preview-live-smoke.cjs` läuft nach dem Deployment. Ein UI-Auftrag erfordert zusätzlich den passenden konkreten Interaktions-/Geometrietest.
 
 **Umgebungen:** Stable/main unter /, modulare Entwicklung aus feature/leaflet-modular-core unter /preview/, unveränderliche reference/*-Branches als Rücksetzpunkte. Ein Preview-Deploy ist keine Main-Freigabe. Leere PR-Workflow-Ergebnisse belegen weder Erfolg noch Fehlschlag eines Push-Deployments.
 

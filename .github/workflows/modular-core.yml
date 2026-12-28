@@ -11,23 +11,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify candidate checkout
+        run: python3 scripts/preview-evidence.py checkout
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - name: Syntax-check JavaScript modules
         run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Syntax-check JavaScript modules' --script <<'P2M_CHECK'
           find domain application adapters ui -name '*.js' -print0 | xargs -0 -n1 node --check
           node --check app.js
           node --check map-adapter-leaflet.js
           node --check sw.js
+          P2M_CHECK
+
       - name: Run modular tests
-        run: node --test tests/*.test.js
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Run modular tests' --tap -- node --test --test-reporter=tap tests/*.test.js
+      - name: Exercise CI provenance and compact failure reporting in isolation
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose "CI infrastructure regressions" -- python3 scripts/test-release-evidence.py
+      - name: Archive complete check results and raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs-${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pin2map-checks/
+          if-no-files-found: warn
 
   chromium-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify candidate checkout
+        run: python3 scripts/preview-evidence.py checkout
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -51,46 +75,54 @@ jobs:
           cat /tmp/pin2map-server.log
           exit 1
       - name: Verify area URL popup placement in actual Chromium viewports
-        run: node tests/geometry-popup-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify area URL popup placement in actual Chromium viewports' -- node tests/geometry-popup-browser.cjs
       - name: Test shared object dialog interactions and real button geometry
-        run: node tests/object-dialog-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Test shared object dialog interactions and real button geometry' -- node tests/object-dialog-browser.cjs
       - name: Verify shared Favorites and Layers list dialogs in Chromium
-        run: node tests/list-dialog-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify shared Favorites and Layers list dialogs in Chromium' -- node tests/list-dialog-browser.cjs
       - name: Verify responsive pin dialog, popup containment and capture visual evidence
-        run: node tests/pin-dialog-visual.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify responsive pin dialog, popup containment and capture visual evidence' -- node tests/pin-dialog-visual.cjs
       - name: Test real browser interactions and offline reload
-        run: node tests/browser-smoke.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Test real browser interactions and offline reload' -- node tests/browser-smoke.cjs
       - name: Verify geometry search, polygons, lakes and rivers in Chromium
-        run: node tests/geometry-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify geometry search, polygons, lakes and rivers in Chromium' -- node tests/geometry-browser.cjs
       - name: Verify actual project/GPX transfer integration and isolated downloads
-        run: node tests/project-transfer-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify actual project/GPX transfer integration and isolated downloads' -- node tests/project-transfer-browser.cjs
       - name: Verify real overlap tap zoom and precise pin choice on desktop iPhone and iPad
-        run: node tests/pin-overlap-browser.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify real overlap tap zoom and precise pin choice on desktop iPhone and iPad' -- node tests/pin-overlap-browser.cjs
       - name: Publish overlap zoom and fallback screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pin-overlap-responsive-screenshots
+          name: pin-overlap-responsive-screenshots-${{ github.run_attempt }}
           path: pin-overlap-artifacts/*.png
           if-no-files-found: ignore
       - name: Publish responsive dialog screenshots for review
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pin-dialog-responsive-screenshots
+          name: pin-dialog-responsive-screenshots-${{ github.run_attempt }}
           path: pin-dialog-visual-artifacts/*.png
           if-no-files-found: ignore
       - name: Save browser failure screenshot
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: chromium-failure-screenshot
+          name: chromium-failure-screenshot-${{ github.run_attempt }}
           path: browser-smoke-failure.png
           if-no-files-found: ignore
-
-
-
-
-
-
-
+      - name: Archive complete check results and raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs-${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pin2map-checks/
+          if-no-files-found: warn

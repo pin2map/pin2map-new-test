@@ -2,13 +2,9 @@ name: Safari/WebKit geometry layer regression (release blocker)
 on:
   push:
     branches: [feature/leaflet-modular-core]
-    paths:
-      - 'tests/geometry-layer-webkit-regression.cjs'
-      - '.github/workflows/geometry-layer-webkit-gate.yml'
-      - 'ui/pin-layer-picker.js'
-      - 'ui/geometry-editor.js'
-      - 'styles.css'
-      - 'sw.js'
+    paths-ignore:
+      - 'docs/**'
+      - 'AGENTS.md'
   workflow_dispatch:
 permissions:
   contents: read
@@ -21,7 +17,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/leaflet-modular-core
+          ref: ${{ github.sha }}
+      - name: Verify candidate checkout
+        run: python3 scripts/preview-evidence.py checkout
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -44,11 +42,19 @@ jobs:
       - name: Mandatory candidate-dialog WebKit and Chromium regression
         env:
           PIN2MAP_TEST_URL: http://127.0.0.1:8765/
-        run: node tests/geometry-layer-webkit-regression.cjs
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'Mandatory candidate-dialog WebKit and Chromium regression' -- node tests/geometry-layer-webkit-regression.cjs
       - name: Preserve actual screenshots (including failed regression)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: safari-webkit-real-18-layer-dialog-evidence
+          name: safari-webkit-real-18-layer-dialog-evidence-${{ github.run_attempt }}
           path: geometry-layer-regression-artifacts/*.png
+          if-no-files-found: warn
+      - name: Archive complete check results and raw logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-logs-${{ github.job }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pin2map-checks/
           if-no-files-found: warn

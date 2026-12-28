@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## T02 · Optimierung der Test- und Freigabeabläufe
+
+T01 ist fachlich abgenommen. T02 führt die verbindlichen Prüfstufen QUICK und FULL, kompakte JSON-Prüfergebnisse mit Rohlog-Artefakten und genaue Kandidaten- und Paketbindung ein. Die lokale Routingprüfung ist vom Pages-Deploy entkoppelt. Build, Deploy und HTTPS-Nachprüfung besitzen getrennte Wiederholungsgrenzen. Die App bleibt für diese Infrastrukturänderung auf v532. [Arbeitsablaufvertrag](ENTWICKLUNGSARBEITSABLAUF_2026-11-15.md#7-verbindliche-prüfstufen-und-wiederholungen-ab-t02)
+
+**Technischer Status:** Noch offen bis zu grünen Gates auf dem T02-Commit und nachgewiesener HTTPS-Auslieferung. Physische Geräteabnahmen und die Schlagwort-Gerätesynchronisation bleiben separat offen. T03 ist die anschließende Validierung und Messung über mindestens zwei vollständige Freigabezyklen. T04 ist optional, T05 zurückgestellt.
+
 ## Gestaltungsvertrag K01, K12 und K14 nach v530
 
 Der Auftraggeber hat die Sollansichten aus `pin2map_Codex_Gestaltungsvertrag_v530.zip` freigegeben. Die Regeln zu Typographie und Aktionen stehen im [Vertrag der Funktions-Buttons](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md). Die fünf gespeicherten Objektarten, die Notizen und die App-weite Chipdarstellung stehen im [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md).
