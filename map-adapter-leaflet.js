@@ -571,7 +571,11 @@
         // their own SVG preview target may cover the map click position.
         if(event.originalEvent&&!this.isMapSurface(event.originalEvent.target)&&
           (event.type==="contextmenu"||!allowNonSurface()))return;
-        if(event.type==="contextmenu")event.originalEvent?.preventDefault();
+        if(event.type==="contextmenu"){
+          const original=event.originalEvent;
+          if(original?._simulated||original?.pointerType==="touch"||original?.sourceCapabilities?.firesTouchEvents)return;
+          original?.preventDefault();
+        }
         callback({lat:event.latlng.lat,lng:event.latlng.lng});
       };
       this.map.on("click",handler);

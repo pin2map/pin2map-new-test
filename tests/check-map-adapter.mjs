@@ -123,6 +123,9 @@ events.contextmenu({type:"contextmenu",latlng:{lat:30,lng:40},originalEvent:{
 assert.equal(nativeContextBlocked,true);
 assert.deepEqual(JSON.parse(JSON.stringify(mapClick)),{lat:30,lng:40});
 events.contextmenu({type:"contextmenu",latlng:{lat:50,lng:60},originalEvent:{target:{closest:()=>true}}});
+events.contextmenu({type:"contextmenu",latlng:{lat:60,lng:70},originalEvent:{
+  _simulated:true,target:{closest:()=>false}
+}});
 assert.deepEqual(JSON.parse(JSON.stringify(mapClick)),{lat:30,lng:40});
 let cancellations=0;
 const unbind=adapter.on('dragstart zoomstart',()=>cancellations++);

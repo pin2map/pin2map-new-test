@@ -815,10 +815,12 @@ const viewports=[
    await page.keyboard.press("Escape");
    }
    if(!view.mobile){
-     // Legacy gestures no longer open the chooser.
      await page.locator("#map").click({button:"right",
        position:{x:90,y:160},force:true});
+     await contextMenu.waitFor({state:"visible"});
+     await page.keyboard.press("Escape");
      assert.equal(await contextMenu.isHidden(),true);
+     // A held primary button and double-click still leave the chooser closed.
      await page.mouse.move(point.x,point.y);
      await page.mouse.down();await page.waitForTimeout(750);await page.mouse.up();
      assert.equal(await contextMenu.isHidden(),true);

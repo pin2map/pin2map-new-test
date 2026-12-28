@@ -44,7 +44,9 @@
       for(const item of controls){
         const {rect:r}=item;
         const radius=Math.min(r.width,r.height)/2;
-        const extension=controls.length>1?Math.min(...controls.filter(o=>o!==item).map(o=>edgeDistance(r,o.rect)/2)):0;
+        // Preserve map gestures across large gaps between independent control groups.
+        const extension=controls.length>1?Math.min(radius/2,
+          ...controls.filter(o=>o!==item).map(o=>edgeDistance(r,o.rect)/2)):0;
         // A wide search action is a capsule. A round button has a single center.
         const axisX=Math.max(r.left+radius,Math.min(x,r.right-radius));
         const axisY=Math.max(r.top+radius,Math.min(y,r.bottom-radius));
