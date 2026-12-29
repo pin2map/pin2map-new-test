@@ -41,3 +41,8 @@ Die navigierbare Einstellungsfamilie behält ihren Kopf von mindestens 58 px mit
 ## Bestätigungsrollen ab v533
 
 Aktive Zustimmung und Speichern, einschließlich Umbenennen und Zusammenführen von Schlagwörtern und der bestätigten Zielebenenwahl, verwenden die gemeinsame grüne Rolle. Ruhe, Maus-Hover und gedrückter Zustand folgen den bestehenden grünen Farbwerten. Deaktivierte Bestätigungen verwenden die gemeinsame graue Rolle. Generische neutrale Regeln treten für diese Rollen zurück. Die Form einer runden Symbolaktion bleibt rund.
+
+
+## Datei- und Suchvorschauaktionen ab v535
+
+Die mittige untere Kartenposition wird kontextabhängig von den grünen Dateiaktionen und den roten Kartenaktionen der Suchvorschau genutzt. Beide Gruppen folgen der zentralen Kreisgröße und dem gemeinsamen Karten-Antippbereich. Die enge Ausnahme von Regel 3 gilt nur für den Wechsel in und aus der sichtbaren Suchvorschau. Position, Symbole und Sichtbarkeit sind im [Kartensteuerungsvertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#dateiaktionen-ab-v535) und im [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#kartenaktionen-und-suchfeld-ab-v535) festgelegt.

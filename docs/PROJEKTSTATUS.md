@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## v535 · Suchfeld und mittlere Kartenaktionen
+
+Der Korrekturauftrag K01–K04 baut auf dem abgenommenen v534 auf. Chromium und WebKit reproduzieren den hellblauen Streifen am rechten Rand des fokussierten Eingabefelds. Der gemeinsame 3-px-Fokusrahmen mit 2 px Abstand wird von der Suchkapsel abgeschnitten. Die Eingabe behält den sichtbaren Cursor und das vorhandene Lösch-X. Der Exportstarter übernimmt `download` aus dem Exportdialog. Datei- und Suchvorschauaktionen teilen sich abhängig von der sichtbaren Vorschau die mittlere Kartenposition. [Kartensteuerungsvertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#dateiaktionen-ab-v535) · [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#kartenaktionen-und-suchfeld-ab-v535)
+
+Die technische Freigabe und die anschließende Owner-Abnahme stehen aus.
+
 ## v534 · Dateibasierte Projektsynchronisation
 
 Der Stand aus v533 ist abgenommen. v534 führt die lokale Datei-Synchronisation mit stabilen Identitäten, Datensatzfassungen und Löschvermerken ein. Versionsformat, Zusammenführungen und Geräteabgrenzung stehen in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#dateibasierte-projektsynchronisation-ab-v534) und [Modulverträgen](MODULARCHITEKTUR.md#dateibasierte-projektsynchronisation-ab-v534). Die Dateiaktionen wurden getrennt. Die getrennte Löschaktion unter „Mein Projekt“ setzt das aktuelle lokale Projekt zurück.

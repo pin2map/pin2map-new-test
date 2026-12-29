@@ -22,8 +22,8 @@
    this.keepObjects.checked=this.initiallyKeepObjects;
    this.keepObjects.addEventListener("change",()=>this.onKeepObjects(this.keepObjects.checked));
    this.actions=this.element("div","guided-map-actions hidden");
-   this.moveButton=this.button("Treffer verschieben",()=>this.onMoveMatches?.(),"guided-move-matches");
-   this.moveButton.prepend(this.icon("layers-arrow-down"));
+   this.moveButton=this.iconButton("Treffer verschieben","layers-arrow-down",()=>this.onMoveMatches?.());
+   this.moveButton.classList.add("guided-move-matches");
    this.moveButton.hidden=true;
    this.actions.append(this.iconButton("Suchansicht verwerfen","x",()=>this.end(false)),
     this.moveButton,this.iconButton("Kartenansicht behalten","check",()=>this.end(true)));

@@ -83,3 +83,10 @@ Die geführte Suche öffnet sich beim nativen Fokus des vorhandenen Suchfelds. B
 Die Schlagwortverwaltung zählt eindeutige Objekte pro Sammlung und ID. Seit v533 schließt „Objekte anzeigen“ die Einstellungen und zeigt sämtliche zugehörigen Objekte direkt als eingepasste Such-Kartenansicht. Die Vorschau berücksichtigt ausgeblendete Ebenen temporär und belässt deren gespeicherte Sichtbarkeit. X verwirft die Kartenansicht, der Haken übernimmt sie. Beide Aktionen beenden die Hervorhebung. „Treffer verschieben“ öffnet ausdrücklich die Zielebenenauswahl mit Filter, Einzelauswahl und optionaler neuer Ebene. Erst „Verschieben“ übernimmt die Zuordnungen und schließt die Vorschau bei unverändertem Kartenausschnitt. Ein normaler Ebenenklick führt die übliche Ebenenaktion aus.
 
 Die direkte Löschung eines einzelnen ungenutzten Schlagworts bietet in der Schlagwortverwaltung für 15 Sekunden „Rückgängig“ an. Die Aktion stellt Namen und ID im selben Projekt über die reguläre Schlagwort-Persistenz wieder her. Für verwendete Schlagwörter und Sammellöschungen gelten die jeweiligen Bestätigungsabläufe.
+
+
+## Kartenaktionen und Suchfeld ab v535
+
+Die Kartenvorschau der geführten Suche hat mittig an der gemeinsamen unteren Kartenkante gleich große runde Aktionen für Verwerfen, Treffer verschieben und Behalten. Verwerfen und Behalten verwenden das Rot des Abbruch-X in der Suchleiste mit weißen Symbolen. Treffer verschieben zeigt ausschließlich `layers-arrow-down` in demselben Rot auf aufgehellter Fläche. Die zugängliche Bezeichnung bleibt erhalten. Die gemeinsamen erweiterten Antippflächen gelten auch für diese Gruppe. Die grünen Dateiaktionen geben den Bereich frei, solange die Kartenaktionen der Suchvorschau angezeigt werden.
+
+Die Suchkapsel behält ihre Geometrie und das eigene Lösch-X. Ihre Texteingabe verwendet einen blauen Cursor und setzt den allgemeinen äußeren Fokusrahmen aus, dessen abgeschnittener Rand bisher als Streifen neben dem Lösch-X erschien.

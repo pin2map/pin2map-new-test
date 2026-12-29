@@ -29,14 +29,21 @@ async function screen(browser,engine,size){
     if(baseline){
       await page.goto(baseline);await ready(page);
       reference=await page.locator("#transferButton").boundingBox();
-      await shot(page,engine,size,"v533-Kartenbuttons");
+      await shot(page,engine,size,"v534-Kartenbuttons");
     }
     await page.goto(base);await ready(page);
     const importButton=page.locator("#transferButton"),exportButton=page.locator("#transferExportButton");
     const a=await importButton.boundingBox(),b=await exportButton.boundingBox();
-    if(reference)assert.deepEqual(a,reference);
-    assert.equal(a.width,b.width);assert.equal(a.height,b.height);assert.equal(a.x,b.x);
-    assert.equal(b.y-(a.y+a.height),8);
+    if(reference)assert.deepEqual([a.width,a.height],[reference.width,reference.height]);
+    assert.equal(a.width,b.width);assert.equal(a.height,b.height);
+    assert.equal((a.x+b.x+b.width)/2,width/2);
+    assert.equal(b.x-(a.x+a.width),a.width);
+    for(const locator of [page.getByRole("button",{name:"Alle sichtbaren Pins anzeigen"}),page.locator("#favoritesButton")]){
+      const other=await locator.boundingBox();
+      assert.equal(a.y,other.y);assert.equal(b.y,other.y);
+    }
+    assert.equal(await importButton.getAttribute("data-pin-icon"),"square-arrow-right-enter");
+    assert.equal(await exportButton.getAttribute("data-pin-icon"),"download");
     assert.ok(b.y+b.height<height);
     for(const button of [importButton,exportButton]){
       const info=await button.evaluate(element=>{
@@ -53,7 +60,7 @@ async function screen(browser,engine,size){
         assert.ok(!overlap(a,other)&&!overlap(b,other),JSON.stringify({size,selector,a,b,other}));
       }
     }
-    await shot(page,engine,size,"v534-Kartenbuttons");
+    await shot(page,engine,size,"v535-Kartenbuttons");
     // All supported profiles use the real launcher path, including the expanded hit region.
     const action=width<1000?page.touchscreen.tap.bind(page.touchscreen):page.mouse.click.bind(page.mouse);
     await action(a.x-1,a.y+a.height/2);
@@ -61,7 +68,27 @@ async function screen(browser,engine,size){
     await page.locator("#transferClose").click();
     await action(b.x-1,b.y+b.height/2);
     assert.equal(await page.locator("#transferTitleText").textContent(),"Exportieren");
+    const paths=locator=>locator.evaluate(el=>el.querySelector("svg").innerHTML);
+    assert.equal(await paths(exportButton),await paths(page.locator("#transferTitleIcon")));
     await page.locator("#transferClose").click();
+
+    const input=page.locator("#searchInput"),clear=page.locator("#searchClear");
+    await input.click();
+    await page.keyboard.type("Stuttgart");
+    const focusedBox=await input.boundingBox();
+    assert.equal(await input.inputValue(),"Stuttgart");
+    assert.deepEqual(await input.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return [el===document.activeElement,css.outlineStyle,css.caretColor];
+    }),[true,"none","rgb(23, 100, 191)"]);
+    await shot(page,engine,size,"v535-Suchfeld-Fokus");
+    await input.blur();
+    assert.deepEqual(await input.boundingBox(),focusedBox);
+    assert.equal(await input.evaluate(el=>getComputedStyle(el).outlineStyle),"none");
+    await shot(page,engine,size,"v535-Suchfeld-ohne-Fokus");
+    await clear.click();
+    assert.equal(await input.inputValue(),"");
+
     await page.locator("#settingsButton").click();await page.locator("#settingsGeneralTab").click();
     const remove=page.getByRole("button",{name:"Projekt löschen",exact:true});
     await remove.scrollIntoViewIfNeeded();

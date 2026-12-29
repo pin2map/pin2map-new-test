@@ -54,16 +54,56 @@ async function exercise(page,engine,width,height){
  assert.equal(await page.locator("#settingsPanel").isVisible(),false);
  await page.locator(".pin-marker").waitFor();
  const move=actions.getByRole("button",{name:"Treffer verschieben"});
+ const cancel=actions.getByRole("button",{name:"Suchansicht verwerfen"});
+ const accept=actions.getByRole("button",{name:"Kartenansicht behalten"});
+ const transfer=page.locator("#transferButton,#transferExportButton");
  const boxes=await actions.locator("button").evaluateAll(nodes=>nodes.map(node=>{
   const box=node.getBoundingClientRect(),style=getComputedStyle(node);
-  return {height:box.height,y:box.y+box.height/2,radius:style.borderTopLeftRadius,
+  return {x:box.x,y:box.y,width:box.width,height:box.height,radius:style.borderRadius,
+   bg:style.backgroundColor,ink:style.color,
    hit:node.contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2))};
  }));
+ const standard=await page.locator("#favoritesButton").boundingBox();
  assert.equal(boxes.length,3);
- assert.ok(boxes.every(box=>box.height===48&&box.y===boxes[0].y&&box.hit),JSON.stringify(boxes));
- assert.equal(boxes[1].radius,"24px");
+ assert.ok(boxes.every(box=>box.width===standard.width&&box.height===standard.height&&box.y===standard.y&&box.radius==="50%"&&box.hit),JSON.stringify(boxes));
+ assert.equal((boxes[0].x+boxes[2].x+standard.width)/2,width/2);
+ assert.equal(boxes[1].x-boxes[0].x,boxes[2].x-boxes[1].x);
+ assert.equal(await move.innerText(),"");
+ assert.equal(await move.locator("svg").count(),1);
+ const red=await page.locator("#searchClear").evaluate(el=>{
+  document.body.classList.add("object-search-mode");
+  const colour=getComputedStyle(el.querySelector("span")).backgroundColor;
+  document.body.classList.remove("object-search-mode");
+  return colour;
+ });
+ assert.ok([boxes[0],boxes[2]].every(box=>box.bg===red&&box.ink==="rgb(255, 255, 255)"));
+ assert.ok(boxes[1].bg!==red&&boxes[1].ink===red);
+ assert.deepEqual(await transfer.evaluateAll(nodes=>nodes.map(el=>{
+  el.focus();
+  return [el.getClientRects().length,el===document.activeElement];
+ })),[[0,false],[0,false]]);
  await screenshot("Treffer verschieben",actions);
- await move.click();
+ await screenshot("Kartenvorschau-v535",page);
+ const tap=touch?page.touchscreen.tap.bind(page.touchscreen):page.mouse.click.bind(page.mouse);
+ const edgeTap=async button=>{
+  const r=await button.boundingBox();
+  const point=[r.x-1,r.y+r.height/2];
+  assert.ok(await page.evaluate(([x,y])=>!!document.elementFromPoint(x,y)?.closest("#map"),point));
+  await tap(...point);
+ };
+ const reopen=async()=>{
+  await page.locator("#settingsButton").click();await page.locator("#settingsTagsTab").click();
+  await page.getByRole("button",{name:"Testschlagwort · 1 Objekte"}).click();
+  await tagDialog.getByRole("button",{name:"1 Objekte anzeigen"}).click();
+  await actions.waitFor();
+ };
+ for(const button of [cancel,accept]){
+  await edgeTap(button);
+  await actions.waitFor({state:"hidden"});
+  assert.equal(await transfer.evaluateAll(nodes=>nodes.every(el=>el.getClientRects().length)),true);
+  await reopen();
+ }
+ await edgeTap(move);
  const target=page.getByRole("dialog",{name:"Objekte verschieben"});
  assert.equal(await target.getByRole("button",{name:"Verschieben",exact:true}).isEnabled(),false);
  await target.getByRole("searchbox").fill("Privat");
@@ -81,6 +121,7 @@ async function exercise(page,engine,width,height){
  await target.getByRole("radio",{name:"Privat"}).check();
  await target.getByRole("button",{name:"Verschieben",exact:true}).click();
  await actions.waitFor({state:"hidden"});
+ assert.equal(await transfer.evaluateAll(nodes=>nodes.every(el=>el.getClientRects().length)),true);
  await page.waitForFunction(async()=>{
   const store=await Pin2MapIndexedDBProjectStore.open();
   try{

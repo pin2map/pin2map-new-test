@@ -913,8 +913,11 @@ body.pin-note-editor-open{overflow:hidden}
 body.pin-open #refreshButton.refresh-map-button{display:none!important}
 
 
+:root{--p2m-search-action-red:#c92f39}
+
 /* Explicit search clear button: native WebKit search cancellation varies on mobile.
    Own the appearance once, without changing the existing search ring/tap contract. */
+#app #searchInput{caret-color:#1764bf}
 #app #searchInput::-webkit-search-cancel-button{
   -webkit-appearance:none;appearance:none;display:none;
 }
@@ -1089,7 +1092,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 /* ================================================================
    BINDING DESIGN RULE – ALL ROUND CONTROLS ON THE MAP SURFACE
    The rule applies automatically to direct #app overlay buttons and
-   Leaflet's map-control buttons; it explicitly EXCLUDES #searchForm
+   Leaflet's map-control buttons and guided map actions. It excludes #searchForm
    and every dialog/panel/menu. Future map controls must be added as
    direct overlay buttons or Leaflet controls to inherit this contract.
    No per-button visual exceptions without explicit product approval.
@@ -1102,6 +1105,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-map-control-shadow:0 2px 8px #12253a36;
   --p2m-map-control-pressed:#c9e1ff;
 }
+#app .guided-map-actions > button:not([hidden]),
 :is(#app > button, #app #map .leaflet-control button){
   --p2m-button-size:var(--p2m-map-circle-size)!important;
   box-sizing:border-box!important;
@@ -1124,10 +1128,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   line-height:1!important;
   -webkit-tap-highlight-color:transparent;
 }
+#app .guided-map-actions > button:not([hidden]):is(:hover,:focus,:focus-visible,[aria-expanded="true"],[aria-pressed="true"],.is-off),
 :is(#app > button, #app #map .leaflet-control button):is(:hover,:focus,:focus-visible,[aria-expanded="true"],[aria-pressed="true"],.is-off){
   background:var(--p2m-map-control-bg)!important;
   color:var(--p2m-map-control-ink)!important;
 }
+#app .guided-map-actions > button:not([hidden]):is(:active,.p2m-map-tap-flash):not([aria-expanded="true"]),
 :is(#app > button, #app #map .leaflet-control button):is(:active,.p2m-map-tap-flash):not([aria-expanded="true"]){
   background:var(--p2m-map-control-pressed)!important;
   color:var(--p2m-map-control-ink)!important;
@@ -2551,13 +2557,11 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 
 
 
-/* Project transfer launcher shares the established top-left corner geometry.
-   It sits immediately beneath Properties, without shifting any existing UI. */
+/* Center the file actions with one map-control diameter of space between them. */
 #app .transfer-map-button.p2m-icon-control{
   position:absolute;
-  left:var(--p2m-top-corner-inset,12px);right:auto;
-  top:calc(var(--p2m-top-corner-offset,12px) + var(--p2m-transfer-row,1) * (var(--p2m-map-circle-size,44px) + 8px) + env(safe-area-inset-top,0px));
-  bottom:auto;transform:none;
+  left:calc(50% + var(--p2m-transfer-offset) * var(--p2m-map-circle-size));right:auto;
+  top:auto;bottom:var(--p2m-bottom-control-baseline);transform:none;
   display:grid;place-items:center;
   width:var(--p2m-map-circle-size,44px);height:var(--p2m-map-circle-size,44px);
   border-radius:50%;border:1px solid #9badbe;
@@ -2567,7 +2571,11 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   --p2m-map-control-ink:#fff;
   padding:0;z-index:1400;cursor:pointer;
 }
-#app #transferExportButton{--p2m-transfer-row:2}
+#app #transferButton{--p2m-transfer-offset:-1.5}
+#app #transferExportButton{--p2m-transfer-offset:.5}
+#app#app:has(> .guided-map-actions:not(.hidden)) > .transfer-map-button.p2m-icon-control{
+  display:none!important;
+}
 #app .transfer-map-button.p2m-icon-control[aria-expanded="true"]{
   --p2m-map-control-bg:#216e3d;
 }
@@ -2664,7 +2672,7 @@ body.pin-open #app #transferPanel{display:none}
 #app .object-search-dates{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;width:100%}
 #app .object-search-date{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:42px;padding:6px 4px;border:1px solid #b6c7da;border-radius:9px;background:#f4f7fa;color:#243b54;font:600 12px/1.2 system-ui,sans-serif;cursor:pointer}
 #app .object-search-date .p2m-lucide{width:16px;height:16px;flex-shrink:0}
-body.object-search-active #app #searchClear.search-clear span{background:#c92f39}
+body.object-search-active #app #searchClear.search-clear span{background:var(--p2m-search-action-red)}
 body.object-search-active #app #searchButton.p2m-icon-control{
   --p2m-button-bg:#c92f39;--p2m-button-border:#c92f39;--p2m-button-ink:#fff;
 }
@@ -2716,7 +2724,7 @@ body.object-search-active #app #searchButton.p2m-icon-control .p2m-lucide{color:
   width:22px;height:22px;color:#fff;stroke:#fff;stroke-width:3;
 }
 #app .object-search-exit:focus-visible{outline:2px solid #c92f39;outline-offset:3px}
-body.object-search-mode #app #searchClear.search-clear span{background:#c92f39}
+body.object-search-mode #app #searchClear.search-clear span{background:var(--p2m-search-action-red)}
 body.object-search-mode #app .topbar .search #searchButton.p2m-icon-control{
   --p2m-button-bg:#c92f39;--p2m-button-ink:#fff;
 }
@@ -2833,9 +2841,6 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
 #app #searchClear.search-clear{
   display:inline-flex;flex:0 0 30px;min-width:30px;max-width:30px;
   width:30px;height:40px;order:2;
-}
-body.object-search-mode #app #searchClear.search-clear span{
-  background:#c92f39;
 }
 /* Exactly three search-extension options on one horizontal line. */
 #app #searchTypeMenu.object-search-mode .object-search-options{
@@ -3946,21 +3951,20 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #app .guided-external button[data-search-type="river"]{color:#0B548E;background:#E0EAFF;border-color:#acc6ed}
 .guided-external button svg,.guided-external button img{width:18px;height:18px}
 .guided-map-actions{position:absolute;z-index:1101;left:50%;transform:translateX(-50%);
-  bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;gap:clamp(6px,3vw,20px);align-items:center}
-#app .guided-map-actions button{display:grid;place-items:center;width:48px;height:48px;
-  border:1px solid #b5c3d0;border-radius:50%;padding:0;background:#fff;color:#c82f3b;box-shadow:var(--shadow)}
-#app .guided-map-actions button:last-child{color:#238344}
-#app .guided-map-actions button.guided-move-matches{
- display:inline-flex;align-items:center;justify-content:center;gap:8px;
- width:min(242px,calc(100vw - 130px));border-radius:24px;
- color:#253a4b;font:700 14px/1.2 system-ui;white-space:nowrap;
+  bottom:var(--p2m-bottom-control-baseline);display:flex;gap:12px;align-items:center;pointer-events:none}
+#app .guided-map-actions > button{
+  pointer-events:auto;
+  --p2m-map-control-bg:var(--p2m-search-action-red);
+  --p2m-map-control-border:var(--p2m-search-action-red);
+  --p2m-map-control-ink:#fff;
+  --p2m-map-control-pressed:color-mix(in srgb,var(--p2m-search-action-red) 85%,black);
 }
-#app .guided-map-actions button.guided-move-matches[hidden]{display:none}
-#app .guided-map-actions button.guided-move-matches svg{flex:0 0 21px;stroke-width:1.8}
-@media (hover:hover) and (pointer:fine){
- #app .guided-map-actions button.guided-move-matches:hover{background:#cfe4fd;border-color:#1764bf}
+#app .guided-map-actions > .guided-move-matches{
+  --p2m-map-control-bg:color-mix(in srgb,var(--p2m-search-action-red) 15%,white);
+  --p2m-map-control-ink:var(--p2m-search-action-red);
+  --p2m-map-control-pressed:color-mix(in srgb,var(--p2m-search-action-red) 28%,white);
 }
-#app .guided-map-actions button.guided-move-matches:active{background:#253a4b;color:#fff}
+#app .guided-map-actions > .guided-move-matches svg{stroke-width:1.8}
 #layerMergeDialog .layer-target-rows{display:grid;gap:5px}
 #layerMergeDialog .layer-target-rows label span:last-child{overflow-wrap:anywhere}
 .guided-map-actions svg{stroke-width:3}
@@ -4371,7 +4375,7 @@ dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--
  font-size:var(--ui-label-size);font-weight:700;
 }
 :is(#app,dialog,.pin-note-editor) :is(button,input,select,textarea,[contenteditable=true]):not(
- .pin-note-editor.is-note-writing > .note-link-field,.guided-category-close):focus-visible{
+ .pin-note-editor.is-note-writing > .note-link-field,.guided-category-close,:where(#searchInput)):focus-visible{
  outline:3px solid #8bb8ec;outline-offset:2px;
 }
 @media(hover:hover) and (pointer:fine){
@@ -4417,15 +4421,6 @@ dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--
   color:var(--dialog-button-text);
   overflow-wrap:anywhere;
   font-size:var(--ui-label-size);
-}
-
-@media(max-width:390px){
- #app .guided-map-actions{gap:6px}
- #app .guided-map-actions button.guided-move-matches{
-  width:calc(100vw - 220px);gap:4px;
-  font-size:12px;white-space:normal;
- }
- #app .guided-map-actions button.guided-move-matches svg{flex-basis:16px}
 }
 
 #layerMergeDialog .layer-target-form legend{font-weight:400}
