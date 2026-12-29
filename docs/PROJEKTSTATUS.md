@@ -20,7 +20,7 @@
 
 ## v536 · Visueller Markdown-Editor für Objekt-Notizen
 
-Auftrag auf Basis des abgenommenen v535. Der Owner hat die einzeilige Leiste mit Ausblendfolge Inline-Code, Kursiv, horizontale Linie bei Platzmangel bestätigt. Die gemeinsame Komponente deckt Pin, Fläche, See, Fluss und Track ab. Bestehende Notizen bleiben bei reiner Anzeige bytegleich. Die transaktionale Bearbeitung verwendet lokal paketiertes ProseMirror und eine CommonMark-Grammatik mit Originalquellbereichen. Das vorhandene Speicher- und Synchronisationsschema bleibt maßgeblich. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v536--visuelle-markdown-notizen) · [Architektur](MODULARCHITEKTUR.md#v536--visuelle-objekt-notizen-technikauswahl)
+Auftrag auf Basis des abgenommenen v535. Der Owner hat die einzeilige Leiste mit Ausblendfolge Inline-Code, Kursiv, horizontale Linie bei Platzmangel bestätigt. „Datum“ steht direkt links von „Schließen“ in der Titelzeile. Die bisherige Zeitschaltfläche entfällt. Die gemeinsame Komponente deckt Pin, Fläche, See, Fluss und Track ab. Bestehende Notizen bleiben bei reiner Anzeige bytegleich. Die transaktionale Bearbeitung verwendet lokal paketiertes ProseMirror und eine CommonMark-Grammatik mit Originalquellbereichen. Das vorhandene Speicher- und Synchronisationsschema bleibt maßgeblich. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v536--visuelle-markdown-notizen) · [Architektur](MODULARCHITEKTUR.md#v536--visuelle-objekt-notizen-technikauswahl)
 
 Der Stand befindet sich in der technischen Prüfung. Owner-Abnahme und native iOS-Gerätetests stehen aus.
 

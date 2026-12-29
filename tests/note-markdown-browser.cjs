@@ -165,6 +165,11 @@ async function verify(browser,engine,width,height){
   assert.equal(await field.getAttribute("contenteditable"),"true");
   assert.equal(await panel.getByRole("button",{name:"Ändern",exact:true}).count(),0);
   assert.equal(await panel.getByRole("button",{name:"Fertig",exact:true}).count(),0);
+  assert.equal(await panel.getByRole("button",{name:"Zeit",exact:true}).count(),0);
+  const dateBox=await panel.locator("header").getByRole("button",{name:"Datum",exact:true}).boundingBox();
+  const closeBox=await panel.locator("header").getByRole("button",{name:"Schließen",exact:true}).boundingBox();
+  assert.equal(dateBox.y,closeBox.y);
+  assert.equal(closeBox.x-dateBox.x-dateBox.width,8);
   assert.equal(await field.locator("code").textContent(),"Code");
   assert.equal(await field.locator("hr").count(),1);
   assert.equal(await field.locator("script,img[src]").count(),0);

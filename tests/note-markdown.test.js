@@ -30,7 +30,7 @@ test("a changed line preserves verbatim source and explicit link metadata in oth
   ...range,start:range.start+4,end:range.end+4
  }))});
 });
-test("date and time insert at the actual caret or replace the chosen range",()=>{
+test("the date inserts at the actual caret or replaces the chosen range",()=>{
  const state=EditorState.create({schema,doc:schema.nodeFromJSON(markdown.parse("Zeile eins\nZeile zwei"))});
  const tr=state.tr.setSelection(TextSelection.create(state.doc,7,11)).insertText("12.11.2026");
  assert.equal(markdown.serialize(tr.doc.toJSON()).note,"Zeile 12.11.2026\nZeile zwei");

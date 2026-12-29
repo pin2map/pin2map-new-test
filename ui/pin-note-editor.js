@@ -67,11 +67,9 @@
         return {kind,button};
       });
       editor.append(toolbar);
-      for(const [id,kind] of [["pinNoteInsertDate","date"],["pinNoteInsertTime","time"]]){
-        const button=this.el(id);
-        button.addEventListener("pointerdown",event=>event.preventDefault());
-        button.addEventListener("click",()=>this.insert(kind));
-      }
+      const date=this.el("pinNoteInsertDate");
+      date.addEventListener("pointerdown",event=>event.preventDefault());
+      date.addEventListener("click",()=>this.insertDate());
       this.el("pinNoteEditorDone").addEventListener("click",()=>this.close());
       doc.addEventListener("pointerdown",event=>{
         if(this.open&&!editor.contains(event.target))this.close();
@@ -141,11 +139,8 @@
       dialog.append(form);this.el("pinMobileNoteEditor").append(dialog);
       controls.href.autofocus=true;dialog.showModal();
     }
-    insert(kind){
-      const now=new Date();
-      const value=kind==="date"
-        ?now.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})
-        :now.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});
+    insertDate(){
+      const value=new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
       this.surface.insertText(value+" - ");
     }
     layoutViewport(){

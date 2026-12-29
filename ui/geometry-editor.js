@@ -254,13 +254,13 @@
       text.className="note-link-field";text.contentEditable="true";text.setAttribute("role","textbox");
       text.setAttribute("aria-multiline","true");
       text.dataset.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Objektnotizen bearbeiten");
-      const foot=doc.createElement("footer");foot.className="pin-note-editor-actions";
-      const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";date.textContent="Datum";
-      const time=doc.createElement("button");time.id="geometryNoteInsertTime";time.type="button";time.textContent="Zeit";
-      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-button";done.type="button";done.textContent="Schließen";
-      header.append(title,done);foot.append(date,time);note.append(header,text,foot);doc.body.append(note);
+      const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";
+      date.className="dialog-button";date.textContent="Datum";
+      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-button";
+      done.type="button";done.textContent="Schließen";
+      header.append(title,date,done);note.append(header,text);doc.body.append(note);
       this.noteNodes={pinMobileNoteEditor:note,pinNoteEditorTitle:title,pinNoteEditorText:text,
-        pinNoteInsertDate:date,pinNoteInsertTime:time,pinNoteEditorDone:done};
+        pinNoteInsertDate:date,pinNoteEditorDone:done};
       if(root.Pin2MapPinNoteEditor){
         this.noteEditor=new root.Pin2MapPinNoteEditor({
           getElement:id=>this.noteNodes[id],document:doc,icons:this.icons,

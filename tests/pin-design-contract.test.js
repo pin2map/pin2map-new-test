@@ -54,7 +54,7 @@ test("optional GPX row and weather link are isolated from persistence",()=>{
  assert.doesNotMatch(html,/id="pinWeatherBlock"/);
  assert.match(html,/id="pinMobileNoteEditor" class="pin-note-editor hidden"/);
  assert.match(html,/id="pinNoteInsertDate"/);
- assert.match(html,/id="pinNoteInsertTime"/);
+ assert.doesNotMatch(html,/id="pinNoteInsertTime"/);
  assert.match(details,/https:\/\/weather\.apple\.com/);
  assert.match(details,/pin\.gpxKey\|\|pin\.gpxTrackId/);
  assert.match(css,/#pinPanel \.pin-gpx-actions/);

@@ -710,14 +710,12 @@ body.pin-relocation-picking #map .leaflet-interactive{
   background:#fff;color:#26394c;
 }
 .pin-note-editor-header{display:flex;align-items:center;min-height:32px;font-size:17px}
-.pin-note-editor-header strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin-note-editor-header strong{margin-inline-end:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .pin-note-editor > .note-link-field{
   box-sizing:border-box;flex:1;min-height:70px;width:100%;
   padding:12px;border:1px solid #c7cfd9;border-radius:11px;
   resize:none;overflow-y:auto;font:400 16px/1.4 system-ui,-apple-system,sans-serif;
 }
-.pin-note-editor-actions{display:flex;align-items:center;gap:8px}
-.pin-note-editor-actions button,
 .pin-note-editor-header > button,
 .note-format-toolbar > button{
   min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;
@@ -3676,9 +3674,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  .note-format-toolbar > [data-format="horizontal_rule"]{display:none}
 }
 .note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
-.pin-note-editor-actions button:has(.p2m-lucide){display:inline-flex;align-items:center;gap:4px}
-.pin-note-editor-actions button > .p2m-lucide{width:14px;height:14px}
-.pin-note-editor-actions button[aria-pressed="true"]:not(.pin-note-mode){background:#1760a8;color:#fff}
 .note-link-dialog{max-width:min(360px,calc(100vw - 28px));border:1px solid #bdcbd9;border-radius:12px}
 .note-link-dialog form{display:flex;flex-wrap:wrap;gap:8px}
 .note-link-dialog label{display:grid;gap:4px;width:100%}
@@ -3873,7 +3868,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  text-overflow:clip;
 }
 .dialog-dismiss{margin-inline-start:auto}
-.pin-note-editor-header{justify-content:space-between;gap:12px}
+.pin-note-editor-header{gap:8px}
 
 #plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
 #pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
