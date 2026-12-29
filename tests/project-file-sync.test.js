@@ -225,3 +225,16 @@ test("historical full files preserve their layer structure and the same confirme
   assert.equal(repeated.changed,false);
   assert.equal(writes,1);
 });
+
+test("historical duplicate records preserve one identity and keep differing contents",()=>{
+  const base=model.defaultProject();
+  const pin={id:"old-id",layerId:"private",name:"Historischer Pin",lat:49,lng:8};
+  base.pins=[pin,{...pin},{...pin,name:"Abweichender Bestand"}];
+  const migrated=sync.seed(base,id);
+  assert.equal(migrated.pins.length,2);
+  assert.equal(migrated.pins[0].id,"old-id");
+  assert.notEqual(migrated.pins[1].id,"old-id");
+  assert.equal(migrated.pins[1].name,"Abweichender Bestand");
+  assert.equal(migrated.fileSync.versions[sync.key("pins",migrated.pins[1].id)],sync.epoch);
+  assert.equal(asFile(migrated).project.pins.length,2);
+});

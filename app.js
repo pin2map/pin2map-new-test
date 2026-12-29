@@ -1930,8 +1930,12 @@
         state[field]=savedProject.pinInfoPeriod;
     }
     syncPinInfoDisplay();
-    if(state.activeRouting)restoreProjectRoute();
-    setTileLayer();bind();renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateModeUI();updateLabelButton();
+    setTileLayer();bind();
+    if(state.activeRouting){
+      routePanel.setVisible(false);
+      restoreProjectRoute();
+    }
+    renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateModeUI();updateLabelButton();
     const {externalPinReturn:previous,...remaining}=history.state||{};
     if(previous){
       history.replaceState(remaining,"");

@@ -40,6 +40,31 @@
     return map;
   }
 
+  function repairLegacyIdentities(project,projectId){
+    const normalized={...project};
+    const globalUsed=new Map();
+    const reserved=new Set(collections.flatMap(collection=>(project[collection]||[]).map(record=>record.id)));
+    for(const collection of collections){
+      if(!project[collection])continue;
+      const used=objects.includes(collection)?globalUsed:new Map();
+      normalized[collection]=project[collection].flatMap((record,index)=>{
+        const previous=used.get(record.id);
+        if(previous?.collection===collection&&journal.equal(previous.record,record))return [];
+        if(validId(record.id)&&!previous){
+          used.set(record.id,{collection,record});
+          return [record];
+        }
+        let identity=projectId+":"+collection+":"+index;
+        while(reserved.has(identity))identity+="-";
+        reserved.add(identity);
+        const repaired={...record,id:identity};
+        used.set(identity,{collection,record:repaired});
+        return [repaired];
+      });
+    }
+    return normalized;
+  }
+
   function seed(project,createId,{legacy=true,projectId=project.fileSync?.projectId??createId()}={}){
     let sequence=0;
     const existing=new Set((project.favorites||[]).map(record=>record.id));
@@ -48,8 +73,9 @@
       do{id=projectId+":favorite:"+(++sequence);}while(existing.has(id));
       return id;
     };
-    const prepared=journal.migrateFavoriteIds(project,legacyFavoriteId);
-    if(project.fileSync)return prepared;
+    const identities=journal.migrateFavoriteIds(project,legacyFavoriteId);
+    if(project.fileSync)return identities;
+    const prepared=repairLegacyIdentities(identities,projectId);
     const versions=Object.fromEntries([...values(prepared)].map(([entry,value])=>[
       entry,[value?.updatedAt,value?.createdAt,value?.savedAt].find(time)||epoch
     ]));

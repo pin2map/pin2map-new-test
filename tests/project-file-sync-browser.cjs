@@ -110,12 +110,15 @@ async function workflow(browser,engine){
       p.projectName="Reise";
       p.layers.push({id:"empty",name:"Leer",visible:true,color:"#2277aa"});
       p.pins.push({id:"p",name:"Alt",lat:p.viewport.lat,lng:p.viewport.lng,layerId:"private"});
+      p.activeRouting={plan:{startId:"p",targetId:null,waypointIds:[],order:"fixed",profile:"fast",avoidTolls:false},
+        mode:"transit",timeProfile:"standard",activeProfiles:{bicycle:"everyday",pedestrian:"normal"}};
       await store.saveProject(p);store.close();
     });
     await mac.reload();await ready(mac);
     const first=await saveFile(mac);
     const doc=JSON.parse(first);
     assert.equal(doc.version,2);
+    assert.equal(doc.project.activeRouting?.plan.startId,"p");
     assert.ok(doc.project.layers.some(l=>l.id==="empty"));
     for(const page of [ipad,phone]){
       await loadFile(page,first);
