@@ -129,11 +129,18 @@
         }
         save(label,href);
       });
-      dialog.addEventListener("click",event=>{
-        if(event.target!==dialog)return;
+      const hitBackdrop=event=>{
+        if(event.target!==dialog)return false;
         const box=dialog.getBoundingClientRect();
-        if(event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom)
-          dialog.close();
+        return event.clientX<box.left||event.clientX>box.right||event.clientY<box.top||event.clientY>box.bottom;
+      };
+      let pressedBackdrop=false;
+      dialog.addEventListener("pointerdown",event=>{pressedBackdrop=hitBackdrop(event);});
+      dialog.addEventListener("pointercancel",()=>{pressedBackdrop=false;});
+      dialog.addEventListener("click",event=>{
+        // The touch that opened the dialog may end with a click on its backdrop.
+        if(pressedBackdrop&&hitBackdrop(event))dialog.close();
+        pressedBackdrop=false;
       });
       dialog.addEventListener("close",()=>{dialog.remove();this.linkDialog=null;},{once:true});
       dialog.append(form);this.el("pinMobileNoteEditor").append(dialog);

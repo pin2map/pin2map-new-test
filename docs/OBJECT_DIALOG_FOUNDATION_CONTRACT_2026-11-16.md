@@ -135,4 +135,6 @@ Pin, Fläche, See, Fluss und Track verwenden dieselbe formatierte Darstellung in
 
 Die Symbolleiste steht in einer Zeile unmittelbar unter dem scrollbaren Bearbeitungsbereich. Ihre Reihenfolge ist Überschrift, Fett, Kursiv, Aufzählung, Nummerierung, Hyperlink, horizontale Linie und Inline-Code. Die Ziele messen 42 × 42 CSS-Pixel bei 8 CSS-Pixeln Abstand. Wenn Breite fehlt, werden gemäß Nutzerentscheidung zuerst Inline-Code, dann Kursiv und zuletzt die horizontale Linie ausgeblendet. Alle übrigen sichtbaren Bedienelemente behalten ihre Größe und Reihenfolge. Aktive Formate tragen das gemeinsame Blau. Die Leiste folgt bei einer Bildschirmtastatur der sichtbaren Viewport-Unterkante. Text scrollt innerhalb des Editors.
 
+Beim Langdruck auf einen Link bleibt der Linkdialog auch nach dem Loslassen geöffnet. Ein eigener Tipp außerhalb des Dialogs schließt ihn.
+
 Notizen bleiben Markdown-Strings im bestehenden Speicherformat. Abschnittsquellen, bestehende Linkfelder und nicht unterstützte Syntax bleiben beim reinen Anzeigen erhalten. HTML und nicht unterstützte Markdown-Ressourcen werden als ungefährlicher Quelltext behandelt. Bei Obsidian-Exporten gibt ein unsichtbarer Markdown-Kommentar die Anzahl der Inhaltszeilen an, damit eine horizontale Linie oder eine pinähnliche Überschrift in einer Notiz den Import nicht unterbricht. Frühere Pin-Blöcke bleiben lesbar.

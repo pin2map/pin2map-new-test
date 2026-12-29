@@ -52,6 +52,27 @@ async function take(page,engine,width,label){
  fs.mkdirSync(directory,{recursive:true});
  await page.screenshot({path:path.join(directory,label+".png"),animations:"disabled",caret:"initial"});
 }
+async function verifyTouchLinkRelease(context,page,field,dialog){
+ const link=field.getByRole("link",{name:"Fett",exact:true});
+ const box=await link.boundingBox();
+ assert.ok(box,"The marked link needs a visible touch target");
+ const x=box.x+box.width/2,y=box.y+box.height/2;
+ const input=await context.newCDPSession(page);
+ try{
+  await input.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
+  try{
+   await dialog.waitFor({timeout:5000});
+  }finally{
+   await input.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  }
+  assert.equal(await dialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue({timeout:5000}),"Fett",
+   "Lifting the finger that opened the link dialog must leave it available for editing");
+  await page.touchscreen.tap(1,1);
+  await dialog.waitFor({state:"hidden",timeout:5000});
+ }finally{
+  await input.detach();
+ }
+}
 async function desktopCommands(page,field,panel){
  const format=kind=>panel.locator('[data-format="'+kind+'"]');
  const clear=async()=>{
@@ -229,6 +250,7 @@ async function verify(browser,engine,width,height){
   await urlField.fill("obsidian://open?vault=Notizen");
   await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
   assert.equal(await field.getByRole("link",{name:"Fett",exact:true}).getAttribute("href"),"obsidian://open?vault=Notizen");
+  if(engine==="chromium"&&width===390)await verifyTouchLinkRelease(context,page,field,linkDialog);
   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
   assert.match(await noteValue(page),/obsidian:\/\/open/);
   assert.match(await noteValue(page),/<script>window.badNote=true<\/script>/);
