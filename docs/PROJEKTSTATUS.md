@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-29 (v536 veröffentlicht und technisch geprüft. Owner-Abnahme und physische Geräteprüfung stehen aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-29 (v536 veröffentlicht, technisch geprüft und vom Auftraggeber abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -19,6 +19,8 @@
 
 
 ## v536 · Visueller Markdown-Editor für Objekt-Notizen
+
+**Abnahme durch den Auftraggeber am 29.12.2026.** Der Auftraggeber hat die Umsetzung von v536 abgenommen. Die Rückmeldung enthält keine Angaben zu physischen iPhone- und iPad-Tests.
 
 Auftrag auf Basis des abgenommenen v535. Der Owner hat die einzeilige Leiste mit Ausblendfolge Inline-Code, Kursiv, horizontale Linie bei Platzmangel bestätigt. „Datum“ steht direkt links von „Schließen“ in der Titelzeile. Die bisherige Zeitschaltfläche entfällt. Die gemeinsame Komponente deckt Pin, Fläche, See, Fluss und Track ab. Bestehende Notizen bleiben bei reiner Anzeige bytegleich. Die transaktionale Bearbeitung verwendet lokal paketiertes ProseMirror und eine CommonMark-Grammatik mit Originalquellbereichen. Das vorhandene Speicher- und Synchronisationsschema bleibt maßgeblich. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v536--visuelle-markdown-notizen) · [Architektur](MODULARCHITEKTUR.md#v536--visuelle-objekt-notizen-technikauswahl)
 
