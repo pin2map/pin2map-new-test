@@ -135,10 +135,9 @@ async function seed(page){
      await page.getByRole("button",{name:"Suchansicht verwerfen"}).waitFor();
      const controls=await page.locator(".guided-map-actions button").evaluateAll(buttons=>
       buttons.map(button=>[button.offsetWidth,button.offsetHeight,getComputedStyle(button).borderRadius]));
-     assert.equal(controls.length,3);
-     assert.deepEqual([controls[0],controls[2]],[[48,48,"50%"],[48,48,"50%"]]);
-     assert.deepEqual(controls[1].slice(1),[48,"24px"]);
-     assert.ok(controls[1][0]>48);
+     const mapDiameter=await page.locator("#favoritesButton").evaluate(el=>el.offsetWidth);
+     assert.equal(mapDiameter,42);
+     assert.deepEqual(controls,Array.from({length:3},()=>[mapDiameter,mapDiameter,"50%"]));
      assert.equal(await page.getByRole("button",{name:"Treffer verschieben"}).isVisible(),true);
      assert.equal(await marker.count(),3);
      assert.equal(await page.locator("#searchClear").isVisible(),true);

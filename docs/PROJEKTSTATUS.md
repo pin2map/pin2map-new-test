@@ -22,7 +22,7 @@
 
 Der Korrekturauftrag K01–K04 baut auf dem abgenommenen v534 auf. Chromium und WebKit reproduzieren den hellblauen Streifen am rechten Rand des fokussierten Eingabefelds. Der gemeinsame 3-px-Fokusrahmen mit 2 px Abstand wird von der Suchkapsel abgeschnitten. Die Eingabe behält den sichtbaren Cursor und das vorhandene Lösch-X. Der Exportstarter übernimmt `download` aus dem Exportdialog. Datei- und Suchvorschauaktionen teilen sich abhängig von der sichtbaren Vorschau die mittlere Kartenposition. [Kartensteuerungsvertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#dateiaktionen-ab-v535) · [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#kartenaktionen-und-suchfeld-ab-v535)
 
-Die technische Freigabe und die anschließende Owner-Abnahme stehen aus.
+Die erste Pages-Vorprüfung hielt den Deploy an, weil der ältere Suchtest noch die 48-px-Kreise und den beschrifteten Verschiebeknopf erwartete. Die Geometrieprüfung verwendet jetzt die gemeinsame 42-px-Kreisgröße für alle drei Aktionen. Der Anwendungsstand ist unverändert. Die technische Freigabe und die anschließende Owner-Abnahme stehen aus. [Erste Pages-Vorprüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/52537649134)
 
 ## v534 · Dateibasierte Projektsynchronisation
 
