@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-29 (v534 veröffentlicht und technisch geprüft. Physische Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-29 (v534 veröffentlicht, technisch geprüft und vom Auftraggeber abgenommen. Physische Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -21,6 +21,8 @@
 ## v534 · Dateibasierte Projektsynchronisation
 
 Der Stand aus v533 ist abgenommen. v534 führt die lokale Datei-Synchronisation mit stabilen Identitäten, Datensatzfassungen und Löschvermerken ein. Versionsformat, Zusammenführungen und Geräteabgrenzung stehen in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#dateibasierte-projektsynchronisation-ab-v534) und [Modulverträgen](MODULARCHITEKTUR.md#dateibasierte-projektsynchronisation-ab-v534). Die Dateiaktionen wurden getrennt. Die getrennte Löschaktion unter „Mein Projekt“ setzt das aktuelle lokale Projekt zurück.
+
+**Abnahme durch den Auftraggeber am 29.12.2026.** Der Auftraggeber hat die Umsetzung der dateibasierten Projektsynchronisation in v534 abgenommen. Die gesonderte Prüfung mit iCloud Drive auf MacBook, iPad und iPhone steht aus.
 
 **Technische Abnahme v534.** Alle fünf Pflichtworkflows für den Anwendungs- und Prüfcommit `8a018c75dc3c74cb310a914d7eb5645a122d75ec` sind erfolgreich. Die Prüfung umfasst 932 Node-Fälle, Architektur, Chromium, WebKit, Routing sowie die visuellen Vor- und Nachprüfungen. Der erste Kandidat wurde vor Deployment gestoppt. Die korrigierte Fassung initialisiert die Routingoberfläche vor dem Wiederherstellen eines Plans und übernimmt identische historische Dubletten unter einer einzigen ID. Abweichende Inhalte bleiben unter einer zusätzlichen ID erhalten. Der erste WebKit-Liveversuch meldete einmal eine Zeitüberschreitung beim Desktopstart bei 1280 × 800 CSS-Pixeln. Das unveränderte Paket und fünf unabhängige erfolgreiche Starts im selben Profil wurden geprüft. GitHub übernahm Vorprüfung, Build, Deploy, Chromium und Routing aus dem ersten Versuch. Der gezielte Wiederholungslauf umfasste den WebKit-Job und das Abschlussgate. Die optionale Wahlwies-Diagnose erhielt HTTP 400, weil ihr historischer Abfragezeitpunkt vor dem verfügbaren Fahrplanfenster liegt. [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52495214464/attempts/2) · [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52495214441) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52495214461) · [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52495214413) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52495214577)
 
