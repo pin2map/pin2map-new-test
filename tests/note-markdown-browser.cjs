@@ -129,11 +129,20 @@ async function desktopCommands(page,field,panel){
  await dialog.getByRole("textbox",{name:"Internetadresse"}).fill("https://example.org/");
  await dialog.getByRole("button",{name:"OK",exact:true}).click();
  const anchor=field.getByRole("link",{name:"Weg",exact:true});
- const box=await anchor.boundingBox();
- await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ assert.equal(await anchor.getAttribute("href"),"https://example.org/");
+ await anchor.hover();
+ await anchor.evaluate(link=>{
+  window.noteHoldReceived=false;
+  link.addEventListener("pointerdown",()=>{window.noteHoldReceived=true;},{once:true});
+ });
  await page.mouse.down();
- await dialog.waitFor();
- await page.mouse.up();
+ try{
+  assert.equal(await page.evaluate(()=>window.noteHoldReceived),true,"The native press must reach the rendered link");
+  await dialog.waitFor({timeout:5000});
+  assert.equal(await dialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue(),"Weg");
+ }finally{
+  await page.mouse.up();
+ }
  await dialog.getByRole("button",{name:"Verknüpfung entfernen"}).click();
  assert.equal(await anchor.count(),0);
  assert.equal(await field.textContent(),"Weg");
