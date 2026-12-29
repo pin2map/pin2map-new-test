@@ -175,7 +175,7 @@ async function exercise(page,engine,width,height){
   const note=page.locator("#geometryMobileNoteEditor").last();
   assert.equal(await note.locator(".pin-note-editor-header strong").textContent(),name);
   if(kind==="track")await capture("Track-Notizen",note);
-  await note.getByRole("button",{name:width===1280?"Fertig":"Schließen",exact:true}).first().click();
+  await note.getByRole("button",{name:"Schließen",exact:true}).first().click();
   await panel.locator(".geometry-ok").click();
   await panel.waitFor({state:"hidden"});
  }
