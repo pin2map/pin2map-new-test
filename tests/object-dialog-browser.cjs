@@ -104,12 +104,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const notePanel=editor.noteNodes.pinMobileNoteEditor.getBoundingClientRect();
       const noteText=editor.noteNodes.pinNoteEditorText.getBoundingClientRect();
       const noteStyles=getComputedStyle(editor.noteNodes.pinNoteEditorText);
-      if(editor.noteEditor.reading)editor.noteNodes.pinNoteEditorMode.click();
-      const confirmation=editor.noteEditor.desktop?editor.noteNodes.pinNoteEditorDone:editor.noteNodes.pinNoteEditorMode;
+      const confirmation=editor.noteNodes.pinNoteEditorDone;
       const noteDoneColor=getComputedStyle(confirmation).backgroundColor;
       const noteViewport={width:innerWidth,height:innerHeight};
-      editor.noteNodes.pinNoteEditorText.textContent="Mehrzeilige Notiz";
-      editor.noteNodes.pinNoteEditorText.dispatchEvent(new Event("input",{bubbles:true}));
+      editor.noteEditor.surface.insertText("Mehrzeilige Notiz");
       editor.noteNodes.pinNoteEditorDone.click();
       const storedNote=item.note;
       editor.removeButton.click();
@@ -167,7 +165,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(state.noteStyles.fontSize,"16px",JSON.stringify(state));
      assert.ok(state.noteText.width>state.noteViewport.width*.5&&
        state.noteText.height>=70,JSON.stringify(state));
-     assert.equal(state.noteDoneColor,"rgb(217, 239, 223)",JSON.stringify(state));
+     assert.equal(state.noteDoneColor,"rgb(237, 243, 250)",JSON.stringify(state));
      if(state.noteViewport.width<=390)assert.ok(
        Math.abs(state.notePanel.width-state.noteViewport.width)<=1,
        JSON.stringify(state));
@@ -222,11 +220,10 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const rect=await mobileEditor.boundingBox();
       if(viewport.width<=390)assert.ok(Math.abs(rect.width-viewport.width)<=1.5,
         "Mobile note editor must occupy visual viewport width");
-      const mode=mobileEditor.locator("footer .pin-note-mode");
-      if(await mode.textContent()==="Ändern")await mode.click();
-      await mode.click();
-      assert.equal(await mode.textContent(),"Ändern");
-      assert.equal(await mobileEditor.isVisible(),true);
+      assert.equal(await mobileEditor.locator(".note-format-toolbar").isVisible(),true);
+      const noteField=mobileEditor.locator("#geometryNoteEditorText");
+      assert.equal(await noteField.getAttribute("contenteditable"),"true");
+      assert.equal(await noteField.evaluate(el=>document.activeElement===el),false);
       await mobileEditor.locator("header #geometryNoteEditorDone").click();
       assert.equal(await mobileEditor.isHidden(),true);
      }else{
@@ -235,7 +232,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       await page.locator("[data-test-object-panel] .object-editor-expand").click();
       assert.equal(await mobileEditor.isVisible(),true,
        "Explicit expand button must open desktop note window");
-      await page.locator("[data-test-object-note-editor] .pin-note-editor-actions button:last-child").click();
+      await mobileEditor.getByRole("button",{name:"Schließen",exact:true}).click();
      }
      await page.evaluate(()=>window.__p2mDialogFixture.editor.close());
      // Regression from real iPhone screenshot: more than ten layers

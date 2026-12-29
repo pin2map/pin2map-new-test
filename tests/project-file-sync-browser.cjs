@@ -6,6 +6,7 @@ const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8784/";
 const baseline=process.env.PIN2MAP_FILE_BASELINE;
 const artifacts=process.env.PIN2MAP_VISUAL_ARTIFACTS;
+const markdownNote="## Reise\n\n**Wichtig** und *kursiv*\n\n---\n\n![extern](https://example.org/karte.png)";
 const sizes=[[320,568],[667,375],[390,844],[768,1024],[1280,800]];
 const ready=page=>page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
 
@@ -132,19 +133,20 @@ async function workflow(browser,engine){
     });
     const [mac,ipad,phone]=await Promise.all(contexts.map(context=>context.newPage()));
     await Promise.all([mac,ipad,phone].map(async page=>{await page.goto(base);await ready(page);}));
-    await mac.evaluate(async()=>{
+    await mac.evaluate(async note=>{
       const store=await Pin2MapIndexedDBProjectStore.open(),p=Pin2MapProjectModel.defaultProject();
       p.projectName="Reise";
       p.layers.push({id:"empty",name:"Leer",visible:true,color:"#2277aa"});
-      p.pins.push({id:"p",name:"Alt",lat:p.viewport.lat,lng:p.viewport.lng,layerId:"private"});
+      p.pins.push({id:"p",name:"Alt",lat:p.viewport.lat,lng:p.viewport.lng,layerId:"private",note});
       p.activeRouting={plan:{startId:"p",targetId:null,waypointIds:[],order:"fixed",profile:"fast",avoidTolls:false},
         mode:"transit",timeProfile:"standard",activeProfiles:{bicycle:"everyday",pedestrian:"normal"}};
       await store.saveProject(p);store.close();
-    });
+    },markdownNote);
     await mac.reload();await ready(mac);
     const first=await saveFile(mac);
     const doc=JSON.parse(first);
     assert.equal(doc.version,2);
+    assert.equal(doc.project.pins[0].note,markdownNote);
     assert.equal(doc.project.activeRouting?.plan.startId,"p");
     assert.ok(doc.project.layers.some(l=>l.id==="empty"));
     for(const page of [ipad,phone]){
@@ -153,6 +155,11 @@ async function workflow(browser,engine){
       await replace(page);
     }
     await ipad.locator(".pin-marker").first().click();
+    await ipad.locator("#pinNotesExpand").click();
+    const note=ipad.locator("#pinNoteEditorText");
+    assert.equal(await note.locator("strong").textContent(),"Wichtig");
+    await ipad.locator("#pinNoteEditorDone").click();
+    assert.equal((await database(ipad)).pins[0].note,markdownNote);
     await ipad.locator("#pinName").fill("Neuer Name");await ipad.locator("#pinName").press("Tab");
     await ipad.locator("#closePin").click();
     const updated=await saveFile(ipad);
@@ -160,6 +167,7 @@ async function workflow(browser,engine){
     await loadFile(phone,updated);
     await phone.locator("#transferPanel").waitFor({state:"hidden"});
     assert.equal((await database(phone)).pins[0].name,"Neuer Name");
+    assert.equal((await database(phone)).pins[0].note,markdownNote);
     await loadFile(phone,first);
     await phone.locator("#transferPanel").waitFor({state:"hidden"});
     assert.equal((await database(phone)).pins[0].name,"Neuer Name");
@@ -204,13 +212,41 @@ async function offline(browser){
     const page=await context.newPage();
     await page.goto(base,{waitUntil:"domcontentloaded"});await ready(page);
     await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:45000});
+    await page.evaluate(async note=>{
+      const store=await Pin2MapIndexedDBProjectStore.open(),p=await store.loadProject()||Pin2MapProjectModel.defaultProject();
+      p.pins.push({id:"offline-note",name:"Offline",lat:p.viewport.lat,lng:p.viewport.lng,layerId:"private",note});
+      await store.saveProject(p);store.close();
+    },markdownNote);
+    await page.reload({waitUntil:"domcontentloaded"});await ready(page);
     const bytes=await saveFile(page);
     await context.setOffline(true);
     await page.reload({waitUntil:"domcontentloaded"});await ready(page);
+    await page.locator(".pin-marker").first().click();
+    await page.locator("#pinNotesExpand").click();
+    const editor=page.locator("#pinNoteEditorText");
+    assert.equal(await editor.locator("strong").textContent(),"Wichtig");
+    await editor.fill("Offline bearbeiteter Text");
+    if(await editor.locator("h2").count())await page.locator('#pinMobileNoteEditor [data-format="heading"]').click();
+    await editor.press("Control+a");
+    await page.locator('#pinMobileNoteEditor [data-format="strong"]').click();
+    assert.equal(await editor.locator("strong").textContent(),"Offline bearbeiteter Text");
+    await page.locator("#pinNoteEditorDone").click();
+    await page.locator("#closePin").click();
+    const expected="**Offline bearbeiteter Text**";
+    let written;
+    for(let attempt=0;attempt<80;attempt++){
+      written=(await database(page)).pins[0]?.note;
+      if(written===expected)break;
+      await page.waitForTimeout(80);
+    }
+    assert.equal(written,expected);
+    await page.reload({waitUntil:"domcontentloaded"});await ready(page);
     await loadFile(page,bytes);
     await page.locator("#transferPanel").waitFor({state:"hidden"});
-    assert.equal(JSON.parse(await saveFile(page)).project.fileSync.projectId,JSON.parse(bytes).project.fileSync.projectId);
-    console.log("File sync offline worker import, export and restart Chromium");
+    const restored=JSON.parse(await saveFile(page)).project;
+    assert.equal(restored.pins[0].note,expected);
+    assert.equal(restored.fileSync.projectId,JSON.parse(bytes).project.fileSync.projectId);
+    console.log("File sync offline worker import, Markdown editing, export and restart Chromium");
   }finally{await context.close();}
 }
 (async()=>{

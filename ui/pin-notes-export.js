@@ -178,7 +178,7 @@
     }
     commit(field){
       const row=this.rows?.get(field);
-      if(!row||field.value===row.note)return;
+      if(!row||field.value===row.note.replace(/\r\n?/g,"\n"))return;
       this.updateNote(row.type,row.id,field.value);
       row.note=field.value;
       row.form.hidden=this.hideEmpty&&!row.note.trim();
@@ -186,9 +186,14 @@
     commitActive(){this.commit(this.document.activeElement);}
     text(markdown=false){
       const blocks=[];
-      for(const [field,{form,heading,coords,created}] of this.rows){
+      for(const {form,heading,coords,created,note} of this.rows.values()){
         if(form.hidden)continue;
-        blocks.push([markdown?"---\n#### "+heading:heading,coords,created,field.value.trim()?field.value:""].filter(Boolean).join("\n"));
+        const title=markdown?"---\n#### "+heading:heading;
+        const header=[title,coords,created].filter(Boolean).join("\n");
+        if(markdown){
+          const lines=note?note.split(/\r\n?|\n/).length:0;
+          blocks.push(header+"\n<!-- pin2map-note-lines:"+lines+" -->"+(lines?"\n"+note:""));
+        }else blocks.push(header+(note.trim()?"\n"+note:""));
       }
       const content=blocks.join("\n\n");
       return markdown&&content?"\n"+content+"\n\n":content;

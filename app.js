@@ -370,7 +370,7 @@
     makeUrl:(mode,pin)=>window.Pin2MapAppleMapsLinks.url(mode,pin)
   });
   const noteEditor=new window.Pin2MapPinNoteEditor({
-    getElement:$,document,mobileReadingMode:true,
+    getElement:$,document,
     onChange:(value,noteLinks)=>{
       const pin=selectedPin();
       if(pin){pinOps.updateDetails(state,pin.id,{note:value,noteLinks});pinDetails.renderNote(pin);save();renderMarkers();}

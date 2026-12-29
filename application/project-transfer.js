@@ -584,6 +584,12 @@
     const filename=notePath.split(/[\\/]/).pop().replace(/\.md$/i,"")||"Obsidian";
     const lines=String(markdown).replace(/^\uFEFF/,"").split(/\r\n?|\n/);
     const pins=[];
+    function pushNote(pin,text){
+      const prefix=text?text+"\n\n":"";
+      const note=prefix+"Obsidian-Quelle";
+      pins.push({id:id(),layerId:"private",...pin,note,
+        noteLinks:[{start:prefix.length,end:note.length,href:source.href}]});
+    }
     let block=null,fence=null;
     for(let index=0;index<lines.length;index++){
       const line=lines[index];
@@ -594,12 +600,7 @@
       }
       if(marker){fence=marker[1];continue;}
       if(block&&line.trim()==="---"&&!lines[index-1].trim()){
-        const text=lines.slice(block.start,index-1).join("\n");
-        const prefix=text?text+"\n\n":"";
-        const label="Obsidian-Quelle";
-        const note=prefix+label;
-        pins.push({id:id(),layerId:"private",...block.pin,note,
-          noteLinks:[{start:prefix.length,end:note.length,href:source.href}]});
+        pushNote(block.pin,lines.slice(block.start,index-1).join("\n"));
         block=null;
         continue;
       }
@@ -616,9 +617,18 @@
         hour>23||minute>59)continue;
       const lat=Number(coords[1]),lng=Number(coords[2]);
       if(Math.abs(lat)>90||Math.abs(lng)>180)continue;
+      const pin={name:heading[1].trim(),lat,lng,createdAt:created.toISOString()};
+      const framed=/^<!-- pin2map-note-lines:(\d+) -->$/.exec(lines[index+3]||"");
+      if(framed){
+        const count=Number(framed[1]),first=index+4;
+        if(!Number.isSafeInteger(count)||first+count>lines.length)
+          throw Error("Unvollständige Obsidian-Notiz.");
+        pushNote(pin,lines.slice(first,first+count).join("\n"));
+        block=null;index=first+count-1;continue;
+      }
       let start=index+3;
       if(/^\s*(?:<?[a-z][a-z0-9+.-]*:\/\/[^\s>]+>?|\[[^\]]+\]\([a-z][a-z0-9+.-]*:\/\/[^)]+\))\s*$/i.test(lines[start]||""))start++;
-      block={start,pin:{name:heading[1].trim(),lat,lng,createdAt:created.toISOString()}};
+      block={start,pin};
       index=start-1;
     }
     if(!pins.length)throw Error("Keine vollständigen Pin-Blöcke gefunden.");

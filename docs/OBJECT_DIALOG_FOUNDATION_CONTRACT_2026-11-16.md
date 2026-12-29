@@ -128,3 +128,11 @@ Die folgenden acht bereits fachlich beschlossenen Unterschiede sind die **expliz
 ## Fußzeilen ab v533
 
 Die sichtbaren Fußzeilen aller fünf gespeicherten Objektarten teilen sich 42 × 42 CSS-Pixel große runde Controls mit 21 × 21 CSS-Pixel großen Symbolen und gemeinsamer horizontaler Mittelachse. Rahmen, Schatten und tatsächliche Trefferbereiche werden mit der gemeinsamen Komponente bemessen. Reihenfolge sowie semantische Symbol- und Farbrollen bleiben erhalten.
+
+## v536 · Visuelle Markdown-Notizen
+
+Pin, Fläche, See, Fluss und Track verwenden dieselbe formatierte Darstellung in der kompakten Notiz und im erweiterten Editor. Die kompakte Ansicht behält ihren Ausbauknopf und eröffnet auf Touch wie bisher den erweiterten Editor. Der erweiterte Editor ist sofort bearbeitbar. Er setzt beim Öffnen keinen Eingabefokus und kennt keinen zusätzlichen Lese-, Schreib- oder Quelltextmodus. Die bisherigen Einfügungen für Datum und Uhrzeit sowie Schließen bleiben erreichbar.
+
+Die Symbolleiste steht in einer Zeile unmittelbar unter dem scrollbaren Bearbeitungsbereich und den bestehenden Datumsaktionen. Ihre Reihenfolge ist Überschrift, Fett, Kursiv, Aufzählung, Nummerierung, Hyperlink, horizontale Linie und Inline-Code. Die Ziele messen 42 × 42 CSS-Pixel bei 8 CSS-Pixeln Abstand. Wenn Breite fehlt, werden gemäß Nutzerentscheidung zuerst Inline-Code, dann Kursiv und zuletzt die horizontale Linie ausgeblendet. Alle übrigen sichtbaren Bedienelemente behalten ihre Größe und Reihenfolge. Aktive Formate tragen das gemeinsame Blau. Die Leiste folgt bei einer Bildschirmtastatur der sichtbaren Viewport-Unterkante. Text scrollt innerhalb des Editors.
+
+Notizen bleiben Markdown-Strings im bestehenden Speicherformat. Abschnittsquellen, bestehende Linkfelder und nicht unterstützte Syntax bleiben beim reinen Anzeigen erhalten. HTML und nicht unterstützte Markdown-Ressourcen werden als ungefährlicher Quelltext behandelt. Bei Obsidian-Exporten gibt ein unsichtbarer Markdown-Kommentar die Anzahl der Inhaltszeilen an, damit eine horizontale Linie oder eine pinähnliche Überschrift in einer Notiz den Import nicht unterbricht. Frühere Pin-Blöcke bleiben lesbar.

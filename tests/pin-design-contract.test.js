@@ -2,7 +2,6 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const marker=require("../ui/pin-marker-view.js");
-const NoteEditor=require("../ui/pin-note-editor.js");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 test("compact 30x40 pin retains three status sectors and a transparent 52x56 hitbox",()=>{
  const pin={id:"p",name:"Test",categoryId:"city",note:"Eine Notiz",noteLinks:[{start:0,end:4,href:"obsidian://note/a"}],gpxKey:"track"};
@@ -48,12 +47,6 @@ test("a newly imported attached GPX route activates only the lower gray pin sect
  assert.match(html,/class="pin-sector-gpx"[^>]*fill="#8f989f"/);
  assert.match(html,/class="pin-sector-note"[^>]*fill="#e8edf2"/);
  assert.match(html,/class="pin-sector-url"[^>]*fill="#e8edf2"/);
-});
-test("insertion at captured caret and replacement of a selection never appends blindly",()=>{
- assert.deepEqual(NoteEditor.insertAtSelection("Zeile eins\nZeile zwei",{start:6,end:10},"12.11.2026"),
-  {text:"Zeile 12.11.2026\nZeile zwei",caret:16});
- assert.deepEqual(NoteEditor.insertAtSelection("abc",{start:1,end:1},"17:30"),
-  {text:"a17:30bc",caret:6});
 });
 test("optional GPX row and weather link are isolated from persistence",()=>{
  const html=read("index.html"),details=read("ui/pin-details.js"),css=read("styles.css");

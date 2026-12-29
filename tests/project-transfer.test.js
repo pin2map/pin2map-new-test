@@ -397,3 +397,15 @@ test("layer export includes hidden object types in the selected layer and exclud
   assert.ok(selected.layers.every(layer=>layer.id==="private"||layer.id===layerId));
   assert.equal(transfer.exportSubset(project,{visible:true,mapMode:"rivers"}).pins.length,0);
 });
+
+test("framed Obsidian notes retain Markdown rules and apparent metadata through import",()=>{
+  const link="obsidian://open?vault=Reisen&file=Tour";
+  const body="## Titel\n\n**Text**\n\n---\n\n#### Kein neuer Pin\n48, 9\n03.12.2026 • 12:34\n\n\n";
+  const lines=body.split("\n").length;
+  const markdown="---\n#### Hafen\n48, 9\n03.12.2026 • 12:34\n<!-- pin2map-note-lines:"+lines+" -->\n"+body;
+  const {project}=transfer.obsidianRead(markdown,link);
+  assert.equal(project.pins.length,1);
+  const [pin]=project.pins;
+  assert.equal(pin.note,body+"\n\nObsidian-Quelle");
+  assert.equal(pin.note.slice(pin.noteLinks[0].start,pin.noteLinks[0].end),"Obsidian-Quelle");
+});

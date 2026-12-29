@@ -82,9 +82,6 @@
    const mobile=()=>Boolean(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches);
    expand.addEventListener("click",()=>open(tapToExpandOnMobile?!mobile():true));
    if(tapToExpandOnMobile){
-    const sync=()=>textarea.setAttribute("contenteditable",String(!mobile()));
-    sync();
-    textarea.ownerDocument.defaultView?.addEventListener("resize",sync);
     let tap=null;
     textarea.addEventListener("touchstart",event=>{
      const point=event.touches[0];

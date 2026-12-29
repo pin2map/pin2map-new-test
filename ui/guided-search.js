@@ -291,7 +291,7 @@
    content.append(nameText);
    button.title=name;
    if(match==="note"||match==="address"||match==="date"){
-    const value=String(match==="note"?object.note:match==="address"?object.address:object.createdAt);
+    const value=String(match==="note"?hit.noteText??object.note:match==="address"?object.address:object.createdAt);
     const index=value.toLocaleLowerCase("de").indexOf(query.toLocaleLowerCase("de"));
     const start=Math.max(0,index-24),end=Math.min(value.length,Math.max(0,index)+query.length+55);
     const snippet=this.element("small","guided-snippet",match==="address"?"Adresse: ":match==="date"?"Erstellt: ":"");

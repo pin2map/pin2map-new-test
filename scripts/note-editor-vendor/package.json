@@ -1,0 +1,18 @@
+{
+  "name": "pin2map-note-editor-vendor",
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "dependencies": {
+    "@lezer/markdown": "1.8.3",
+    "esbuild": "0.27.2",
+    "prosemirror-commands": "1.7.1",
+    "prosemirror-history": "1.4.1",
+    "prosemirror-keymap": "1.2.3",
+    "prosemirror-model": "1.26.0",
+    "prosemirror-schema-list": "1.5.1",
+    "prosemirror-state": "1.4.4",
+    "prosemirror-view": "1.41.4"
+  }
+}

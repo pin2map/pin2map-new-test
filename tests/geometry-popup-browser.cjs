@@ -53,15 +53,14 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       window.open=url=>{window.openedNoteLink=url;};
     });
     const field=page.locator("#geometryNoteEditorText:visible");
-    const edit=page.locator("#geometryMobileNoteEditor .pin-note-mode:visible");
-    if(await edit.count()&&await edit.textContent()==="Ändern")await edit.click();
     await field.fill("Karte und https://example.net");
     await field.evaluate(el=>{
       const range=new Range();
-      range.setStart(el.firstChild,0);range.setEnd(el.firstChild,5);
+      const text=el.querySelector("p").firstChild;
+      range.setStart(text,0);range.setEnd(text,5);
       getSelection().removeAllRanges();getSelection().addRange(range);
     });
-    const mode=page.getByRole("button",{name:"Link",exact:true});
+    const mode=page.getByRole("button",{name:"Hyperlink",exact:true});
     await mode.click();
     const dialog=page.locator(".note-link-dialog");
     await dialog.getByLabel("Internetadresse").fill("https://example.org/karte");
@@ -69,15 +68,13 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     assert.ok(box&&box.width>120&&box.y>=0&&box.y+box.height<=viewport.height);
     await dialog.getByRole("button",{name:"OK",exact:true}).click();
     assert.equal(await field.getByRole("link",{name:"Karte"}).getAttribute("href"),"https://example.org/karte");
-    await mode.click();
     await field.getByRole("link",{name:"Karte"}).click();
     assert.equal(await page.evaluate(()=>window.openedNoteLink),"https://example.org/karte");
     await page.locator("#geometryNoteEditorDone:visible").click();
     const inline=page.locator('#geometryNotes:visible').getByRole("link",{name:"Karte"});
     await inline.click();
     assert.equal(await page.locator("#geometryMobileNoteEditor:visible").count(),0);
-    assert.deepEqual(await page.evaluate(()=>window.linkGeometryFixture.item.noteLinks),
-      [{start:0,end:5,href:"https://example.org/karte"}]);
+    assert.match(await page.evaluate(()=>window.linkGeometryFixture.item.note),/^\[Karte\]\(<https:\/\/example\.org\/karte>\)/);
     console.log("PASS geometry note links",viewport.width+"x"+viewport.height);
 
    }finally{await context.close();}

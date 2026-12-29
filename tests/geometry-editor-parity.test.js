@@ -3,6 +3,14 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 require("../domain/note-links.js");
 require("../ui/pin-note-editor.js");
+// The browser exercises ProseMirror itself. This fake covers geometry's
+// shared note-surface ports without implementing a DOM editing engine.
+globalThis.Pin2MapNoteRichText=class{
+  constructor(field,{onChange}){this.field=field;this.onChange=onChange;}
+  setContent(note){this.field.textContent=note;}
+  insertText(note){this.onChange(note,[]);}
+  active(){return false;}
+};
 require("../ui/pin-layer-picker.js");
 require("../ui/search-type-menu.js");
 require("../ui/object-dialog-core.js");
@@ -95,8 +103,7 @@ test("area enlarged notes reuse the mobile pin note editor and save on change",(
   editor.expandButton.click();
   assert.equal(editor.noteEditor.open,true);
   assert.equal(editor.noteNodes.pinNoteEditorTitle.textContent,"Lüttich");
-  editor.noteNodes.pinNoteEditorText.textContent="Flächennotiz";
-  editor.noteNodes.pinNoteEditorText.listeners.input({});
+  editor.noteEditor.surface.insertText("Flächennotiz");
   assert.equal(item.note,"Flächennotiz");
   editor.noteNodes.pinNoteEditorDone.click();
   assert.equal(editor.noteEditor.open,false);

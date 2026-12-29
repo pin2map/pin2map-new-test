@@ -1,0 +1,276 @@
+"use strict";
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const {chromium,webkit}=require("playwright");
+const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
+const artifacts=process.env.PIN2MAP_VISUAL_ARTIFACTS;
+const sample="## Gipfel\n\n**Fett und *kursiv***, `Code`, [Beispiel](https://example.org).\n\n- Berg\n- Tal\n\n1. Norden\n2. Süden\n\n---\n\nSchluss 😊\n\n<script>window.badNote=true</script>\n\n![extern](https://notes-assets.invalid/image.png)";
+const types=["area","lake","river","track"];
+const ids=["heading","strong","em","bullet_list","ordered_list","link","horizontal_rule","code"];
+
+async function geometry(page,type){
+ await page.evaluate(({type,note})=>{
+  const item={id:"fixture-"+type,kind:type,name:"Test "+type,note,url:"",layerId:"private",
+   chains:[[[49,8],[49.01,8.04]]],lengthKm:1};
+  const updates=[];
+  const editor=new Pin2MapGeometryEditor({document,icons:Pin2MapIcons,
+   onUpdate:(_type,_id,patch)=>{updates.push(patch);Object.assign(item,patch);return item;},
+   onDelete(){},onWikipedia(){}});
+  editor.show(type==="track"||type==="river"?"river":"area",item,Pin2MapProjectModel.defaultProject().layers,{x:innerWidth/2,y:innerHeight*.66});
+  window.noteFixture={editor,item,updates};
+ },{type,note:sample});
+}
+const noteValue=page=>page.evaluate(()=>window.noteFixture.item.note);
+const isEditing=field=>field.evaluate(el=>el===document.activeElement);
+const select=async(field,selector,start,end)=>{
+ await field.evaluate((el,{selector,start,end})=>{
+  el.focus();
+  const scope=el.querySelector(selector),range=document.createRange(),sel=document.getSelection();
+  const spot=offset=>{
+   const walker=document.createTreeWalker(scope,NodeFilter.SHOW_TEXT);
+   let node;
+   while((node=walker.nextNode())){
+    if(offset<=node.length)return [node,offset];
+    offset-=node.length;
+   }
+   return [scope,scope.childNodes.length];
+  };
+  range.setStart(...spot(start));range.setEnd(...spot(end));
+  sel.removeAllRanges();sel.addRange(range);
+ },{selector,start,end});
+};
+const paste=(field,text,html="")=>field.evaluate((el,{text,html})=>{
+ const data=new DataTransfer();
+ if(text)data.setData("text/plain",text);
+ if(html)data.setData("text/html",html);
+ el.dispatchEvent(new ClipboardEvent("paste",{clipboardData:data,cancelable:true,bubbles:true}));
+},{text,html});
+async function take(page,engine,width,label){
+ if(!artifacts)return;
+ const directory=path.join(artifacts,"markdown",engine,String(width));
+ fs.mkdirSync(directory,{recursive:true});
+ await page.screenshot({path:path.join(directory,label+".png"),animations:"disabled",caret:"initial"});
+}
+async function desktopCommands(page,field,panel){
+ const format=kind=>panel.locator('[data-format="'+kind+'"]');
+ const clear=async()=>{
+  await field.press("Control+a");
+  await field.press("Backspace");
+  assert.equal(await field.textContent(),"");
+ };
+ await field.fill("Testtext");
+ await select(field,"p",0,8);
+ for(const kind of ["strong","em","code"]){
+  await format(kind).click();
+  assert.equal(await field.locator("strong").count(),1);
+ }
+ assert.equal(await field.locator("strong em code").textContent(),"Testtext");
+ await format("code").click();
+ assert.equal(await field.locator("strong em").textContent(),"Testtext");
+ await format("em").click();
+ await field.press("Control+z");
+ assert.equal(await field.locator("strong em").textContent(),"Testtext");
+ await field.press("Control+Shift+z");
+ assert.equal(await field.locator("em").count(),0);
+
+ await field.fill("Weg");
+ await select(field,"p",3,3);
+ await format("heading").click();
+ assert.equal(await field.locator("h2").textContent(),"Weg");
+ await format("heading").click();
+ assert.equal(await field.locator("p").textContent(),"Weg");
+ await format("bullet_list").click();
+ await field.press("Enter");await page.keyboard.insertText("Zwei");
+ assert.deepEqual(await field.locator("ul li").allTextContents(),["Weg","Zwei"]);
+ await format("ordered_list").click();
+ assert.equal(await field.locator("ol li").count(),2);
+ await field.press("Enter");await page.keyboard.insertText("Drei");
+ assert.deepEqual(await field.locator("ol li").allTextContents(),["Weg","Zwei","Drei"]);
+ await field.press("Enter");await field.press("Enter");await page.keyboard.insertText("Nach der Liste");
+ assert.equal(await field.locator("ol li").count(),3);
+ assert.equal(await field.locator(":scope > p").textContent(),"Nach der Liste");
+ await format("horizontal_rule").click();
+ assert.equal(await field.locator("hr").count(),1);
+ await field.locator("hr").click();
+ await field.press("Backspace");
+ assert.equal(await field.locator("hr").count(),0);
+
+ await clear();
+ if(await format("strong").getAttribute("aria-pressed")==="true")await format("strong").click();
+ await format("strong").click();
+ assert.equal(await format("strong").getAttribute("aria-pressed"),"true");
+ await page.keyboard.insertText("Fett");
+ assert.equal(await field.locator("strong").textContent(),"Fett");
+ await clear();
+ await paste(field,"**Markdown** und *kursiv*");
+ assert.equal(await field.locator("strong").textContent(),"Markdown");
+ assert.equal(await field.locator("em").textContent(),"kursiv");
+ await field.press("Control+a");
+ const clip=await field.evaluate(el=>{
+  const data=new DataTransfer();
+  el.dispatchEvent(new ClipboardEvent("copy",{clipboardData:data,cancelable:true,bubbles:true}));
+  return [data.getData("text/plain"),data.getData("text/html")];
+ });
+ assert.equal(clip[0],"Markdown und kursiv");
+ assert.match(clip[1],/<strong>Markdown<\/strong>/);
+ await field.evaluate(el=>{
+  el.dispatchEvent(new ClipboardEvent("cut",{clipboardData:new DataTransfer(),cancelable:true,bubbles:true}));
+ });
+ assert.equal(await field.textContent(),"");
+ await paste(field,"","<link href='https://notes-assets.invalid/a'><img src='https://notes-assets.invalid/b'><b style='font-size:40px'>Sicher</b><script>alert(1)</script>");
+ assert.equal(await field.textContent(),"Sicher");
+ assert.equal(await field.locator("strong,img[src],script,link").count(),0);
+
+ await field.fill("Weg");
+ await select(field,"p",0,3);
+ await format("link").click();
+ const dialog=page.locator(".note-link-dialog");
+ await dialog.getByRole("textbox",{name:"Internetadresse"}).fill("https://example.org/");
+ await dialog.getByRole("button",{name:"OK",exact:true}).click();
+ const anchor=field.getByRole("link",{name:"Weg",exact:true});
+ const box=await anchor.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+ await page.mouse.down();
+ await dialog.waitFor();
+ await page.mouse.up();
+ await dialog.getByRole("button",{name:"Verknüpfung entfernen"}).click();
+ assert.equal(await anchor.count(),0);
+ assert.equal(await field.textContent(),"Weg");
+}
+async function verify(browser,engine,width,height){
+ const mobile=width<=820;
+ const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:width<500,
+  serviceWorkers:"block",ignoreHTTPSErrors:true});
+ try{
+  const page=await context.newPage();
+  const errors=[],network=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  page.on("request",req=>{if(req.url().includes("notes-assets.invalid"))network.push(req.url());});
+  await context.route(/^https?:\/\//,r=>{
+   const url=r.request().url();
+   return url.startsWith(base)||url.startsWith("https://unpkg.com/leaflet@")?r.continue():r.abort();
+  });
+  await page.goto(base,{waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+  await geometry(page,"area");
+  const panel=page.locator("#geometryMobileNoteEditor:visible"),field=panel.locator("#geometryNoteEditorText");
+  const compact=page.locator("#geometryNotes:visible");
+  const launch=()=>page.locator(".geometry-expand:visible").click();
+  assert.equal(await compact.locator("h2").textContent(),"Gipfel");
+  assert.equal(await compact.locator("strong em").textContent(),"kursiv");
+  await take(page,engine,width,"01-kompakt");
+  await launch();
+  assert.equal(await isEditing(field),false);
+  assert.equal(await field.getAttribute("contenteditable"),"true");
+  assert.equal(await panel.getByRole("button",{name:"Ändern",exact:true}).count(),0);
+  assert.equal(await panel.getByRole("button",{name:"Fertig",exact:true}).count(),0);
+  assert.equal(await field.locator("code").textContent(),"Code");
+  assert.equal(await field.locator("hr").count(),1);
+  assert.equal(await field.locator("script,img[src]").count(),0);
+  assert.equal(await page.evaluate(()=>window.badNote),undefined);
+  await take(page,engine,width,"02-erweitert-alle-Formate");
+
+  const dimensions=await panel.locator(".note-format-toolbar").evaluate(toolbar=>{
+   const box=toolbar.getBoundingClientRect();
+   const buttons=[...toolbar.querySelectorAll("button")].filter(el=>el.getClientRects().length).map(el=>{
+    const rect=el.getBoundingClientRect();
+    return {id:el.dataset.format,w:rect.width,h:rect.height,x:rect.x,y:rect.y,right:rect.right,
+     hit:el.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))};
+   });
+   return {width:box.width,right:box.right,buttons};
+  });
+  const hidden=dimensions.width<292?["code","em","horizontal_rule"]:dimensions.width<342?["code","em"]:
+   dimensions.width<392?["code"]:[];
+  assert.deepEqual(dimensions.buttons.map(b=>b.id),ids.filter(id=>!hidden.includes(id)));
+  for(const [index,button] of dimensions.buttons.entries()){
+   assert.deepEqual([button.w,button.h,button.y,button.hit],[42,42,dimensions.buttons[0].y,true]);
+   assert.ok(button.right<=dimensions.right);
+   if(index)assert.equal(button.x-dimensions.buttons[index-1].right,8);
+  }
+
+  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  assert.equal(await noteValue(page),sample);
+  assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
+  await launch();
+  await select(field,"strong",0,4);
+  const bold=panel.getByRole("button",{name:"Fett",exact:true});
+  await page.waitForFunction(()=>document.querySelector('.pin-note-editor:not(.hidden) .note-format-toolbar [data-format="strong"]').getAttribute("aria-pressed")==="true");
+  assert.equal(await bold.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(23, 100, 191)");
+  await take(page,engine,width,"03-aktiv-ausgewaehlt");
+  await bold.click();
+  assert.equal(await field.locator("strong").textContent()," und kursiv");
+  assert.equal(await page.evaluate(()=>getSelection().toString()),"Fett");
+  await bold.click();
+  assert.equal(await field.locator("strong").textContent(),"Fett und kursiv");
+  const urlField=page.getByRole("textbox",{name:"Internetadresse"});
+  await panel.getByRole("button",{name:"Hyperlink",exact:true}).click();
+  const linkDialog=page.locator(".note-link-dialog");
+  assert.equal(await linkDialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue(),"Fett");
+  assert.equal(await isEditing(urlField),true);
+  await take(page,engine,width,"04-link-dialog");
+  await urlField.fill("javascript:alert(1)");
+  await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
+  assert.equal(await linkDialog.isVisible(),true);
+  await urlField.fill("obsidian://open?vault=Notizen");
+  await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
+  assert.equal(await field.getByRole("link",{name:"Fett",exact:true}).getAttribute("href"),"obsidian://open?vault=Notizen");
+  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  assert.match(await noteValue(page),/obsidian:\/\/open/);
+  assert.match(await noteValue(page),/<script>window.badNote=true<\/script>/);
+  assert.equal(await compact.getByRole("link",{name:"Fett",exact:true}).isVisible(),true);
+
+  for(const type of types.slice(1)){
+   await page.evaluate(()=>{const {editor}=window.noteFixture;editor.close();editor.panel.remove();
+     editor.noteNodes.pinMobileNoteEditor.remove();});
+   await geometry(page,type);await launch();
+   await field.locator("h2").waitFor();
+   assert.equal(await field.locator("ul li").count(),2,type);
+   assert.equal(await field.locator("ol li").count(),2,type);
+   await field.locator("h2").click();
+   await select(field,"h2",6,6);
+   await page.keyboard.insertText(" "+type);
+   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+   assert.match(await noteValue(page),new RegExp("^## Gipfel "+type));
+  }
+  if(width>=1000)await page.evaluate(()=>{
+   const {item,editor}=window.noteFixture;
+   item.note="";editor.inlineNotes.setContent("");
+  });
+  await launch();
+  if(width>=1000)await desktopCommands(page,field,panel);
+  if(width===390){
+   await field.fill(Array.from({length:40},(_,i)=>"Lange Notiz "+i).join("\n"));
+   await field.press("Control+End");
+   await field.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+   await take(page,engine,width,"05-gescrollt");
+   const panelHeight=await panel.evaluate(el=>el.getBoundingClientRect().height);
+   await page.evaluate(()=>{
+    const viewport=visualViewport;
+    Object.defineProperty(viewport,"height",{configurable:true,value:280});
+    viewport.dispatchEvent(new Event("resize"));
+   });
+   assert.ok(await panel.evaluate(node=>node.classList.contains("is-keyboard-visible")),JSON.stringify(await page.evaluate(()=>({
+    actual:visualViewport.height,height:innerHeight,desktop:window.noteFixture.editor.noteEditor.desktop,
+    outer:window.noteFixture.editor.noteNodes.pinMobileNoteEditor.style.height
+   }))));
+   const box=await panel.locator(".note-format-toolbar").boundingBox();
+   assert.ok(box.y+box.height<=280&&panelHeight>280);
+   await take(page,engine,width,"06-simulierte-Tastatur");
+  }
+  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  assert.deepEqual(network,[]);
+  assert.deepEqual(errors,[]);
+  console.log(engine,width,height,"Markdown in all geometry dialogs, toolbar dimensions",JSON.stringify(dimensions));
+ }finally{await context.close();}
+}
+
+(async()=>{
+ for(const launch of [chromium,webkit]){
+  const browser=await launch.launch();
+  try{
+   const sizes=process.env.PIN2MAP_MARKDOWN_SIZES==="quick"?[[320,568],[1280,800]]:[[320,568],[390,844],[820,1180],[1280,800]];
+   for(const [width,height] of sizes)await verify(browser,launch.name(),width,height);
+  }finally{await browser.close();}
+ }
+})().catch(error=>{console.error(error);process.exitCode=1;});

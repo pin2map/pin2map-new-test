@@ -100,7 +100,10 @@
   }
 
   function hasLinks(object){
-    return getLinks(String(object?.note??""),object?.noteLinks).length>0;
+    const note=String(object?.note??"");
+    const markdown=root.Pin2MapNoteMarkdown||
+      (note.includes("](")&&typeof require==="function"?require("./note-markdown.js"):null);
+    return getLinks(note,object?.noteLinks).length>0||Boolean(markdown?.hasExplicitLink(note,object?.noteLinks));
   }
 
   const api=Object.freeze({normalizeHref,normalizeRanges,getLinks,replaceText,setLink,updateNote,hasLinks});

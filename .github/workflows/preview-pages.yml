@@ -88,6 +88,7 @@ jobs:
           node tests/dialog-design-browser.cjs
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
+          node tests/note-markdown-browser.cjs
           P2M_CHECK
 
       - name: Preserve settings and layer card preflight evidence
@@ -358,7 +359,7 @@ jobs:
           # This prevents Safari's HTTP cache from mixing old and new modules.
           import re
           source=re.sub(
-              r'((?:src|href)="\./(?:vendor/leaflet/|domain/|application/|adapters/|ui/|map-adapter-leaflet\.js|app\.js|styles\.css)[^"?]*)(?=")',
+              r'((?:src|href)="\./(?:vendor/leaflet/|assets/note-editor/|domain/|application/|adapters/|ui/|map-adapter-leaflet\.js|app\.js|styles\.css)[^"?]*)(?=")',
               lambda match:match.group(1)+"?__p2m_release="+version.group(1),source)
           source=source.replace(
               "</head>", '<meta name="pin2map-preview-version" content="' +
@@ -712,11 +713,11 @@ jobs:
         run: |
           python3 scripts/check-result.py --stage FULL --purpose 'Verify published German raster selection in Chromium and WebKit' -- node tests/osm-de-basemap-browser.cjs
 
-      - name: Verify mobile pin note modes in published Chromium and WebKit
+      - name: Verify mobile visual pin notes in published Chromium and WebKit
         env:
           PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
         run: |
-          python3 scripts/check-result.py --stage FULL --purpose 'Verify mobile pin note modes in published Chromium and WebKit' -- node tests/pin-mobile-note-browser.cjs
+          python3 scripts/check-result.py --stage FULL --purpose 'Verify mobile visual pin notes in published Chromium and WebKit' -- node tests/pin-mobile-note-browser.cjs
 
       - name: Verify local project tags in published Chromium and WebKit
         env:
@@ -743,6 +744,7 @@ jobs:
           node tests/dialog-design-browser.cjs
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
+          node tests/note-markdown-browser.cjs
           P2M_CHECK
 
       - name: Preserve published settings and layer card evidence

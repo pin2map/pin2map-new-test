@@ -675,6 +675,8 @@ body.pin-relocation-picking #map .leaflet-interactive{
 .pin-note-editor.is-tablet-keyboard{padding-bottom:16px}
 /* A keyboard-visible editor may not reserve the iPhone home-indicator area. */
 .pin-note-editor.is-keyboard-visible:not(.is-tablet-keyboard){padding-bottom:4px}
+.pin-note-editor.is-keyboard-visible > .note-link-field{min-height:0}
+.pin-note-editor.is-short-keyboard{gap:4px;padding-block:4px}
 #pinPanel .pin-detail-region{position:relative}
 #pinPanel .pin-detail-region #pinNotes{padding-inline-end:24px;padding-bottom:22px}
 #pinPanel button#pinNotesExpand.p2m-icon-control{
@@ -715,13 +717,14 @@ body.pin-relocation-picking #map .leaflet-interactive{
   resize:none;overflow-y:auto;font:400 16px/1.4 system-ui,-apple-system,sans-serif;
 }
 .pin-note-editor-actions{display:flex;align-items:center;gap:8px}
-.pin-note-editor-actions button{
+.pin-note-editor-actions button,
+.pin-note-editor-header > button,
+.note-format-toolbar > button{
   min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;
   border:1px solid var(--dialog-button-border);box-shadow:none;
   background:var(--dialog-button-background);color:var(--dialog-button-text);
   font-weight:700;font-size:var(--ui-label-size);
 }
-.pin-note-editor-spacer{flex:1}
 body.pin-note-editor-open{overflow:hidden}
 /* Keep active roles, the copy confirmation and the compact editor icon distinct. */
 @media(hover:hover) and (pointer:fine){
@@ -3643,7 +3646,35 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 
 
 .note-link-field{white-space:pre-wrap;overflow-wrap:anywhere;overflow-y:auto;min-width:0}
-.note-link-field:empty::before{content:attr(data-placeholder);color:#667785;pointer-events:none}
+.note-link-field[data-note-empty]{position:relative}
+.note-link-field[data-note-empty] > p:first-child::before{
+  content:attr(data-note-placeholder);color:#667785;pointer-events:none;position:absolute;
+}
+.note-link-field.ProseMirror > :is(p,h2,ul,ol){margin:0}
+.note-link-field.ProseMirror > :is(ul,ol){padding-inline-start:1.5em}
+.note-link-field.ProseMirror li > p{margin:0}
+.note-link-field.ProseMirror h2{font-size:1.18em;font-weight:700;line-height:1.3}
+.note-link-field.ProseMirror > hr{border:0;border-top:1px solid var(--dialog-button-border);margin:.55em 0}
+.note-link-field.ProseMirror code{font-family:ui-monospace,monospace;background:#edf3fa;border-radius:3px;padding:0 .15em}
+.note-link-field.ProseMirror .note-original-markdown{white-space:pre-wrap;overflow-wrap:anywhere}
+.note-link-field.ProseMirror .ProseMirror-selectednode{outline:2px solid #8bb8ec}
+.note-format-toolbar{container:note-toolbar / inline-size;display:flex;flex:none;gap:8px}
+.note-format-toolbar > button{
+  flex:0 0 var(--dialog-button-height);width:var(--dialog-button-height);height:var(--dialog-button-height);
+  display:grid;place-items:center;padding:0;
+}
+.note-format-toolbar > button .p2m-lucide{width:21px;height:21px}
+.note-format-toolbar > button[aria-pressed="true"]{background:#1764bf;color:#fff;border-color:#1764bf}
+/* 42px per control plus the shared 8px gaps. Preserve one row at every width. */
+@container note-toolbar (width < 392px){
+ .note-format-toolbar > [data-format="code"]{display:none}
+}
+@container note-toolbar (width < 342px){
+ .note-format-toolbar > [data-format="em"]{display:none}
+}
+@container note-toolbar (width < 292px){
+ .note-format-toolbar > [data-format="horizontal_rule"]{display:none}
+}
 .note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
 .pin-note-editor-actions button:has(.p2m-lucide){display:inline-flex;align-items:center;gap:4px}
 .pin-note-editor-actions button > .p2m-lucide{width:14px;height:14px}
@@ -3651,7 +3682,12 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .note-link-dialog{max-width:min(360px,calc(100vw - 28px));border:1px solid #bdcbd9;border-radius:12px}
 .note-link-dialog form{display:flex;flex-wrap:wrap;gap:8px}
 .note-link-dialog label{display:grid;gap:4px;width:100%}
-.note-link-dialog input{min-width:0;font:inherit}
+.note-link-dialog input{
+  min-width:0;min-height:var(--dialog-button-height);font:inherit;
+  border:1px solid #c7cfd9;border-radius:8px;padding:6px 9px;
+}
+.note-link-dialog-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;width:100%}
+.note-link-dialog-actions button:last-child{margin-inline-start:auto}
 
 
 #map .p2m-feature-marker{
@@ -3779,9 +3815,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 #pinRouteChooseTarget svg{transform:rotate(180deg)}
 .project-tag-dialog .project-tag-controls{gap:8px}
-.pin-note-editor.is-note-writing > .note-link-field{border-color:#c9202b}
-.pin-note-editor.is-note-writing > .note-link-field:focus{outline:1px solid #c9202b;outline-offset:0}
-.pin-note-editor.is-note-reading .pin-note-editor-actions button:not(:last-child){display:none}
 
 
 #pinPanel .pin-navigation-external #pinNavCopy.is-copied{background:#52606d;color:#fff}
@@ -3823,9 +3856,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,.project-tag-chip,.layer-palette-dot,
- .temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
+ .note-format-toolbar > button,.temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
-#app :is(.dialog-button,#pinMobileNoteEditor:not(.is-desktop) #pinNoteEditorDone):not(.dialog-confirm){
+#app .dialog-button:not(.dialog-confirm){
  box-sizing:border-box;
  min-block-size:var(--dialog-button-height);
  border:1px solid var(--dialog-button-border);
@@ -3841,7 +3874,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .dialog-dismiss{margin-inline-start:auto}
 .pin-note-editor-header{justify-content:space-between;gap:12px}
-.pin-note-mode{flex:none;padding:6px 12px}
 
 #plateAreaConfirm .dialog-dismiss:not([hidden]){display:block;margin-block-start:8px}
 #pinPanel .pin-routing-tools{display:flex;flex-direction:column;gap:clamp(6px,1.5vh,16px);padding:10px}
@@ -3889,11 +3921,8 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 
 .pin-note-editor-header button{flex:none}
-.pin-note-editor-header .dialog-dismiss{background:var(--dialog-button-background);color:var(--dialog-button-text);border:1px solid var(--dialog-button-border)}
 #map .active-track-arrow{color:#fff;font:700 17px/16px system-ui;text-align:center;pointer-events:none}
 #map .active-track-arrow span{display:block}
-.pin-note-editor-actions .pin-note-mode:not(.dialog-confirm){background:var(--dialog-button-background);color:var(--dialog-button-text);border-color:var(--dialog-button-border)}
-#geometryMobileNoteEditor.is-note-writing #geometryNoteEditorText{border-color:#c9202b}
 
 /* Guided project search keeps navigation and external actions outside the scrolling list. */
 #app .guided-search{
@@ -4368,35 +4397,34 @@ dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--
  input[type=email],input[type=url],input[type=password],input[type=tel],textarea,[contenteditable=true]){
  font-size:var(--ui-input-size);
 }
-:is(dialog,#app,.pin-note-editor) button.dialog-confirm,
-.pin-note-editor.is-desktop button:is(#pinNoteEditorDone,#geometryNoteEditorDone){
+:is(dialog,#app,.pin-note-editor) button.dialog-confirm{
  min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;box-shadow:none;
  background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border:1px solid var(--dialog-consent-border);
  font-size:var(--ui-label-size);font-weight:700;
 }
 :is(#app,dialog,.pin-note-editor) :is(button,input,select,textarea,[contenteditable=true]):not(
- .pin-note-editor.is-note-writing > .note-link-field,.guided-category-close,:where(#searchInput)):focus-visible{
+ .guided-category-close,:where(#searchInput)):focus-visible{
  outline:3px solid #8bb8ec;outline-offset:2px;
 }
 @media(hover:hover) and (pointer:fine){
  :is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-dismiss,.layer-editor-actions > button,#transferPanel .transfer-options button):not(
- :disabled,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.dialog-destructive,.layer-editor-primary,.is-active,.object-dialog-ok,.pin-note-editor.is-desktop .dialog-dismiss):hover{
+ :disabled,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.dialog-destructive,.layer-editor-primary,.is-active,.object-dialog-ok):hover{
   --dialog-button-background:#cfe4fd;--dialog-button-text:#174e83;--dialog-button-border:#1764bf;
   background:var(--dialog-button-background);color:var(--dialog-button-text);
   border-color:var(--dialog-button-border);box-shadow:inset 0 0 0 1px #1764bf;
  }
  :is(#app,dialog,.pin-note-editor) button:is(.dialog-confirm,.layer-editor-primary,.object-dialog-ok,.project-tag-confirm,
- .project-tag-merge-confirm,.pin-note-editor.is-desktop .dialog-dismiss):not(:disabled):hover{
+ .project-tag-merge-confirm):not(:disabled):hover{
   --dialog-consent-bg:#aedbb7;--dialog-consent-border:#3d8952;
  }
 }
 :is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-dismiss,.layer-editor-actions > button,#transferPanel .transfer-options button):not(
- :disabled,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.dialog-destructive,.layer-editor-primary,.object-dialog-ok,.pin-note-editor.is-desktop .dialog-dismiss):active{
+ :disabled,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.dialog-destructive,.layer-editor-primary,.object-dialog-ok):active{
  --dialog-button-background:#253a4b;--dialog-button-text:#fff;--dialog-button-border:#253a4b;
  background:var(--dialog-button-background);color:var(--dialog-button-text);border-color:var(--dialog-button-border);
 }
 :is(#app,dialog,.pin-note-editor) button:is(.dialog-confirm,.layer-editor-primary,.object-dialog-ok,.project-tag-confirm,
- .project-tag-merge-confirm,.pin-note-editor.is-desktop .dialog-dismiss):not(:disabled):active{
+ .project-tag-merge-confirm):not(:disabled):active{
  --dialog-consent-bg:#235e39;--dialog-consent-ink:#fff;--dialog-consent-border:#235e39;
 }
 :is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.layer-editor-actions > button):disabled{

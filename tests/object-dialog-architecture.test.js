@@ -81,7 +81,7 @@ test("Pin and geometry launch the same note editor on mobile focus and explicit 
  assert.match(core,/textarea\.addEventListener\("focus"/);
  const css=read("styles.css");
  assert.match(css,/\.pin-note-editor > \.note-link-field\{/);
- assert.match(css,/\.pin-note-editor\.is-desktop button:is\(#pinNoteEditorDone,#geometryNoteEditorDone\)\{/);
+ assert.match(css,/\.pin-note-editor-header > button,/);
 });
 
 test("all object dialogs share overlay layout and map anchoring owner",()=>{

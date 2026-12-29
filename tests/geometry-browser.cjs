@@ -635,8 +635,6 @@ const viewports=[
      await inlineNotes.click();
      const expanded=page.locator("#geometryMobileNoteEditor");
      await expanded.waitFor();
-     const mode=expanded.locator(".pin-note-mode");
-     if(await mode.textContent()==="Ändern")await mode.click();
      await expanded.locator("#geometryNoteEditorText").fill("Testkommentar");
      await expanded.locator("#geometryNoteEditorDone").click();
      assert.equal(await expanded.isHidden(),true);

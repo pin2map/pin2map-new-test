@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v535';
+const CACHE='pin2map-new-v536';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const MAX_VIEWED_TILES=512;
@@ -20,6 +20,11 @@ const CORE=[
   "./domain/project-change-journal.js",
   "./domain/project-file-sync.js",
   "./domain/note-links.js",
+  "./assets/note-editor/syntax.js",
+  "./domain/note-markdown.js",
+  "./assets/note-editor/editing.js",
+  "./assets/note-editor/LICENSES.txt",
+  "./ui/note-rich-text.js",
   "./domain/track-geometry.js",
   "./domain/project-features.js",
   "./workers/area-overlap.js",

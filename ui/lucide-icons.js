@@ -12,6 +12,11 @@
   const NS="http://www.w3.org/2000/svg";
   // Node tuples follow Lucide's SVG icon-node representation.
   const SHAPES=Object.freeze({
+    "bold": [["path",{"d":"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"}]],
+    "code": [["polyline",{"points":"16 18 22 12 16 6"}],["polyline",{"points":"8 6 2 12 8 18"}]],
+    "heading": [["path",{"d":"M6 12h12"}],["path",{"d":"M6 20V4"}],["path",{"d":"M18 20V4"}]],
+    "italic": [["line",{"x1":"19","x2":"10","y1":"4","y2":"4"}],["line",{"x1":"14","x2":"5","y1":"20","y2":"20"}],["line",{"x1":"15","x2":"9","y1":"4","y2":"20"}]],
+    "list-ordered": [["path",{"d":"M10 12h11"}],["path",{"d":"M10 18h11"}],["path",{"d":"M10 6h11"}],["path",{"d":"M4 10h2"}],["path",{"d":"M4 6h1v4"}],["path",{"d":"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"}]],
     "eye-original": [["path",{"d":"M12 5.5 Q6 5.5 2 12 Q6 18.5 12 18.5 M12 9 A3 3 0 0 0 12 15 M12 3.5V20.5","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],
     "eye-inverted": [["path",{"d":"M12 5.5 Q18 5.5 22 12 Q18 18.5 12 18.5 M12 9 A3 3 0 0 1 12 15 M12 3.5V20.5","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],
     "eye-all-on": [["path",{"d":"M2 12 Q6 5.5 12 5.5 Q18 5.5 22 12 Q18 18.5 12 18.5 Q6 18.5 2 12 Z","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}],["path",{"d":"M15 12 A3 3 0 1 1 9 12 A3 3 0 1 1 15 12 Z","fill":"none","stroke":"#16843b","stroke-width":"1.8","stroke-linecap":"round","stroke-linejoin":"round"}]],

@@ -47,6 +47,10 @@
 <script defer src="./domain/project-change-journal.js"></script>
 <script defer src="./domain/project-file-sync.js"></script>
 <script defer src="./domain/note-links.js"></script>
+<script defer src="./assets/note-editor/syntax.js"></script>
+<script defer src="./domain/note-markdown.js"></script>
+<script defer src="./assets/note-editor/editing.js"></script>
+<script defer src="./ui/note-rich-text.js"></script>
 <script defer src="./domain/track-geometry.js"></script>
 <script defer src="./domain/project-features.js"></script>
 <script defer src="./domain/area-geometry.js"></script>
@@ -675,13 +679,11 @@
     </div>
   </section>
   <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Pin Notizen">
-    <header class="pin-note-editor-header"><strong id="pinNoteEditorTitle">Pin Notizen</strong><button id="pinNoteEditorMode" class="dialog-button pin-note-mode" type="button">Ändern</button></header>
+    <header class="pin-note-editor-header"><strong id="pinNoteEditorTitle">Pin Notizen</strong><button id="pinNoteEditorDone" class="dialog-button" type="button">Schließen</button></header>
     <div id="pinNoteEditorText" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Pin-Notizen bearbeiten" data-placeholder="Notiz eingeben …"></div>
     <footer class="pin-note-editor-actions">
       <button id="pinNoteInsertDate" type="button">Datum</button>
       <button id="pinNoteInsertTime" type="button">Zeit</button>
-      <span class="pin-note-editor-spacer"></span>
-      <button id="pinNoteEditorDone" class="dialog-dismiss" type="button">Schließen</button>
     </footer>
   </section>
   <div id="pinDialogTip" class="pin-dialog-tip hidden" aria-hidden="true"></div>

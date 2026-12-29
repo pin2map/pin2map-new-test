@@ -250,8 +250,6 @@
       note.setAttribute("aria-modal","true");note.setAttribute("aria-label","Flächen Kommentare");
       const header=doc.createElement("header");header.className="pin-note-editor-header";
       const title=doc.createElement("strong");title.id="geometryNoteEditorTitle";
-      const mode=doc.createElement("button");mode.type="button";mode.className="dialog-button pin-note-mode";
-      mode.textContent="Ändern";header.append(title,mode);
       const text=doc.createElement("div");text.id="geometryNoteEditorText";
       text.className="note-link-field";text.contentEditable="true";text.setAttribute("role","textbox");
       text.setAttribute("aria-multiline","true");
@@ -259,14 +257,13 @@
       const foot=doc.createElement("footer");foot.className="pin-note-editor-actions";
       const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";date.textContent="Datum";
       const time=doc.createElement("button");time.id="geometryNoteInsertTime";time.type="button";time.textContent="Zeit";
-      const space=doc.createElement("span");space.className="pin-note-editor-spacer";
-      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-dismiss";done.type="button";done.textContent="Fertig";
-      foot.append(date,time,space,done);note.append(header,text,foot);doc.body.append(note);
+      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-button";done.type="button";done.textContent="Schließen";
+      header.append(title,done);foot.append(date,time);note.append(header,text,foot);doc.body.append(note);
       this.noteNodes={pinMobileNoteEditor:note,pinNoteEditorTitle:title,pinNoteEditorText:text,
-        pinNoteInsertDate:date,pinNoteInsertTime:time,pinNoteEditorDone:done,pinNoteEditorMode:mode};
+        pinNoteInsertDate:date,pinNoteInsertTime:time,pinNoteEditorDone:done};
       if(root.Pin2MapPinNoteEditor){
         this.noteEditor=new root.Pin2MapPinNoteEditor({
-          getElement:id=>this.noteNodes[id],document:doc,mobileReadingMode:true,
+          getElement:id=>this.noteNodes[id],document:doc,icons:this.icons,
           onChange:(value,noteLinks)=>{if(this.model){
             this.inlineNotes.setContent(value,noteLinks);this.update({note:value,noteLinks});}},
           onClose:()=>{}

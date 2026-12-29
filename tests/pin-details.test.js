@@ -6,6 +6,13 @@ require("../ui/object-dialog-core.js");
 const PinDetails=require("../ui/pin-details.js");
 const ops=require("../application/pin-operations.js");
 const domain=require("../domain/project-model.js");
+globalThis.Pin2MapNoteRichText=class{
+ constructor(field,{onChange}){
+  this.field=field;
+  field.addEventListener("input",()=>onChange(field.textContent,[]));
+ }
+ setContent(note){this.field.textContent=note;}
+};
 function fixture(){
  const events={},elements={};
  for(const id of ["pinPanel","pinNotesBlock","pinUrlBlock","pinNotes","pinUrl","pinUrlButton","pinUrlSave","pinUrlOpen","pinWikipedia","pinWeather","pinWebcam","pinRouteStart","pinRouteTarget","pinRoutingStartBlock","pinRoutingTargetBlock","pinDetailTitle","pinGpxActions"]){

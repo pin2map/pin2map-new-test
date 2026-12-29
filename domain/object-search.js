@@ -2,10 +2,15 @@
 /* Pure stored object search, independent of layer visibility and map rendering. */
 (function(root){
  const links=root.Pin2MapNoteLinks||(typeof require==="function"?require("./note-links.js"):null);
+ const markdown=root.Pin2MapNoteMarkdown||(typeof require==="function"?require("./note-markdown.js"):null);
  const tags=()=>root.Pin2MapProjectTags||(typeof require==="function"?require("./project-tags.js"):null);
  const filter=()=>root.Pin2MapPinFilter||
   (typeof require==="function"?require("./pin-filter.js"):null);
  const text=v=>String(v??"").normalize("NFKC").toLocaleLowerCase("de");
+ const visibleNote=object=>{
+  const raw=String(object.note??"");
+  return /[*_#`\[\]\\]/.test(raw)?markdown.visibleText(raw,object.noteLinks):raw;
+ };
  const TYPES=Object.freeze(["all","all-name","pins","areas","lakes","rivers","tracks","texts"]);
  function dateKey(value){
   if(typeof value!=="string"||!value.trim())return null;
@@ -50,7 +55,7 @@
    const fields=[object.name,object.createdAt,object.updatedAt,
     ...display(object.createdAt),...display(object.updatedAt)];
    if(type==="pins"&&kind!=="texts")fields.push(object.address);
-   if(texts)fields.push(object.note,gpx.filename,object.gpxFilename,object.gpxName);
+   if(texts)fields.push(object.note,needle?visibleNote(object):"",gpx.filename,object.gpxFilename,object.gpxName);
    if(needle&&!fields.some(v=>text(v).includes(needle)))continue;
    // Leaflet marker ownership is keyed by ID: count each displayed marker once.
    const key=type+":"+String(object.id);
@@ -81,7 +86,7 @@
       day?day.slice(8,10)+"."+day.slice(5,7)+"."+day.slice(0,4):""];
     // All-object modes explicitly distinguish name-only from name + note.
     if(type==="pins"&&kind!=="all-name"&&kind!=="texts")fields.push(object.address);
-    if(kind!=="all-name")fields.push(object.note);
+    if(kind!=="all-name")fields.push(object.note,needle?visibleNote(object):"");
     if(needle&&!fields.some(v=>text(v).includes(needle)))continue;
     hits.push(hit);
   }
@@ -125,13 +130,14 @@
    const day=needle&&dateKey(object.createdAt);
    const date=Boolean(day&&[text(object.createdAt),day,day.slice(8,10)+"."+day.slice(5,7)+"."+day.slice(0,4)]
     .some(field=>field.includes(needle)));
-   const note=Boolean(needle&&text(object.note).includes(needle));
+   const noteText=needle?visibleNote(object):"";
+   const note=Boolean(needle&&(text(noteText).includes(needle)||text(object.note).includes(needle)));
    const tagged=object.tagIds?.some(id=>tagMatches.has(id));
    for(const id of object.tagIds||[])if(tagMatches.has(id))available.add(id);
    if(name||address||date)groups[object.kind==="track"?"tracks":type].push({
     ...hit,match:name?"name":address?"address":"date"
    });
-   if(note)groups.notes.push({...hit,match:"note"});
+   if(note)groups.notes.push({...hit,match:"note",noteText:text(noteText).includes(needle)?noteText:object.note});
    if(name||address||date||note||needle&&tagged)all.push(hit);
   }
   const distances=new Map(all.map(hit=>[hit.object,distance(hit)]));
@@ -143,7 +149,7 @@
  function matchNavigationPins(pins,query){
   const terms=text(query).trim().split(/\s+/);
   return pins.filter(pin=>{
-   const fields=[pin.name,pin.address,pin.note].map(text);
+   const fields=[pin.name,pin.address,pin.note,visibleNote(pin)].map(text);
    return terms.every(term=>fields.some(field=>field.includes(term)));
   });
  }
