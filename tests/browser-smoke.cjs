@@ -12,6 +12,8 @@ const assert=require("node:assert/strict");
 const {chromium}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 const timeout=20000;
+const visiblePinNote=page=>page.locator("#pinNotes").evaluate(el=>
+  [...el.children].map(block=>block.innerText).join("\n"));
 async function assertReady(page){
   await page.waitForFunction(()=>!!window.L&&!!document.querySelector(".leaflet-container")
     &&!!document.querySelector(".pin-zoom-buttons"),null,{timeout});
@@ -617,7 +619,7 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile\nhttps://example.org/path");
     assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
-    assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");
+    assert.equal(await visiblePinNote(page),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");
     assert.equal(await page.locator("#pinWebcam").count(),0);
     const weatherHref=await page.locator("#pinWeather").getAttribute("href");
     const weather=new URL(weatherHref);
@@ -745,7 +747,7 @@ async function longPress(page,x,y,ms=725){
     assert.equal(await page.locator("#pinCoords").textContent(),coordsAfter);
     assert.equal(await page.locator("#pinName").inputValue(),"Reise-Testpin",
       "Edited pin name persists after reload");
-    assert.equal(await page.locator("#pinNotes").textContent(),"Erste Zeile\nZweite Zeile\nhttps://example.org/path",
+    assert.equal(await visiblePinNote(page),"Erste Zeile\nZweite Zeile\nhttps://example.org/path",
       "Multiline notes persist in existing IndexedDB project");
     assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
 

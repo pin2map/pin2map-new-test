@@ -376,13 +376,17 @@ async function metrics(page){
     await page.locator("#pinNotes").click();
     assert.equal(await page.locator("#pinMobileNoteEditor").isVisible(),true);
     await page.locator("#pinNoteEditorText").fill("VorNach");
-    await page.locator("#pinNoteEditorText").evaluate(el=>{el.focus();getSelection().collapse(el.firstChild,3);el.dispatchEvent(new Event("select"));});
+    await page.locator("#pinNoteEditorText").evaluate(el=>{
+      el.focus();
+      const text=document.createTreeWalker(el,NodeFilter.SHOW_TEXT).nextNode();
+      getSelection().collapse(text,3);
+    });
     await page.locator("#pinNoteInsertDate").click();
     assert.match(await page.locator("#pinNoteEditorText").textContent(),/^Vor\d{2}\.\d{2}\.\d{4} - Nach$/);
     await page.locator("#pinNoteInsertTime").click();
     const text=await page.locator("#pinNoteEditorText").textContent();
     assert.match(text,/^Vor\d{2}\.\d{2}\.\d{4} - \d{2}:\d{2} - Nach$/);
-    const toolbar=await page.locator("#pinNoteEditorDone").boundingBox();
+    const toolbar=await page.locator("#pinMobileNoteEditor .note-format-toolbar").boundingBox();
     assert.ok(toolbar.y>=0&&toolbar.y+toolbar.height<=viewport.height+2,
       "Mobile editor toolbar is not below the visible screen");
     await page.screenshot({path:"pin-dialog-visual-artifacts/"+viewport.name+"-mobile-notes.png"});

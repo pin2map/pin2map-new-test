@@ -53,6 +53,8 @@ async function check(browser,type){
   await editor.waitFor();
   assert.equal(await inlineNote.getAttribute("data-received-focus"),null);
   const externalNote=editor.locator("#pinNoteEditorText");
+  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),false);
+  await externalNote.tap();
   assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
   await externalNote.fill("iPad-Notiz");
   const setHeight=height=>page.evaluate(value=>{
@@ -116,9 +118,9 @@ async function check(browser,type){
   await setHeight(1180);
   await inlineNote.tap();
   await editor.waitFor();
-  assert.equal(await externalNote.getAttribute("contenteditable"),"false");
+  assert.equal(await externalNote.getAttribute("contenteditable"),"true");
   assert.equal(await externalNote.evaluate(node=>node===document.activeElement),false);
-  assert.equal(await page.locator("#pinNoteInsertDate").isHidden(),true);
+  assert.equal(await editor.locator(".note-format-toolbar").isVisible(),true);
   await page.locator("#pinNoteEditorDone").tap();
   await editor.waitFor({state:"hidden"});
   await page.locator("#notesMapReturnButton").tap();
