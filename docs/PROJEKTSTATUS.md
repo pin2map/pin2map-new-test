@@ -18,6 +18,12 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## v534 · Dateibasierte Projektsynchronisation
+
+Der Stand aus v533 ist abgenommen. v534 führt die lokale Datei-Synchronisation mit stabilen Identitäten, Datensatzfassungen und Löschvermerken ein. Versionsformat, Zusammenführungen und Geräteabgrenzung stehen in den [Grundentscheidungen](GRUNDENTSCHEIDUNGEN.md#dateibasierte-projektsynchronisation-ab-v534) und [Modulverträgen](MODULARCHITEKTUR.md#dateibasierte-projektsynchronisation-ab-v534). Die Dateiaktionen wurden getrennt. Die getrennte Löschaktion unter „Mein Projekt“ setzt das aktuelle lokale Projekt zurück.
+
+Der technische Freigabenachweis folgt nach den vollständigen Pflichtgates für den genauen Commit und der HTTPS-Prüfung. Physische Geräteabnahmen sind separat offen.
+
 ## v533 · Nachbesserungen und Bedienoptimierungen nach v532
 
 K01 vereinheitlicht die Fußzeilen der fünf gespeicherten Objektdialoge. K02 zeigt Treffer aus der Schlagwortverwaltung direkt als Kartenansicht. K03 nutzt die gemeinsame grüne Bestätigungsrolle. A01 eröffnet die bewusste Trefferverschiebung über eine separate Zielebenenauswahl. A02 entfernt die terminale Dateiendung beim Ebenenimport. A03 zeigt den bereits erzeugten Ebenen-Sichtbarkeitszustand. A04 ergänzt zentral berechnete Kartenbutton-Schutzbereiche. A05 öffnet das bestehende Kartenklick-Menü per Rechtsklick auf freier Karte. A06 trennt die kurze Label-Umschaltung von langem Druck und Rechtsklick auf die Konfiguration. A07 präzisiert die Exportoption „Ebene wählen ...“.

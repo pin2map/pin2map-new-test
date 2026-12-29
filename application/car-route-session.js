@@ -140,14 +140,14 @@
     guides:{[guideKey]:this.getGuides(guideKey)},transit
    });
   }
-  exportSet(){
-   this.rememberView();
+  exportSet({includeViews=true}={}){
+   if(includeViews)this.rememberView();
    const {startId,targetId,waypointIds,order,profile,avoidTolls}=this.plan;
    return structuredClone({plan:{startId,targetId,waypointIds,order,profile,avoidTolls},mode:this.mode,
-    timeProfile:this.timeProfile,activeProfiles:this.activeProfiles,views:[...this.routeViews],
+    timeProfile:this.timeProfile,activeProfiles:this.activeProfiles,...(includeViews?{views:[...this.routeViews]}:{}),
     allVisibleActive:this.allVisibleActive,signature:this.pinSignature()});
   }
-  restoreSet(data){
+  restoreSet(data,{calculate=true}={}){
    this.cancel();
    this.plan.reset();
    this.quickStartId=null;
@@ -159,7 +159,11 @@
    this.routeViews=new Map(data.views);
    this.signature=this.pinSignature();
    if(data.signature!==this.signature)this.routeViews.clear();
-   return this.restoreView();
+   if(calculate)return this.restoreView();
+   this.variants=[];this.selectedVariant=0;this.loading=false;this.failed=false;
+   this.transitJourneys=[];this.transitComparison=null;this.transitComparisons={};
+   this.transitSearched=false;this.transitQuery=data.transit?.query??{time:Date.now(),arriveBy:false,when:"depart"};
+   this.publish();
   }
   setTransitQuery(query){
    if(this.mode!=="transit"||!Number.isFinite(query.time))return;

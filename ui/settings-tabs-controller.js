@@ -5,13 +5,13 @@
 (function(root){
   class SettingsTabsController{
     constructor({getElement,renderColors,versionOf,parseVersion,getWorkerController,
-      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},renderTags=null,getProject=()=>null,setProjectName=value=>value,locale="de-DE"}){
+      getMessageChannel,fetchWorker,document:doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian=()=>({}),setObsidian=()=>{},renderTags=null,getProject=()=>null,setProjectName=value=>value,hasProjectBackup=()=>false,deleteProject,restoreProject,locale="de-DE"}){
       const ports=[getElement,renderColors,versionOf,parseVersion,getWorkerController,
         getMessageChannel,fetchWorker,inspectStorage,resetStorage,confirmReset,reload];
       if(!doc||ports.some(fn=>typeof fn!=="function"))
         throw new TypeError("Settings tabs ports required");
       Object.assign(this,{getElement,renderColors,versionOf,parseVersion,getWorkerController,
-        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,getProject,setProjectName,locale});
+        getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,getProject,setProjectName,hasProjectBackup,deleteProject,restoreProject,locale});
       this.tabs=["General","Interface","Gps","Routing","Tags","Obsidian","Services"];
       this.handlers=[];this.bound=false;this.storageUpdate=0;
     }
@@ -72,10 +72,28 @@
         button.disabled=false;
       }
     }
+    async changeProject(button,action,question){
+      if(button.disabled||!this.confirmReset(question))return;
+      button.disabled=true;
+      const stats=this.getElement("settingsProjectStats");
+      try{
+        await action();
+        this.reload();
+      }catch(error){
+        button.disabled=false;
+        const feedback=this.doc.createElement("dd");
+        feedback.setAttribute("role","status");
+        feedback.textContent="Projekt unverändert: "+error.message;
+        stats.append(feedback);
+      }
+    }
     renderProject(){
       const project=this.getProject();
       if(!project)return;
       this.getElement("settingsProjectName").value=project.projectName||"";
+      const restore=this.getElement("settingsRestoreProject");
+      if(restore)Promise.resolve(this.hasProjectBackup())
+        .then(exists=>restore.classList.toggle("hidden",!exists)).catch(()=>{});
       const counts={"Ebenen":project.layers.length,"Pins":project.pins.length,
         "Flächen":0,"Seen":0,"Flüsse":0,"Tracks":0,"Schlagwörter":project.tags?.length||0};
       for(const area of project.areas||[])counts[area.kind==="lake"?"Seen":"Flächen"]++;
@@ -136,6 +154,12 @@
         this.getElement("settingsTitle").focus({preventScroll:true});
       });
       listen(this.getElement("settingsResetData"),"click",()=>this.deleteData());
+      const remove=this.getElement("settingsDeleteProject");
+      const restore=this.getElement("settingsRestoreProject");
+      if(remove&&this.deleteProject)listen(remove,"click",()=>this.changeProject(remove,this.deleteProject,
+        "Dieses Projekt nur auf diesem Gerät löschen? Sichere es bei Bedarf vorher als pin2map-Datei."));
+      if(restore&&this.restoreProject)listen(restore,"click",()=>this.changeProject(restore,this.restoreProject,
+        "Die lokale Sicherung wiederherstellen und das aktuell geladene Projekt ersetzen?"));
       listen(this.getElement("settingsButton"),"click",()=>{
         if(!this.getElement("settingsPanel").classList.contains("hidden"))this.select(null);
       });

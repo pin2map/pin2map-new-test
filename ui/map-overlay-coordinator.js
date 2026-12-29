@@ -65,7 +65,7 @@
     bindMapLaunchers(){
       if(this.launcherBinding)return;
       const selector=this.launcherSelector=[
-        "#favoritesButton","#layersButton","#settingsButton","#transferButton","#basemapButton",
+        "#favoritesButton","#layersButton","#settingsButton","#transferButton","#transferExportButton","#basemapButton",
         "#pinInfoButton","#searchTypeButton","#refreshButton",
         "#labelsToggle","#mapObjectFilter",".pin-zoom-buttons button"
       ].join(",");
@@ -78,6 +78,7 @@
           layersButton:()=>!this.element("layersPanel").classList.contains("hidden"),
           settingsButton:()=>!this.element("settingsPanel").classList.contains("hidden"),
           transferButton:()=>!this.element("transferPanel").classList.contains("hidden"),
+          transferExportButton:()=>!this.element("transferPanel").classList.contains("hidden"),
           basemapButton:()=>!this.element("basemapMenu").classList.contains("hidden"),
           pinInfoButton:()=>!this.element("pinInfoMenu").classList.contains("hidden"),
           labelsToggle:()=>this.element("nameLabelMenu")?.classList.contains("hidden")===false

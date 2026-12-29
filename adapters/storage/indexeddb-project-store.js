@@ -15,6 +15,8 @@
   const SYNC_TEST_FORM="syncTestForm-v1";
   const SYNC_RECEIPT="projectSyncReceipt-v1";
   const PILOT_OUTBOX="syncPilotOutbox-v1";
+  const FILE_IDENTITY="localFileReplicaIdentity-v1";
+  const FILE_BACKUP="projectFileReplacementBackup-v1";
   const journalKey=revision=>["localJournalEntry-v1",revision];
   class IndexedDBProjectStore {
     constructor(db){this.db=db;}
@@ -95,6 +97,20 @@
       if(project&&viewport)project.viewport=viewport;
       return project;
     }
+    async ensureFileIdentity(createId){
+      let identity;
+      await this.write(records=>{
+        const current=records.get(FILE_IDENTITY);
+        current.onsuccess=()=>{
+          identity=current.result;
+          if(!identity){
+            identity=createId();
+            records.put(identity,FILE_IDENTITY);
+          }
+        };
+      });
+      return identity;
+    }
     saveProject(value){
       // Capture the state at submission. IndexedDB reads the revision asynchronously.
       const snapshot=structuredClone(value);
@@ -109,10 +125,64 @@
               records.put({...receipt,baseProject:local.result},SYNC_RECEIPT);
             }
             records.put(snapshot,PROJECT_KEY);
+            if(snapshot.fileSync)records.put(snapshot.fileSync.projectId,FILE_IDENTITY);
             records.delete(VIEWPORT_KEY);
           }catch(error){abort(error);}
         };
       },{project:true});
+    }
+    resetProjectBindings(records){
+      for(const key of [SYNC_RECEIPT,SYNC_PIN_DRAFTS,SYNC_BACKUP,PILOT_OUTBOX,JOURNAL_CHECKPOINT])
+        records.delete(key);
+      const testForm=records.get(SYNC_TEST_FORM);
+      testForm.onsuccess=()=>{
+        if(testForm.result?.projectId)
+          records.put({publishableKey:testForm.result.publishableKey},SYNC_TEST_FORM);
+      };
+    }
+    commitFileProject(value,{switching=false,backup=false,removeBackup=false,unchanged=()=>true}={}){
+      const snapshot=structuredClone(value);
+      return this.write((records,nextRevision,abort)=>{
+        const local=records.get(PROJECT_KEY);
+        const binding=records.get(SYNC_RECEIPT);
+        const viewport=records.get(VIEWPORT_KEY);
+        const recovery=records.get(FILE_BACKUP);
+        recovery.onsuccess=()=>{
+          try{
+            if(!unchanged())throw Object.assign(Error("Projekt wurde während des Imports geändert"),{code:"PROJECT_REVISION_CONFLICT"});
+            if(backup&&local.result){
+              records.put({...local.result,...(viewport.result?{viewport:viewport.result}:{})},FILE_BACKUP);
+            }
+            if(removeBackup&&recovery.result?.fileSync?.projectId===local.result?.fileSync?.projectId)
+              records.delete(FILE_BACKUP);
+            if(switching)this.resetProjectBindings(records);
+            else if(binding.result?.revision===nextRevision-1&&local.result&&!binding.result.baseProject)
+              records.put({...binding.result,baseProject:local.result},SYNC_RECEIPT);
+            records.put(snapshot,PROJECT_KEY);
+            records.put(snapshot.fileSync.projectId,FILE_IDENTITY);
+          }catch(error){abort(error);}
+        };
+      },{project:true});
+    }
+    async hasFileBackup(){return Boolean(await this.read(FILE_BACKUP));}
+    async restoreFileBackup(validate,unchanged=()=>true){
+      let restored;
+      await this.write((records,_revision,abort)=>{
+        const backup=records.get(FILE_BACKUP);
+        backup.onsuccess=()=>{
+          try{
+            if(!unchanged())throw Object.assign(Error("Projekt wurde während der Wiederherstellung geändert"),{code:"PROJECT_REVISION_CONFLICT"});
+            if(!backup.result)throw Error("Keine lokale Projektsicherung vorhanden.");
+            restored=validate(backup.result);
+            this.resetProjectBindings(records);
+            records.put(restored,PROJECT_KEY);
+            if(restored.fileSync)records.put(restored.fileSync.projectId,FILE_IDENTITY);
+            records.delete(VIEWPORT_KEY);
+            records.delete(FILE_BACKUP);
+          }catch(error){abort(error);}
+        };
+      },{project:true});
+      return restored;
     }
     // Explicit preparation entry point for an isolated project. The checkpoint
     // detects any intervening write through the ordinary project API.

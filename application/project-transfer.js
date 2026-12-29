@@ -7,6 +7,7 @@
   const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
   const tags=root.Pin2MapProjectTags||(typeof require==="function"?require("../domain/project-tags.js"):null);
   const tracks=root.Pin2MapTrackGeometry||(typeof require==="function"?require("../domain/track-geometry.js"):null);
+  const files=root.Pin2MapProjectFileTransfer||(typeof require==="function"?require("./project-file-transfer.js"):null);
   const clone=x=>JSON.parse(JSON.stringify(x));
   const isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
   const string=x=>String(x??"").trim();
@@ -209,9 +210,10 @@
     return {project:removeEmptyLayers(safeProject(incoming)),unresolved:unresolved.length,legacy:true};
   }
   function fromNew(doc){
+    if(doc?.version===2)return files.validate(doc,safeProject);
     if(!isObj(doc)||doc.format!=="pin2map-new"||doc.version!==1)
       throw Error("Nicht unterstützte pin2map-Dateiversion.");
-    return {project:removeEmptyLayers(safeProject(doc.project)),unresolved:0,legacy:false};
+    return {project:safeProject(doc.project),unresolved:0,legacy:false,historicalProject:true};
   }
   function parseProject(text,name="Projekt.pin2map"){
     if(typeof text!=="string")throw Error("Ungültige pin2map-Datei.");
@@ -227,14 +229,15 @@
     return JSON.stringify({format:"pin2map-new",version:1,created:new Date().toISOString(),
       project});
   }
-  function copyRoutingSets(result,other,nextId,layerIdFor,pinIds){
+  function copyRoutingSets(result,other,nextId,layerIdFor,pinIds,{keepUnresolved=false}={}){
     if(!other.routingSets?.length)return;
     if(!Array.isArray(result.routingSets))result.routingSets=[];
     for(const saved of other.routingSets){
       const routing=clone(saved.routing),plan=routing.plan;
-      const start=pinIds.get(plan.startId),target=pinIds.get(plan.targetId);
+      const resolve=id=>pinIds.get(id)||(keepUnresolved?id:null);
+      const start=resolve(plan.startId),target=resolve(plan.targetId);
       if(!start||!target)continue;
-      const orderedPins=ids=>ids.map(id=>pinIds.get(id)).filter(Boolean);
+      const orderedPins=ids=>ids.map(resolve).filter(Boolean);
       plan.startId=start;plan.targetId=target;plan.waypointIds=orderedPins(plan.waypointIds);
       try{
         const signature=JSON.parse(routing.signature);
@@ -244,42 +247,75 @@
       for(const [,view] of routing.views)
         for(const route of view.variants)
           for(const leg of route.legs||[]){
-            if(leg.fromId)leg.fromId=pinIds.get(leg.fromId)||null;
-            if(leg.toId)leg.toId=pinIds.get(leg.toId)||null;
+            if(leg.fromId)leg.fromId=resolve(leg.fromId);
+            if(leg.toId)leg.toId=resolve(leg.toId);
           }
-      result.routingSets.push({...saved,id:nextId(),layerId:layerIdFor(saved.layerId),routing});
+      result.routingSets.push({...saved,id:nextId(saved.id),layerId:layerIdFor(saved.layerId),routing});
     }
   }
-  function merge(base,incoming){
-    const current=safeProject(base),other=removeEmptyLayers(safeProject(incoming));
+  function copyTags(result,incoming){
+    const mapping=new Map();
+    const known=result.tags||[];
+    const ids=new Set(known.map(tag=>tag.id));
+    for(const tag of incoming.tags||[]){
+      let name=tag.name,index=2,identity=tag.id;
+      while(tags.hasName(result,name)){
+        const suffix=" ("+index++ +")";
+        name=tag.name.slice(0,120-suffix.length)+suffix;
+      }
+      while(ids.has(identity))identity=id();
+      tags.create(result,identity,name);
+      ids.add(identity);mapping.set(tag.id,identity);
+    }
+    return mapping;
+  }
+  function merge(base,incoming,{preserveLayers=false,copyPrivate=false,copyPrivateName=null}={}){
+    const current=safeProject(base),other=preserveLayers?safeProject(incoming):removeEmptyLayers(safeProject(incoming));
     const result=clone(current),layerMap=new Map([["private","private"]]);
     const layerNames=new Set(result.layers.map(l=>l.name.toLocaleLowerCase("de")));
     const allIds=new Set([...result.layers,...result.pins,...(result.areas||[]),...(result.rivers||[]),...(result.routingSets||[])].map(x=>x.id));
-    function nextId(){let k=id();while(allIds.has(k))k=id();allIds.add(k);return k;}
+    function nextId(preferred){
+      let next=preserveLayers&&preferred?preferred:id();
+      while(allIds.has(next))next=id();
+      allIds.add(next);return next;
+    }
     for(const layer of other.layers){
-      if(layer.id==="private")continue;
-      let name=layer.name,n=2;
-      while(layerNames.has(name.toLocaleLowerCase("de")))name=layer.name+" ("+n++ +")";
+      if(layer.id==="private"&&(!copyPrivate||
+         ![other.pins,other.areas,other.rivers,other.routingSets].some(items=>items?.some(item=>item.layerId==="private"))))continue;
+      const baseName=layer.id==="private"&&copyPrivateName?copyPrivateName:layer.name;
+      let name=baseName,n=2;
+      while(layerNames.has(name.toLocaleLowerCase("de"))){
+        const suffix=" ("+n++ +")";
+        name=baseName.slice(0,120-suffix.length)+suffix;
+      }
       layerNames.add(name.toLocaleLowerCase("de"));
-      const newId=nextId();layerMap.set(layer.id,newId);
+      const newId=nextId(layer.id==="private"?null:layer.id);layerMap.set(layer.id,newId);
       result.layers.push({...layer,id:newId,name});
     }
-    const pinIds=new Map(),tagMapping=tags.importTags(result,other);
+    const pinIds=new Map(),tagMapping=preserveLayers?copyTags(result,other):tags.importTags(result,other);
     for(const kind of ["pins","areas","rivers"]){
       if(!Array.isArray(result[kind]))result[kind]=[];
       for(const object of (other[kind]||[])){
-        const objectId=nextId();
+        const objectId=nextId(object.id);
         if(kind==="pins")pinIds.set(object.id,objectId);
         result[kind].push({...object,id:objectId,layerId:layerMap.get(object.layerId)||"private",
           ...(object.tagIds?{tagIds:[...new Set(object.tagIds.map(id=>tagMapping.get(id)))]}:{})});
       }
     }
-    copyRoutingSets(result,other,nextId,layerId=>layerMap.get(layerId)||"private",pinIds);
+    copyRoutingSets(result,other,nextId,layerId=>layerMap.get(layerId)||"private",pinIds,{keepUnresolved:preserveLayers});
     // Favorites are device/project-owned records. Import without overwriting
     // existing favorites; regenerate their IDs if an ID is present.
     if(!Array.isArray(result.favorites))result.favorites=[];
-    for(const favorite of other.favorites||[])
-      result.favorites.push({...favorite,...(favorite.id?{id:nextId()}:{})});
+    for(const favorite of other.favorites||[]){
+      const copied={...favorite,...(favorite.id?{id:nextId(favorite.id)}:{})};
+      if(preserveLayers){
+        if(Array.isArray(copied.layers))copied.layers=copied.layers.filter(layer=>layerMap.has(layer.id))
+          .map(layer=>({...layer,id:layerMap.get(layer.id)}));
+        for(const field of ["layerIds","visibleLayerIds"])
+          if(Array.isArray(copied[field]))copied[field]=copied[field].map(id=>layerMap.get(id)).filter(Boolean);
+      }
+      result.favorites.push(copied);
+    }
     return safeProject(result);
   }
   function addInNewLayer(base,incoming,filename,{ownedIncoming=false}={}){
@@ -512,16 +548,17 @@
     }
     out.push('</gpx>');return out.join("\n");
   }
-  function exportSubset(state,{visible=false,filterPins=null,layerId=null,mapMode="all"}={}){
+  function exportSubset(state,{visible=false,filterPins=null,layerId=null,mapMode="all",fileSync=false}={}){
     const source=safeProject(state);
+    const preserve=project=>fileSync?project:removeEmptyLayers(project);
     if(layerId!==null){
       const inLayer=item=>item.layerId===layerId;
-      return removeEmptyLayers(safeProject({...source,pins:source.pins.filter(inLayer),
+      return preserve(safeProject({...source,pins:source.pins.filter(inLayer),
         areas:(source.areas||[]).filter(inLayer),rivers:(source.rivers||[]).filter(inLayer),
         routingSets:(source.routingSets||[]).filter(inLayer),favorites:[],
         layers:source.layers.filter(layer=>layer.id==="private"||layer.id===layerId)}));
     }
-    if(!visible)return removeEmptyLayers(source);
+    if(!visible)return preserve(source);
     const filter=root.Pin2MapPinFilter||(typeof require==="function"?require("../domain/pin-filter.js"):null);
     const active=new Map(source.layers.filter(l=>l.visible).map(l=>[l.id,l]));
     const visibleObject=(item,kind)=>active.has(item.layerId)&&filter.showsObject(active.get(item.layerId),kind);
@@ -529,10 +566,11 @@
       pins:source.pins.filter(pin=>(mapMode==="all"||mapMode==="pins")&&visibleObject(pin,"pins")&&(!filterPins||filterPins(pin))),
       areas:(source.areas||[]).filter(a=>(mapMode==="all"||mapMode==="areas"&&a.kind!=="lake")&&visibleObject(a,filter.objectKind("areas",a))),
       rivers:(source.rivers||[]).filter(r=>(mapMode==="all"||mapMode===(r.kind==="track"?"tracks":"rivers"))&&visibleObject(r,filter.objectKind("rivers",r))),
-      favorites:[],
+      favorites:[],routingSets:(source.routingSets||[]).filter(item=>visibleObject(item,"routingSets")),
+      routeGuides:fileSync?[]:source.routeGuides,
       layers:source.layers.filter(l=>l.id==="private"||active.has(l.id))
     };
-    return removeEmptyLayers(safeProject(project));
+    return preserve(safeProject(project));
   }
   function obsidianRead(markdown,sourceLink){
     let source;

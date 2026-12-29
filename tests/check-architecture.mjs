@@ -96,7 +96,7 @@ assert.doesNotMatch(app,/\bindexedDB\s*\.|\bindexedDB\.open\s*\(/,"Application m
 assert.match(app,/Pin2MapIndexedDBProjectStore\.open/);
 assert.match(app,/new window\.Pin2MapProjectPersistence/);
 const persistence=source("application/project-persistence.js");
-assert.match(persistence,/store\.saveProject\(this\.getProject\(\)\)/,
+assert.match(persistence,/store\.saveProject\(this\.prepareProject\(this\.getProject\(\)\)\)/,
   "Project persistence use case must call the injected repository port");
 assert.doesNotMatch(app,/projectStore\.saveProject/,
   "Project write orchestration belongs to the application use case");

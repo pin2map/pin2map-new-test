@@ -27,7 +27,7 @@ const baseline=process.env.PIN2MAP_GPX_BASELINE==="1";
      await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
      const panel=page.locator("#transferPanel"),obsidian=page.locator("#transferOpenObsidian");
      const open=async()=>{
-      await page.locator("#transferButton").click();await page.locator("#transferOpenImport").click();
+      await page.locator("#transferButton").click();
      };
      const close=()=>page.locator("#transferClose").click();
      const save=async(vault,folder)=>{

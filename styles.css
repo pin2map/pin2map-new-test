@@ -901,6 +901,13 @@ body.pin-note-editor-open{overflow:hidden}
     left:10px!important;
   }
 }
+/* The third top-left control shares the regular column. On short screens
+   the existing refresh position needs a second column to remain reachable. */
+@media(max-height:520px){
+  #refreshButton.refresh-map-button.p2m-icon-control{
+    left:calc(var(--p2m-top-corner-inset,12px) + var(--p2m-map-circle-size,44px) + 8px)!important;
+  }
+}
 /* Pin editing hides map controls, including refresh, without disabling
    refresh elsewhere. More specific than the base refresh display rule. */
 body.pin-open #refreshButton.refresh-map-button{display:none!important}
@@ -990,7 +997,7 @@ body.pin-open #refreshButton.refresh-map-button{display:none!important}
 body.pin-open #app #favoritesPanel,
 body.pin-open #app #favoritesButton.favorites-map-button.p2m-icon-control,
 body.pin-open #app button:is(#settingsButton,#refreshButton,#layersButton,#labelsToggle,#basemapButton,#pinInfoButton,#mapObjectFilter),
-body.pin-open #app #transferButton.transfer-map-button.p2m-icon-control,
+body.pin-open #app .transfer-map-button.p2m-icon-control,
 body.pin-open #app #basemapMenu,
 body.pin-open #app #pinInfoMenu,
 body.pin-open #app .topbar,
@@ -1001,6 +1008,15 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #map .leaflet-bottom.leaflet-left .pin-zoom-buttons{
   margin:0 0 0 10px!important;
 }
+@media(max-height:425px){
+  #map .leaflet-bottom.leaflet-left .pin-zoom-buttons{
+    margin-left:calc(10px + var(--p2m-map-circle-size,44px) + 8px)!important;
+  }
+  #refreshButton.refresh-map-button.p2m-icon-control{
+    left:calc(var(--p2m-top-corner-inset,12px) + 2 * (var(--p2m-map-circle-size,44px) + 8px))!important;
+  }
+}
+
 
 /* The settings control has its own stacking level. Final coordinates
    are owned exclusively by the shared top-corner contract below. */
@@ -2537,10 +2553,10 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 
 /* Project transfer launcher shares the established top-left corner geometry.
    It sits immediately beneath Properties, without shifting any existing UI. */
-#app #transferButton.transfer-map-button.p2m-icon-control{
+#app .transfer-map-button.p2m-icon-control{
   position:absolute;
   left:var(--p2m-top-corner-inset,12px);right:auto;
-  top:calc(var(--p2m-top-corner-offset,12px) + var(--p2m-map-circle-size,44px) + 8px + env(safe-area-inset-top,0px));
+  top:calc(var(--p2m-top-corner-offset,12px) + var(--p2m-transfer-row,1) * (var(--p2m-map-circle-size,44px) + 8px) + env(safe-area-inset-top,0px));
   bottom:auto;transform:none;
   display:grid;place-items:center;
   width:var(--p2m-map-circle-size,44px);height:var(--p2m-map-circle-size,44px);
@@ -2551,7 +2567,8 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   --p2m-map-control-ink:#fff;
   padding:0;z-index:1400;cursor:pointer;
 }
-#app #transferButton.transfer-map-button.p2m-icon-control[aria-expanded="true"]{
+#app #transferExportButton{--p2m-transfer-row:2}
+#app .transfer-map-button.p2m-icon-control[aria-expanded="true"]{
   --p2m-map-control-bg:#216e3d;
 }
 #transferPanel[open]{
@@ -2604,7 +2621,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 }
 #transferPanel .transfer-footer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #transferFileInfo{overflow-wrap:anywhere;font-size:var(--ui-section-size);font-weight:700}
-body.pin-open #app #transferButton,
+body.pin-open #app .transfer-map-button,
 body.pin-open #app #transferPanel{display:none}
 
 /* v264 – functional-button contract: dialog precedence and blue ON states.
@@ -2720,7 +2737,7 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
 #app #searchTypeMenu.search-type-menu:not(.hidden){
   z-index:1650;
 }
-#app#app > #transferButton.transfer-map-button.p2m-icon-control{
+#app#app > .transfer-map-button.p2m-icon-control{
   z-index:1090;
 }
 #app #searchTypeMenu.object-search-mode .object-search-options{

@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v533';
+const CACHE='pin2map-new-v534';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const MAX_VIEWED_TILES=512;
@@ -18,6 +18,7 @@ const CORE=[
   "./assets/pwa-icon-512.png",
   "./domain/project-model.js",
   "./domain/project-change-journal.js",
+  "./domain/project-file-sync.js",
   "./domain/note-links.js",
   "./domain/track-geometry.js",
   "./domain/project-features.js",
@@ -91,7 +92,9 @@ const CORE=[
   "./application/project-persistence.js",
   "./application/project-hydration.js",
   "./domain/project-tags.js",
+  "./application/project-file-transfer.js",
   "./application/project-transfer.js",
+  "./application/project-file-session.js",
   "./application/sync-pilot-gpx.js",
   "./application/project-sync-replay.js",
   "./adapters/sync/supabase-pilot.js",

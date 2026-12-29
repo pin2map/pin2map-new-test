@@ -89,9 +89,8 @@ async function check(browser,type){
   await page.touchscreen.tap(24,240);
   await transfer.waitFor({state:"hidden"});
   assert.equal(await frame.evaluate(node=>node.inert),false);
-  await page.locator("#transferButton").tap();
+  await page.locator("#transferExportButton").tap();
   await transfer.waitFor({state:"visible"});
-  await page.locator("#transferOpenExport").tap();
   assert.equal(await page.locator("#transferExportName").evaluate(node=>node===document.activeElement),true);
   await page.getByLabel("Pin-Notizen",{exact:true}).check();
   await page.locator("#transferExport").tap();

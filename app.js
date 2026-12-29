@@ -188,6 +188,7 @@
     onMergeRequest:(selectedIds,targetId)=>{
       const result=layerOps.merge(state,selectedIds,targetId);
       if(!result){showNotice("Ungültige Zusammenführung");return false;}
+      fileTracking.recordMerge(result.sourceIds,result.targetId);
       save();renderLayers();renderMarkers();renderGeometry();renderPinPanel();
       showNotice("Ebenen erfolgreich zusammengeführt");
       return true;
@@ -473,6 +474,20 @@
     onRenderMarkers:()=>renderMarkers(),
   });
   const projectTransfer=window.Pin2MapProjectTransfer;
+  const fileDomain=window.Pin2MapProjectFileSync;
+  const fileTransfer=window.Pin2MapProjectFileTransfer;
+  const fileTracking=new fileTransfer.ProjectFileTracking(uid);
+  const fileSession=new window.Pin2MapProjectFileSession({
+    transfer:projectTransfer,tracker:fileTracking,createId:uid,
+    getProject:()=>state,getStore:()=>projectStore,transact:callback=>persistence.transactProject(callback),
+    apply:project=>{state=project;},defaults
+  });
+  const encodeProjectFile=(subset,scope,firstName)=>{
+    const source=fileTracking.capture(state);
+    const at=fileTracking.clock();
+    const project=firstName?fileDomain.track(source,{...source,projectName:firstName},uid,at):source;
+    return {content:fileTransfer.encode(project,scope.kind==="full"?project:subset,scope,uid),at};
+  };
   const transferSession=new window.Pin2MapProjectTransferSession({
     transfer:projectTransfer,defaults,
     repairPrivate:project=>window.Pin2MapLayerPalette.repairPrivate(project),
@@ -501,7 +516,9 @@
   });
   const transferController=new window.Pin2MapProjectTransferController({
     getElement:$,document,fixedSurface:standaloneIpad,openNotes:(project,options)=>notesExport.open(project,options),transfer:projectTransfer,
-    session:transferSession,getProject:()=>state,getObsidian:readObsidian,
+    session:transferSession,fileSession,encodeFile:encodeProjectFile,
+    applyExportName:(project,at)=>fileTracking.capture(project,at),
+    getProject:()=>state,getObsidian:readObsidian,
     filterPins:(pin,project)=>pinFilter.isVisible(pin,project.layers,currentPinFilter),
     getMapObjectMode:()=>mapObjectMode,
     onCloseOtherMenus:()=>closeAllMapMenus(),
@@ -530,11 +547,15 @@
           paddingTopLeft:[55,90],paddingBottomRight:[55,55],maxZoom:15,animate:false
         });
         persistViewport();
-      }else if(!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
+      }else if(choice!=="sync"&&!fitVisiblePins({pins:importPins,layers:project.layers,pinFilter,mapPort:mapAdapter,onFit:persistViewport})){
         mapAdapter.setView({center:{lat:state.viewport.lat,lng:state.viewport.lng},
           zoom:state.viewport.zoom},{animate:false});
       }
-      routeSession?.clear();
+      if(choice==="sync"||choice==="migrate"||choice==="replace"){
+        restoreProjectRoute();
+      }else if(!project.activeRouting){
+        routeSession?.clear();
+      }
       renderLayers();renderMarkers();renderGeometry();renderPinPanel();renderRouteGuides();updateLabelButton();
       favoritesController.sync();
       if(importPins.length){
@@ -546,6 +567,16 @@
     onNotice:message=>showNotice(message),
     onError:(message,error)=>console.warn(message,error)
   });
+  let restoringProjectRoute=false;
+  function restoreProjectRoute(){
+    if(!routeSession)return;
+    const active=state.activeRouting;
+    restoringProjectRoute=true;
+    try{
+      if(active?.plan)routeSession.restoreSet({...active,views:active.views||[]},{calculate:false});
+      else routeSession.clear();
+    }finally{restoringProjectRoute=false;}
+  }
   const anyMapMenuOpen=()=>overlayCoordinator.isAnyMapMenuOpen();
   const dismissMapTap=()=>{
     if(!anyMapMenuOpen())return false;
@@ -625,7 +656,7 @@
     }
   });
   const persistence = new window.Pin2MapProjectPersistence({
-    getProject:()=>state,getStore:()=>projectStore,
+    getProject:()=>state,getStore:()=>projectStore,prepareProject:project=>fileTracking.capture(project),
     onError:(_message,error)=>{
       const conflict=error?.code==="PROJECT_REVISION_CONFLICT";
       appLifecycle.showStorageWarning(conflict
@@ -1390,7 +1421,8 @@
     const settingsTabs=new window.Pin2MapSettingsTabsController({
       getElement:$,
       renderColors:()=>colorSettings.render(),renderTags:()=>tagSettings.render(),
-      getProject:()=>state,
+      getProject:()=>state,hasProjectBackup:()=>projectStore?.hasFileBackup(),
+      deleteProject:()=>fileSession.deleteLocal(),restoreProject:()=>fileSession.restoreBackup(),
       setProjectName:value=>{state.projectName=projectModel.normalizeProjectName(value);save();return state.projectName;},
       versionOf:(controller,MessageChannel,timeout)=>window.Pin2MapPwaRefresh.versionOf(controller,MessageChannel,timeout),
       parseVersion:code=>window.Pin2MapPwaRefresh.parseVersion(code),
@@ -1496,6 +1528,12 @@
     // Preserve personalized Privat colors; migrate only legacy default gray.
     window.Pin2MapLayerPalette.repairPrivate(state);
     projectFeatures.ensure(state);
+    let fileProjectId=state.fileSync?.projectId;
+    if(!fileProjectId&&projectStore){
+      try{fileProjectId=await projectStore.ensureFileIdentity(uid);}
+      catch(error){console.warn("Projekt-ID konnte nicht gespeichert werden",error);}
+    }
+    state=fileTracking.initialize(state,{legacy:Boolean(savedProject),projectId:fileProjectId});
     mapAdapter=window.Pin2MapLeafletAdapter.mount("map",{center:{lat:state.viewport.lat,lng:state.viewport.lng},zoom:state.viewport.zoom});
     const routingCore=new window.Pin2MapRouting.RoutingService();
     routingCore.register("car",new window.Pin2MapCarRouting.CarRoutingProvider({fetchImpl:window.fetch.bind(window)}));
@@ -1632,7 +1670,15 @@
       calculate:request=>routingCore.calculate(request),
       onChange:snapshot=>{
         routeMapView.render(snapshot);renderRouteGuides();renderMarkers();routePanel.render(snapshot);
-        routePanel.syncPinButtons(selectedPin());},
+        routePanel.syncPinButtons(selectedPin());
+        if(!restoringProjectRoute){
+          const active=(routeSession.plan.startId||routeSession.plan.targetId)?routeSession.exportSet({includeViews:false}):null;
+          if(!window.Pin2MapProjectChangeJournal.equal(state.activeRouting??null,active)){
+            state.activeRouting=active;
+            persistence.save();
+          }
+        }
+      },
       onError:showNotice,timeFactors:readRouteTimeFactors()
     });
     renderRouteGuides=()=>routeMapView?.guides(routeGuideSession.list());
@@ -1884,6 +1930,7 @@
         state[field]=savedProject.pinInfoPeriod;
     }
     syncPinInfoDisplay();
+    if(state.activeRouting)restoreProjectRoute();
     setTileLayer();bind();renderLayers();renderMarkers();renderGeometry();renderPinPanel();updateModeUI();updateLabelButton();
     const {externalPinReturn:previous,...remaining}=history.state||{};
     if(previous){

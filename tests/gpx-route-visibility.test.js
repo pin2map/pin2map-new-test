@@ -23,7 +23,7 @@ test("displayed tracks clear on toggle, project replacement or loss of their own
   assert.match(adapter,/showAttachedGpx\(id,chains\)/);
   assert.match(adapter,/clearAttachedGpx\(id\)/);
   const transferController=read("ui/project-transfer-controller.js");
-  assert.match(transferController,/const next=await this\.session\.commit\(/);
+  assert.match(transferController,/next=await this\.session\.commit\(/);
   assert.match(transferController,/committed=true/);
   assert.match(transferController,/await this\.onApplied\(next,mode,previousPinCount,importedTracks\)/);
 });

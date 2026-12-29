@@ -179,7 +179,7 @@ async function exercise(page,engine,width,height){
   await panel.locator(".geometry-ok").click();
   await panel.waitFor({state:"hidden"});
  }
- await page.locator("#transferButton").click();await page.locator("#transferOpenImport").click();
+ await page.locator("#transferButton").click();
  const transfer=page.locator("#transferPanel");
  await page.mouse.move(1,1);
  for(const id of ["#transferImport","#transferImportFolder"]){

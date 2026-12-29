@@ -139,8 +139,7 @@ async function exercise(page,engine,width,height){
    await page.keyboard.press("Escape");
   }
  }
- await page.locator("#transferButton").click();
- await page.locator("#transferOpenExport").click();
+ await page.locator("#transferExportButton").click();
  assert.equal((await page.locator("#transferLayerScope").locator("..").innerText()).trim(),"Ebene wählen ...");
  console.log(engine,width+"x"+height,"post-v532 confirmations, preview move, layer states, map gestures and export");
 }

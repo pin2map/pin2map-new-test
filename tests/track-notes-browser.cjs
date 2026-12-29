@@ -21,7 +21,7 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
      process.env.PIN2MAP_TRACK_ARTIFACTS,engine.name()+"-"+name+".png")});
    };
    const showImport=async(files,folder=false)=>{
-    await page.locator("#transferButton").click();await page.locator("#transferOpenImport").click();
+    await page.locator("#transferButton").click();
     await page.locator(folder?"#transferFolderInput":"#transferFileInput").setInputFiles(folder?
      path.join(fixtures,files):files.map(file=>path.join(fixtures,file)));
     await page.locator("#transferConfirm").waitFor();

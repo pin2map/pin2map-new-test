@@ -45,6 +45,7 @@
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script defer src="./domain/project-model.js"></script>
 <script defer src="./domain/project-change-journal.js"></script>
+<script defer src="./domain/project-file-sync.js"></script>
 <script defer src="./domain/note-links.js"></script>
 <script defer src="./domain/track-geometry.js"></script>
 <script defer src="./domain/project-features.js"></script>
@@ -65,7 +66,9 @@
 <script defer src="./application/project-persistence.js"></script>
 <script defer src="./application/project-hydration.js"></script>
 <script defer src="./domain/project-tags.js"></script>
+<script defer src="./application/project-file-transfer.js"></script>
 <script defer src="./application/project-transfer.js"></script>
+<script defer src="./application/project-file-session.js"></script>
 <script defer src="./application/sync-pilot-gpx.js"></script>
 <script defer src="./application/project-sync-replay.js"></script>
 <script defer src="./adapters/sync/supabase-pilot.js"></script>
@@ -303,13 +306,10 @@
     <p id="favoritesMessage" class="favorites-message" role="status" aria-live="polite"></p>
   </aside>
   <button id="settingsButton" type="button" data-pin-icon="settings" class="settings-map-button" title="Einstellungen" aria-label="Einstellungen" aria-expanded="false" aria-controls="settingsPanel">⚙</button>
-  <button id="transferButton" type="button" data-pin-icon="arrow-up-down" class="transfer-map-button" title="Daten importieren oder exportieren" aria-label="Daten importieren oder exportieren" aria-haspopup="dialog" aria-expanded="false" aria-controls="transferPanel"></button>
+  <button id="transferButton" type="button" data-pin-icon="square-arrow-right-enter" class="transfer-map-button" title="Daten importieren" aria-label="Daten importieren" aria-haspopup="dialog" aria-expanded="false" aria-controls="transferPanel"></button>
+  <button id="transferExportButton" type="button" data-pin-icon="square-arrow-left-enter" class="transfer-map-button" title="Daten exportieren" aria-label="Daten exportieren" aria-haspopup="dialog" aria-expanded="false" aria-controls="transferPanel"></button>
   <dialog id="transferPanel" class="transfer-panel hidden" aria-labelledby="transferTitle">
-    <div class="panel-head"><h2 id="transferTitle"><span id="transferTitleIcon" aria-hidden="true"></span><span id="transferTitleText">Importieren / Exportieren</span></h2><button type="button" id="transferClose" class="close" data-pin-icon="x" aria-label="Schließen">×</button></div>
-    <div id="transferMain" class="transfer-options">
-      <button type="button" id="transferOpenImport"><span data-pin-icon="square-arrow-up-enter" aria-hidden="true"></span> Importieren</button>
-      <button type="button" id="transferOpenExport"><span data-pin-icon="download" aria-hidden="true"></span> Exportieren</button>
-    </div>
+    <div class="panel-head"><h2 id="transferTitle"><span id="transferTitleIcon" aria-hidden="true"></span><span id="transferTitleText">Importieren</span></h2><button type="button" id="transferClose" class="close" data-pin-icon="x" aria-label="Schließen">×</button></div>
     <div id="transferImportOptions" class="transfer-options hidden">
       <button type="button" id="transferImport"><span data-pin-icon="map-pinned" aria-hidden="true"></span> pin2map / GPX</button>
       <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> GPX-Ordner</button>
@@ -348,12 +348,18 @@
       <strong id="transferFileInfo"></strong><p id="transferFileSummary" class="muted small"></p>
       <button type="button" id="transferAdd" class="dialog-confirm">Hinzufügen: Neue Ebene mit Importnamen</button>
       <button type="button" id="transferReplace" class="dialog-destructive">Alles ersetzen: Gesamtes Projekt laden</button>
+      <button type="button" id="transferMigrate" class="hidden">Bestandsprojekt zuordnen</button>
       <button type="button" id="transferBack" class="secondary">Abbrechen</button>
     </div>
     <div id="transferReplaceConfirm" class="transfer-options hidden">
-      <p>Alle aktuellen Pins, Flächen, Flüsse, Ebenen und Favoriten werden durch das importierte Projekt ersetzt. Das kann nicht rückgängig gemacht werden.</p>
+      <p>Alle aktuellen Pins, Flächen, Flüsse, Ebenen und Favoriten werden durch das importierte Projekt ersetzt. Der bisherige Stand wird lokal zur Wiederherstellung gesichert.</p>
       <button type="button" id="transferReplaceProceed" class="dialog-destructive">Projekt ersetzen</button>
       <button type="button" id="transferReplaceBack" class="secondary">Abbrechen</button>
+    </div>
+    <div id="transferMigrateConfirm" class="transfer-options hidden">
+      <p>Dieses Gerät dem ausgewählten Projekt zuordnen? Die App sichert den bisherigen Stand lokal. Sie übernimmt die Projekt-ID der Datei und behält die lokalen Bestandsobjekte als eigene Einträge.</p>
+      <button type="button" id="transferMigrateProceed" class="dialog-confirm">Sichern und zuordnen</button>
+      <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
     </div>
     <p id="transferFeedback" class="muted small" role="status" aria-live="polite"></p>
     <input type="file" id="transferFileInput" multiple class="sr-only" tabindex="-1">
@@ -457,6 +463,10 @@
   <details class="settings-section" open>
     <summary class="settings-band"><span>Mein Projekt</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
     <dl id="settingsProjectStats" class="settings-list settings-inset"></dl>
+    <div class="settings-inset settings-block">
+      <button id="settingsDeleteProject" type="button" class="settings-text-action settings-delete"><span data-pin-icon="trash"></span>Projekt löschen</button>
+      <button id="settingsRestoreProject" type="button" class="settings-text-action hidden"><span data-pin-icon="undo-2"></span>Lokale Projektsicherung wiederherstellen</button>
+    </div>
   </details>
   <details class="settings-section settings-storage">
     <summary class="settings-band"><span>Speicherbedarf</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
