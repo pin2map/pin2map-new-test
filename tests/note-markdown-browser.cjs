@@ -53,10 +53,14 @@ async function take(page,engine,width,label){
  await page.screenshot({path:path.join(directory,label+".png"),animations:"disabled",caret:"initial"});
 }
 async function verifyTouchLinkRelease(context,page,field,dialog){
- const link=field.getByRole("link",{name:"Fett",exact:true});
- const box=await link.boundingBox();
- assert.ok(box,"The marked link needs a visible touch target");
- const x=box.x+box.width/2,y=box.y+box.height/2;
+ const link=field.getByRole("link",{name:"Beispiel",exact:true});
+ await link.scrollIntoViewIfNeeded();
+ const {x,y,hit}=await link.evaluate(anchor=>{
+  const box=anchor.getBoundingClientRect();
+  const x=box.left+box.width/2,y=box.top+box.height/2;
+  return {x,y,hit:anchor.contains(document.elementFromPoint(x,y))};
+ });
+ assert.equal(hit,true,"The existing link must be the visible target of the touch");
  const input=await context.newCDPSession(page);
  try{
   await input.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y}]});
@@ -65,7 +69,7 @@ async function verifyTouchLinkRelease(context,page,field,dialog){
   }finally{
    await input.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   }
-  assert.equal(await dialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue({timeout:5000}),"Fett",
+  assert.equal(await dialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue({timeout:5000}),"Beispiel",
    "Lifting the finger that opened the link dialog must leave it available for editing");
   await page.touchscreen.tap(1,1);
   await dialog.waitFor({state:"hidden",timeout:5000});
@@ -149,6 +153,7 @@ async function desktopCommands(page,field,panel){
  const dialog=page.locator(".note-link-dialog");
  await dialog.getByRole("textbox",{name:"Internetadresse"}).fill("https://example.org/");
  await dialog.getByRole("button",{name:"OK",exact:true}).click();
+ await dialog.waitFor({state:"hidden"});
  const anchor=field.getByRole("link",{name:"Weg",exact:true});
  assert.equal(await anchor.getAttribute("href"),"https://example.org/");
  await anchor.hover();
@@ -224,6 +229,7 @@ async function verify(browser,engine,width,height){
    if(index)assert.equal(button.x-dimensions.buttons[index-1].right,8);
   }
 
+  if(engine==="chromium"&&width===390)await verifyTouchLinkRelease(context,page,field,page.locator(".note-link-dialog"));
   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
   assert.equal(await noteValue(page),sample);
   assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
@@ -250,7 +256,6 @@ async function verify(browser,engine,width,height){
   await urlField.fill("obsidian://open?vault=Notizen");
   await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
   assert.equal(await field.getByRole("link",{name:"Fett",exact:true}).getAttribute("href"),"obsidian://open?vault=Notizen");
-  if(engine==="chromium"&&width===390)await verifyTouchLinkRelease(context,page,field,linkDialog);
   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
   assert.match(await noteValue(page),/obsidian:\/\/open/);
   assert.match(await noteValue(page),/<script>window.badNote=true<\/script>/);
