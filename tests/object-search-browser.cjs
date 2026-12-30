@@ -52,12 +52,28 @@ async function seed(page){
       navigator.geolocation.watchPosition=fix=>{window.guidedGpsFix=fix;return 0;};
       navigator.geolocation.clearWatch=()=>{};
      });
-     const page=await context.newPage(),errors=[],queries=[];
+     const page=await context.newPage(),errors=[],queries=[],failedAssets=[];
      page.on("pageerror",error=>errors.push(error.message));
+     page.on("requestfailed",request=>{
+      if(request.url().startsWith(base))failedAssets.push([request.url(),request.failure()?.errorText]);
+     });
+     page.on("response",response=>{
+      if(response.url().startsWith(base)&&response.status()>=400)failedAssets.push([response.url(),response.status()]);
+     });
      await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
       queries.push(route.request().url());return route.fulfill({json:[]});
      });
-     const ready=()=>page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+     const ready=async()=>{
+      try{await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached",timeout:30000});}
+      catch(error){
+       const startup=await page.evaluate(()=>({
+        document:document.readyState,ready:document.documentElement.dataset.pin2mapReady,
+        leaflet:typeof window.L,notice:document.querySelector("#notice")?.textContent
+       })).catch(()=>null);
+       console.error("Guided search startup",JSON.stringify({engine:engine.name(),width,height,url:page.url(),startup,errors,failedAssets}));
+       throw error;
+      }
+     };
      await page.goto(base,{waitUntil:"domcontentloaded"});await ready();
      await seed(page);await page.reload({waitUntil:"domcontentloaded"});await ready();
      await page.evaluate(()=>{
