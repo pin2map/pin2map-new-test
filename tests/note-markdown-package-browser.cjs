@@ -100,8 +100,20 @@ async function reproduction(page,name){
   field=await surface(page,note);
   await expectItems(["Marktmit Arkaden","Bachweg","Steg"],"Wiederöffnen nach Erweiterung");
   await field.locator("li").last().click();
-  await field.press("Home");await field.press("Shift+End");await field.press("Backspace");
+  await field.press("Home");
+  await field.press("Shift+End");
+  await page.waitForFunction(()=>document.getSelection().toString()==="Steg",null,{timeout:3000});
+  await field.press("Backspace");
+  await page.waitForFunction(()=>{
+   const {selection}=markdownFixture.view.state;
+   return selection.empty&&selection.$from.node(-1)?.type.name==="list_item"&&
+    selection.$from.parent.content.size===0&&!markdownResult.note.includes("Steg");
+  },null,{timeout:3000});
   await field.press("Enter");
+  await page.waitForFunction(()=>{
+   const {selection}=markdownFixture.view.state;
+   return selection.$from.depth===1&&selection.$from.parent.content.size===0;
+  },null,{timeout:3000});
   await field.pressSequentially("Danach");
   await page.waitForFunction(()=>markdownResult.note.includes("Danach"),null,{timeout:3000});
   note=await page.evaluate(()=>markdownResult.note);
