@@ -78,7 +78,9 @@
    const doc=textarea.ownerDocument;
    const selected=()=>{
     const selection=doc.getSelection();
-    return selection&&!selection.isCollapsed&&textarea.contains(selection.anchorNode)&&selection.toString().length>0;
+    // ProseMirror also creates hidden ranges for whole-node selections.
+    return selection&&!selection.isCollapsed&&textarea.contains(selection.anchorNode)&&
+      !textarea.classList.contains("ProseMirror-hideselection");
    };
    const open=(keyboard=false)=>{
     if(editor.open)return;
