@@ -45,13 +45,16 @@ async function check(browser,type){
   await page.locator("#plateAreaConfirm .plate-area-yes").tap();
   await page.locator(".pin-marker").first().tap();
   const inlineNote=page.locator("#pinNotes");
+  assert.equal(await inlineNote.evaluate(node=>node.isContentEditable),false);
   await inlineNote.evaluate(node=>{
-   node.addEventListener("focus",()=>{node.dataset.receivedFocus="true";});
+   node.addEventListener("focus",()=>{
+    if(node.isContentEditable)node.dataset.receivedEditableFocus="true";
+   });
   });
   await inlineNote.tap();
   const editor=page.locator("#pinMobileNoteEditor");
   await editor.waitFor();
-  assert.equal(await inlineNote.getAttribute("data-received-focus"),null);
+  assert.equal(await inlineNote.getAttribute("data-received-editable-focus"),null);
   const externalNote=editor.locator("#pinNoteEditorText");
   assert.equal(await externalNote.evaluate(node=>node===document.activeElement),false);
   await externalNote.tap();
