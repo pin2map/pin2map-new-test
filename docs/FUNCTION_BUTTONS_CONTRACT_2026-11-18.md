@@ -48,6 +48,6 @@ Aktive Zustimmung und Speichern, einschließlich Umbenennen und Zusammenführen 
 
 Die mittige untere Kartenposition wird kontextabhängig von den grünen Dateiaktionen und den roten Kartenaktionen der Suchvorschau genutzt. Beide Gruppen folgen der zentralen Kreisgröße und dem gemeinsamen Karten-Antippbereich. Die enge Ausnahme von Regel 3 gilt nur für den Wechsel in und aus der sichtbaren Suchvorschau. Position, Symbole und Sichtbarkeit sind im [Kartensteuerungsvertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#dateiaktionen-ab-v535) und im [Suchvertrag](SEARCH_MODULARIZATION_2026-11-09.md#kartenaktionen-und-suchfeld-ab-v535) festgelegt.
 
-## v541 · Kopfaktionen des gemeinsamen Notizeditors
+## v542 · Kopfaktionen des gemeinsamen Notizeditors
 
 Der Notizeditor verwendet im Kopf zwei feste Kreisaktionen. Direkt hinter dem bei Platzmangel gekürzten Objekttitel steht „Rückgängig“ mit neutraler Rolle und `undo-2`. Rechts folgt „Speichern und schließen“ mit grüner Bestätigungsrolle und `check`. Beide haben die gemeinsame Kreisgröße 42/21 und den vorhandenen Abstand von 8 CSS-Pixeln. Ohne verfügbaren Undo-Schritt nutzt die neutrale Aktion die zentralen deaktivierten Farben. Der Fokus folgt dem bestehenden Innenkonturvertrag. Symbolleiste, Ausblendpriorität und die X-Aktion im Link-Dialog behalten ihre Rollen.

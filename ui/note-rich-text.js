@@ -116,8 +116,8 @@
       this.view=new pm.EditorView({mount:field},{
         state:this.makeState("",[]),editable,
         dispatchTransaction:tr=>this.apply(tr),
-        handleTextInput:(view,from,to,text)=>dateShortcuts&&
-          (this.typeDateShortcut(view,from,to,text)||this.typeMarkdown(view,from,to,text)),
+        handleTextInput:(view,from,to,text,nativeChange)=>dateShortcuts&&
+          (this.typeDateShortcut(view,from,to,text)||this.typeMarkdown(view,from,to,text,nativeChange)),
         clipboardTextSerializer:slice=>{
           const document=this.clipboardDocument(slice);
           return document.textBetween(0,document.content.size,"\n",node=>node.attrs.raw||"\n");
@@ -307,14 +307,14 @@
       this.view.dispatch(pm.closeHistory(this.view.state.tr.replaceSelection(slice)).setMeta("paste",true).scrollIntoView());
       this.view.dispatch(pm.closeHistory(this.view.state.tr));
     }
-    typeMarkdown(view,from,to,text){
+    typeMarkdown(view,from,to,text,nativeChange){
       if(view.composing||from!==to||/[\r\n]/.test(text))return false;
       const {state}=view,$pos=state.doc.resolve(from);
       if(!$pos.parent.isTextblock||(state.storedMarks||$pos.marks()).some(mark=>mark.type===schema.marks.code))return false;
       const prior=this.typedMarkdown;
       const start=prior?.end===from?prior.start:from;
       const value=(prior?.end===from?prior.value:"")+text;
-      const typed=state.tr.insertText(text,from,to);
+      const typed=nativeChange();
       const rule={"# ":"heading","- ":"bullet_list","1. ":"ordered_list"}[value.replaceAll("\u00a0"," ")];
       if(rule&&typedBlockAt($pos,start)){
         return this.completeMarkdown(view,typed,tr=>{
@@ -340,7 +340,7 @@
           node.type==="text"&&node.marks?.some(mark=>mark.type===type)))continue;
         const nodes=block.content.map(node=>schema.nodeFromJSON(node));
         return this.completeMarkdown(view,typed,tr=>{
-          tr.replaceWith(beginning,tr.selection.from,nodes);
+          tr.replaceWith(beginning,from+text.length,nodes);
           tr.setStoredMarks([]);
         });
       }

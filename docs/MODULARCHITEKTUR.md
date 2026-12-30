@@ -246,8 +246,8 @@ Der Dialogviewport ist ein reines Browser-UI-Modul. Native Dialoge erhalten die 
 
 Die geführte Suche besitzt die aktiven Kriterien und den Vorschaulebenszyklus. Das bestehende Suchmodul berechnet die Treffer. Der Vorschau-Controller übergibt die Menge und die Darstellungsoption an die Kartenpräsentation. Eine Änderung der Darstellungsoption erhält Suchumfang und Vorschauidentität.
 
-## v541 · Zwischenablage, Eingaberegeln und Notizhistorie
+## v542 · Zwischenablage, Eingaberegeln und Notizhistorie
 
 `ui/note-clipboard.js` normalisiert externes HTML in einem inerten Template mit neu erzeugten sicheren Knoten. ProseMirror übernimmt das erlaubte Modell über sein bestehendes Schema. Die Notizdomäne verwendet für alte und neue Markdown-Quellen weiterhin den vorhandenen Lezer-Parser. Sie erhält Quellbereiche bei unveränderten Abschnitten und serialisiert bearbeitete Listen mit dem zum Marker passenden Fortsetzungseinzug. Die Zwischenablage kann erkannt verschachtelte Listen als flache Einträge einfügen. Bestehende verschachtelte Markdown-Quellen bleiben geschützt.
 
-Die Eingaberegeln beobachten die laufende Eingabefolge und schreiben ausschließlich Editortransaktionen. Einfügen, Eingabeautomatik und Undo teilen das Dokumentmodell und den Speicherport. ProseMirror verwaltet die History-Grenzen für Paste und Formatumwandlungen. Die Head-Aktion verwendet dieselbe Historie wie die Tastatur. Persistenzschema, Revisionen, Dateiprotokoll und Projektjournal bleiben unverändert.
+Die Eingaberegeln beobachten die laufende Eingabefolge und ergänzen die native ProseMirror-Transaktion für Texteingabe samt deren Selektion. Einfügen, Eingabeautomatik und Undo teilen das Dokumentmodell und den Speicherport. ProseMirror verwaltet die History-Grenzen für Paste und Formatumwandlungen. Die Kopfaktion verwendet dieselbe Historie wie die Tastatur. Persistenzschema, Revisionen, Dateiprotokoll und Projektjournal bleiben unverändert.

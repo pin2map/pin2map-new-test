@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-30 (v540 technisch veröffentlicht und persönlich abgenommen. v541 in Prüfung.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-30 (v540 technisch veröffentlicht und persönlich abgenommen. v541 als Zwischenstand ausgeliefert. v542 in Prüfung.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -18,19 +18,19 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
-## v541 · Abschließendes Markdown-Paket
+## v542 · Abschließendes Markdown-Paket
 
-Grundlage ist der technisch veröffentlichte App-Commit `205a9d413614cc2375999caf3f8d7206fda9c7f2` (v540) mit dokumentiertem Feature-Head `13581320d25e2d10ee28eabdf242b5507aa4d592`. Das neue Übergabepaket dokumentiert die persönliche Abnahme von K13–K17 und K09/K10 durch den Auftraggeber. Sie ist von den technischen Gates für v541 und den nativen Prüfungen des neuen Pakets getrennt.
+Grundlage ist der technisch veröffentlichte App-Commit `205a9d413614cc2375999caf3f8d7206fda9c7f2` (v540) mit dokumentiertem Feature-Head `13581320d25e2d10ee28eabdf242b5507aa4d592`. Das neue Übergabepaket dokumentiert die persönliche Abnahme von K13–K17 und K09/K10 durch den Auftraggeber. Sie ist von den technischen Gates für v542 und den nativen Prüfungen des neuen Pakets getrennt.
 
 Die ursprüngliche Zwischenablageverarbeitung wählte bei gleichzeitigem HTML und Klartext den Klartext. Zusätzlich klassifizierte der Parser flache Listeneinträge mit Zeilenumbrüchen als geschützten Quellblock. Beide Defekte sind mit synthetischen Testdaten in Chromium und WebKit am ausgelieferten v540-Paket reproduziert. Reine Anzeige ändert auch bei wieder erkennbaren Listen keine Notizquelle. Wo die Zwischenablage keine Listengrenzen mehr enthält oder die gespeicherte Struktur mehrdeutig ist, wird der Text beziehungsweise Quellabschnitt erhalten.
 
-K04, K05 und K12 nutzen den vorhandenen Editor für alle fünf Objekttypen. Die UI- und Architekturverträge wurden ergänzt. Technische Abnahme und HTTPS-Nachweise werden separat dokumentiert. Die native Abnahme von Einfügen, Bildschirmtastatur und Undo auf iPhone/iPad steht für dieses Paket aus. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v541--abschließendes-markdown-paket)
+K04, K05 und K12 nutzen den vorhandenen Editor für alle fünf Objekttypen. Die Nachprüfung von v541 meldete im Chromium-Listenfall verlorene Eingaben. v542 übernimmt darum die native ProseMirror-Eingabetransaktion samt Browserselektion und ergänzt sie um den Zustand der Tippregeln. v541 hat keine vollständige technische Freigabe. Die UI- und Architekturverträge wurden ergänzt. Technische Abnahme und HTTPS-Nachweise werden separat dokumentiert. Die native Abnahme von Einfügen, Bildschirmtastatur und Undo auf iPhone/iPad steht für dieses Paket aus. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v542--abschließendes-markdown-paket)
 
 ## v540 · Kombiniertes Korrektur- und Suchpaket
 
 Ausgangspunkt ist der technisch veröffentlichte Anwendungscommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1`, Branch-Stand `fe68380fc0fe838caa6640552235a311193a9476`. Der Auftraggeber hat die Hyperlink-Bearbeitung in v538 persönlich abgenommen. Gegenbefunde bestehen beim fehlenden Schreibfokus leerer Notizen, bei mobilen Datumskürzeln, bei der Erreichbarkeit beider Schlagwortdialoge über der Tastatur, beim Kontexttitel und bei der eckigen Innenkontur im allgemeinen Anlegedialog. Damit bleibt die persönliche Abnahme von Paket 1 teilweise offen.
 
-Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Der Zwischenstand v539 erlaubte einem zuvor aus der Notizübersicht geöffneten Objekt, trotz Trefferfilter sichtbar zu bleiben. v540 setzt seine temporäre Hervorhebung für die Dauer des Filters aus und erhält die Rückkehr zur Notizübersicht. Die technische Prüfung ist abgeschlossen. Die physische Geräteprüfung steht separat aus. K04, K05 und K12 folgen im abschließenden Markdown-Paket v541.
+Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Der Zwischenstand v539 erlaubte einem zuvor aus der Notizübersicht geöffneten Objekt, trotz Trefferfilter sichtbar zu bleiben. v540 setzt seine temporäre Hervorhebung für die Dauer des Filters aus und erhält die Rückkehr zur Notizübersicht. Die technische Prüfung ist abgeschlossen. Die physische Geräteprüfung steht separat aus. K04, K05 und K12 folgen im abschließenden Markdown-Paket v542.
 
 
 Der veröffentlichte Anwendungs-/Prüfcommit ist `205a9d413614cc2375999caf3f8d7206fda9c7f2`. Alle fünf Pflichtworkflows und die 938 Node-Tests sind erfolgreich. [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970396) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52774969966) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970072) · [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970143) · [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970079/attempts/2)
