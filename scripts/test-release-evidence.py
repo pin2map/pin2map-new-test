@@ -49,7 +49,8 @@ class ReleaseEvidence(unittest.TestCase):
             path += "index.html"
         file = self.root / path
         return file.read_bytes(), {
-            ".html": "text/html", ".js": "application/javascript", ".css": "text/css",
+            ".html": "text/html", ".js": "application/javascript", ".mjs": "text/javascript",
+            ".css": "text/css",
         }.get(file.suffix, "application/json")
 
     def read(self, **kwargs):
