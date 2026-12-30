@@ -1,5 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict"),fs=require("node:fs");
+const {setTimeout:delay}=require("node:timers/promises");
 const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"https://pin2map.github.io/pin2map-new-test/preview/";
 const artifact="search-chooser-regression-artifacts";
@@ -57,15 +58,43 @@ async function seed(page){
      page.on("requestfailed",request=>{
       if(request.url().startsWith(base))failedAssets.push([request.url(),request.failure()?.errorText]);
      });
+     const limits=[];
      page.on("response",response=>{
-      if(response.url().startsWith(base)&&response.status()>=400)failedAssets.push([response.url(),response.status()]);
+      if(!response.url().startsWith(base)||response.status()<400)return;
+      failedAssets.push([response.url(),response.status()]);
+      if(response.status()===429&&["script","stylesheet"].includes(response.request().resourceType()))
+       limits.push(response.headers()["retry-after"]);
      });
-     await page.route(/nominatim\.openstreetmap\.org\/search/,route=>{
-      queries.push(route.request().url());return route.fulfill({json:[]});
+     const provider=/nominatim\.openstreetmap\.org\/search/;
+     page.on("request",request=>{
+      if(provider.test(request.url()))queries.push(request.url());
      });
-     const ready=async()=>{
-      try{await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached",timeout:30000});}
+     const ready=()=>page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached",timeout:30000});
+     const open=async()=>{
+      await page.goto("about:blank");
+      await page.goto(base,{waitUntil:"domcontentloaded"});
+      await ready();
+     };
+     const navigate=async()=>{
+      const limitStart=limits.length,errorStart=errors.length;
+      try{await open();}
       catch(error){
+       const throttled=limits.slice(limitStart);
+       if(base.startsWith("https:")&&throttled.length){
+        // Retry only confirmed asset throttling. Leave HTTP caching enabled;
+        // routing the fixture earlier disables it for every script.
+        const header=throttled.find(value=>value);
+        const seconds=Number(header);
+        const requested=Number.isFinite(seconds)?seconds*1000:Date.parse(header)-Date.now();
+        const wait=Math.max(30000,requested||45000);
+        if(wait<=60000){
+         console.log("Retry after published asset HTTP 429",JSON.stringify({engine:engine.name(),width,height,wait}));
+         errors.splice(errorStart);
+         await delay(wait);
+         try{await open();return;}
+         catch(retryError){error=retryError;}
+        }
+       }
        const startup=await page.evaluate(()=>({
         document:document.readyState,ready:document.documentElement.dataset.pin2mapReady,
         leaflet:typeof window.L,notice:document.querySelector("#notice")?.textContent
@@ -74,8 +103,9 @@ async function seed(page){
        throw error;
       }
      };
-     await page.goto(base,{waitUntil:"domcontentloaded"});await ready();
-     await seed(page);await page.reload({waitUntil:"domcontentloaded"});await ready();
+     await navigate();
+     await seed(page);
+     await navigate();
      await page.evaluate(()=>{
       const previous=L.Map.prototype.setView;
       L.Map.prototype.setView=function(...args){
@@ -250,7 +280,7 @@ async function seed(page){
        try{return (await store.loadProject()).layers;}finally{store.close();}
       });
       assert.equal((await project())[1].visible,false);
-      await page.reload({waitUntil:"domcontentloaded"});await ready();
+      await navigate();
       await input.fill("Museum");
       assert.equal(await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).isChecked(),false);
       await count("Pins",1);
@@ -258,6 +288,7 @@ async function seed(page){
      await input.fill("48356");
      assert.equal(await button("Fluss").count(),0);
      assert.deepEqual(queries,[]);
+     await page.route(provider,route=>route.fulfill({json:[]}));
      await button("Neu suchen").click();
      await page.locator("#searchResults").waitFor();
      assert.equal(queries.length,1);
