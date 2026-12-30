@@ -43,11 +43,11 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
    assert.ok(handle.y+handle.height/2>area.y+area.height,
     "The pressed track point is visible below the dialog");
    await capture("02-dialog");
-   await editor.locator(".geometry-expand").click();
+   await editor.locator("#geometryNotes").click({position:{x:10,y:8}});
    const notes=page.locator("#geometryMobileNoteEditor");
    await notes.waitFor();
    const text=notes.locator("#geometryNoteEditorText");
-   assert.equal(await notes.locator("header #geometryNoteEditorDone").textContent(),"Schließen");
+   assert.equal(await notes.locator("header #geometryNoteEditorDone").getAttribute("aria-label"),"Schließen");
    assert.equal(await text.evaluate(node=>node===document.activeElement),false);
    assert.equal(await text.getAttribute("contenteditable"),"true");
    await capture("05-ohne-fokus");

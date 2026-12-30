@@ -30,11 +30,11 @@ function fixture(){
  const fire=(id,kind="click",value)=>{if(value!==undefined)elements[id][id==="pinNotes"?"textContent":"value"]=value;events[id][kind]({target:elements[id],currentTarget:elements[id]});};
  return {controller,elements,fire,notes,urls,get wiki(){return wiki},get layout(){return layout}};
 }
-test("notes are edited inline without a replacement textarea or save dialog",()=>{
+test("readonly note display renders without saving edits",()=>{
  const f=fixture();f.controller.render({id:"p",note:"Alt",url:""});
  assert.equal(f.elements.pinNotes.textContent,"Alt");
  f.fire("pinNotes","input","Zeile 1\nZeile 2");
- assert.deepEqual(f.notes,["Zeile 1\nZeile 2"]);
+ assert.deepEqual(f.notes,[]);
  f.controller.render({id:"p",note:"Zeile 1\nZeile 2",url:""});
  assert.equal(f.elements.pinNotes.textContent,"Zeile 1\nZeile 2");
 });
@@ -66,8 +66,9 @@ test("the pin footer, offline shell and safe iOS font contract exist",()=>{
  assert.ok(section.includes('id="pinWeather"'));
  assert.match(section,/<a id="pinWeather"[^>]*aria-label="Apple Wetter"/);
  assert.match(css,/#pinPanel \.pin-detail-region #pinNotes\{[^}]*height:145px/);
- assert.match(css,/@media\(max-width:700px\)\{\s*#pinPanel \.pin-detail-region #pinNotes\{font-size:16px/);
- assert.ok(css.includes("@media(hover:none) and (pointer:coarse)"),"iPhone landscape must retain 16px notes");
+ assert.match(css,/--ui-note-preview-size:13px/);
+ assert.match(css,/--ui-input-size:16px/);
+ assert.match(css,/\.pin-note-editor > \.note-link-field\s*\{[^}]+16px/);
  assert.ok(sw.includes('"./ui/pin-details.js"'));
  assert.ok(html.indexOf('./ui/pin-details.js')<html.indexOf('./app.js'));
 });

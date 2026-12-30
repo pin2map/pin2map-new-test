@@ -55,6 +55,17 @@
    this.removeEndpoint.textContent=endpoint+" entfernen";
    this.search.value="";
    this.location.hidden=true;
+   this.location.classList.toggle("object-context-action",otherEndpoint);
+   this.location.classList.toggle("p2m-icon-control",otherEndpoint);
+   this.location.dataset.actionRole="neutral";
+   this.location.replaceChildren(root.Pin2MapIcons.svg("locate-fixed",this.doc));
+   this.location.setAttribute("aria-label","Aktueller Standort");
+   this.location.title="Aktueller Standort";
+   if(!otherEndpoint)this.location.append(" Aktueller Standort");
+   this.closeButton.classList.toggle("p2m-icon-control",otherEndpoint);
+   this.closeButton.classList.toggle("object-context-action",otherEndpoint);
+   this.closeButton.dataset.actionRole="neutral";
+   this.closeButton.title=title+" schließen";
    this.render(pins);
    return new Promise(resolve=>{
     let selection=null,open=true;

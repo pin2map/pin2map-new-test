@@ -20,6 +20,14 @@
    button.setAttribute("aria-expanded",String(Boolean(open)));
    button.classList.toggle("is-active",Boolean(open));
   }
+  static roundAction(button,icon,label,role="neutral",icons=root.Pin2MapIcons){
+   button.classList.add("p2m-icon-control","object-context-action");
+   button.dataset.actionRole=role;
+   button.replaceChildren(icons.svg(icon,button.ownerDocument));
+   button.title=label;
+   button.setAttribute("aria-label",label);
+   return button;
+  }
   static configureOk(button,icons=root.Pin2MapIcons){
    if(!button)return;
    button.replaceChildren(icons.svg("check",button.ownerDocument));
@@ -46,83 +54,57 @@
    button.setAttribute("aria-haspopup","dialog");
    button.setAttribute("aria-expanded",expanded);
   }
-  static makeNotes(doc,{type,onChange,onExpand,icons=root.Pin2MapIcons}){
+  static makeNotes(doc,{type}){
    const note=doc.createElement("fieldset");note.className="object-editor-notes";
    const legend=doc.createElement("legend");
    legend.className="object-editor-notes-legend";
    const input=doc.createElement("div");
    input.className="object-editor-notes-input note-link-field";
-   input.contentEditable="true";input.setAttribute("role","textbox");
-   input.setAttribute("aria-multiline","true");input.setAttribute("aria-label","Notizen");
-   input.dataset.placeholder="Notiz eingeben …";
    const Editor=root.Pin2MapPinNoteEditor||(typeof require==="function"?require("./pin-note-editor.js"):null);
-   const editor=Editor.bindInline(input,doc,onChange);
-   const expand=doc.createElement("button");expand.type="button";
-   expand.className="object-editor-expand";
-   expand.setAttribute("aria-label","Notizeditor vergrößern");
-   expand.setAttribute("title","Notizeditor vergrößern");
-   expand.append(icons.svg("square-chevron-right",doc));
-   if(onExpand)expand.addEventListener("click",onExpand);
-   note.append(legend,input,expand);
+   const editor=Editor.bindInline(input,doc);
+   note.append(legend,input);
    this.configureNotes({legend,type});
-   return {note,legend,input,expand,editor};
+   return {note,legend,input,editor};
   }
   static configureNotes({legend,type}){
    const labels={pin:"Pin Notizen",area:"Flächen Notizen",lake:"See Notizen",river:"Fluss Notizen",track:"Track-Notizen"};
    legend.textContent=labels[type]||"Notizen";
   }
-  static bindNoteLaunch({textarea,expand,editor,getName,getNote,getFallbackTitle=()=>"Pin Notizen",getNoteLinks=()=>[],closeTransient=()=>{},matchMedia,directTouchFocus=false,tapToExpandOnMobile=false}){
-   if(!textarea||!expand||!editor||!getName||!getNote)
-    throw new TypeError("Shared note-editor launch ports required");
-   const open=desktop=>{
+  static bindNoteLaunch({textarea,editor,getName,getNote,getFallbackTitle=()=>"Pin Notizen",getNoteLinks=()=>[],closeTransient=()=>{},matchMedia}){
+   textarea.tabIndex=0;
+   textarea.setAttribute("role","group");
+   textarea.setAttribute("aria-label","Notiz-Anzeige. Editor öffnen mit Eingabe oder Leertaste.");
+   textarea.setAttribute("aria-keyshortcuts","Enter Space");
+   const doc=textarea.ownerDocument;
+   const selected=()=>{
+    const selection=doc.getSelection();
+    return selection&&!selection.isCollapsed&&textarea.contains(selection.anchorNode);
+   };
+   const open=(keyboard=false)=>{
     if(editor.open)return;
     closeTransient();
-    editor.show({name:getName(),fallbackTitle:getFallbackTitle(),note:getNote(),noteLinks:getNoteLinks(),desktop});
+    const mobile=matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches;
+    editor.show({name:getName(),fallbackTitle:getFallbackTitle(),note:getNote(),noteLinks:getNoteLinks(),
+     desktop:!mobile,returnFocus:keyboard?textarea:null});
    };
-   const mobile=()=>Boolean(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches);
-   expand.addEventListener("click",()=>open(tapToExpandOnMobile?!mobile():true));
-   if(tapToExpandOnMobile){
-    let tap=null;
-    textarea.addEventListener("touchstart",event=>{
-     const point=event.touches[0];
-     tap=mobile()&&event.touches.length===1&&!event.target.closest?.("a")
-      ?{x:point.clientX,y:point.clientY,scroll:textarea.scrollTop,time:Date.now()}:null;
-    },{passive:true});
-    textarea.addEventListener("touchcancel",()=>{tap=null;});
-    textarea.addEventListener("touchmove",event=>{
-     const point=event.touches[0];
-     if(tap&&(event.touches.length!==1||Math.hypot(point.clientX-tap.x,point.clientY-tap.y)>8))tap=null;
-    },{passive:true});
-    textarea.addEventListener("touchend",event=>{
-     const start=tap;
-     tap=null;
-     const point=event.changedTouches[0];
-     if(!start||event.touches.length||!point||textarea.scrollTop!==start.scroll||
-       Date.now()-start.time>500||Math.hypot(point.clientX-start.x,point.clientY-start.y)>8)return;
-     // WebKit can suppress the click on static text. Open on touch release
-     // after excluding scroll gestures and leaving links to their own handler.
-     if(event.cancelable)event.preventDefault();
-     open(false);
-    },{passive:false});
-    textarea.addEventListener("click",event=>{
-     if(!event.defaultPrevented&&!event.target.closest?.("a")&&mobile())open(false);
-    });
-    return;
-   }
-   if(directTouchFocus){
-    textarea.addEventListener("touchstart",event=>{
-     if(event.target.closest?.("a")||!event.cancelable||!matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches)return;
-     // Avoid focusing the inline field before the iPad opens the external editor.
-     event.preventDefault();
-     open(false);
-    },{passive:false});
-   }
-   textarea.addEventListener("focus",()=>{
-    if(editor.open)return;
-    if(matchMedia?.("(max-width: 700px), (pointer: coarse)")?.matches){
-     textarea.blur();
-     open(false);
-    }
+   let press=null,timer;
+   textarea.addEventListener("pointerdown",event=>{
+    clearTimeout(timer);press=null;
+    const edge=textarea.getBoundingClientRect().left+textarea.clientWidth;
+    if(event.button===0&&event.isPrimary&&event.clientX<edge&&!event.target.closest?.("a"))
+     press={type:event.pointerType,x:event.clientX,y:event.clientY,top:textarea.scrollTop,time:Date.now()};
+   });
+   textarea.addEventListener("pointercancel",()=>{press=null;});
+   textarea.addEventListener("click",event=>{
+    const start=press;press=null;
+    if(event.defaultPrevented||event.target.closest?.("a")||selected()||event.detail>1||!start||
+       Date.now()-start.time>500||start.top!==textarea.scrollTop||Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)return;
+    if(start.type==="mouse")timer=setTimeout(()=>{if(!selected()&&textarea.getClientRects().length)open();},260);
+    else open();
+   });
+   textarea.addEventListener("keydown",event=>{
+    if(event.target!==textarea||!["Enter"," "].includes(event.key))return;
+    event.preventDefault();open(true);
    });
   }
   static createFooter(doc,actions){

@@ -320,10 +320,6 @@
       history.replaceState({...history.state,externalPinReturn},"");
     },
     getElement:$,document,
-    onNote:(value,noteLinks)=>{
-      const p=selectedPin();if(!p)return;
-      pinOps.updateDetails(state,p.id,{note:value,noteLinks});save();renderMarkers();
-    },
     onWikipedia:()=>{
       const name=selectedPin()?.name?.trim();if(!name){showNotice("Bitte zuerst einen Pin-Namen eingeben");return;}
       const url="https://de.wikipedia.org/w/index.php?search="+encodeURIComponent(name);
@@ -1445,11 +1441,10 @@
     pinNavigation.bind();
     noteEditor.bind();
     window.Pin2MapObjectDialogCore.bindNoteLaunch({
-      textarea:$("pinNotes"),expand:$("pinNotesExpand"),editor:noteEditor,
+      textarea:$("pinNotes"),editor:noteEditor,
       getName:()=>selectedPin()?.name||"",
       getNote:()=>selectedPin()?.note||"",
       getNoteLinks:()=>selectedPin()?.noteLinks,
-      tapToExpandOnMobile:true,
       matchMedia:query=>window.matchMedia(query)
     });
     mapInteraction.bindPinMoveButtons();

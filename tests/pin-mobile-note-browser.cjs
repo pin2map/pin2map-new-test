@@ -20,6 +20,7 @@ async function verify(engine){
     });
     await page.reload();
     await page.locator(".pin-marker").tap();
+    await page.locator("#pinPanel").waitFor();
     const inline=page.locator("#pinNotes"),expanded=page.locator("#pinMobileNoteEditor"),field=page.locator("#pinNoteEditorText");
     assert.equal(await inline.getAttribute("contenteditable"),"false");
     await inline.getByRole("link",{name:"helfer@example.org"}).tap();
@@ -34,7 +35,7 @@ async function verify(engine){
     assert.equal(await expanded.isVisible(),true);
     assert.equal(await field.getAttribute("contenteditable"),"true");
     assert.equal(await field.evaluate(node=>document.activeElement===node),false);
-    assert.equal(await expanded.getByRole("button",{name:"Datum"}).isVisible(),true);
+    assert.equal(await expanded.getByRole("button",{name:"Datum"}).count(),0);
     await field.tap({position:{x:22,y:18}});
     await field.evaluate(element=>{
       const range=document.createRange(),selection=document.getSelection();
@@ -47,7 +48,7 @@ async function verify(engine){
     assert.equal(await url.evaluate(element=>element===document.activeElement),true);
     assert.equal(await page.getByRole("textbox",{name:"Anzeigetext"}).inputValue(),"Kontakt");
     await url.fill("obsidian://open?vault=Notizen");
-    await page.locator(".note-link-dialog").getByRole("button",{name:"OK",exact:true}).tap();
+    await page.locator(".note-link-dialog").getByRole("button",{name:"Bestätigen",exact:true}).tap();
     await field.getByRole("link",{name:"Kontakt",exact:true}).waitFor();
     assert.equal(await field.getByRole("link",{name:"Kontakt",exact:true}).getAttribute("href"),
       "obsidian://open?vault=Notizen");

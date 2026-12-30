@@ -18,16 +18,16 @@
       const vv=doc.defaultView?.visualViewport;
       for(const type of ["resize","scroll"])vv?.addEventListener(type,()=>this.layoutViewport());
     }
-    static bindInline(field,doc,onChange){
-      return new PinNoteEditor({getElement:()=>field,document:doc,onChange,onClose:()=>{},inline:true});
+    static bindInline(field,doc){
+      return new PinNoteEditor({getElement:()=>field,document:doc,onChange:()=>{},onClose:()=>{},inline:true});
     }
     makeSurface(){
       if(this.surface)return this.surface;
       const field=this.el("pinNoteEditorText");
       const Editor=root.Pin2MapNoteRichText||require("./note-rich-text.js");
-      const mobile=this.document.defaultView?.matchMedia?.("(max-width: 700px), (pointer: coarse)");
       const surface=new Editor(field,{
-        editable:()=>!this.inline||!mobile?.matches,
+        editable:()=>!this.inline,
+        dateShortcuts:!this.inline,
         onChange:(note,noteLinks)=>{
           this.note=note;this.noteLinks=noteLinks;
           this.onChange(note,noteLinks);
@@ -35,7 +35,6 @@
         onSelection:()=>this.refreshToolbar(),
         onLinkEdit:this.inline?null:range=>this.editLink(range)
       });
-      if(this.inline)mobile?.addEventListener?.("change",()=>surface.view.setProps({editable:()=>!mobile.matches}));
       this.surface=surface;
       return surface;
     }
@@ -55,8 +54,7 @@
         const button=doc.createElement("button");
         button.type="button";
         button.dataset.format=kind;
-        button.setAttribute("aria-label",label);button.title=label;
-        button.append(this.icons.svg(icon,doc));
+        root.Pin2MapObjectDialogCore.roundAction(button,icon,label,"neutral",this.icons);
         button.addEventListener("pointerdown",event=>event.preventDefault());
         button.addEventListener("click",()=>{
           if(kind==="link")this.editLink(this.surface.selectedLink());
@@ -67,10 +65,9 @@
         return {kind,button};
       });
       editor.append(toolbar);
-      const date=this.el("pinNoteInsertDate");
-      date.addEventListener("pointerdown",event=>event.preventDefault());
-      date.addEventListener("click",()=>this.insertDate());
-      this.el("pinNoteEditorDone").addEventListener("click",()=>this.close());
+      const close=this.el("pinNoteEditorDone");
+      root.Pin2MapObjectDialogCore.roundAction(close,"x","Schließen","neutral",this.icons);
+      close.addEventListener("click",()=>this.close());
       doc.addEventListener("pointerdown",event=>{
         if(this.open&&!editor.contains(event.target))this.close();
       });
@@ -89,31 +86,39 @@
       const doc=this.document;
       const dialog=this.linkDialog=doc.createElement("dialog");
       dialog.className="note-link-dialog";
-      dialog.setAttribute("aria-label","Hyperlink");
+      const titleText=range.href?"Hyperlink bearbeiten":"Hyperlink anlegen";
+      dialog.setAttribute("aria-label",titleText);
+      const header=doc.createElement("header"),title=doc.createElement("h2");
+      title.textContent=titleText;
+      const round=(icon,label,role,type="button")=>{
+        const button=doc.createElement("button");
+        button.type=type;
+        return root.Pin2MapObjectDialogCore.roundAction(button,icon,label,role,this.icons);
+      };
+      const cancel=round("x","Schließen","neutral");
+      cancel.addEventListener("click",()=>dialog.close());
+      header.append(title,cancel);
       const form=doc.createElement("form");
       const controls={};
       for(const [key,title,value] of [["label","Anzeigetext",range.label],["href","Internetadresse",range.href||""]]){
-        const label=doc.createElement("label");
-        label.textContent=title;
+        const label=doc.createElement("fieldset"),legend=doc.createElement("legend");
+        label.className="focus-field";
+        legend.textContent=title;
         const input=controls[key]=doc.createElement("input");
-        input.value=value;input.required=true;
+        input.value=value;input.required=true;input.setAttribute("aria-label",title);
         input.addEventListener("input",()=>input.setCustomValidity(""));
-        label.append(input);form.append(label);
+        label.append(legend,input);form.append(label);
       }
       controls.href.setAttribute("inputmode","url");
       const save=(label,href)=>{dialog.close();this.surface.applyLink(range,label,href);};
       const footer=doc.createElement("footer");
       footer.className="note-link-dialog-actions";
-      const add=(title,callback)=>{
-        const button=doc.createElement("button");
-        button.type=callback?"button":"submit";button.textContent=title;
-        button.className=callback?"dialog-button":"dialog-confirm";
-        if(callback)button.addEventListener("click",callback);
-        footer.append(button);
-      };
-      if(range.href)add("Verknüpfung entfernen",()=>save(range.label,null));
-      add("OK");
-      add("Abbrechen",()=>dialog.close());
+      if(range.href){
+        const remove=round("unlink","Verknüpfung entfernen","destructive");
+        remove.addEventListener("click",()=>save(range.label,null));
+        footer.append(remove);
+      }
+      footer.append(round("check","Bestätigen","confirm","submit"));
       form.append(footer);
       form.addEventListener("submit",event=>{
         event.preventDefault();
@@ -143,12 +148,8 @@
         pressedBackdrop=false;
       });
       dialog.addEventListener("close",()=>{dialog.remove();this.linkDialog=null;},{once:true});
-      dialog.append(form);this.el("pinMobileNoteEditor").append(dialog);
-      controls.href.autofocus=true;dialog.showModal();
-    }
-    insertDate(){
-      const value=new Date().toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
-      this.surface.insertText(value+" - ");
+      dialog.append(header,form);this.el("pinMobileNoteEditor").append(dialog);
+      controls.href.autofocus=true;dialog.showModal();this.layoutViewport();
     }
     layoutViewport(){
       if(!this.open||this.desktop)return;
@@ -156,6 +157,10 @@
       const vv=win?.visualViewport;
       if(!vv)return;
       const keyboard=win.innerHeight-vv.height>90;
+      if(this.linkDialog?.open){
+        this.linkDialog.style.setProperty("--note-link-max-height",Math.max(0,vv.height-20)+"px");
+        this.linkDialog.style.setProperty("--note-link-shift",((vv.height-win.innerHeight)/2+vv.offsetTop)+"px");
+      }
       node.classList.toggle("is-keyboard-visible",keyboard);
       node.classList.toggle("is-tablet-keyboard",keyboard&&vv.width>=700);
       node.classList.toggle("is-short-keyboard",keyboard&&vv.height<240);
@@ -167,8 +172,10 @@
       node.style.top=(vv.offsetTop||0)+"px";node.style.height=vv.height+"px";node.style.bottom="auto";
       node.style.left=(vv.offsetLeft||0)+"px";node.style.width=vv.width+"px";
     }
-    show({name="",fallbackTitle="Pin Notizen",note="",noteLinks=[],desktop=false}={}){
-      this.el("pinNoteEditorTitle").textContent=String(name).trim()||fallbackTitle;
+    show({name="",fallbackTitle="Pin Notizen",note="",noteLinks=[],desktop=false,returnFocus=null}={}){
+      this.returnFocus=returnFocus;
+      const title=this.el("pinNoteEditorTitle");
+      title.textContent=String(name).trim()||fallbackTitle;
       const editor=this.el("pinMobileNoteEditor");
       this.desktop=Boolean(desktop);
       editor.classList.toggle("is-desktop",this.desktop);
@@ -180,6 +187,8 @@
       this.el("pinNoteEditorText").scrollTop=0;
       this.layoutViewport();
       this.refreshToolbar();
+      title.tabIndex=-1;
+      title.focus?.({preventScroll:true});
     }
     close(){
       if(!this.open)return;
@@ -192,6 +201,8 @@
       node.classList.remove("is-desktop","is-keyboard-visible","is-tablet-keyboard","is-short-keyboard");
       this.document.body.classList.remove("pin-note-editor-open");
       this.onClose();
+      this.returnFocus?.focus({preventScroll:true});
+      this.returnFocus=null;
     }
   }
   root.Pin2MapPinNoteEditor=PinNoteEditor;

@@ -166,7 +166,7 @@ const viewports=[
      }});
    });
    await page.locator("#pinRoutingToolsButton").click();
-   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"map-pin-check");
+   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"map-pin-check");
    const initialCopyStyle=await page.locator("#pinNavCopy").evaluate(el=>({
      background:getComputedStyle(el).backgroundColor,color:getComputedStyle(el).color
    }));
@@ -174,7 +174,7 @@ const viewports=[
    await page.locator("#pinNavCopy").click();
    await page.waitForFunction(()=>window.__copiedPinCoords==="47.650100, 9.180200");
    await page.waitForFunction(()=>document.querySelector("#pinNavCopy")?.classList.contains("is-copied"));
-   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"clipboard-check");
+   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"clipboard-check");
    // Desktop hover and iPhone touch were previously different even though
    // both were the SAME confirmed-copy state. Use real computed pixels.
    const confirmed=await page.locator("#pinNavCopy").evaluate(button=>({
@@ -188,7 +188,7 @@ const viewports=[
      label:"Koordinaten kopiert",confirmed:true
    },"Desktop and touch must share the confirmed-copy appearance: "+view.name);
    await page.waitForTimeout(1150);
-   assert.equal(await page.locator("#pinNavCopy .pin-nav-icon").getAttribute("data-pin-icon"),"map-pin-check");
+   assert.equal(await page.locator("#pinNavCopy").getAttribute("data-pin-icon"),"map-pin-check");
    assert.equal(await page.locator("#pinNavCopy").evaluate(el=>el.classList.contains("is-copied")),false);
    // Regression: iPhone Safari kept the generic :hover tint after the timer,
    // even though the icon and is-copied class had reset correctly.
@@ -520,7 +520,7 @@ const viewports=[
    // picker. Removing the override restores the layer color and persistence.
    await page.locator("#geometryEditor .geometry-color").click();
    await page.locator("#geometryColorMenu").waitFor({state:"visible"});
-   assert.equal(await page.locator("#geometryColorMenu .geometry-no-color" ).innerText(),"Standard-Farbe");
+   assert.equal(await page.locator("#geometryColorMenu .geometry-no-color" ).getAttribute("aria-label"),"Standard-Farbe");
    const originalLayerColor=await page.locator("#geometryEditor .geometry-layer>.pin-layer-dot")
      .evaluate(el=>getComputedStyle(el).backgroundColor);
    await page.locator("#geometryColorMenu .geometry-no-color").click();
@@ -631,17 +631,13 @@ const viewports=[
    assert.equal(await areaLabel.locator('img[src$="03-state.svg"]').count(),1);
    assert.equal(await areaLabel.locator("..").locator(".p2m-area-pin .p2m-object-status svg path").count(),2);
    const inlineNotes=page.locator("#geometryNotes");
-   if(await inlineNotes.getAttribute("contenteditable")==="false"){
-     await inlineNotes.click();
-     const expanded=page.locator("#geometryMobileNoteEditor");
-     await expanded.waitFor();
-     await expanded.locator("#geometryNoteEditorText").fill("Testkommentar");
-     await expanded.locator("#geometryNoteEditorDone").click();
-     assert.equal(await expanded.isHidden(),true);
-   }else{
-     await inlineNotes.fill("Testkommentar");
-     await inlineNotes.blur();
-   }
+   assert.equal(await inlineNotes.getAttribute("contenteditable"),"false");
+   await inlineNotes.click({position:{x:10,y:8}});
+   const expanded=page.locator("#geometryMobileNoteEditor");
+   await expanded.waitFor();
+   await expanded.locator("#geometryNoteEditorText").fill("Testkommentar");
+   await expanded.locator("#geometryNoteEditorDone").click();
+   assert.equal(await expanded.isHidden(),true);
    const noteStatus=await page.locator(".p2m-area-name-wrap .p2m-area-pin .p2m-object-status path").first().getAttribute("fill");
    assert.equal(noteStatus,"#d94f55","A note colors only the left half red");
    await page.locator('.geometry-actions .geometry-ok').click();

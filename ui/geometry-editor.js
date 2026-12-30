@@ -73,12 +73,10 @@
       fit.id="geometryFitArea";
       this.fitArea=fit;
       field.append(legend,name);header.append(fit,field);
-      const parts=this.core.makeNotes(doc,{
-        type:"area",icons:this.icons,onChange:(note,noteLinks)=>this.update({note,noteLinks})
-      });
-      const notes=parts.note,notesLegend=parts.legend,textarea=parts.input,expand=parts.expand;
+      const parts=this.core.makeNotes(doc,{type:"area"});
+      const notes=parts.note,notesLegend=parts.legend,textarea=parts.input;
       notes.classList.add("geometry-notes");notes.id="geometryNotesRow";
-      textarea.id="geometryNotes";expand.classList.add("geometry-expand");
+      textarea.id="geometryNotes";
       let actions;
       const layer=this.makeButton("layers","Ebene ändern",()=>this.toggleLayerPicker(),"geometry-layer");
       const colorDot=doc.createElement("span");colorDot.className="pin-layer-dot";layer.append(colorDot);this.layerDot=colorDot;
@@ -98,7 +96,8 @@
       nativeColor.addEventListener("change",()=>{this.applyObjectColor(nativeColor.value);this.dismissPopup();});
       chooseColor.append(nativeColor);
       const noColor=doc.createElement("button");noColor.type="button";
-      noColor.className="geometry-no-color";noColor.textContent="Standard-Farbe";
+      this.core.roundAction(noColor,"undo-2","Standard-Farbe","neutral",this.icons);
+      noColor.classList.add("geometry-no-color");
       noColor.addEventListener("click",()=>this.resetObjectColor());
       colorMenu.append(chooseColor,noColor);
       this.colorMenu=colorMenu;this.noColorButton=noColor;this.nativeColor=nativeColor;
@@ -134,7 +133,7 @@
       this.header=header;this.actions=actions;this.ok=ok;
       this.removeButton=remove;this.layerButton=layer;this.colorButton=color;
       this.nameInput=name;this.notesInput=textarea;this.inlineNotes=parts.editor;
-      this.notesRow=notes;this.notesLegend=notesLegend;this.legend=legend;this.expandButton=expand;
+      this.notesRow=notes;this.notesLegend=notesLegend;this.legend=legend;
       this.core.configureSurface(panel,header,notes,actions);
       this.createAreaPopups();
       const tip=doc.createElement("div");
@@ -212,12 +211,10 @@
       const form=doc.createElement("form");form.method="dialog";
       const title=doc.createElement("h2");title.id="geometryDeleteQuestion";
       const actions=doc.createElement("div");actions.className="dialog-actions";
-      const confirm=doc.createElement("button");confirm.type="submit";
-      confirm.value="confirm";confirm.className="danger delete-text";
-      const confirmLabel=doc.createElement("span");confirmLabel.textContent="Löschen";
-      confirm.append(this.icons.svg("trash",doc),confirmLabel);
-      const cancel=doc.createElement("button");cancel.type="submit";
-      cancel.value="cancel";cancel.className="secondary";cancel.textContent="Abbrechen";
+      const confirm=this.core.roundAction(doc.createElement("button"),"trash","Löschen","destructive",this.icons);
+      confirm.type="submit";confirm.value="confirm";
+      const cancel=this.core.roundAction(doc.createElement("button"),"x","Abbrechen","neutral",this.icons);
+      cancel.type="submit";cancel.value="cancel";
       actions.append(confirm,cancel);form.append(title,actions);dialog.append(form);
       doc.body.append(dialog);
       this.deleteDialog=dialog;
@@ -247,20 +244,16 @@
       this.layerMenu=menu; // shared picker mounts it into the owner's app overlay root
       const note=doc.createElement("section");note.id="geometryMobileNoteEditor";
       note.className="pin-note-editor hidden";note.setAttribute("role","dialog");
-      note.setAttribute("aria-modal","true");note.setAttribute("aria-label","Flächen Kommentare");
+      note.setAttribute("aria-modal","true");note.setAttribute("aria-label","Editor");
       const header=doc.createElement("header");header.className="pin-note-editor-header";
       const title=doc.createElement("strong");title.id="geometryNoteEditorTitle";
       const text=doc.createElement("div");text.id="geometryNoteEditorText";
       text.className="note-link-field";text.contentEditable="true";text.setAttribute("role","textbox");
       text.setAttribute("aria-multiline","true");
       text.dataset.placeholder="Notiz eingeben …";text.setAttribute("aria-label","Objektnotizen bearbeiten");
-      const date=doc.createElement("button");date.id="geometryNoteInsertDate";date.type="button";
-      date.className="dialog-button";date.textContent="Datum";
-      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.className="dialog-button";
-      done.type="button";done.textContent="Schließen";
-      header.append(title,date,done);note.append(header,text);doc.body.append(note);
-      this.noteNodes={pinMobileNoteEditor:note,pinNoteEditorTitle:title,pinNoteEditorText:text,
-        pinNoteInsertDate:date,pinNoteEditorDone:done};
+      const done=doc.createElement("button");done.id="geometryNoteEditorDone";done.type="button";
+      header.append(title,done);note.append(header,text);doc.body.append(note);
+      this.noteNodes={pinMobileNoteEditor:note,pinNoteEditorTitle:title,pinNoteEditorText:text,pinNoteEditorDone:done};
       if(root.Pin2MapPinNoteEditor){
         this.noteEditor=new root.Pin2MapPinNoteEditor({
           getElement:id=>this.noteNodes[id],document:doc,icons:this.icons,
@@ -270,9 +263,9 @@
         });
         this.noteEditor.bind();
         this.core.bindNoteLaunch({
-          textarea:this.notesInput,expand:this.expandButton,editor:this.noteEditor,
+          textarea:this.notesInput,editor:this.noteEditor,
           getName:()=>this.model?.name||"",getFallbackTitle:()=>this.notesLegend.textContent,getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
-          closeTransient:()=>this.dismissPopup(),tapToExpandOnMobile:true,
+          closeTransient:()=>this.dismissPopup(),
           matchMedia:query=>this.doc.defaultView?.matchMedia?.(query)
         });
       }
@@ -324,7 +317,6 @@
       this.core.configureNotes({legend:this.notesLegend,type:kind});
       this.core.mountDeleteSymbol(this.removeButton,kind,this.doc,this.icons);
       this.notesRow.classList.remove("hidden");
-      this.expandButton.classList.remove("hidden");
       const inheritedColor=this.layers.find(l=>l.id===item.layerId)?.color||"#a4b0bd";
       this.layerDot.style.backgroundColor=inheritedColor;
       this.colorDot.style.backgroundColor=item.color||inheritedColor;

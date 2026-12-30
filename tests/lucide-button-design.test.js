@@ -151,7 +151,7 @@ test("framed pin editor retains active waypoint routing",()=>{
  }
  // The wanted link-2 is the horizontal three-part glyph, not diagonal Link.
  assert.equal(Icons.svg("link-2",documentStub()).children.length,3);
- assert.ok(/id="pinNavApple"[^>]*><span data-pin-icon="apple-brand"/.test(section));
+ assert.ok(/id="pinNavApple"[^>]*data-pin-icon="apple-brand"/.test(section));
  assert.ok(section.includes('class="pin-wikipedia-logo" src="./assets/wikipedia-social.svg"'));
  assert.doesNotMatch(section,/|ⓦ/,"No private-use or nonportable circled font glyphs");
 

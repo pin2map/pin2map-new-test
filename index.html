@@ -589,7 +589,7 @@
 </div>
 <div id="settingsTagsContent" class="settings-detail hidden">
   <div class="project-tag-search-row settings-inset settings-block">
-    <label><span data-pin-icon="search" aria-hidden="true"></span><input id="projectTagSearch" type="search" placeholder="Schlagwörter suchen" aria-label="Schlagwörter suchen"></label>
+    <label class="focus-field"><span data-pin-icon="search" aria-hidden="true"></span><input id="projectTagSearch" type="search" placeholder="Schlagwörter suchen" aria-label="Schlagwörter suchen"></label>
     <button id="projectTagCreate" type="button" aria-label="Schlagwort anlegen"><span data-pin-icon="plus"></span></button>
   </div>
   <h3 class="settings-band settings-static-band">Schlagwort (Anzahl der Objekte)</h3>
@@ -637,9 +637,9 @@
       <strong>Routing</strong>
       <fieldset class="pin-navigation-group pin-navigation-external"><legend>Navi extern</legend>
         <div class="pin-navigation-buttons">
-          <button type="button" class="pin-nav-add" id="pinNavCopy"><span class="pin-nav-icon" data-pin-icon="map-pin-check"></span><span>Koordinaten kopieren</span></button>
-          <button type="button" id="pinNavApple"><span data-pin-icon="apple-brand"></span><span>Navigieren mit Apple</span></button>
-          <button type="button" id="pinNavSatellite"><span data-pin-icon="apple-brand"></span><span>Apple Satellit</span></button>
+          <button type="button" class="pin-nav-add p2m-icon-control object-context-action" id="pinNavCopy" data-action-role="neutral" data-pin-icon="map-pin-check" aria-label="Pin-Koordinaten kopieren"></button>
+          <button type="button" id="pinNavApple" class="p2m-icon-control object-context-action" data-action-role="neutral" data-pin-icon="apple-brand" aria-label="Navigieren mit Apple" title="Navigieren mit Apple"></button>
+          <button type="button" id="pinNavSatellite" class="p2m-icon-control object-context-action" data-action-role="neutral" data-pin-icon="satellite" aria-label="Apple Satellit" title="Apple Satellit"></button>
         </div>
       </fieldset>
       <fieldset class="pin-navigation-group pin-navigation-routing"><legend>pin2map Routing</legend>
@@ -659,7 +659,7 @@
     </div>
     <fieldset class="pin-detail-region">
       <legend id="pinDetailTitle">Pin Notizen</legend>
-      <div id="pinNotesBlock"><div id="pinNotes" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" data-placeholder="Notiz eingeben …" aria-label="Notizen zum Pin"></div><button id="pinNotesExpand" type="button" data-pin-icon="square-chevron-right" title="Notizeditor vergrößern" aria-label="Notizeditor vergrößern"></button></div>
+      <div id="pinNotesBlock"><div id="pinNotes" class="note-link-field"></div></div>
       <div id="pinRoutingStartBlock" class="pin-routing-placeholder hidden" role="region" aria-label="Routing Start">
         <span data-pin-icon="arrow-up-right" aria-hidden="true"></span>
         <strong>Routing Start</strong><span>Routing-Einstellungen werden später ergänzt.</span>
@@ -678,11 +678,10 @@
       <button id="closePin" type="button" class="pin-ok-button p2m-icon-control" data-close="pinPanel" title="Dialog schließen" aria-label="Dialog schließen"></button>
     </div>
   </section>
-  <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Pin Notizen">
+  <section id="pinMobileNoteEditor" class="pin-note-editor hidden" role="dialog" aria-modal="true" aria-label="Editor">
     <header class="pin-note-editor-header">
       <strong id="pinNoteEditorTitle">Pin Notizen</strong>
-      <button id="pinNoteInsertDate" class="dialog-button" type="button">Datum</button>
-      <button id="pinNoteEditorDone" class="dialog-button" type="button">Schließen</button>
+      <button id="pinNoteEditorDone" type="button"></button>
     </header>
     <div id="pinNoteEditorText" class="note-link-field" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Pin-Notizen bearbeiten" data-placeholder="Notiz eingeben …"></div>
   </section>
@@ -781,7 +780,7 @@
       </div>
     </form>
   </dialog>
-  <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" class="danger delete-text"><span data-pin-icon="trash"></span>Löschen</button><button value="cancel" class="secondary">Abbrechen</button></div></form></dialog>
+  <dialog id="deleteDialog" aria-labelledby="deleteDialogTitle"><form method="dialog"><h2 id="deleteDialogTitle">Pin „<span id="deletePinName"></span>“ wirklich löschen?</h2><div class="dialog-actions"><button value="confirm" data-pin-icon="trash" data-action-role="destructive" class="object-context-action p2m-icon-control" aria-label="Löschen" title="Löschen"></button><button value="cancel" data-pin-icon="x" class="object-context-action p2m-icon-control" aria-label="Abbrechen" title="Abbrechen"></button></div></form></dialog>
 </div>
 <footer class="sr-only">pin2map NEW Basisversion</footer>
   <button id="fixedDialogBackdrop" type="button" aria-label="Dialog schließen" tabindex="-1"></button>

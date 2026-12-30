@@ -34,8 +34,8 @@ test("Pin copy and confirmation use exact bundled canonical Lucide glyphs",()=>{
  assert.equal(p.children[2].attributes.d,"m16 18 2 2 4-4");
  assert.equal(c.children[2].attributes.d,"m9 14 2 2 4-4");
  const html=read("index.html"),sw=read("sw.js"),ui=read("ui/pin-navigation.js");
- assert.match(html,/id="pinNavCopy"[^>]*><span[^>]*data-pin-icon="map-pin-check"/);
- assert.match(html,/id="pinNavApple"[^>]*><span[^>]*data-pin-icon="apple-brand"/);
+ assert.match(html,/id="pinNavCopy"[^>]*data-pin-icon="map-pin-check"/);
+ assert.match(html,/id="pinNavApple"[^>]*data-pin-icon="apple-brand"/);
  assert.match(ui,/setTimeout\(\(\)=>\{/);
  assert.match(ui,/\},1000\)/);
  assert.match(ui,/this\.writeText\(coordinates\)/);

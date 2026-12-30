@@ -6,7 +6,6 @@ body{margin:0;background:#fff}
 button,input,select{font:inherit}
 button{cursor:pointer;border:0;border-radius:7px;background:#214d83;color:white;padding:10px 13px}
 button:disabled{opacity:.5;cursor:wait}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #90c4fa;outline-offset:1px}
 .secondary{background:#e9f0f7;color:#172b49}
 .danger{background:#b13232}
 .full{width:100%;margin-top:14px}
@@ -25,7 +24,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .result-kind{font-size:11px;font-weight:600;color:#555;background:#f0f0f2;border-radius:6px;padding:4px 7px;white-space:normal}
 .result-coordinates{display:block;font-size:11px;color:#777;margin-top:3px}
 .result:hover{background:#edf6ff}
-.result:focus-visible,.result.is-keyboard-selected{background:#e4efff;color:#111;outline:3px solid #287cff;outline-offset:-3px}
+.result:focus-visible,.result.is-keyboard-selected{background:#e4efff;color:#111;}
 .result strong{display:block;font-size:14px}
 .result small{font-size:12px;color:#66788b}
 .results-footer{display:flex;flex:0 0 auto;justify-content:center;padding:8px 12px;border-top:1px solid #cbd3dc;background:#dfe4eb}
@@ -33,7 +32,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .message{padding:13px;font-size:14px;color:#4a5870}
 .panel{position:absolute;right:12px;z-index:1250;background:white;border:1px solid var(--border);border-radius:12px;padding:15px;box-shadow:var(--shadow);width:min(350px,calc(100% - 24px));max-height:70vh;overflow-y:auto}
 .panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}
-.panel-head h2{margin:0;font-size:19px}
+.panel-head h2{margin:0;}
 .close{background:transparent;color:#61738b;font-size:24px;padding:0 4px}
 .panel label,.pin-panel label{display:block;margin:12px 0;font-size:13px;font-weight:600}
 .panel select,.pin-panel select,.pin-panel input{display:block;width:100%;margin-top:5px;padding:10px 9px;background:white;border:1px solid var(--border);border-radius:8px;color:#243b54}
@@ -61,10 +60,10 @@ dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max
 #quickMapRouteTarget .close{box-shadow:none}
 #quickMapRouteEndTitle:focus{outline:none}
 #quickMapRouteTarget label{display:block;margin:10px 0 5px;font-weight:650}
-#quickMapRouteLocation:not([hidden]){display:flex;align-items:center;gap:8px;width:100%}
+#quickMapRouteLocation:not([hidden]):not(.object-context-action){display:flex;align-items:center;gap:8px;width:100%}
 #quickMapRouteCurrentPin:not([hidden]),#quickMapRouteRemoveEndpoint:not([hidden]){width:100%}
 #quickMapRouteCurrentPin:not([hidden]) + #quickMapRouteLocation:not([hidden]){margin-top:6px}
-#quickMapRouteTarget .p2m-lucide{width:18px;height:18px;display:block}
+#quickMapRouteTarget :not(.object-context-action) > .p2m-lucide{width:18px;height:18px;display:block}
 #quickMapRouteSearch{width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:8px}
 #quickMapRoutePins{
  display:grid;grid-auto-rows:minmax(var(--dialog-button-height),auto);gap:var(--dialog-action-gap);
@@ -73,7 +72,7 @@ dialog{border:0;border-radius:13px;padding:24px;box-shadow:0 15px 70px #0004;max
 }
 #quickMapRoutePins button{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 dialog::backdrop{background:#1629457a}
-dialog h2{font-size:18px;margin:0 0 24px}
+dialog h2{margin:0 0 24px}
 .dialog-actions{display:flex;justify-content:end;gap:10px}
 #map .leaflet-marker-icon.pin-icon{box-sizing:border-box}
 
@@ -127,7 +126,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
   .panel{max-height:calc(100dvh - 125px)}
   .pin-panel{padding:12px;max-height:calc(100dvh - 24px);overflow:visible}
   .pin-panel .panel-head{margin-bottom:4px}
-  .pin-panel .panel-head h2{font-size:17px}
   .pin-panel label{margin:8px 0}
   .pin-panel input,.pin-panel select{padding:9px}
   .pin-panel .pin-actions{gap:8px}
@@ -206,7 +204,6 @@ html,body,#app{width:100%;max-width:100%;overflow-x:hidden}
   box-shadow:0 7px 26px #132e4d4a
 }
 .pin-panel .panel-head{margin-bottom:3px}
-.pin-panel .panel-head h2{font-size:16px!important}
 /* Pin detail labels are owned by #pinPanel .pin-detail-caption below. */
 /* Pin name and URL type sizes are owned by their component selectors. */
 .pin-panel .muted{margin:7px 0;font-size:11px}
@@ -377,11 +374,9 @@ button.p2m-icon-control{
 }
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
-  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,#pinNotesExpand,#showPinLayer)){background:#f5f8fa!important}
+  button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,.object-context-action,#showPinLayer)){background:#f5f8fa!important}
 }
-button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,#pinNotesExpand,#showPinLayer)){background:#e9eff4!important}
-button.p2m-icon-control:focus-visible,
-#pinPanel .pin-actions #pinWeather:focus-visible{outline:3px solid #8bb8ec;outline-offset:2px}
+button.p2m-icon-control:not(#searchButton):active:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,.object-context-action,#showPinLayer)){background:#e9eff4!important}
 button.p2m-icon-control:disabled{opacity:.45;cursor:not-allowed}
 button:not(.p2m-icon-control):not(.result):not(.inline-button){
   border-radius:7px;
@@ -465,8 +460,6 @@ button.layer-delete.p2m-icon-control{color:#ad3540!important}
 }
 .pin-actions button:hover,#addLayer:hover,.dialog-actions button:hover{background:#f5f8fa}
 #deletePin,.dialog-actions .danger{color:#aa2e3b}
-@media(max-width:630px){
-}
 
 .p2m-text-action{display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .p2m-text-action .p2m-lucide{--p2m-icon-size:17px}
@@ -530,7 +523,6 @@ body.pin-relocation-picking #map .leaflet-interactive{
   margin:0;padding:3px 7px;border:0;border-radius:6px;
   font-size:16px;font-weight:600;color:#1a2e43;background:white;
 }
-#pinPanel .pin-name-field #pinName:focus-visible{outline:2px solid #aac5e9;outline-offset:0}
 #pinPanel .pin-navigation-row{
   display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);
   gap:7px;margin:10px 0 10px;min-width:0;
@@ -573,16 +565,15 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 #pinPanel .pin-detail-region{
   display:block;box-sizing:border-box;min-width:0;
-  padding:4px 9px 8px;margin:0 0 12px;
+  padding:4px 3px 8px;margin:0 0 12px;
   border:1px solid #c7cfd9;border-radius:11px;background:#fff;
 }
 #pinPanel .pin-detail-region #pinNotes{
   display:block;box-sizing:border-box;width:100%;height:145px;min-height:0;
   margin:0;padding:3px 4px;border:0;resize:none;overflow-y:auto;
   background:#fff;color:#283a4c;
-  font-family:inherit;font-size:var(--ui-input-size);font-weight:400;line-height:1.35;
+  font-family:inherit;font-size:var(--ui-note-preview-size);font-weight:400;line-height:1.35;cursor:pointer;
 }
-#pinPanel #pinNotes:focus-visible{outline:2px solid #a9c6eb;outline-offset:-1px}
 #pinPanel .pin-actions{
   display:flex;align-items:center;justify-content:space-between;
   gap:5px;flex-wrap:nowrap;width:100%;min-width:0;margin:0;padding:0;
@@ -615,7 +606,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
   --p2m-button-border:#a81f2e;
 }
 #pinPanel .pin-navigation-buttons .p2m-lucide{width:21px;height:21px;stroke-width:2.3}
-#pinPanel .pin-nav-add .p2m-lucide{width:24px;height:24px;stroke-width:3}
+#pinPanel .pin-nav-add .p2m-lucide{stroke-width:3}
 #pinPanel #pinLayerTrigger.pin-layer-trigger{
   position:relative;background:var(--p2m-button-bg);color:var(--p2m-button-ink);
   border:1px solid var(--p2m-button-border);box-shadow:var(--p2m-button-shadow);
@@ -645,7 +636,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 /* Shared blue-open-state contract for internal Pin-dialog views.
    Explicit ARIA state beats mouse hover, sticky iOS :active and the red
    default delete trigger; the confirmation's destructive action stays red. */
-#pinPanel button:is([aria-expanded="true"],[aria-pressed="true"],.is-active):not(#pinNotesExpand):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)),
+#pinPanel button:is([aria-expanded="true"],[aria-pressed="true"],.is-active):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint)),
 #pinPanel #deletePin.p2m-icon-control[aria-expanded="true"]{
   background:#1764bf!important;color:#fff!important;border-color:#1764bf!important;
   --p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf;
@@ -678,12 +669,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
 .pin-note-editor.is-keyboard-visible > .note-link-field{min-height:0}
 .pin-note-editor.is-short-keyboard{gap:4px;padding-block:4px}
 #pinPanel .pin-detail-region{position:relative}
-#pinPanel .pin-detail-region #pinNotes{padding-inline-end:24px;padding-bottom:22px}
-#pinPanel button#pinNotesExpand.p2m-icon-control{
- position:absolute;right:-1px;bottom:-1px;
- --p2m-button-size:20px;--p2m-icon-size:20px;--p2m-button-radius:0;
- --p2m-button-shadow:none;--p2m-button-border:transparent;--p2m-button-border-width:0px;
-}
+
 @media(min-width:701px) and (pointer:fine){
   .pin-note-editor.is-desktop{
     inset:50% auto auto 50%;transform:translate(-50%,-50%);
@@ -691,7 +677,7 @@ body.pin-relocation-picking #map .leaflet-interactive{
     height:min(720px,calc(100dvh - 48px));
     border:1px solid #c6d1dd;border-radius:17px;
     box-shadow:0 18px 60px #0e243d66;
-    padding:18px 20px;
+    padding:12px 16px;
   }
 }
 /* Only when a mobile keyboard takes available height from the PIN NAME.
@@ -704,24 +690,17 @@ body.pin-relocation-picking #map .leaflet-interactive{
 /* Fullscreen mobile note editor. Uses native 16px typing to avoid Safari zoom. */
 .pin-note-editor{
   position:fixed;z-index:1900;inset:0;box-sizing:border-box;
-  display:flex;flex-direction:column;gap:10px;
-  padding:calc(14px + env(safe-area-inset-top,0px)) 14px
+  display:flex;flex-direction:column;gap:6px;
+  padding:calc(6px + env(safe-area-inset-top,0px)) 14px
           calc(12px + env(safe-area-inset-bottom,0px));
   background:#fff;color:#26394c;
 }
-.pin-note-editor-header{display:flex;align-items:center;min-height:32px;font-size:17px}
+.pin-note-editor-header{display:flex;align-items:center;min-height:var(--p2m-button-size)}
 .pin-note-editor-header strong{margin-inline-end:auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .pin-note-editor > .note-link-field{
   box-sizing:border-box;flex:1;min-height:70px;width:100%;
   padding:12px;border:1px solid #c7cfd9;border-radius:11px;
   resize:none;overflow-y:auto;font:400 16px/1.4 system-ui,-apple-system,sans-serif;
-}
-.pin-note-editor-header > button,
-.note-format-toolbar > button{
-  min-height:var(--dialog-button-height);padding:6px 12px;border-radius:8px;
-  border:1px solid var(--dialog-button-border);box-shadow:none;
-  background:var(--dialog-button-background);color:var(--dialog-button-text);
-  font-weight:700;font-size:var(--ui-label-size);
 }
 body.pin-note-editor-open{overflow:hidden}
 /* Keep active roles, the copy confirmation and the compact editor icon distinct. */
@@ -735,9 +714,6 @@ body.pin-note-editor-open{overflow:hidden}
  #pinPanel #movePin:hover .p2m-relocate-icon :is(path,circle){stroke:currentColor}
  #pinPanel #deletePin:not([aria-expanded="true"]):hover{
   --p2m-button-bg:#8b1925;--p2m-button-ink:#fff;--p2m-button-border:#71141f;
- }
- #pinPanel button#pinNotesExpand.p2m-icon-control:hover{
-  --p2m-button-ink:#1764bf;
  }
 }
 #pinPanel button:is(#movePin,#pinLayerTrigger,#pinWikipedia,#showPinLayer,#pinWeather):not(:disabled):not(
@@ -813,10 +789,6 @@ body.pin-note-editor-open{overflow:hidden}
 #pinLayerMenu .pin-layer-option[hidden],
 #geometryLayerMenu .pin-layer-option[hidden],
 #temporaryLayerPicker .temporary-layer-option[hidden]{display:none}
-#pinLayerMenu .pin-layer-filter-input:focus-visible,
-#temporaryLayerPicker .pin-layer-filter-input:focus-visible{
-  outline:2px solid #5b99e5;outline-offset:1px;
-}
 /* Layer-first quick save for pink previews. Only an explicit row selection
    creates an object; these rows intentionally have no preselected item. */
 #temporaryLayerPicker.temporary-layer-picker{
@@ -839,9 +811,6 @@ body.pin-note-editor-open{overflow:hidden}
   cursor:pointer;
 }
 #temporaryLayerPicker .temporary-layer-option:hover{background:#f1f6fb}
-#temporaryLayerPicker .temporary-layer-option:focus-visible{
-  outline:3px solid #5b99e5;outline-offset:-3px;
-}
 #temporaryLayerPicker .pin-layer-dot{
   display:block;flex:0 0 11px;width:11px;height:11px;border-radius:50%;
 }
@@ -865,15 +834,6 @@ body.pin-note-editor-open{overflow:hidden}
 }
 #temporaryLayerPicker .temporary-layer-create svg{
   width:18px;height:18px;flex:none;
-}
-#temporaryLayerPicker .temporary-layer-create:focus-visible{
-  outline:3px solid #5b99e5;outline-offset:1px;
-}
-@media(max-width:700px){
-  #pinPanel .pin-detail-region #pinNotes{font-size:16px;line-height:1.3}
-}
-@media(hover:none) and (pointer:coarse){
-  #pinPanel .pin-detail-region #pinNotes{font-size:16px}
 }
 @media(max-height:380px){
   .pin-panel{max-height:calc(100dvh - 18px);overflow-y:auto}
@@ -947,7 +907,6 @@ body.pin-open #refreshButton.refresh-map-button{display:none!important}
 #app #searchClear.search-clear span::after{
   transform:translate(-50%,-50%) rotate(-45deg);
 }
-#app #searchClear.search-clear:focus-visible{outline:2px solid #235b9a;outline-offset:-1px}
 
 /* Search action: 42px tap target, independent 30px visible ring.
    This explicitly separates the hit area, circle and magnifier. */
@@ -1467,7 +1426,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #deleteDialog::backdrop{background:transparent}
 #deleteDialog form{display:flex;flex-direction:column;justify-content:center;gap:22px;height:100%}
-#deleteDialog h2{margin:0;overflow-wrap:anywhere;font-size:17px;color:#26394c}
+#deleteDialog h2{margin:0;overflow-wrap:anywhere;color:#26394c}
 #deleteDialog .dialog-actions{flex-wrap:wrap}
 #deleteDialog .dialog-actions button{min-height:42px;padding:8px 15px}
 #deleteDialog .dialog-actions button[value="confirm"]{
@@ -1497,9 +1456,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   margin:3px 0;padding:9px 12px;border:1px solid #c7d0db;
   border-radius:8px;background:#fff;color:#26394c;
   text-align:left;overflow-wrap:anywhere;font-size:14px;
-}
-#app .pin-overlap-choice:focus-visible{
-  outline:2px solid #1764bf;outline-offset:1px;
 }
 
 /* v168: unavailable viewport history must be visually and functionally inactive. */
@@ -1781,9 +1737,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app #favoritesPanel.search-focused .favorites-list .favorite-delete-all{
   display:none;
 }
-#app #favoritesPanel .favorites-list .favorite-delete-all:focus-visible{
-  outline:2px solid #a42c35;outline-offset:2px;
-}
 /* Every action in a destructive confirmation uses a RED family, with a
    clear distinction between cancelling (soft red) and deleting (solid red).
    The existing replace/rename dialogs retain the lemon-yellow actions. */
@@ -1871,9 +1824,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .map-action-chooser button.route-guide-option{background:#fff}
 #app .map-action-chooser button.precise-route-guide{background:#fff8d6;border-color:#edb92b}
-#app .map-action-chooser button:focus-visible{
-  outline:3px solid #5b99e5;outline-offset:2px;
-}
 #app .geometry-editor{
   position:fixed;z-index:1600;display:flex;flex-direction:column;gap:10px;
   box-sizing:border-box;width:min(365px,calc(100vw - 16px));padding:12px;
@@ -1892,11 +1842,11 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   background:transparent;color:#243b54;font-size:var(--ui-input-size);font-weight:600;outline:none;
 }
 #app .geometry-editor .geometry-notes{
-  min-width:0;margin:0;padding:5px 10px 8px;border:1px solid #c0c8d1;border-radius:9px;
+  min-width:0;margin:0;padding:5px 3px 8px;border:1px solid #c0c8d1;border-radius:9px;
 }
 #app .geometry-editor .geometry-notes .note-link-field{
   display:block;box-sizing:border-box;width:100%;height:108px;resize:vertical;
-  border:0;outline:none;background:transparent;color:#243b54;font:16px/1.4 system-ui;
+  border:0;background:transparent;color:#243b54;font:16px/1.4 system-ui;
 }
 #app .geometry-editor .geometry-actions{
   display:flex;justify-content:space-between;align-items:center;gap:9px;
@@ -2015,7 +1965,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   border-radius:9px;background:#eef3f8;color:#243b54;font-weight:650;
   cursor:pointer;
 }
-#app .gps-pin-prompt button:focus-visible{outline:2px solid #287cff}
 
 /* Map-tap area results use two single-line labels and two separate actions. */
 #app .search-results .result-area-actions{
@@ -2069,8 +2018,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor:not(.is-river) .geometry-head fieldset{border-radius:12px}
 #app .geometry-editor:not(.is-river) .geometry-notes{position:relative;border-radius:12px}
 #app .geometry-editor:not(.is-river) .geometry-notes .note-link-field{height:145px;resize:none;padding:9px 3px 15px}
-#app .geometry-editor .geometry-expand{position:absolute;right:4px;bottom:4px;min-width:28px;min-height:28px;width:28px;height:28px;border:0;background:transparent;border-radius:5px}
-#app .geometry-editor .geometry-expand svg{width:20px;height:20px}
 #app .geometry-editor .geometry-layer{position:relative}
 #app .geometry-editor .geometry-layer-dot{position:absolute;right:0;bottom:0;width:10px;height:10px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #a7b4c1}
 #app .geometry-editor #geometryLayerMenu.pin-layer-menu{position:absolute;z-index:1800;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:6px;border:1px solid #c7d0db;border-radius:12px;background:#fff;box-shadow:0 10px 30px #152c4550}
@@ -2111,8 +2058,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #app .geometry-editor .geometry-remove[aria-expanded="true"]{background:#1764bf;border-color:#1764bf;color:#fff}
 #app .geometry-editor .object-editor-notes{position:relative}
 #app .geometry-editor .object-editor-notes-input{box-sizing:border-box;width:100%;height:145px;min-height:0;resize:none;font-size:16px}
-#app .geometry-editor .object-editor-expand{position:absolute;right:-1px;bottom:-1px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;height:20px;min-width:20px;min-height:20px;border:0;background:#fff;color:#243b54;border-radius:0;padding:0}
-#app .geometry-editor .object-editor-expand svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-clear{
  box-sizing:border-box;flex:0 0 34px;width:34px;height:34px;
  min-width:34px;max-width:34px;min-height:34px;max-height:34px;
@@ -2139,7 +2084,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
  display:flex;flex-direction:column;align-items:center;justify-content:center;
  gap:22px;height:100%;
 }
-.object-delete-dialog h2{margin:0;overflow-wrap:anywhere;font-size:17px}
+.object-delete-dialog h2{margin:0;overflow-wrap:anywhere;}
 .object-delete-dialog .dialog-actions button{
  min-height:38px;padding:6px 16px;border-radius:7px;font-size:15px;
 }
@@ -2153,7 +2098,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 }
 #app .geometry-editor .geometry-round[aria-expanded="true"] .object-delete-art{color:#fff}
 #app .geometry-editor .geometry-notes .object-editor-notes-input{
- height:145px;font:400 16px/1.35 system-ui,-apple-system,sans-serif;
+ height:145px;font:400 var(--ui-note-preview-size)/1.35 system-ui,-apple-system,sans-serif;cursor:pointer;
 }
 #app .geometry-editor .pin-layer-trigger-icon{width:23px;height:23px}
 /* Shared geometric placement for the layer and individual object-color indicators. */
@@ -2185,7 +2130,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
    reference Pin and the same mobile note editor for all object types. */
 #app .object-editor .object-editor-notes .object-editor-notes-input{
   background:#fff;color:#283a4c;
-  border:0;outline:none;resize:none;
+  border:0;resize:none;
 }
 #geometryLayerMenu .pin-layer-filter-empty[hidden]{display:none}
 #geometryLayerMenu .pin-layer-option[hidden]{display:none}
@@ -2477,9 +2422,6 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
  width:8px;height:11px;border:solid #1764bf;border-width:0 3px 3px 0;
  transform:rotate(45deg);
 }
-#app #layersPanel .layer-color-checkbox .layer-merge-check:focus-visible{
- outline:2px solid #244c7a;outline-offset:3px;
-}
 #app #layersPanel .layer-reorder-help{
  white-space:normal;line-height:1.35;font-size:11px;
 }
@@ -2610,7 +2552,6 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 }
 #transferPanel.transfer-fixed-surface:not(.transfer-exporting)[open]{inset:0}
 #transferPanel::backdrop{background:rgba(12,22,32,.32)}
-#transferPanel .panel-head h2{font-size:21px}
 #transferPanel .transfer-options{display:grid;gap:8px}
 #transferPanel .transfer-options.hidden{display:none}
 #transferPanel .transfer-options button{padding:8px 12px}
@@ -2724,7 +2665,6 @@ body.object-search-active #app #searchButton.p2m-icon-control .p2m-lucide{color:
 #app .object-search-exit .p2m-lucide{
   width:22px;height:22px;color:#fff;stroke:#fff;stroke-width:3;
 }
-#app .object-search-exit:focus-visible{outline:2px solid #c92f39;outline-offset:3px}
 body.object-search-mode #app #searchClear.search-clear span{background:var(--p2m-search-action-red)}
 body.object-search-mode #app .topbar .search #searchButton.p2m-icon-control{
   --p2m-button-bg:#c92f39;--p2m-button-ink:#fff;
@@ -3062,14 +3002,13 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
  border:1px solid #b9c6d5;border-radius:10px;background:#fff;
  box-shadow:0 6px 22px #162e4660;
 }
-#app .geometry-editor .geometry-color-choice,
-#app .geometry-editor .geometry-no-color{
+#app .geometry-editor .geometry-color-choice{
  position:relative;display:flex;align-items:center;box-sizing:border-box;
  width:100%;min-height:37px;margin:0;padding:7px 10px;
  border:1px solid #c8d4df;border-radius:7px;background:#f5f8fc;
  color:#263a51;font:600 13px system-ui;cursor:pointer;text-align:left;
 }
-#app .geometry-editor .geometry-no-color{background:#fff}
+
 #app .geometry-editor .geometry-native-color{
  position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;
  border:0;padding:0;margin:0;
@@ -3086,7 +3025,6 @@ body.object-search-mode #app #searchButton.p2m-icon-control .p2m-lucide{color:#f
  border:0;border-radius:7px;background:#f5f8fc;color:#213a52;
  text-align:left;font:600 14px system-ui;
 }
-.pin-apple-menu .pin-apple-choice:focus-visible{outline:2px solid #1764bf;outline-offset:-2px}
 
 
 
@@ -3252,7 +3190,6 @@ body.pin-open #app #routeToggleHolder{display:none}
  border:1px solid #c4cbd3;border-radius:8px;font:inherit;font-size:clamp(11px,3vw,13px)
 }
 #app .transit-controls .transit-field:not(.transit-select){justify-content:center;font-variant-numeric:tabular-nums}
-#app .transit-field:focus-within{outline:2px solid #1764bf;outline-offset:-2px}
 #app .transit-field input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 #app .transit-select{display:inline-flex;padding:0}
 #app .transit-field select{appearance:none;background:transparent;color:inherit;font:inherit;border:0;
@@ -3400,7 +3337,7 @@ body.pin-open #app #routeToggleHolder{display:none}
  color:#253a4b;font-size:15px
 }
 #app .journey-modal h2,#app .journey-modal p{margin:0}
-#app .journey-modal h2{display:flex;align-items:center;gap:7px;font-size:19px}
+#app .journey-modal h2{display:flex;align-items:center;gap:7px;}
 #app .journey-modal h2 svg,#app .journey-pill svg{width:20px;height:20px}
 #app .journey-modal-actions{display:flex;justify-content:space-between}
 #app .journey-modal .car-route-round{width:44px;height:44px;flex-basis:44px}
@@ -3521,7 +3458,7 @@ body.pin-open #app #routeToggleHolder{display:none}
 }
 #pinNotesExport::backdrop{background:#15243555}
 #pinNotesExport > header{display:flex;flex:none;align-items:center;justify-content:space-between;gap:8px}
-#pinNotesExport h2{font-size:19px;margin:0}
+#pinNotesExport h2{margin:0}
 #pinNotesExportHideEmpty{min-height:40px;margin-left:auto;font-size:13px;white-space:nowrap}
 #pinNotesExportList .notes-object-link{
   appearance:none;border:0;padding:0;background:transparent;color:#125599;
@@ -3578,7 +3515,7 @@ dialog button:is(.secondary,.danger),
 }
 dialog button.danger{border-color:#bc2833;background:#bc2833;color:#fff}
 #quickMapRouteTarget .close:focus-visible{
- outline:2px solid #243b54;outline-offset:2px;box-shadow:none;
+ box-shadow:none;
 }
 #app #layersPanel .layer-inline-editor .favorite-confirm-actions .favorite-action-danger{
  background:#bc2833;border-color:#bc2833;color:#fff;
@@ -3657,12 +3594,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .note-link-field.ProseMirror .note-original-markdown{white-space:pre-wrap;overflow-wrap:anywhere}
 .note-link-field.ProseMirror .ProseMirror-selectednode{outline:2px solid #8bb8ec}
 .note-format-toolbar{container:note-toolbar / inline-size;display:flex;flex:none;gap:8px}
-.note-format-toolbar > button{
-  flex:0 0 var(--dialog-button-height);width:var(--dialog-button-height);height:var(--dialog-button-height);
-  display:grid;place-items:center;padding:0;
+.note-format-toolbar > button[aria-pressed="true"]{
+ --p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf;
 }
-.note-format-toolbar > button .p2m-lucide{width:21px;height:21px}
-.note-format-toolbar > button[aria-pressed="true"]{background:#1764bf;color:#fff;border-color:#1764bf}
 /* 42px per control plus the shared 8px gaps. Preserve one row at every width. */
 @container note-toolbar (width < 392px){
  .note-format-toolbar > [data-format="code"]{display:none}
@@ -3674,16 +3608,20 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  .note-format-toolbar > [data-format="horizontal_rule"]{display:none}
 }
 .note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
-.note-link-dialog{max-width:min(360px,calc(100vw - 28px));border:1px solid #bdcbd9;border-radius:12px}
-.note-link-dialog form{display:flex;flex-wrap:wrap;gap:8px}
-.note-link-dialog label{display:grid;gap:4px;width:100%}
-.note-link-dialog input{
-  min-width:0;min-height:var(--dialog-button-height);font:inherit;
-  border:1px solid #c7cfd9;border-radius:8px;padding:6px 9px;
+.note-link-dialog{
+ box-sizing:border-box;width:min(360px,calc(100vw - 28px));max-width:none;
+ max-height:min(calc(100dvh - 24px),var(--note-link-max-height,100dvh));
+ translate:0 var(--note-link-shift,0px);
+ border:1px solid #bdcbd9;border-radius:12px;padding:12px;overflow:auto;
 }
-.note-link-dialog-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;width:100%}
+.note-link-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.note-link-dialog header h2{margin:0}
+.note-link-dialog form{display:grid;gap:8px}
+.note-link-dialog fieldset{min-width:0;margin:0;border:1px solid #c7cfd9;border-radius:11px;padding:3px 8px 5px}
+.note-link-dialog legend{padding:0 5px;font-size:var(--ui-legend-size);font-weight:700;color:#4c5c6b}
+.note-link-dialog input{box-sizing:border-box;width:100%;min-height:30px;border:0;background:white;font:400 var(--ui-input-size) system-ui}
+.note-link-dialog-actions{display:flex;justify-content:space-between;gap:8px}
 .note-link-dialog-actions button:last-child{margin-inline-start:auto}
-
 
 #map .p2m-feature-marker{
  display:inline-flex;align-items:center;gap:4px;
@@ -3769,8 +3707,8 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .project-tag-dialog[open]{display:flex;flex-direction:column;overflow:auto}
 .project-tag-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.project-tag-dialog h2{margin:0;font-size:var(--ui-title-size)}
-.project-tag-dialog .close{flex:none}
+.project-tag-dialog h2{margin:0;}
+
 .project-tag-dialog .project-tag-picker{
  position:static;box-shadow:none;border:0;border-radius:0;padding:0;overflow:visible;
 }
@@ -3787,7 +3725,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .project-tag-dialog .project-tag-controls button,.project-tag-create button{font-size:13px}
 .project-tag-create{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.project-tag-create input{flex:1}
+.project-tag-create input{flex:1;min-width:0;border:1px solid var(--dialog-button-border);border-radius:8px;padding:8px 9px;min-height:42px}
 .project-tag-error:empty{display:none}
 .project-tag-error{flex-basis:100%;font-size:13px;color:#a21d32}
 .project-tag-settings-row button{font-size:12px}
@@ -3797,14 +3735,10 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 #pinPanel .pin-routing-tools{box-sizing:border-box;right:auto}
 #pinPanel .pin-routing-tools .pin-navigation-group{margin:8px 0;padding:4px 6px 6px}
 #pinPanel .pin-routing-tools .pin-navigation-external .pin-navigation-buttons{
- display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:4px
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));place-items:center;gap:4px
 }
-#pinPanel .pin-navigation-external .pin-navigation-buttons button{
- display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;
- min-width:0;width:auto;height:auto;min-height:44px;padding:4px;line-height:1.15;
- border-radius:7px;font-size:11px
-}
-#pinPanel .pin-navigation-external .pin-navigation-buttons svg{width:17px;height:17px;display:block}
+
+
 #pinPanel .pin-routing-tools .pin-navigation-routing .pin-navigation-buttons{
  display:flex;justify-content:space-between;gap:4px
 }
@@ -3812,21 +3746,23 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .project-tag-dialog .project-tag-controls{gap:8px}
 
 
-#pinPanel .pin-navigation-external #pinNavCopy.is-copied{background:#52606d;color:#fff}
-#pinPanel .pin-navigation-external .pin-navigation-buttons span.p2m-icon-control{
- width:17px;height:17px;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none
-}
+
+
 
 
 #quickMapRouteTarget.choose-route-target #quickMapRouteTargetTitle svg{transform:rotate(180deg)}
 
 @media (hover:hover) and (pointer:fine){
-  #pinPanel .pin-navigation-external #pinNavCopy:hover{background:#52606d;color:#fff}
+  #pinPanel .pin-navigation-external #pinNavCopy:hover{--p2m-button-bg:#52606d;--p2m-button-ink:#fff}
 }
 
 :root{
  --p2m-confirm-background:#c9eecb;
- --ui-title-size:21px;
+ --ui-title-size:16px;
+ --ui-note-preview-size:13px;
+ --ui-focus-color:#245b91;
+ --ui-focus-width:2px;
+ --ui-field-focus-width:1px;
  --ui-section-size:15px;
  --ui-body-size:15px;
  --ui-label-size:14px;
@@ -3876,7 +3812,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
  flex:1 0 auto;display:grid;align-content:center;margin:0;padding:8px;
 }
 #pinPanel .pin-routing-tools .pin-navigation-external .pin-navigation-buttons{gap:clamp(7px,2vw,14px)}
-#pinPanel .pin-navigation-external .pin-navigation-buttons button{padding:5px 3px}
+
 #pinPanel #pinRoutingToolsButton[aria-expanded="false"][data-route-role="start"]{
  --p2m-button-bg:var(--pin-route-start);--p2m-button-ink:#fff;
 }
@@ -3943,8 +3879,6 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .guided-title{display:flex;min-height:44px;align-items:center;background:#edf4fc;border-top:1px solid #fff;border-bottom:1px solid #d5e0ea}
 .guided-title strong{flex:1;padding-left:9px}
 #app .guided-title .guided-category-close{color:#697684}
-#app .guided-category-close:focus:not(:focus-visible):not(.guided-keyboard-focus){outline:none}
-#app :is(.guided-category-close:focus-visible,.guided-keyboard-focus:focus){outline:2px solid #1764bf;outline-offset:-2px}
 .guided-object-name mark{color:#0869c9;background:transparent;font-weight:700}
 .guided-body{min-height:0;overflow:auto;overscroll-behavior:contain}
 .guided-row{display:flex;min-height:44px;border-bottom:1px solid #d5e0ea}
@@ -4161,7 +4095,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 
 :is(#layerEditor,#layerMergeDialog){width:min(360px,calc(100vw - 24px));color:var(--settings-text);font-size:15px;overflow-wrap:anywhere}
 :is(#layerEditor,#layerMergeDialog) header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-:is(#layerEditor,#layerMergeDialog) h2{margin:0;font-size:21px;line-height:1.2;outline:none}
+:is(#layerEditor,#layerMergeDialog) h2{margin:0;line-height:1.2;outline:none}
 :is(#layerEditor,#layerMergeDialog) header .close{border:0;background:transparent;color:var(--settings-muted)}
 #layerEditor .settings-field-label{display:block;margin:0 0 4px;font-size:14px;font-weight:600;color:var(--settings-muted)}
 #layerEditor #layerNameDraft{
@@ -4287,7 +4221,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
  min-height:58px;gap:8px;padding:0 var(--settings-inset);margin:0;
  border-bottom:1px solid var(--settings-rule);
 }
-#settingsPanel .settings-header h2{font-size:21px;font-weight:700;line-height:1.2;color:var(--settings-text)}
+#settingsPanel .settings-header h2{font-weight:700;line-height:1.2;color:var(--settings-text)}
 #app #settingsPanel .settings-header-action{
  display:grid;place-items:center;width:34px;height:44px;padding:0;border-radius:0;
  border:0;background:transparent;color:var(--settings-accent);box-shadow:none;
@@ -4379,8 +4313,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 
 
 /* Shared dialog typography and actions (K01/K12). */
-dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--ui-title-size);font-weight:700}
-#settingsPanel .settings-header h2{font-size:var(--ui-title-size)}
+dialog h2,.panel-head h2,#settingsPanel .settings-header h2,.pin-note-editor-header,#pinRoutingTools > strong{font-size:var(--ui-title-size);font-weight:700}
 #settingsPanel .settings-band{font-size:var(--ui-section-size)}
 #settingsPanel .settings-field-label{font-size:var(--ui-label-size)}
 #app #layersPanel .layer-card .favorite-name{font-size:var(--ui-label-size)}
@@ -4397,10 +4330,46 @@ dialog h2,#transferPanel .panel-head h2,.pin-note-editor-header{font-size:var(--
  background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border:1px solid var(--dialog-consent-border);
  font-size:var(--ui-label-size);font-weight:700;
 }
-:is(#app,dialog,.pin-note-editor) :is(button,input,select,textarea,[contenteditable=true]):not(
- .guided-category-close,:where(#searchInput)):focus-visible{
- outline:3px solid #8bb8ec;outline-offset:2px;
+:is(button,a[href],select,input,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable=true]):focus-visible,
+.guided-keyboard-focus:focus,
+.object-editor-notes:has(.note-link-field:focus-visible){
+ outline:var(--ui-focus-width) solid var(--control-focus-ink,var(--ui-focus-color));
+ outline-offset:calc(-1 * var(--ui-focus-width));
 }
+button:is(.note-format-toolbar > [aria-pressed=true],.project-tag-chip[aria-pressed=true],
+ .project-tag-object[aria-expanded=true],.p2m-icon-control.is-active){--control-focus-ink:#fff}
+:is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=email],
+ input[type=url],input[type=password],input[type=tel],textarea,[contenteditable=true]):focus,
+:is(.focus-field,#searchForm,.pin-name-field,.geometry-head fieldset,.transit-field):has(> :is(input,textarea,select):focus){
+ outline:var(--ui-field-focus-width) solid var(--ui-focus-color);outline-offset:calc(-1 * var(--ui-field-focus-width));
+}
+:is(.focus-field,#searchForm,.pin-name-field,.geometry-head fieldset,.transit-field)>:is(input,textarea,select):focus{
+ outline:none;
+}
+.object-editor-notes .note-link-field:focus-visible{outline:none}
+.object-context-action[data-action-role="confirm"]{
+ --p2m-button-bg:var(--dialog-consent-bg);--p2m-button-ink:var(--dialog-consent-ink);
+ --p2m-button-border:var(--dialog-consent-border);
+}
+.object-context-action[data-action-role="destructive"]{
+ --p2m-button-bg:var(--dialog-destructive-bg);--p2m-button-ink:var(--dialog-destructive-ink);
+ --p2m-button-border:var(--dialog-destructive-border);
+}
+.object-context-action:not(:disabled):active{
+ --p2m-button-bg:#253a4b;--p2m-button-ink:#fff;--p2m-button-border:#253a4b;
+}
+.object-context-action[data-action-role="confirm"]:not(:disabled):active{
+ --p2m-button-bg:#235e39;--p2m-button-border:#235e39;
+}
+@media (hover:hover) and (pointer:fine){
+ .object-context-action[data-action-role="neutral"]:not(:disabled,.is-copied,[aria-pressed=true]):hover{
+  --p2m-button-bg:#cfe4fd;--p2m-button-ink:#174e83;--p2m-button-border:#1764bf;
+ }
+ .object-context-action[data-action-role="confirm"]:not(:disabled):hover{
+  --p2m-button-bg:#aedbb7;--p2m-button-border:#3d8952;
+ }
+}
+
 @media(hover:hover) and (pointer:fine){
  :is(#app,dialog,.pin-note-editor) button:is(.dialog-button,.dialog-dismiss,.layer-editor-actions > button,#transferPanel .transfer-options button):not(
  :disabled,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,.dialog-destructive,.layer-editor-primary,.is-active,.object-dialog-ok):hover{

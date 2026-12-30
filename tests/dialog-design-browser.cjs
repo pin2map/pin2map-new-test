@@ -19,14 +19,13 @@ async function geometry(locator){
  });
 }
 
-async function objectStyle(page,panel,handle,name,notes,expand,close){
+async function objectStyle(page,panel,handle,name,notes,close){
  await page.mouse.move(1,1);
- const [action,field,note,icon,done]=await Promise.all([handle,name,notes,expand,close].map(locator=>geometry(panel.locator(locator))));
+ const [action,field,note,done]=await Promise.all([handle,name,notes,close].map(locator=>geometry(panel.locator(locator))));
  assert.ok(action.right<=field.left,"Name action belongs to the left of the name");
  assert.equal(field.size,"16px");assert.equal(field.weight,"600");
- assert.equal(note.size,"16px");
- assert.equal(icon.width,20);assert.equal(icon.height,20);
- assert.ok(icon.hit,"Notes expansion is usable by mouse and touch");
+ assert.equal(note.size,"13px");assert.equal(note.weight,"400");
+ assert.ok(note.hit,"Notes display is usable by mouse and touch");
  assert.equal(done.width,42);assert.equal(done.height,42);assert.ok(done.hit);
  assert.equal(done.background,consent);
  assert.equal(await panel.locator(close+" svg").evaluate(node=>node.getBoundingClientRect().width),21);
@@ -74,7 +73,7 @@ async function exercise(page,engine,width,height){
  await page.reload({waitUntil:"domcontentloaded"});await ready();
  const settings=page.locator("#settingsPanel");
  await page.locator("#settingsButton").click();await page.locator("#settingsGeneralTab").click();
- assert.equal((await geometry(page.locator("#settingsTitle"))).size,"21px");
+ assert.equal((await geometry(page.locator("#settingsTitle"))).size,"16px");
  await capture("Allgemein",settings);
  await page.locator("#settingsBack").click();await page.locator("#settingsTagsTab").click();
  assert.equal((await geometry(page.locator("#projectTagSearch"))).size,"16px");
@@ -112,7 +111,7 @@ async function exercise(page,engine,width,height){
   await page.mouse.move(1,1);await page.mouse.up();
   await layer.getByRole("button",{name:"Abbrechen"}).focus();
   await page.keyboard.press("Shift+Tab");
-  assert.equal((await geometry(primary)).focus,"3px");
+  assert.equal((await geometry(primary)).focus,"2px");
   const cancel=layer.getByRole("button",{name:"Abbrechen"});
   await cancel.hover();
   const hover=await geometry(cancel);
@@ -131,7 +130,7 @@ async function exercise(page,engine,width,height){
 
  await page.locator(".pin-marker").click();
  const pin=page.locator("#pinPanel");
- await objectStyle(page,pin,"#movePin","#pinName","#pinNotes","#pinNotesExpand","#closePin");
+ await objectStyle(page,pin,"#movePin","#pinName","#pinNotes","#closePin");
  await capture("Pin",pin);
  await footer(pin,".pin-actions button,.pin-actions a");
  await page.locator("#pinTagField").click();
@@ -167,12 +166,13 @@ async function exercise(page,engine,width,height){
    editor.panel.dataset.testDesign="current";
   },{kind,name});
   const panel=page.locator('[data-test-design="current"]').last();
-  await objectStyle(page,panel,"#geometryFitArea","#geometryName","#geometryNotes",".geometry-expand",".geometry-ok");
+  await objectStyle(page,panel,"#geometryFitArea","#geometryName","#geometryNotes",".geometry-ok");
   assert.equal(await panel.locator(".project-tag-summary .project-tag-chip").count(),2);
   await capture(kind,panel);
   await footer(panel,".geometry-actions button");
-  await panel.locator(".geometry-expand").click();
+  await panel.locator("#geometryNotes").click({position:{x:10,y:8}});
   const note=page.locator("#geometryMobileNoteEditor").last();
+  await note.waitFor();
   assert.equal(await note.locator(".pin-note-editor-header strong").textContent(),name);
   if(kind==="track")await capture("Track-Notizen",note);
   await note.getByRole("button",{name:"Schließen",exact:true}).first().click();

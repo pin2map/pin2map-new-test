@@ -49,9 +49,9 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await page.evaluate(()=>{
       const {editor}=window.linkGeometryFixture;
       editor.dismissPopup();
-      editor.expandButton.click();
       window.open=url=>{window.openedNoteLink=url;};
     });
+    await page.locator("#geometryNotes:visible").click();
     const field=page.locator("#geometryNoteEditorText:visible");
     await field.fill("Karte und https://example.net");
     await field.evaluate(el=>{
@@ -66,7 +66,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
     await dialog.getByLabel("Internetadresse").fill("https://example.org/karte");
     const box=await dialog.boundingBox();
     assert.ok(box&&box.width>120&&box.y>=0&&box.y+box.height<=viewport.height);
-    await dialog.getByRole("button",{name:"OK",exact:true}).click();
+    await dialog.getByRole("button",{name:"Bestätigen",exact:true}).click();
     assert.equal(await field.getByRole("link",{name:"Karte"}).getAttribute("href"),"https://example.org/karte");
     await field.getByRole("link",{name:"Karte"}).click();
     assert.equal(await page.evaluate(()=>window.openedNoteLink),"https://example.org/karte");

@@ -3,10 +3,10 @@
  * project mutation, persistence and navigation are injected by app.js. */
 (function(root){
  class PinDetails{
-  constructor({getElement,document:doc,onNote,onWikipedia,onLayout,flushProject=()=>{},rememberExternalReturn=()=>{},onRouteAction=null,onChooseEndpoint=null,onWaypointAction=null}){
-   if([getElement,onNote,onWikipedia,onLayout].some(v=>typeof v!=="function")||!doc)
+  constructor({getElement,document:doc,onWikipedia,onLayout,flushProject=()=>{},rememberExternalReturn=()=>{},onRouteAction=null,onChooseEndpoint=null,onWaypointAction=null}){
+   if([getElement,onWikipedia,onLayout].some(v=>typeof v!=="function")||!doc)
     throw new TypeError("Pin detail ports required");
-   this.el=getElement;this.document=doc;this.onNote=onNote;
+   this.el=getElement;this.document=doc;
    this.flushProject=flushProject;
    this.rememberExternalReturn=rememberExternalReturn;this.onWikipedia=onWikipedia;this.onLayout=onLayout;this.onRouteAction=onRouteAction;this.onChooseEndpoint=onChooseEndpoint;this.onWaypointAction=onWaypointAction;
    this.pinId=null;
@@ -17,12 +17,9 @@
    if(!pin){this.pinId=null;this.el("pinGpxActions")?.classList.add("hidden");return;}
    if(this.pinId!==pin.id){
     this.pinId=pin.id;
-    this.renderNote(pin);
-
     this.setRouting(null);
-   }else{
-    if(this.document.activeElement!==this.el("pinNotes"))this.renderNote(pin);
    }
+   this.renderNote(pin);
    const {lat,lng}=pin;
    const coordinates=Number.isFinite(lat)&&Number.isFinite(lng);
    const weather=this.el("pinWeather");
@@ -54,8 +51,7 @@
   }
   bind(){
    const Editor=root.Pin2MapPinNoteEditor||(typeof require==="function"?require("./pin-note-editor.js"):null);
-   this.notesEditor=Editor.bindInline(this.el("pinNotes"),this.document,this.onNote);
-   this.el("pinNotes").addEventListener("focus",()=>this.onLayout(true));
+   this.notesEditor=Editor.bindInline(this.el("pinNotes"),this.document);
    this.el("pinWikipedia").addEventListener("click",()=>{
     this.onWikipedia();
    });

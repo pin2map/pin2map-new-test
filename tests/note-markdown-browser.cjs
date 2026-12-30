@@ -77,6 +77,40 @@ async function verifyTouchLinkRelease(context,page,field,dialog){
   await input.detach();
  }
 }
+async function dateShortcuts(page,field){
+ const local=new Date(2026,11,30,0,5);
+ await page.clock.setFixedTime(new Date(2026,11,29,23,59));
+ await field.fill("");
+ await field.pressSequentially("now ");
+ await page.clock.setFixedTime(local);
+ assert.equal(await field.textContent(),"now ");
+ await field.press("Space");
+ assert.equal(await field.textContent(),"30.12.2026 - 00:05 - ");
+ await field.pressSequentially("Text");
+ await field.press("Shift+Enter");
+ await field.pressSequentially("date  ");
+ assert.equal(await field.locator("p").textContent(),"30.12.2026 - 00:05 - Text30.12.2026 - ");
+ await field.pressSequentially("Ende");
+ await field.press("Backspace");
+ assert.match(await field.textContent(),/ - End$/);
+ await field.fill("");
+ await field.pressSequentially("x date  ");
+ assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"x date  ");
+ await field.fill("");
+ await field.pressSequentially("Date  ");
+ assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"Date  ");
+ await field.fill("");
+ await paste(field,"date  ");
+ assert.match(await field.textContent(),/^date/);
+ await field.fill("");
+ await field.pressSequentially("date");
+ await field.press("Space");
+ await field.press("Space");
+ assert.equal(await field.textContent(),"30.12.2026 - ");
+ await field.press("Control+z");
+ assert.doesNotMatch(await field.textContent(),/30\.12\.2026/);
+ await field.fill("");
+}
 async function desktopCommands(page,field,panel){
  const format=kind=>panel.locator('[data-format="'+kind+'"]');
  const clear=async()=>{
@@ -152,7 +186,7 @@ async function desktopCommands(page,field,panel){
  await format("link").click();
  const dialog=page.locator(".note-link-dialog");
  await dialog.getByRole("textbox",{name:"Internetadresse"}).fill("https://example.org/");
- await dialog.getByRole("button",{name:"OK",exact:true}).click();
+ await dialog.getByRole("button",{name:"Bestätigen",exact:true}).click();
  await dialog.waitFor({state:"hidden"});
  const anchor=field.getByRole("link",{name:"Weg",exact:true});
  assert.equal(await anchor.getAttribute("href"),"https://example.org/");
@@ -175,7 +209,7 @@ async function desktopCommands(page,field,panel){
 }
 async function verify(browser,engine,width,height){
  const mobile=width<=820;
- const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:width<500,
+ const context=await browser.newContext({viewport:{width,height},hasTouch:mobile,isMobile:width<500||height<450,
   serviceWorkers:"block",ignoreHTTPSErrors:true});
  try{
   const page=await context.newPage();
@@ -191,20 +225,25 @@ async function verify(browser,engine,width,height){
   await geometry(page,"area");
   const panel=page.locator("#geometryMobileNoteEditor:visible"),field=panel.locator("#geometryNoteEditorText");
   const compact=page.locator("#geometryNotes:visible");
-  const launch=()=>page.locator(".geometry-expand:visible").click();
+  const launch=()=>page.locator("#geometryNotes:visible").click({position:{x:10,y:8}});
   assert.equal(await compact.locator("h2").textContent(),"Gipfel");
+  assert.deepEqual(await compact.evaluate(el=>[el.isContentEditable,getComputedStyle(el).fontSize,getComputedStyle(el).fontWeight]),[false,"13px","400"]);
   assert.equal(await compact.locator("strong em").textContent(),"kursiv");
   await take(page,engine,width,"01-kompakt");
-  await launch();
+  await page.evaluate(()=>{window.open=href=>{window.noteVisited=href;};});
+  await compact.getByRole("link",{name:"Beispiel",exact:true}).click();
+  assert.equal(await page.evaluate(()=>window.noteVisited),"https://example.org/");
+  assert.equal(await panel.count(),0);
+  await compact.press("Enter");
+  await panel.waitFor();
   assert.equal(await isEditing(field),false);
   assert.equal(await field.getAttribute("contenteditable"),"true");
   assert.equal(await panel.getByRole("button",{name:"Ändern",exact:true}).count(),0);
   assert.equal(await panel.getByRole("button",{name:"Fertig",exact:true}).count(),0);
   assert.equal(await panel.getByRole("button",{name:"Zeit",exact:true}).count(),0);
-  const dateBox=await panel.locator("header").getByRole("button",{name:"Datum",exact:true}).boundingBox();
+  assert.equal(await panel.getByRole("button",{name:"Datum",exact:true}).count(),0);
   const closeBox=await panel.locator("header").getByRole("button",{name:"Schließen",exact:true}).boundingBox();
-  assert.equal(dateBox.y,closeBox.y);
-  assert.equal(closeBox.x-dateBox.x-dateBox.width,8);
+  assert.deepEqual([closeBox.width,closeBox.height],[42,42]);
   assert.equal(await field.locator("code").textContent(),"Code");
   assert.equal(await field.locator("hr").count(),1);
   assert.equal(await field.locator("script,img[src]").count(),0);
@@ -231,6 +270,7 @@ async function verify(browser,engine,width,height){
 
   if(engine==="chromium"&&width===390)await verifyTouchLinkRelease(context,page,field,page.locator(".note-link-dialog"));
   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  assert.equal(await compact.evaluate(el=>document.activeElement===el),true);
   assert.equal(await noteValue(page),sample);
   assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
   await launch();
@@ -251,10 +291,10 @@ async function verify(browser,engine,width,height){
   assert.equal(await isEditing(urlField),true);
   await take(page,engine,width,"04-link-dialog");
   await urlField.fill("javascript:alert(1)");
-  await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
+  await linkDialog.getByRole("button",{name:"Bestätigen",exact:true}).click();
   assert.equal(await linkDialog.isVisible(),true);
   await urlField.fill("obsidian://open?vault=Notizen");
-  await linkDialog.getByRole("button",{name:"OK",exact:true}).click();
+  await linkDialog.getByRole("button",{name:"Bestätigen",exact:true}).click();
   assert.equal(await field.getByRole("link",{name:"Fett",exact:true}).getAttribute("href"),"obsidian://open?vault=Notizen");
   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
   assert.match(await noteValue(page),/obsidian:\/\/open/);
@@ -279,7 +319,7 @@ async function verify(browser,engine,width,height){
    item.note="";editor.inlineNotes.setContent("");
   });
   await launch();
-  if(width>=1000)await desktopCommands(page,field,panel);
+  if(width>=1000){await dateShortcuts(page,field);await desktopCommands(page,field,panel);}
   if(width===390){
    await field.fill(Array.from({length:40},(_,i)=>"Lange Notiz "+i).join("\n"));
    await field.press("Control+End");
@@ -310,7 +350,7 @@ async function verify(browser,engine,width,height){
  for(const launch of [chromium,webkit]){
   const browser=await launch.launch();
   try{
-   const sizes=process.env.PIN2MAP_MARKDOWN_SIZES==="quick"?[[320,568],[1280,800]]:[[320,568],[390,844],[820,1180],[1280,800]];
+   const sizes=process.env.PIN2MAP_MARKDOWN_SIZES==="quick"?[[320,568],[1280,800]]:[[320,568],[390,844],[667,375],[768,1024],[820,1180],[1280,800]];
    for(const [width,height] of sizes)await verify(browser,launch.name(),width,height);
   }finally{await browser.close();}
  }

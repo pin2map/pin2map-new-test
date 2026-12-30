@@ -6,6 +6,7 @@
       this.doc=doc;this.getTags=getTags;this.getProject=getProject;this.create=create;
       const make=(tag,attrs={})=>Object.assign(doc.createElement(tag),attrs);
       this.make=make;
+      const round=root.Pin2MapObjectDialogCore.roundAction;
       this.panel=make("section",{className:"project-tag-picker hidden"});
       this.panel.setAttribute("role","dialog");
       this.panel.setAttribute("aria-label","Schlagwörter auswählen");
@@ -25,13 +26,13 @@
       this.list=make("div",{className:"project-tag-list"});
       this.list.setAttribute("role","group");
       this.list.setAttribute("aria-label","Verfügbare Schlagwörter");
-      this.createButton=make("button",{type:"button",textContent:"Schlagwort anlegen"});
+      this.createButton=round(make("button",{type:"button"}),"plus","Schlagwort anlegen");
       this.createForm=make("form",{className:"project-tag-create hidden"});
       this.newTag=make("input",{type:"text",placeholder:"Name des Schlagworts",maxLength:120,required:true});
       this.newTag.setAttribute("aria-label","Name des neuen Schlagworts");
       const error=make("div",{className:"project-tag-error"});
       error.setAttribute("role","alert");
-      this.createForm.append(this.newTag,make("button",{type:"submit",textContent:"Anlegen"}),error);
+      this.createForm.append(this.newTag,round(make("button",{type:"submit"}),"check","Anlegen","confirm"),error);
       this.createButton.addEventListener("click",()=>{
         this.newTag.value=this.search.value.trim();
         error.textContent="";
@@ -49,7 +50,7 @@
           this.createButton.focus();
         }catch(failure){error.textContent=failure.message;}
       });
-      const done=make("button",{type:"button",className:"dialog-dismiss dialog-confirm",textContent:"Fertig"});
+      const done=this.done=make("button",{type:"button",className:"dialog-dismiss"});
       done.addEventListener("click",()=>{
         const session=this.session,ids=[...this.selected];
         this.close(true);
@@ -62,8 +63,7 @@
       this.dialog.setAttribute("aria-labelledby","projectTagDialogTitle");
       const header=make("header");
       const title=make("h2",{id:"projectTagDialogTitle",textContent:"Schlagwörter auswählen"});
-      this.dismiss=make("button",{type:"button",className:"close",textContent:"×"});
-      this.dismiss.setAttribute("aria-label","Schließen");
+      this.dismiss=round(make("button",{type:"button"}),"x","Schließen");
       this.dismiss.setAttribute("autofocus","");
       this.dismiss.addEventListener("click",()=>this.close(true));
       header.append(title,this.dismiss);
@@ -131,6 +131,9 @@
       this.createButton.classList.toggle("hidden",live);
       this.chosen.classList.toggle("hidden",!live);
       this.createForm.classList.add("hidden");
+      this.done.className=live?"dialog-dismiss dialog-confirm":"dialog-dismiss";
+      if(live)this.done.textContent="Fertig";
+      else root.Pin2MapObjectDialogCore.roundAction(this.done,"check","Fertig","confirm");
       if(!live){
         this.panel.removeAttribute("role");
         this.dialog.append(this.panel);

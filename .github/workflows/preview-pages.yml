@@ -89,6 +89,7 @@ jobs:
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
+          node tests/paket1-focus-browser.cjs
           P2M_CHECK
 
       - name: Preserve settings and layer card preflight evidence
@@ -745,6 +746,7 @@ jobs:
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
+          node tests/paket1-focus-browser.cjs
           P2M_CHECK
 
       - name: Preserve published settings and layer card evidence

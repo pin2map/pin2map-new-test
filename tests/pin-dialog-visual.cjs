@@ -221,7 +221,8 @@ async function metrics(page){
     }),true,"Visible label rectangles never cover a pin");
 
     assert.ok(m.visibleLabels>=1,"Pin name labels remain displayed with open dialog");
-    assert.ok(m.noteFont>=16&&m.nameFont>=16,"Touch inputs must prevent iOS zoom: "+JSON.stringify(m));
+    assert.equal(m.noteFont,13,"Read-only note display uses the compact text role");
+    assert.ok(m.nameFont>=16,"Touch inputs must prevent iOS zoom: "+JSON.stringify(m));
     for(let i=0;i<m.footerItems.length;i++){
      const item=m.footerItems[i];
      assert.ok(Math.abs(item.width-viewport.button)<=1&&Math.abs(item.height-viewport.button)<=1,
@@ -371,25 +372,13 @@ async function metrics(page){
     await page.locator("#pinLayerMenu .pin-layer-option").last().click();
     assert.equal(await page.locator("#pinLayerMenu").isHidden(),true);
     assert.equal(await page.locator("#pinUrlButton").count(),0);
-    // On touch devices, the editor must have its own focused area and
-    // bottom toolbar; the date inserts at the captured caret, not the end.
     await page.locator("#pinNotes").click();
-    assert.equal(await page.locator("#pinMobileNoteEditor").isVisible(),true);
-    await page.locator("#pinNoteEditorText").fill("VorNach");
-    await page.locator("#pinNoteEditorText").evaluate(el=>{
-      el.focus();
-      const text=document.createTreeWalker(el,NodeFilter.SHOW_TEXT).nextNode();
-      getSelection().collapse(text,3);
-    });
-    const date=page.locator("#pinMobileNoteEditor header #pinNoteInsertDate");
-    const close=page.locator("#pinMobileNoteEditor header #pinNoteEditorDone");
-    const dateBox=await date.boundingBox(),closeBox=await close.boundingBox();
-    assert.equal(dateBox.y,closeBox.y);
-    assert.equal(closeBox.x-dateBox.x-dateBox.width,8);
+    const field=page.locator("#pinNoteEditorText");
+    await field.fill("");
+    await field.pressSequentially("date  ");
+    assert.match(await field.textContent(),/^\d{2}\.\d{2}\.\d{4} - $/);
+    assert.equal(await page.locator("#pinNoteInsertDate").count(),0);
     assert.equal(await page.locator("#pinNoteInsertTime").count(),0);
-    await date.click();
-    const text=await page.locator("#pinNoteEditorText").textContent();
-    assert.match(text,/^Vor\d{2}\.\d{2}\.\d{4} - Nach$/);
     const toolbar=await page.locator("#pinMobileNoteEditor .note-format-toolbar").boundingBox();
     assert.ok(toolbar.y>=0&&toolbar.y+toolbar.height<=viewport.height+2,
       "Mobile editor toolbar is not below the visible screen");
@@ -449,31 +438,15 @@ async function metrics(page){
    await desktopPin.click({force:true});
    await page.locator("#pinPanel").waitFor({state:"visible",timeout:15000});
    const positions=await page.evaluate(()=>{
-    const rect=s=>document.querySelector(s).getBoundingClientRect();
-    const field=rect("#pinPanel .pin-detail-region"),button=rect("#pinNotesExpand .p2m-lucide");
     const logo=document.querySelector("#pinWikipedia .pin-wikipedia-logo");
     const weather=document.querySelector("#pinWeather");
-    return {fieldRight:field.right,fieldBottom:field.bottom,
-      buttonRight:button.right,buttonBottom:button.bottom,
+    return {
       logoComplete:logo?.complete,logoWidth:logo?.naturalWidth,
       deleteIcon:document.querySelector("#deletePin")?.getAttribute("data-pin-icon"),
       weatherStroke:getComputedStyle(weather.querySelector("svg")).strokeWidth};
    });
-   assert.ok(Math.abs(positions.fieldRight-positions.buttonRight)<=1,
-     "Desktop note glyph right edge must match fieldset frame: "+JSON.stringify(positions));
-   assert.ok(Math.abs(positions.fieldBottom-positions.buttonBottom)<=1,
-     "Desktop note glyph bottom edge must match fieldset frame: "+JSON.stringify(positions));
-   const editorButton=await page.locator("#pinNotesExpand").evaluate(el=>{
-     const c=getComputedStyle(el),r=el.getBoundingClientRect(),svg=el.querySelector("svg").getBoundingClientRect();
-     return {width:r.width,height:r.height,svgWidth:svg.width,svgHeight:svg.height,
-       background:c.backgroundColor,borderRadius:c.borderRadius,shadow:c.boxShadow,border:c.borderTopWidth};
-   });
-   assert.ok(Math.abs(editorButton.width-20)<=1&&Math.abs(editorButton.height-20)<=1,
-     "Only the tiny SVG may form the editor button: "+JSON.stringify(editorButton));
-   assert.equal(editorButton.background,"rgb(255, 255, 255)");
-   assert.equal(editorButton.borderRadius,"0px");
-   assert.equal(editorButton.shadow,"none");
-   assert.equal(editorButton.border,"0px");
+   assert.equal(await page.locator("#pinNotesExpand").count(),0);
+   assert.equal(await page.locator("#pinNotes").evaluate(el=>getComputedStyle(el).fontSize),"13px");
    assert.ok(positions.logoComplete&&positions.logoWidth>0,"User-provided Wikipedia SVG must load locally");
    assert.equal(positions.deleteIcon,"trash");
    assert.ok(Math.abs(Number.parseFloat(positions.weatherStroke)-1.45)<.01);

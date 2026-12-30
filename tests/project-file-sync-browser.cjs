@@ -155,8 +155,9 @@ async function workflow(browser,engine){
       await replace(page);
     }
     await ipad.locator(".pin-marker").first().click();
-    await ipad.locator("#pinNotesExpand").click();
+    await ipad.locator("#pinNotes").click();
     const note=ipad.locator("#pinNoteEditorText");
+    await note.waitFor();
     assert.equal(await note.locator("strong").textContent(),"Wichtig");
     await ipad.locator("#pinNoteEditorDone").click();
     assert.equal((await database(ipad)).pins[0].note,markdownNote);
@@ -222,8 +223,9 @@ async function offline(browser){
     await context.setOffline(true);
     await page.reload({waitUntil:"domcontentloaded"});await ready(page);
     await page.locator(".pin-marker").first().click();
-    await page.locator("#pinNotesExpand").click();
+    await page.locator("#pinNotes").click();
     const editor=page.locator("#pinNoteEditorText");
+    await editor.waitFor();
     assert.equal(await editor.locator("strong").textContent(),"Wichtig");
     await editor.fill("Offline bearbeiteter Text");
     if(await editor.locator("h2").count())await page.locator('#pinMobileNoteEditor [data-format="heading"]').click();

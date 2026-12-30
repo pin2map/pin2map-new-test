@@ -170,3 +170,8 @@ Scoped auf `#favoritesPanel` sind die Farbtoken `--p2m-favorites-surface:#f4e664
 Ein erfolgreich kopierter Pin ist ein fachlicher temporärer Bedienzustand und darf **nicht** indirekt über Desktop-`:hover` oder mobile `:active`-Farbgebung repräsentiert werden. Nur `ui/pin-navigation.js` ändert `is-copied` samt Icon/Aria/Einsekunden-Reset; die bestehende `#pinPanel .pin-nav-add.p2m-icon-control.is-copied`-Deklaration in `styles.css` setzt dieselben semantischen dunklen Button-Tokens für Desktop, iPhone und iPad. Die generischen Hover/Active-Farben sind bei `is-copied` ausgeschlossen; kein paralleler Media-Query-State oder pauschaler zusätzlicher `!important`-Block.
 
 Für Gebiets-/See-/Flusslabels übernimmt `ui/feature-label.js` zentral Typ-Symbol, Note/URL-Status und Namen sowie die dynamisch vom Karten-Port übergebene **Ebenenfarbe** als reine CSS-Variable. Die gemeinsame `::before`-Regel für die beiden Label-Boxklassen zeichnet den farbigen Streifen links und endet am Midpoint zwischen Symbol und Statuskreis; alle übrigen Teile behalten den bestehenden Hintergrund. Nicht auf dem individuellen Override basieren. Negativ-/Positivtests für Browser-Pixel-/Bounding-Box-Geometrie und Persistenz. `!important`-Budget darf nicht steigen.
+
+
+## v537 · Fokuszuständigkeit in Paket 1
+
+Die zentrale Innenkontur aus dem Funktionsbuttonvertrag gehört zur sichtbaren Control-Fläche. Bei zusammengesetzten Eingaben übernimmt der Feldrahmen die Kontur und der innere Eingabeknoten behält Cursor und Auswahl. Fokus eines separaten, mit Tab erreichbaren Kindbuttons bleibt auf dem Kindbutton. Das ersetzt die älteren Außenringe und lokalen Fokusvarianten. Aktive Formatierungen, Auswahlblau und fachliche Farbrollen werden unabhängig vom Fokus gesetzt.

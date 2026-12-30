@@ -17,24 +17,25 @@ Die nachstehenden freigegebenen Rollen ersetzen entgegenstehende ältere Größe
 
 | Rolle | Größe / Gewicht |
 |---|---|
-| Dialogtitel | 21 / 700 |
+| Dialogtitel | 16 / 700 |
 | Abschnitt und Import-Dateiname | 15 / 700 |
 | Hervorgehobene Feldüberschrift und Listenwerte | 15 / 600 |
 | Normaltext und Optionen | 15 / 400 |
 | Feldbeschriftung | 14 / 600 |
 | Menü, Ebenenname und beschriftete Schaltfläche | 14 / 700 |
-| Eingabe, Suche und Notiz | mindestens 16 / 400 |
+| Eingabe, Suche und Notizeditor | mindestens 16 / 400 |
+| Schreibgeschützte Notiz-Anzeige im Objekt-Dialog | 13 / 400 |
 | Objektname | 16 / 600 |
 | Beschreibung und Hinweis | 13 / 400 |
 | Schlagwort-Chip, Chipzähler und kompakter Ebenenzähler | 12 / 400 |
 | Ebenen-Verschiebehinweis | 11 / 400 |
 | Schwebende Objektlegende | 11 / 700 |
 
-Beschriftete eckige Aktionen haben 42 px Mindesthöhe, Radius und Abstand 8 px, einen 1-px-Rahmen und keinen Schatten. Zustimmung und Speichern verwenden `#d9efdf / #235e39 / #79ad88`, neutrale Aktionen `#edf3fa / #172b49 / #75899d`, destruktive Standardaktionen `#fff3f3 / #ae242a / #a76169`. Die Reihenfolge ist Hintergrund, Text, Rahmen. Aktive Modi bleiben blau `#1764bf` mit weißer Schrift. Bei zwei Abschlussaktionen steht die Zustimmung links und der Abbruch ganz rechts. Importformat und Ordnerwahl sind neutral, Hinzufügen ist Zustimmung und Ersetzen ist destruktiv. Die vertikale Reihenfolge der Importalternativen bleibt erhalten.
+Außerhalb des Objektkontexts haben beschriftete eckige Aktionen 42 px Mindesthöhe, Radius und Abstand 8 px, einen 1-px-Rahmen und keinen Schatten. Zustimmung und Speichern verwenden `#d9efdf / #235e39 / #79ad88`, neutrale Aktionen `#edf3fa / #172b49 / #75899d`, destruktive Standardaktionen `#fff3f3 / #ae242a / #a76169`. Die Reihenfolge ist Hintergrund, Text, Rahmen. Aktive Modi bleiben blau `#1764bf` mit weißer Schrift. Bei zwei Abschlussaktionen steht die Zustimmung links und der Abbruch ganz rechts. Importformat und Ordnerwahl sind neutral, Hinzufügen ist Zustimmung und Ersetzen ist destruktiv. Die vertikale Reihenfolge der Importalternativen bleibt erhalten.
 
-Runde Standardaktionen messen 42/21 px und kompakte Listenaktionen 36/19 px (Durchmesser/Symbol). Die neutrale Grundlage ist weiß mit Symbol `#253a4b`, 1-px-Rahmen `#c2c9d1` und Schatten `0 2px 7px #162c3e1c`. Navigation im Dialogkopf, integrierte Suche und Notizerweiterung sind eigene Rollen. Farbsignale wie GPS, Routing, Kartenart, Favoriten, Ebenenfarben und ausdrücklich vereinbarte Gefahrensignale behalten ihre fachliche Bedeutung.
+Runde Standardaktionen messen 42/21 px und kompakte Listenaktionen 36/19 px (Durchmesser/Symbol). Die neutrale Grundlage ist weiß mit Symbol `#253a4b`, 1-px-Rahmen `#c2c9d1` und Schatten `0 2px 7px #162c3e1c`. Navigation im Dialogkopf und integrierte Suche sind eigene Rollen. Farbsignale wie GPS, Routing, Kartenart, Favoriten, Ebenenfarben und ausdrücklich vereinbarte Gefahrensignale behalten ihre fachliche Bedeutung.
 
-Neutraler Maus-Hover ist `#cfe4fd / #174e83 / #1764bf` mit einem inneren 1-px-Rahmen. Neutral gedrückt ist `#253a4b` mit weißem Inhalt. Zustimmung verwendet im Hover `#aedbb7 / #235e39 / #3d8952` und gedrückt `#235e39` mit weißem Inhalt. Ebene `#2196f3` verwendet im Hover `#126cb1 / weiß / #0f5189` und gedrückt `weiß / #126cb1 / #2196f3`. Andere Ebenenfarben erhalten kontrastierende Zustände nach demselben Prinzip. Deaktivierte Standardaktionen verwenden `#e4e7eb / #84909a / #ccd2da`. Tastaturfokus erhält 3 px `#8bb8ec` mit 2 px Abstand. Zustandswechsel lassen Boxen und Hitbereiche konstant; Hover setzt Mausfähigkeit voraus.
+Neutraler Maus-Hover ist `#cfe4fd / #174e83 / #1764bf` mit einem inneren 1-px-Rahmen. Neutral gedrückt ist `#253a4b` mit weißem Inhalt. Zustimmung verwendet im Hover `#aedbb7 / #235e39 / #3d8952` und gedrückt `#235e39` mit weißem Inhalt. Ebene `#2196f3` verwendet im Hover `#126cb1 / weiß / #0f5189` und gedrückt `weiß / #126cb1 / #2196f3`. Andere Ebenenfarben erhalten kontrastierende Zustände nach demselben Prinzip. Deaktivierte Standardaktionen verwenden `#e4e7eb / #84909a / #ccd2da`. Ab v537 verwendet Tastaturfokus eine kontrastreiche 2-px-Innenkontur in `#245b91`. Texteingaben zeigen eine 1-px-Innenkontur. Zusammengesetzte Felder zeichnen diese Kontur auf der gemeinsamen sichtbaren Feldfläche. Diese Regel ersetzt den früheren 3-px-Außenring. Zustandswechsel lassen Boxen und Hitbereiche konstant; Hover setzt Mausfähigkeit voraus.
 
 Die navigierbare Einstellungsfamilie behält ihren Kopf von mindestens 58 px mit Einrückung 16 px und Trennlinie. Unabhängige Dialoge behalten freistehende Titel, etwa 24 px Innenabstand und ihre bisherige Breitenrolle. Die Dialoge wachsen mit Inhalt bis an die verfügbaren Viewport-Grenzen. Bei knapper Höhe scrollt der Inhalt, während Kopf und Abschluss erreichbar bleiben. Browserzoom bleibt verfügbar. K14 und die Objekt-Ausnahmen stehen im [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md).
 

@@ -80,7 +80,7 @@ test("area editor uses the shared trash symbol and pin-style layer indicator",()
   assert.equal(editor.layerButton.children[0].iconName,"layers");
   assert.equal(editor.layerDot.style.backgroundColor,"#326cc2");
   assert.equal(editor.colorButton.children[0].iconName,"palette");
-  assert.equal(editor.expandButton.classList.contains("hidden"),false);
+  assert.equal(editor.notesInput.tabIndex,0);
 });
 test("area layer popover uses colored dot, eye, name, and persists only selection",()=>{
   const {editor,item,patches}=fixture();
@@ -100,7 +100,7 @@ test("area layer popover uses colored dot, eye, name, and persists only selectio
 });
 test("area enlarged notes reuse the mobile pin note editor and save on change",()=>{
   const {editor,item}=fixture();
-  editor.expandButton.click();
+  editor.notesInput.listeners.keydown({target:editor.notesInput,key:"Enter",preventDefault(){}});
   assert.equal(editor.noteEditor.open,true);
   assert.equal(editor.noteNodes.pinNoteEditorTitle.textContent,"Lüttich");
   editor.noteEditor.surface.insertText("Flächennotiz");
@@ -116,6 +116,6 @@ test("geometry color menu is available even before any override is chosen",()=>{
  assert.equal(item.color,undefined);
  editor.colorButton.click();
  assert.equal(editor.colorMenu.classList.contains("hidden"),false);
- assert.equal(editor.noColorButton.textContent,"Standard-Farbe");
+ assert.equal(editor.noColorButton.getAttribute("aria-label"),"Standard-Farbe");
  assert.equal(editor.nativeColor.type,"color");
 });

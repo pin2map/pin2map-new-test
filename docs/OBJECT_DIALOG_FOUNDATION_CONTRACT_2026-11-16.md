@@ -131,10 +131,19 @@ Die sichtbaren Fußzeilen aller fünf gespeicherten Objektarten teilen sich 42 �
 
 ## v536 · Visuelle Markdown-Notizen
 
-Pin, Fläche, See, Fluss und Track verwenden dieselbe formatierte Darstellung in der kompakten Notiz und im erweiterten Editor. Die kompakte Ansicht behält ihren Ausbauknopf und eröffnet auf Touch wie bisher den erweiterten Editor. Der erweiterte Editor ist sofort bearbeitbar. Er setzt beim Öffnen keinen Eingabefokus und kennt keinen zusätzlichen Lese-, Schreib- oder Quelltextmodus. „Datum“ steht in der Titelzeile direkt links von „Schließen“. Die separate Aktion „Zeit“ entfällt.
+Diese Fassung dokumentiert den Ausgangsstand. Die Gestaltung und Bedienung werden ab v537 durch Paket 1 präzisiert. Pin, Fläche, See, Fluss und Track verwenden dieselbe formatierte Darstellung in der kompakten Notiz und im erweiterten Editor. Der erweiterte Editor setzt beim Öffnen keinen Eingabefokus.
 
 Die Symbolleiste steht in einer Zeile unmittelbar unter dem scrollbaren Bearbeitungsbereich. Ihre Reihenfolge ist Überschrift, Fett, Kursiv, Aufzählung, Nummerierung, Hyperlink, horizontale Linie und Inline-Code. Die Ziele messen 42 × 42 CSS-Pixel bei 8 CSS-Pixeln Abstand. Wenn Breite fehlt, werden gemäß Nutzerentscheidung zuerst Inline-Code, dann Kursiv und zuletzt die horizontale Linie ausgeblendet. Alle übrigen sichtbaren Bedienelemente behalten ihre Größe und Reihenfolge. Aktive Formate tragen das gemeinsame Blau. Die Leiste folgt bei einer Bildschirmtastatur der sichtbaren Viewport-Unterkante. Text scrollt innerhalb des Editors.
 
 Beim Langdruck auf einen Link bleibt der Linkdialog auch nach dem Loslassen geöffnet. Ein eigener Tipp außerhalb des Dialogs schließt ihn.
 
 Notizen bleiben Markdown-Strings im bestehenden Speicherformat. Abschnittsquellen, bestehende Linkfelder und nicht unterstützte Syntax bleiben beim reinen Anzeigen erhalten. HTML und nicht unterstützte Markdown-Ressourcen werden als ungefährlicher Quelltext behandelt. Bei Obsidian-Exporten gibt ein unsichtbarer Markdown-Kommentar die Anzahl der Inhaltszeilen an, damit eine horizontale Linie oder eine pinähnliche Überschrift in einer Notiz den Import nicht unterbricht. Frühere Pin-Blöcke bleiben lesbar.
+
+
+## v537 · Paket 1
+
+- **K01 und K07.** Dialogtitel folgen der zentralen Rolle 16/700. Kontur und Farben richten sich nach dem Funktionsbuttonvertrag. Der Objekt-Dialog und seine Unterdialoge verwenden runde Aktionen mit zugänglichen Namen und dem gemeinsamen Maß 42/21 CSS-Pixel. Auswahlzeilen, Schlagwort-Chips und Formularwerte behalten ihre Rollen. Die allgemeinen Einstellungen und unabhängige Subdialoge behalten ihre eckigen Aktionen.
+- **K02.** Die gemeinsame schreibgeschützte Notiz-Anzeige verwendet 13 CSS-Pixel und Gewicht 400. Ein Klick, Tipp oder Eingabe/Leertaste auf der Anzeige öffnet den Editor ohne Eingabefokus. Scrollen, Auswahl und Linkaktivierung bleiben eigenständig. Der frühere Eckbutton entfällt. Reines Öffnen, Anzeigen und Schließen ändert weder Quelle noch Revision.
+- **K03.** Der Editor hat einen kompakten Titel 16/700 und einen runden Schließen-Knopf. Die einzeilige Toolbar behält Reihenfolge, Abstände und Ausblendpriorität von v536. Die Datumsaktion in der Titelzeile entfällt. Ein neu getipptes kleingeschriebenes `date` oder `now` mit zwei nachfolgenden Leerzeichen am Zeilenanfang fügt Datum bzw. Datum und Uhrzeit als lokale Werte über die vorhandene Editortransaktion ein. Laden, Einfügen, Import und laufende Komposition führen zu keiner Ersetzung.
+- **K06.** Der gemeinsame Hyperlink-Dialog verwendet die schwebenden Feldlegenden 11/700 und editierbare Felder mit mindestens 16 CSS-Pixeln. Runde Aktionen für Schließen, Bestätigen und gegebenenfalls Verknüpfung entfernen verwenden die bestehenden semantischen Farben. Der Anzeigetext bleibt beim Entfernen erhalten. Der Langdruck bleibt beim Loslassen wirksam. Ein eigener Tipp auf den Hintergrund schließt den Dialog.
+- **K07 Schlagwörter.** Schließen, Anlegen, Anlegebestätigung und Fertig sind runde Aktionen im Objektkontext. Auswahlblau, Chipgröße, Suchlogik und Speicherzeitpunkt richten sich weiter nach dem bestehenden Schlagwortvertrag.

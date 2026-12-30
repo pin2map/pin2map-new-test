@@ -74,14 +74,14 @@ test("shared picker uses DOM identity and the same rendered hidden-state semanti
  assert.match(css,/#geometryLayerMenu\.pin-layer-menu\.hidden\{display:none\}/);
  assert.match(css,/#app \.object-editor \.object-editor-notes \.object-editor-notes-input\{\s*background:#fff/);
 });
-test("Pin and geometry launch the same note editor on mobile focus and explicit expand",()=>{
+test("Pin and geometry launch the same note editor from the readonly note on pointer and keyboard",()=>{
  assert.match(core,/static bindNoteLaunch\(/);
  assert.match(read("app.js"),/Pin2MapObjectDialogCore\.bindNoteLaunch\(/);
  assert.match(geometry,/this\.core\.bindNoteLaunch\(/);
- assert.match(core,/textarea\.addEventListener\("focus"/);
+ assert.match(core,/textarea\.addEventListener\("keydown"/);
  const css=read("styles.css");
  assert.match(css,/\.pin-note-editor > \.note-link-field\{/);
- assert.match(css,/\.pin-note-editor-header > button,/);
+ assert.match(core,/textarea\.addEventListener\("click"/);
 });
 
 test("all object dialogs share overlay layout and map anchoring owner",()=>{

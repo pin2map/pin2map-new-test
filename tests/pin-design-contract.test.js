@@ -53,18 +53,18 @@ test("optional GPX row and weather link are isolated from persistence",()=>{
  assert.match(html,/id="pinGpxActions" class="pin-gpx-actions hidden"/);
  assert.doesNotMatch(html,/id="pinWeatherBlock"/);
  assert.match(html,/id="pinMobileNoteEditor" class="pin-note-editor hidden"/);
- assert.match(html,/id="pinNoteInsertDate"/);
+ assert.doesNotMatch(html,/id="pinNoteInsertDate"/);
  assert.doesNotMatch(html,/id="pinNoteInsertTime"/);
  assert.match(details,/https:\/\/weather\.apple\.com/);
  assert.match(details,/pin\.gpxKey\|\|pin\.gpxTrackId/);
  assert.match(css,/#pinPanel \.pin-gpx-actions/);
- assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\):not\(#pinNotesExpand\)/);
+ assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\)/);
 });
 
 test("every internal pin-dialog view has a shared, device-independent blue open state",()=>{
  const css=read("styles.css"),html=read("index.html"),deleteUI=read("ui/pin-delete-dialog.js");
  const commonDelete=read("ui/object-delete-dialog.js");
- assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\):not\(#pinNotesExpand\)/);
+ assert.match(css,/#pinPanel button:is\(\[aria-expanded="true"\],\[aria-pressed="true"\],\.is-active\)/);
  assert.match(css,/#pinPanel #deletePin\.p2m-icon-control\[aria-expanded="true"\]/);
  assert.match(css,/--p2m-button-bg:#1764bf;--p2m-button-ink:#fff;--p2m-button-border:#1764bf/);
  assert.match(html,/id="deletePin"[^>]*aria-haspopup="dialog"[^>]*aria-controls="deleteDialog"[^>]*aria-expanded="false"/);

@@ -599,11 +599,10 @@ async function longPress(page,x,y,ms=725){
       "rgb(82, 96, 109)","Active coordinate button remains legible on hover");
     await page.locator("#pinRoutingToolsButton").click();
     await page.locator("#pinName").hover();
-    await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile");
     step("desktop note editor opens centered with a larger editing area");
-    assert.equal(await page.locator("#pinNotesExpand").isVisible(),true);
-    assert.equal(await page.locator("#pinNotesExpand svg").count(),1);
-    await page.locator("#pinNotesExpand").click();
+    assert.equal(await page.locator("#pinNotesExpand").count(),0);
+    await page.locator("#pinNotes").click();
+    await page.locator("#pinMobileNoteEditor").waitFor();
     const editorBox=await page.locator("#pinMobileNoteEditor").boundingBox();
     const originalPanelBox=await page.locator("#pinPanel").boundingBox();
     assert.ok(editorBox.width>=originalPanelBox.width*1.75,"Desktop note editor must be substantially wider");
@@ -614,9 +613,10 @@ async function longPress(page,x,y,ms=725){
     await page.locator("#pinNoteEditorDone").click();
     assert.equal(await page.locator("#pinMobileNoteEditor").isHidden(),true);
     assert.equal(await page.locator("#pinNotes").textContent(),"Desktop-Notiz");
-    await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile");
     assert.equal(await page.locator("#pinUrlButton").count(),0);
-    await page.locator("#pinNotes").fill("Erste Zeile\nZweite Zeile\nhttps://example.org/path");
+    await page.locator("#pinNotes").click();
+    await page.locator("#pinNoteEditorText").fill("Erste Zeile\nZweite Zeile\nhttps://example.org/path");
+    await page.locator("#pinNoteEditorDone").click();
     assert.equal(await page.locator("#pinNotes a").getAttribute("href"),"https://example.org/path");
     assert.equal(await page.locator("#pinNotesBlock").isVisible(),true);
     assert.equal(await visiblePinNote(page),"Erste Zeile\nZweite Zeile\nhttps://example.org/path");

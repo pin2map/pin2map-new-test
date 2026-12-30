@@ -79,7 +79,7 @@
   }
 
   class NoteRichText{
-    constructor(field,{editable=()=>true,onChange,onSelection,onLinkEdit}){
+    constructor(field,{editable=()=>true,onChange,onSelection,onLinkEdit,dateShortcuts=false}){
       Object.assign(this,{field,editable,onChange,onSelection,onLinkEdit});
       this.doc=field.ownerDocument;
       this.pasteCount=0;
@@ -102,16 +102,26 @@
       this.view=new pm.EditorView({mount:field},{
         state:this.makeState("",[]),editable,
         dispatchTransaction:tr=>this.apply(tr),
+        handleTextInput:(view,from,to,text)=>dateShortcuts&&this.typeDateShortcut(view,from,to,text),
         clipboardTextSerializer:slice=>{
           const document=this.clipboardDocument(slice);
           return document.textBetween(0,document.content.size,"\n",node=>node.attrs.raw||"\n");
         },
         handleDOMEvents:{
+          beforeinput:(view,event)=>{
+            if(!dateShortcuts||event.isComposing||event.inputType!=="insertReplacementText"||
+               event.data!==". "||!this.typedShortcut?.prefix.endsWith(" "))return false;
+            const cursor=view.state.selection.from;
+            const handled=this.typeDateShortcut(view,cursor,cursor," ");
+            if(handled)event.preventDefault();
+            return handled;
+          },
+          compositionstart:()=>{this.typedShortcut=null;return false;},
           paste:(_,event)=>this.paste(event),
           copy:(_,event)=>this.copy(event,false),
           cut:(_,event)=>this.copy(event,true),
           drop:(_,event)=>{event.preventDefault();return true;},
-          pointerdown:(_,event)=>{this.startLinkGesture(event);return false;},
+          pointerdown:(_,event)=>{this.typedShortcut=null;this.startLinkGesture(event);return false;},
           pointerup:(_,event)=>{clearTimeout(this.hold);return this.linkRelease(event);},
           pointercancel:()=>{clearTimeout(this.hold);return false;},
           pointermove:(_,event)=>{
@@ -135,6 +145,7 @@
       return pm.EditorState.create({schema,doc:schema.nodeFromJSON(markdown.parse(note,noteLinks)),plugins:this.statePlugins});
     }
     setContent(note,noteLinks){
+      this.typedShortcut=null;
       this.current={note,noteLinks};
       this.view.updateState(this.makeState(note,noteLinks));
       this.refreshEmpty();
@@ -147,6 +158,7 @@
         doc.firstChild.type===schema.nodes.paragraph&&!doc.firstChild.childCount);
     }
     apply(tr){
+      if(tr.docChanged||tr.selectionSet)this.typedShortcut=tr.getMeta("typedDatePrefix")||null;
       const state=this.view.state.apply(tr);
       this.view.updateState(state);
       if(tr.docChanged){
@@ -257,8 +269,27 @@
       if(caret.bottom>box.bottom-8)this.field.scrollTop+=caret.bottom-box.bottom+8;
       else if(caret.top<box.top+8)this.field.scrollTop+=caret.top-box.top-8;
     }
-    insertText(text){
-      this.command((state,dispatch)=>{dispatch(state.tr.insertText(text).scrollIntoView());return true;});
+    typeDateShortcut(view,from,to,text){
+      if(view.composing||from!==to)return false;
+      const {state}=view,$pos=state.doc.resolve(from);
+      const previous=this.typedShortcut;
+      const continuing=previous?.end===from;
+      const atStart=$pos.parentOffset===0||$pos.nodeBefore?.type===schema.nodes.soft_break;
+      const emptyLine=atStart&&(!$pos.nodeAfter||$pos.nodeAfter.type===schema.nodes.soft_break);
+      if(!continuing&&!emptyLine)return false;
+      const prefix=(continuing?previous.prefix:"")+text.replaceAll("\u00a0"," ");
+      const start=continuing?previous.start:from;
+      if(prefix==="now  "||prefix==="date  "){
+        const now=new Date();
+        const pad=value=>String(value).padStart(2,"0");
+        const day=pad(now.getDate())+"."+pad(now.getMonth()+1)+"."+now.getFullYear()+" - ";
+        const time=prefix.startsWith("now")?pad(now.getHours())+":"+pad(now.getMinutes())+" - ":"";
+        view.dispatch(state.tr.insertText(day+time,start,to).scrollIntoView());
+        return true;
+      }
+      if(!["n","no","now","now ","d","da","dat","date","date "].includes(prefix))return false;
+      view.dispatch(state.tr.insertText(text,from,to).setMeta("typedDatePrefix",{prefix,start,end:from+text.length}));
+      return true;
     }
     linkAt(anchor){
       const start=this.view.posAtDOM(anchor,0);
