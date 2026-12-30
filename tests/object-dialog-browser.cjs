@@ -99,6 +99,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const notes=editor.notesInput;
       notes.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true,cancelable:true}));
       const openedNote=editor.noteEditor.open;
+      const emptyNoteHasFocus=document.activeElement===editor.noteNodes.pinNoteEditorText;
       const viaFocusSupported=typeof editor.notesInput.focus==="function";
       const noteArea=editor.notesInput.getBoundingClientRect();
       const noteBg=getComputedStyle(editor.notesInput).backgroundColor;
@@ -140,7 +141,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        menu:{left:menu.left,right:menu.right,top:menu.top,bottom:menu.bottom,
         height:menuHeight,firstRowHeight:firstRow.height,
         optionsVisibleInViewport,pickerScrollHeight,pickerClientHeight},
-       selected,headerBottom:header.bottom,actionsTop:actions.top,openedNote,viaFocusSupported,storedNote,deleteOpen,deleteClosed,question,
+       selected,headerBottom:header.bottom,actionsTop:actions.top,openedNote,emptyNoteHasFocus,viaFocusSupported,storedNote,deleteOpen,deleteClosed,question,
        overlay:{top:overlay.top,bottom:overlay.bottom},buttons,updates:updates.length,
        deletions:deletions.length};
      },{type,viewport});
@@ -183,6 +184,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.ok(state.menu.bottom<=state.actionsTop-7+1,JSON.stringify(state));
      assert.ok(state.menu.top>=state.headerBottom+7-1,"Title obscured: "+JSON.stringify(state));
      assert.equal(state.openedNote,true);
+     assert.equal(state.emptyNoteHasFocus,true,"An empty geometry note opens with input focus");
      assert.equal(state.storedNote,"Mehrzeilige Notiz");
      assert.equal(state.deleteOpen,true);
      assert.equal(state.deleteClosed,true);
@@ -226,8 +228,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(await noteEditor.locator(".note-format-toolbar").isVisible(),true);
      const noteField=noteEditor.locator("#geometryNoteEditorText");
      assert.equal(await noteField.getAttribute("contenteditable"),"true");
-     assert.equal(await noteField.evaluate(el=>document.activeElement===el),true,
-      "An empty geometry note opens with input focus");
+     assert.equal(await noteField.evaluate(el=>document.activeElement===el),false,
+      "A saved geometry note opens without input focus");
      assert.equal(await page.locator("[data-test-object-panel] .object-editor-expand").count(),0);
      await noteEditor.getByRole("button",{name:"Schließen",exact:true}).click();
      assert.equal(await noteEditor.isHidden(),true);
