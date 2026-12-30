@@ -6,6 +6,7 @@ const basemaps=require("../domain/basemaps.js");
 const model=require("../domain/project-model.js");
 const hydration=require("../application/project-hydration.js");
 const transfer=require("../application/project-transfer.js");
+const TransferSession=require("../application/project-transfer-session.js");
 const favorites=require("../application/map-favorites.js");
 
 test("OpenFreeMap and former Humanitarian choices survive legacy-compatible project and favorite restore",()=>{
@@ -18,9 +19,11 @@ test("OpenFreeMap and former Humanitarian choices survive legacy-compatible proj
     project.esriRelief=true;
     project.favorites=[favorites.capture({center:{lat:48,lng:9},zoom:11},project.layers,"2026-11-09","Ort",basemap)];
     project.favorites[0].basemap=basemap;
+    const session=new TransferSession({transfer,defaults:model.defaultProject,getProject:()=>model.defaultProject(),
+      repairPrivate:()=>{},ensureFeatures:()=>{},cleanupSearch:()=>{}});
     for(const restored of [
       hydration.hydrate(project,{defaults:model.defaultProject,privateLayerId:"private",cleanupSearch:()=>{}}),
-      transfer.safeProject(project)
+      session.prepare("replace",transfer.safeProject(project),"Projekt.pin2map",{})
     ]){
       assert.equal(restored.basemap,expected);
       assert.equal(restored.esriRelief,true);

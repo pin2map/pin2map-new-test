@@ -3,7 +3,6 @@
    New format round-trips the complete project. The predecessor's list-based
    .pin2map format and GPX need explicit conversion, never silent geocoding. */
 (function(root){
-  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   const model=root.Pin2MapProjectModel||(typeof module!=="undefined"?require("../domain/project-model.js"):null);
   const notes=root.Pin2MapNoteLinks||(typeof module!=="undefined"?require("../domain/note-links.js"):null);
   const tags=root.Pin2MapProjectTags||(typeof require==="function"?require("../domain/project-tags.js"):null);
@@ -102,8 +101,6 @@
     validateProject(data);
     const {legacySources,...project}=data;
     const copy=clone(project);
-    if(copy.basemap==="humanitarian")copy.basemap=basemaps.normalize(copy.basemap);
-    if(Array.isArray(copy.favorites))copy.favorites=basemaps.normalizeFavorites(copy.favorites);
     for(const collection of [copy.pins,copy.areas||[],copy.rivers||[]]){
       for(const object of collection){
         if(Object.hasOwn(object,"noteLinks"))
