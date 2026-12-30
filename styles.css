@@ -541,7 +541,8 @@ body.pin-relocation-picking #map .leaflet-interactive{
 #pinPanel .pin-navigation-buttons button{flex:0 0 var(--p2m-pin-dialog-action-size)}
 #pinPanel .pin-navigation-buttons button:disabled{opacity:1;cursor:default}
 #pinPanel .pin-nav-add.p2m-icon-control{
-  --p2m-button-bg:#1679e5;--p2m-button-ink:#fff;--p2m-button-border:#b6c6d8;
+  --p2m-button-bg:var(--dialog-button-background);--p2m-button-ink:var(--dialog-button-text);
+  --p2m-button-border:var(--dialog-button-border);
 }
 /* The confirmed copy state has one owner for all pointers and viewports.
    It is not an accidental desktop-hover style. */
