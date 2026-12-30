@@ -51,14 +51,18 @@ async function assertVisibleShadedFeatures(page){
     const context=canvas.getContext("2d");
     context.drawImage(image,0,0);
     const colors=context.getImageData(65,85,image.width-130,image.height-170).data;
-    const shades=new Set();
+    let dark=0,light=0;
     for(let i=0;i<colors.length;i+=4){
       const [r,g,b]=[colors[i],colors[i+1],colors[i+2]];
-      if(b-r>42&&b-g>=17&&r>=48&&r<=76)shades.add(r<60?"dark":"light");
+      if(b-r>42&&b-g>=17&&r>=48&&r<=76){
+        if(r<60)dark++;else light++;
+      }
     }
-    return [...shades].sort();
+    const pixels=colors.length/4;
+    return {dark:dark/pixels,light:light/pixels};
   },(await page.screenshot()).toString("base64"));
-  assert.deepEqual(visibleShades,["dark","light"],"Vector polygons remain visible in both parts of the hillshade tiles");
+  assert.ok(visibleShades.dark>.01&&visibleShades.light>.01,
+    "Vector polygons remain visible in both parts of the hillshade tiles "+JSON.stringify(visibleShades));
 }
 async function seedObjects(page){
   await page.evaluate(async()=>{
