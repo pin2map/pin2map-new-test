@@ -144,14 +144,11 @@ async function run(browserType,name){
    await makePin(stripedPage);
    await stripedPage.locator(".pin-marker").first().click();
    const pinNotes=stripedPage.locator("#pinNotes");
-   await pinNotes.evaluate(node=>{
-    node.addEventListener("focus",()=>{node.dataset.probeFocused="true";});
-   });
+   assert.equal(await pinNotes.getAttribute("contenteditable"),"false");
    await pinNotes.tap();
-   assert.equal(await pinNotes.getAttribute("data-probe-focused"),null);
    const note=stripedPage.locator("#app #pinMobileNoteEditor");
    await note.waitFor();
-   assert.equal(await note.locator("#pinNoteEditorText").evaluate(node=>node===document.activeElement),true);
+   assert.equal(await note.locator("#pinNoteEditorText").evaluate(node=>node===document.activeElement),false);
    await note.locator("#pinNoteEditorText").fill("Streifentest");
    await note.locator("#pinNoteEditorDone").click();
    await note.waitFor({state:"hidden"});

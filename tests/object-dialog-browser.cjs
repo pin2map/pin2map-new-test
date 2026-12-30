@@ -108,7 +108,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
       const confirmation=editor.noteNodes.pinNoteEditorDone;
       const noteDoneColor=getComputedStyle(confirmation).backgroundColor;
       const noteViewport={width:innerWidth,height:innerHeight};
-      editor.noteEditor.surface.insertText("Mehrzeilige Notiz");
+      const view=editor.noteEditor.surface.view;
+      view.dispatch(view.state.tr.insertText("Mehrzeilige Notiz"));
       editor.noteNodes.pinNoteEditorDone.click();
       const storedNote=item.note;
       editor.removeButton.click();
@@ -166,7 +167,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(state.noteStyles.fontSize,"16px",JSON.stringify(state));
      assert.ok(state.noteText.width>state.noteViewport.width*.5&&
        state.noteText.height>=70,JSON.stringify(state));
-     assert.equal(state.noteDoneColor,"rgb(237, 243, 250)",JSON.stringify(state));
+     assert.equal(state.noteDoneColor,"rgb(255, 255, 255)",JSON.stringify(state));
      if(state.noteViewport.width<=390)assert.ok(
        Math.abs(state.notePanel.width-state.noteViewport.width)<=1,
        JSON.stringify(state));
@@ -213,28 +214,22 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
        "Direct selector always shows all layers");
      await layerButton.click();
      const notes=page.locator("[data-test-object-panel] .object-editor-notes-input");
-     await notes.click();
-     const mobileEditor=page.locator("[data-test-object-note-editor]");
-     if(viewport.width<=820){
-      assert.equal(await mobileEditor.isVisible(),true,
-       "Mobile/touch notes must open editor on field focus");
-      const rect=await mobileEditor.boundingBox();
-      if(viewport.width<=390)assert.ok(Math.abs(rect.width-viewport.width)<=1.5,
-        "Mobile note editor must occupy visual viewport width");
-      assert.equal(await mobileEditor.locator(".note-format-toolbar").isVisible(),true);
-      const noteField=mobileEditor.locator("#geometryNoteEditorText");
-      assert.equal(await noteField.getAttribute("contenteditable"),"true");
-      assert.equal(await noteField.evaluate(el=>document.activeElement===el),false);
-      await mobileEditor.locator("header #geometryNoteEditorDone").click();
-      assert.equal(await mobileEditor.isHidden(),true);
-     }else{
-      assert.equal(await mobileEditor.isHidden(),true,
-       "Desktop note textarea must remain inline until expanded");
-      await page.locator("[data-test-object-panel] .object-editor-expand").click();
-      assert.equal(await mobileEditor.isVisible(),true,
-       "Explicit expand button must open desktop note window");
-      await mobileEditor.getByRole("button",{name:"Schließen",exact:true}).click();
-     }
+     const noteEditor=page.locator("[data-test-object-note-editor]");
+     await notes.focus();
+     assert.equal(await noteEditor.isHidden(),true,"Focusing the read-only display does not open the Editor");
+     assert.equal(await notes.getAttribute("contenteditable"),"false");
+     await notes.click({position:{x:10,y:8}});
+     await noteEditor.waitFor();
+     const rect=await noteEditor.boundingBox();
+     if(viewport.width<=390)assert.ok(Math.abs(rect.width-viewport.width)<=1.5,
+      "Mobile note editor must occupy visual viewport width");
+     assert.equal(await noteEditor.locator(".note-format-toolbar").isVisible(),true);
+     const noteField=noteEditor.locator("#geometryNoteEditorText");
+     assert.equal(await noteField.getAttribute("contenteditable"),"true");
+     assert.equal(await noteField.evaluate(el=>document.activeElement===el),false);
+     assert.equal(await page.locator("[data-test-object-panel] .object-editor-expand").count(),0);
+     await noteEditor.getByRole("button",{name:"Schließen",exact:true}).click();
+     assert.equal(await noteEditor.isHidden(),true);
      await page.evaluate(()=>window.__p2mDialogFixture.editor.close());
      // Regression from real iPhone screenshot: more than ten layers
      // must NOT reduce geometry popup to just the sticky filter field.

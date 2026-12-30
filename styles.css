@@ -372,6 +372,7 @@ button.p2m-icon-control{
   background:var(--p2m-button-bg)!important;color:var(--p2m-button-ink)!important;
   box-shadow:var(--p2m-button-shadow);line-height:1
 }
+button.p2m-icon-control[hidden]{display:none}
 /* Hover is a mouse capability, not a sticky post-tap state on touch. */
 @media(hover:hover) and (pointer:fine){
   button.p2m-icon-control:not(#searchButton):hover:not(:where(.list-toggle-active,.is-copied,#routePanelToggle,.car-route-round)):not(:where(#pinRouteStart,#pinRouteTarget,#pinRouteWaypoint,#pinRoutingToolsButton,.layer-edit,.layer-dragging .layer-eye,.close,#pinPanel .object-editor-actions button,#movePin,.object-context-action,#showPinLayer)){background:#f5f8fa!important}
@@ -2415,7 +2416,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 #app #layersPanel .layer-color-checkbox .layer-merge-check{
  -webkit-appearance:none;appearance:none;
  background:#fff;border:0;border-radius:3px;
- box-shadow:none;outline:none;position:relative;
+ box-shadow:none;position:relative;
 }
 #app #layersPanel .layer-color-checkbox .layer-merge-check:checked::after{
  content:"";position:absolute;left:4px;top:2px;
@@ -4330,14 +4331,13 @@ dialog h2,.panel-head h2,#settingsPanel .settings-header h2,.pin-note-editor-hea
  background:var(--dialog-consent-bg);color:var(--dialog-consent-ink);border:1px solid var(--dialog-consent-border);
  font-size:var(--ui-label-size);font-weight:700;
 }
-:is(button,a[href],select,input,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable=true]):focus-visible,
+:where(button,a[href],select,input,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable=true]):focus-visible,
 .guided-keyboard-focus:focus,
 .object-editor-notes:has(.note-link-field:focus-visible){
  outline:var(--ui-focus-width) solid var(--control-focus-ink,var(--ui-focus-color));
  outline-offset:calc(-1 * var(--ui-focus-width));
 }
-button:is(.note-format-toolbar > [aria-pressed=true],.project-tag-chip[aria-pressed=true],
- .project-tag-object[aria-expanded=true],.p2m-icon-control.is-active){--control-focus-ink:#fff}
+button:focus-visible{--control-focus-ink:currentColor}
 :is(input:not([type]),input[type=text],input[type=search],input[type=number],input[type=email],
  input[type=url],input[type=password],input[type=tel],textarea,[contenteditable=true]):focus,
 :is(.focus-field,#searchForm,.pin-name-field,.geometry-head fieldset,.transit-field):has(> :is(input,textarea,select):focus){
