@@ -64,7 +64,16 @@
       });
       editor.append(toolbar);
       const close=this.el("pinNoteEditorDone");
-      root.Pin2MapObjectDialogCore.roundAction(close,"x","Schließen","neutral",this.icons);
+      const undo=this.undoButton=doc.createElement("button");
+      undo.type="button";undo.disabled=true;
+      root.Pin2MapObjectDialogCore.roundAction(undo,"undo-2","Rückgängig","neutral",this.icons);
+      close.parentNode.insertBefore(undo,close);
+      const keepFocus=event=>event.preventDefault();
+      undo.addEventListener("pointerdown",keepFocus);
+      // WebKit can still emit a focus-changing compatibility mousedown after a tap.
+      undo.addEventListener("mousedown",keepFocus);
+      undo.addEventListener("click",()=>this.surface.undo());
+      root.Pin2MapObjectDialogCore.roundAction(close,"check","Speichern und schließen","confirm",this.icons);
       close.addEventListener("click",()=>this.close());
       doc.addEventListener("pointerdown",event=>{
         if(this.open&&!editor.contains(event.target))this.close();
@@ -75,6 +84,7 @@
     }
     refreshToolbar(){
       if(!this.surface)return;
+      if(this.undoButton)this.undoButton.disabled=!this.surface.canUndo();
       for(const {kind,button} of this.buttons||[]){
         if(kind!=="horizontal_rule")button.setAttribute("aria-pressed",String(this.surface.active(kind)));
       }

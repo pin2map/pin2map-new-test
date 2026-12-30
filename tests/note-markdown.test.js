@@ -47,3 +47,39 @@ test("Markdown link targets and original active HTML are separated from the rend
  assert.equal(markdown.linkValue("obsidian://open?vault=Notizen"),"obsidian://open?vault=Notizen");
  assert.equal(markdown.visibleText("Hier steht **ein fett** geschriebenes `Wort`."),"Hier steht ein fett geschriebenes Wort.");
 });
+
+test("legacy multiline list items are editable and roundtrip without rewriting other source",()=>{
+ const note="Vorher\r\n\r\n+ Eins\r\n  Fortsetzung\r\n+ Zwei\r\n\r\n> Fremd\r\n";
+ const doc=schema.nodeFromJSON(markdown.parse(note));
+ assert.equal(doc.child(1).type.name,"bullet_list");
+ assert.deepEqual(markdown.serialize(doc.toJSON()),{note,noteLinks:[]});
+ let changeAt;
+ doc.descendants((node,position)=>{if(node.text==="Fortsetzung")changeAt=position;});
+ assert.ok(changeAt);
+ const state=EditorState.create({schema,doc});
+ const edited=markdown.serialize(state.tr.insertText("Neue ",changeAt).doc.toJSON()).note;
+ assert.match(edited,/\+ Eins\n  Neue Fortsetzung\r?\n\+ Zwei/);
+ assert.ok(edited.endsWith("\r\n\r\n> Fremd\r\n"));
+ const reopened=schema.nodeFromJSON(markdown.parse(edited));
+ assert.equal(reopened.child(1).childCount,2);
+ assert.equal(reopened.child(2).type.name,"literal_block");
+});
+
+test("clipboard lists flatten recognized children without changing the saved-source rules",()=>{
+ const source="- A\n  - B\n- C";
+ assert.equal(markdown.parse(source).content[0].type,"literal_block");
+ const parsed=markdown.parse(source,[],"paste",true);
+ assert.deepEqual(parsed.content[0].content.map(item=>item.content[0].content[0].text),["A","B","C"]);
+ assert.equal(markdown.serialize(parsed).note,"- A\n- B\n- C");
+});
+
+test("new rules and clipboard entity spellings are distinct from original YAML and encoded source",()=>{
+ const original="---\nkey: value\n---";
+ assert.equal(markdown.parse(original).content[0].type,"literal_block");
+ const rule={type:"horizontal_rule"};
+ const paragraph={type:"paragraph",content:[{type:"text",text:"Sichtbar &amp;"}]};
+ const {note}=markdown.serialize({content:[rule,paragraph,rule]});
+ const parsed=markdown.parse(note);
+ assert.deepEqual(parsed.content.map(block=>block.type),["horizontal_rule","paragraph","horizontal_rule"]);
+ assert.equal(markdown.visibleText(note).trim(),"Sichtbar &amp;");
+});

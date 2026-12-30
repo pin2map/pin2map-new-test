@@ -12,6 +12,7 @@ globalThis.Pin2MapNoteRichText=class{
   focus(){this.field.focus();}
   insertText(note){this.onChange(note,[]);}
   active(){return false;}
+  canUndo(){return false;}
 };
 require("../ui/pin-layer-picker.js");
 require("../ui/search-type-menu.js");
@@ -30,6 +31,7 @@ class Element{
     };
   }
   append(...children){this.children.push(...children); children.forEach(child=>{child.parent=this;});}
+  get parentNode(){return this.parent;}
   after(child){this.parent.children.splice(this.parent.children.indexOf(this)+1,0,child);}
   prepend(...children){this.children.unshift(...children);}
   insertBefore(child,reference){

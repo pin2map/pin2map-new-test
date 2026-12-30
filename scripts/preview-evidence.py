@@ -24,7 +24,8 @@ PREVIEW = (
     "styles.css", "app.js", "domain/license-plate-catalog.js", "ui/pin-layer-picker.js",
     "ui/search-results.js", "ui/pwa-refresh.js", "sw.js", "manifest.webmanifest",
     "adapters/storage/indexeddb-project-store.js",
-    "ui/dialog-viewport.js", "ui/note-rich-text.js", "ui/pin-note-editor.js",
+    "ui/dialog-viewport.js", "ui/note-clipboard.js", "ui/note-rich-text.js", "ui/pin-note-editor.js",
+    "assets/note-editor/editing.js", "domain/note-markdown.js",
     "ui/project-tag-picker.js", "ui/project-tag-settings.js", "ui/guided-search.js",
     "ui/object-search-controller.js",
 )

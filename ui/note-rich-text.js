@@ -2,6 +2,7 @@
 
 (function(root){
   const markdown=root.Pin2MapNoteMarkdown||require("../domain/note-markdown.js");
+  const clipboard=root.Pin2MapNoteClipboard||require("./note-clipboard.js");
   const links=root.Pin2MapNoteLinks||require("../domain/note-links.js");
   const pm=root.Pin2MapEditing||require("../assets/note-editor/editing.js");
   const source={source:{default:null}};
@@ -18,7 +19,7 @@
   });
   const list=(tag,ordered)=>({
     attrs:ordered?{...source,order:{default:1}}:source,
-    content:"list_item+",group:"block",parseDOM:[{tag,getAttrs:el=>ordered?{order:Number(el.getAttribute("start"))||1}:null}],
+    content:"list_item+",group:"block",parseDOM:[{tag,getAttrs:el=>ordered?{order:Number(el.getAttribute("start")??1)}:null}],
     toDOM:node=>[tag,{...spacing(node),...(ordered&&node.attrs.order!==1?{start:node.attrs.order}:{})},0]
   });
   const schema=new pm.Schema({
@@ -58,6 +59,18 @@
     }
     return null;
   };
+  function typedBlockAt($pos,start){
+    if($pos.parent.type!==schema.nodes.paragraph||$pos.pos!==$pos.end()||inList($pos))return false;
+    const offset=start-$pos.start();
+    return offset===0||$pos.parent.childBefore(offset).node?.type===schema.nodes.soft_break;
+  }
+  function replaceTypedLine(tr,start,nodes,caret){
+    const {$from}=tr.selection,block=$from.before();
+    const offset=start-$from.start();
+    const prefix=offset?$from.parent.cut(0,offset-1):null;
+    tr.replaceWith(block,$from.after(),prefix?[prefix,...nodes]:nodes);
+    tr.setSelection(pm.TextSelection.create(tr.doc,block+(prefix?.nodeSize||0)+caret));
+  }
 
   function autoLinks(doc){
     const decorations=[];
@@ -88,7 +101,8 @@
         pm.keymap({
           "Mod-z":pm.undo,"Shift-Mod-z":pm.redo,"Mod-y":pm.redo,
           "Mod-b":pm.toggleMark(schema.marks.strong),"Mod-i":pm.toggleMark(schema.marks.em),
-          Enter:pm.chainCommands(pm.splitListItem(schema.nodes.list_item),pm.liftListItem(schema.nodes.list_item)),
+          Enter:pm.chainCommands((state,dispatch,view)=>dateShortcuts&&this.finishRule(view),
+            pm.splitListItem(schema.nodes.list_item),pm.liftListItem(schema.nodes.list_item)),
           "Shift-Enter":(state,dispatch)=>{
             if(dispatch)dispatch(state.tr.replaceSelectionWith(schema.nodes.soft_break.create()).scrollIntoView());
             return true;
@@ -102,15 +116,20 @@
       this.view=new pm.EditorView({mount:field},{
         state:this.makeState("",[]),editable,
         dispatchTransaction:tr=>this.apply(tr),
-        handleTextInput:(view,from,to,text)=>dateShortcuts&&this.typeDateShortcut(view,from,to,text),
+        handleTextInput:(view,from,to,text)=>dateShortcuts&&
+          (this.typeDateShortcut(view,from,to,text)||this.typeMarkdown(view,from,to,text)),
         clipboardTextSerializer:slice=>{
           const document=this.clipboardDocument(slice);
           return document.textBetween(0,document.content.size,"\n",node=>node.attrs.raw||"\n");
         },
         handleDOMEvents:{
           beforeinput:(view,event)=>{
-            if(!dateShortcuts||!event.cancelable||event.isComposing||
-               !this.typedShortcut?.prefix.endsWith(" "))return false;
+            if(!dateShortcuts||!event.cancelable||event.isComposing||view.composing)return false;
+            if(event.inputType==="insertParagraph"&&this.finishRule(view)){
+              event.preventDefault();
+              return true;
+            }
+            if(!this.typedShortcut?.prefix.endsWith(" "))return false;
             const space=(event.inputType==="insertText"&&/^[ \u00a0]$/.test(event.data))||
               (event.inputType==="insertReplacementText"&&event.data===". ");
             if(!space)return false;
@@ -119,12 +138,12 @@
             if(handled)event.preventDefault();
             return handled;
           },
-          compositionstart:()=>{this.typedShortcut=null;return false;},
+          compositionstart:()=>{this.resetTyping();return false;},
           paste:(_,event)=>this.paste(event),
           copy:(_,event)=>this.copy(event,false),
           cut:(_,event)=>this.copy(event,true),
           drop:(_,event)=>{event.preventDefault();return true;},
-          pointerdown:(_,event)=>{this.typedShortcut=null;this.startLinkGesture(event);return false;},
+          pointerdown:(_,event)=>{this.resetTyping();this.startLinkGesture(event);return false;},
           pointerup:(_,event)=>{clearTimeout(this.hold);return this.linkRelease(event);},
           pointercancel:()=>{clearTimeout(this.hold);return false;},
           pointermove:(_,event)=>{
@@ -148,7 +167,7 @@
       return pm.EditorState.create({schema,doc:schema.nodeFromJSON(markdown.parse(note,noteLinks)),plugins:this.statePlugins});
     }
     setContent(note,noteLinks){
-      this.typedShortcut=null;
+      this.resetTyping();
       this.current={note,noteLinks};
       this.view.updateState(this.makeState(note,noteLinks));
       this.refreshEmpty();
@@ -158,16 +177,27 @@
       return doc.childCount===1&&doc.firstChild.type===schema.nodes.paragraph&&!doc.firstChild.childCount;
     }
     focus(){this.view.focus();}
+    canUndo(){return pm.undo(this.view.state);}
+    undo(){
+      return pm.undo(this.view.state,tr=>this.view.dispatch(tr),this.view);
+    }
+    resetTyping(){
+      this.typedShortcut=null;
+      this.typedMarkdown=null;
+    }
     refreshEmpty(){
       const paragraph=this.field.querySelector("p");
       if(paragraph)paragraph.dataset.notePlaceholder=this.field.dataset.placeholder||"";
       this.field.toggleAttribute("data-note-empty",this.isEmpty());
     }
     apply(tr){
-      if(tr.docChanged||tr.selectionSet)this.typedShortcut=tr.getMeta("typedDatePrefix")||null;
+      if(tr.docChanged||tr.selectionSet){
+        this.typedShortcut=tr.getMeta("typedDatePrefix")||null;
+        this.typedMarkdown=tr.getMeta("typedMarkdown")||null;
+      }
       const state=this.view.state.apply(tr);
       this.view.updateState(state);
-      if(tr.docChanged){
+      if(tr.docChanged&&!tr.getMeta("noteInputBeforeFormat")){
         const {note,noteLinks}=markdown.serialize(state.doc.toJSON());
         const current=this.current;
         if(note!==current?.note||JSON.stringify(noteLinks)!==JSON.stringify(current?.noteLinks)){
@@ -252,22 +282,91 @@
     }
     paste(event){
       if(!event.clipboardData||!this.editable())return false;
-      let incoming=event.clipboardData.getData(clipboardType)||event.clipboardData.getData("text/plain");
-      if(!incoming){
-        const html=event.clipboardData.getData("text/html");
-        if(!html)return false;
-        const template=this.doc.createElement("template");
-        template.innerHTML=html;
-        template.content.querySelectorAll("script,style,template,iframe,object").forEach(node=>node.remove());
-        incoming=template.content.textContent;
-      }
+      const internal=event.clipboardData.getData(clipboardType);
+      const html=event.clipboardData.getData("text/html");
+      const plain=event.clipboardData.getData("text/plain");
+      if(!internal&&!html&&!plain)return false;
       event.preventDefault();
-      if(incoming)this.insertMarkdown(incoming);
+      if(this.view.composing)return true;
+      if(internal)this.insertMarkdown(internal);
+      else if(html){
+        const doc=pm.DOMParser.fromSchema(schema).parse(clipboard.normalizeHtml(this.doc,html));
+        if(doc.textContent.trim()||doc.content.content.some(node=>
+          ["bullet_list","ordered_list","horizontal_rule"].includes(node.type.name)))this.insertClipboard(doc);
+        else if(plain)this.insertMarkdown(clipboard.normalizePlain(plain),true);
+      }else this.insertMarkdown(clipboard.normalizePlain(plain),true);
       return true;
     }
-    insertMarkdown(value){
-      const doc=schema.nodeFromJSON(markdown.parse(value,[],"paste"+ ++this.pasteCount));
-      this.view.dispatch(this.view.state.tr.replaceSelection(pm.Slice.maxOpen(doc.content,true)).scrollIntoView());
+    insertMarkdown(value,normalizeLists=false){
+      const doc=schema.nodeFromJSON(markdown.parse(value,[],"paste"+ ++this.pasteCount,normalizeLists));
+      this.insertClipboard(doc);
+    }
+    insertClipboard(doc){
+      const paragraph=schema.nodes.paragraph;
+      const slice=new pm.Slice(doc.content,Number(doc.firstChild.type===paragraph),Number(doc.lastChild.type===paragraph));
+      this.view.dispatch(pm.closeHistory(this.view.state.tr.replaceSelection(slice)).setMeta("paste",true).scrollIntoView());
+      this.view.dispatch(pm.closeHistory(this.view.state.tr));
+    }
+    typeMarkdown(view,from,to,text){
+      if(view.composing||from!==to||/[\r\n]/.test(text))return false;
+      const {state}=view,$pos=state.doc.resolve(from);
+      if(!$pos.parent.isTextblock||(state.storedMarks||$pos.marks()).some(mark=>mark.type===schema.marks.code))return false;
+      const prior=this.typedMarkdown;
+      const start=prior?.end===from?prior.start:from;
+      const value=(prior?.end===from?prior.value:"")+text;
+      const typed=state.tr.insertText(text,from,to);
+      const rule={"# ":"heading","- ":"bullet_list","1. ":"ordered_list"}[value.replaceAll("\u00a0"," ")];
+      if(rule&&typedBlockAt($pos,start)){
+        return this.completeMarkdown(view,typed,tr=>{
+          const heading=rule==="heading";
+          const node=heading?schema.nodes.heading.create():
+            schema.nodes[rule].create(null,schema.nodes.list_item.create(null,schema.nodes.paragraph.create()));
+          replaceTypedLine(tr,start,[node],heading?1:3);
+        });
+      }
+      const inlineRules=[
+        ["strong",/(?<!\*)(\*\*[^*]+\*\*)$/u],["em",/(?<!\*)(\*[^*]+\*)$/u],
+        ["code",/(?<!`)(`[^`]+`)$/u],["link",/(\[[^\]]+\]\(.+\))$/u]
+      ];
+      // Only a completed token entirely produced by the current typing sequence qualifies.
+      for(const [type,pattern] of inlineRules){
+        const match=pattern.exec(value);
+        if(!match)continue;
+        const beginning=start+match.index;
+        const context=state.doc.textBetween($pos.start(),Math.min(beginning,from));
+        if((/\\*$/.exec(context)[0].length%2)||beginning<from&&state.doc.rangeHasMark(beginning,from,schema.marks.code))continue;
+        const [block]=markdown.parse(match[0]).content;
+        if(block.type!=="paragraph"||!block.content.length||!block.content.every(node=>
+          node.type==="text"&&node.marks?.some(mark=>mark.type===type)))continue;
+        const nodes=block.content.map(node=>schema.nodeFromJSON(node));
+        return this.completeMarkdown(view,typed,tr=>{
+          tr.replaceWith(beginning,tr.selection.from,nodes);
+          tr.setStoredMarks([]);
+        });
+      }
+      const keep=value.slice(-4096);
+      view.dispatch(typed.setMeta("typedMarkdown",{start:start+value.length-keep.length,value:keep,end:from+text.length}).scrollIntoView());
+      return true;
+    }
+    completeMarkdown(view,typed,format){
+      view.dispatch(typed.setMeta("noteInputBeforeFormat",true));
+      const tr=pm.closeHistory(view.state.tr);
+      format(tr);
+      view.dispatch(tr.scrollIntoView());
+      view.dispatch(pm.closeHistory(view.state.tr));
+      return true;
+    }
+    finishRule(view){
+      if(!view||view.composing)return false;
+      const {state}=view,{selection}=state,{$from}=selection;
+      const typed=this.typedMarkdown;
+      if(!selection.empty||typed?.value!=="---"||typed.end!==selection.from||!typedBlockAt($from,typed.start))return false;
+      const {horizontal_rule,paragraph}=schema.nodes;
+      const tr=pm.closeHistory(state.tr);
+      replaceTypedLine(tr,typed.start,[horizontal_rule.create(),paragraph.create()],2);
+      view.dispatch(tr.scrollIntoView());
+      view.dispatch(pm.closeHistory(view.state.tr));
+      return true;
     }
     keepCaretVisible(){
       const box=this.field.getBoundingClientRect();

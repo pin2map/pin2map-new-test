@@ -4360,6 +4360,10 @@ button:focus-visible{--control-focus-ink:currentColor}
  --p2m-button-bg:var(--dialog-destructive-bg);--p2m-button-ink:var(--dialog-destructive-ink);
  --p2m-button-border:var(--dialog-destructive-border);
 }
+.pin-note-editor-header .object-context-action:disabled{
+ --p2m-button-bg:var(--dialog-disabled-bg);--p2m-button-ink:var(--dialog-disabled-ink);
+ --p2m-button-border:var(--dialog-disabled-border);cursor:default;
+}
 .object-context-action:not(:disabled):active{
  --p2m-button-bg:#253a4b;--p2m-button-ink:#fff;--p2m-button-border:#253a4b;
 }

@@ -168,7 +168,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(state.noteStyles.fontSize,"16px",JSON.stringify(state));
      assert.ok(state.noteText.width>state.noteViewport.width*.5&&
        state.noteText.height>=70,JSON.stringify(state));
-     assert.equal(state.noteDoneColor,"rgb(255, 255, 255)",JSON.stringify(state));
+     assert.equal(state.noteDoneColor,"rgb(217, 239, 223)",JSON.stringify(state));
      if(state.noteViewport.width<=390)assert.ok(
        Math.abs(state.notePanel.width-state.noteViewport.width)<=1,
        JSON.stringify(state));
@@ -231,7 +231,7 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(await noteField.evaluate(el=>document.activeElement===el),false,
       "A saved geometry note opens without input focus");
      assert.equal(await page.locator("[data-test-object-panel] .object-editor-expand").count(),0);
-     await noteEditor.getByRole("button",{name:"Schließen",exact:true}).click();
+     await noteEditor.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
      assert.equal(await noteEditor.isHidden(),true);
      await page.evaluate(()=>window.__p2mDialogFixture.editor.close());
      // Regression from real iPhone screenshot: more than ten layers

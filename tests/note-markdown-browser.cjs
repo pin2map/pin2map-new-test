@@ -220,7 +220,8 @@ async function desktopCommands(page,field,panel){
  assert.equal(await field.textContent(),"");
  await paste(field,"","<link href='https://notes-assets.invalid/a'><img src='https://notes-assets.invalid/b'><b style='font-size:40px'>Sicher</b><script>alert(1)</script>");
  assert.equal(await field.textContent(),"Sicher");
- assert.equal(await field.locator("strong,img[src],script,link").count(),0);
+ assert.equal(await field.locator("strong").textContent(),"Sicher");
+ assert.equal(await field.locator("img[src],script,link,[style]").count(),0);
 
  await field.fill("Weg");
  await select(field,"p",0,3);
@@ -273,12 +274,12 @@ async function verify(browser,engine,width,height){
     assert.equal(await isEditing(field),true,type+" empty note focuses the editor");
     assert.equal(await field.evaluate(el=>el.contains(document.getSelection().anchorNode)&&document.getSelection().isCollapsed),true);
     if(type==="area"&&width===390)await mobileDateInput(page,field);
-    await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+    await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
     await page.evaluate(()=>window.noteFixture.editor.close());
     await geometry(page,type,sample);
     await compact.press("Enter");
     assert.equal(await isEditing(field),false,type+" filled note leaves the editor unfocused");
-    await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+    await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
     assert.equal(await noteValue(page),sample);
     assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
     await page.evaluate(()=>window.noteFixture.editor.close());
@@ -308,7 +309,7 @@ async function verify(browser,engine,width,height){
   assert.equal(await panel.getByRole("button",{name:"Fertig",exact:true}).count(),0);
   assert.equal(await panel.getByRole("button",{name:"Zeit",exact:true}).count(),0);
   assert.equal(await panel.getByRole("button",{name:"Datum",exact:true}).count(),0);
-  const closeBox=await panel.locator("header").getByRole("button",{name:"Schließen",exact:true}).boundingBox();
+  const closeBox=await panel.locator("header").getByRole("button",{name:"Speichern und schließen",exact:true}).boundingBox();
   assert.deepEqual([closeBox.width,closeBox.height],[42,42]);
   assert.equal(await field.locator("code").textContent(),"Code");
   assert.equal(await field.locator("hr").count(),1);
@@ -335,7 +336,7 @@ async function verify(browser,engine,width,height){
   }
 
   if(engine==="chromium"&&width===390)await verifyTouchLinkRelease(context,page,field,page.locator(".note-link-dialog"));
-  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
   assert.equal(await compact.evaluate(el=>document.activeElement===el),true);
   assert.equal(await noteValue(page),sample);
   assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
@@ -363,7 +364,7 @@ async function verify(browser,engine,width,height){
   await urlField.fill("obsidian://open?vault=Notizen");
   await linkDialog.getByRole("button",{name:"Bestätigen",exact:true}).click();
   assert.equal(await field.getByRole("link",{name:"Fett",exact:true}).getAttribute("href"),"obsidian://open?vault=Notizen");
-  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
   assert.match(await noteValue(page),/obsidian:\/\/open/);
   assert.match(await noteValue(page),/<script>window.badNote=true<\/script>/);
   assert.equal(await compact.getByRole("link",{name:"Fett",exact:true}).isVisible(),true);
@@ -378,7 +379,7 @@ async function verify(browser,engine,width,height){
    await field.locator("h2").click();
    await select(field,"h2",6,6);
    await page.keyboard.insertText(" "+type);
-   await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+   await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
    assert.match(await noteValue(page),new RegExp("^## Gipfel "+type));
   }
   if(width>=1000)await page.evaluate(()=>{
@@ -406,7 +407,7 @@ async function verify(browser,engine,width,height){
    assert.ok(box.y+box.height<=280&&panelHeight>280);
    await take(page,engine,width,"06-simulierte-Tastatur");
   }
-  await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+  await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();
   assert.deepEqual(network,[]);
   assert.deepEqual(errors,[]);
   console.log(engine,width,height,"Markdown in all geometry dialogs, toolbar dimensions",JSON.stringify(dimensions));

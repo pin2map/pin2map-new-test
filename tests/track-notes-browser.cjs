@@ -50,7 +50,7 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
    const notes=page.locator("#geometryMobileNoteEditor");
    await notes.waitFor();
    const text=notes.locator("#geometryNoteEditorText");
-   assert.equal(await notes.locator("header #geometryNoteEditorDone").getAttribute("aria-label"),"Schließen");
+   assert.equal(await notes.locator("header #geometryNoteEditorDone").getAttribute("aria-label"),"Speichern und schließen");
    assert.match(await text.textContent(),/\bkm\b/,"The import adds the track length to the note");
    assert.equal(await text.evaluate(node=>node===document.activeElement),false,
     "The imported track already has a note and opens without input focus");

@@ -47,18 +47,20 @@
     return JSON.stringify(part(node));
   }
 
-  function parse(note,noteLinks=[],owner="original"){
+  function parse(note,noteLinks=[],owner="original",clipboard=false){
     const source=String(note??"");
     const ranges=links.normalizeRanges(source,noteLinks);
     const slice=(a,b)=>source.slice(a,b);
     const sourceOf=node=>slice(node.from,node.to);
 
-    function textNodes(from,to,marks){
+    function textNodes(from,to,marks,indent){
       const nodes=[];
       const append=(a,b,styles)=>{
         const lines=slice(a,b).split(/\r\n?|\n/);
         lines.forEach((line,index)=>{
           if(index)nodes.push({type:"soft_break"});
+          if(indent&&(index||/[\r\n]/.test(source[a-1]||"")))
+            line=line.slice(Math.min(indent,/^ */.exec(line)[0].length));
           if(line)nodes.push(plain(line,styles));
         });
       };
@@ -75,19 +77,19 @@
       return nodes;
     }
 
-    function inline(from,to,children,marks=[]){
+    function inline(from,to,children,marks=[],indent=0){
       const result=[];
       let pos=from;
       for(const node of children){
         if(node.from<pos||node.to>to)continue;
-        result.push(...textNodes(pos,node.from,marks));
+        result.push(...textNodes(pos,node.from,marks,indent));
         const pieces=readChildren(node),first=pieces[0],last=pieces.at(-1);
         const raw=sourceOf(node);
         if(ranges.some(range=>range.start<=node.from&&range.end>=node.to)){
-          result.push(...textNodes(node.from,node.to,marks));
+          result.push(...textNodes(node.from,node.to,marks,indent));
         }else if(node.name==="StrongEmphasis"||node.name==="Emphasis"){
           const style=node.name==="StrongEmphasis"?"strong":"em";
-          result.push(...inline(first.to,last.from,pieces.slice(1,-1),[...marks,mark(style)]));
+          result.push(...inline(first.to,last.from,pieces.slice(1,-1),[...marks,mark(style)],indent));
         }else if(node.name==="InlineCode"){
           const value=codeText(slice(first.to,last.from));
           if(value)result.push(plain(value,[...marks,mark("code")]));
@@ -95,22 +97,22 @@
           const url=child(node,"URL"),title=child(node,"LinkTitle");
           const href=url&&linkValue(sourceOf(url).replace(/^<|>$/g,"").replace(/\\([()])/g,"$1"));
           if(href&&pieces[1]?.name==="LinkMark"&&!title){
-            result.push(...inline(first.to,pieces[1].from,pieces.slice(1),[...withoutLink(marks),link(href)]));
+            result.push(...inline(first.to,pieces[1].from,pieces.slice(1),[...withoutLink(marks),link(href)],indent));
           }else{
             // The closing bracket can follow emphasis children.
             const labelEnd=pieces.find(part=>part.name==="LinkMark"&&sourceOf(part)==="]");
             if(href&&labelEnd&&!title)
-              result.push(...inline(first.to,labelEnd.from,pieces,[...withoutLink(marks),link(href)]));
+              result.push(...inline(first.to,labelEnd.from,pieces,[...withoutLink(marks),link(href)],indent));
             else result.push(literal(raw));
           }
         }else if(node.name==="Escape")result.push(plain(raw.slice(1),marks));
         else if(node.name==="Entity"&&decodeEntity(raw)!==undefined)result.push(plain(decodeEntity(raw),marks));
         else if(node.name==="HardBreak")result.push({type:"soft_break"});
-        else if(node.name==="URL"||node.name==="Autolink")result.push(...textNodes(node.from,node.to,marks));
+        else if(node.name==="URL"||node.name==="Autolink")result.push(...textNodes(node.from,node.to,marks,indent));
         else result.push(literal(raw));
         pos=node.to;
       }
-      result.push(...textNodes(pos,to,marks));
+      result.push(...textNodes(pos,to,marks,indent));
       return result;
     }
 
@@ -125,25 +127,44 @@
 
     function list(node){
       const items=readChildren(node);
-      const supported=items.length>0&&items.every(item=>{
-        const children=readChildren(item);
-        return children.length<=2&&children[0]?.name==="ListMark"&&
-          (!children[1]||children[1].name==="Paragraph"&&!/[\r\n]/.test(sourceOf(children[1])));
-      });
-      if(!supported)return literal(sourceOf(node),"literal_block");
       const ordered=node.name==="OrderedList";
       let pos=node.from;
-      return {type:ordered?"ordered_list":"bullet_list",
-        ...(ordered?{attrs:{order:parseInt(sourceOf(child(items[0],"ListMark")),10)||1}}:{}),
-        content:items.map(item=>{
-          const block=child(item,"Paragraph");
-          const value={type:"list_item",content:[{type:"paragraph",
-            content:block?inline(block.from,block.to,readChildren(block)):[]}]};
-          const withSource=retain(value,item.from,item.to,slice(pos,item.from));
-          withSource.attrs.source.listType=ordered?"ordered_list":"bullet_list";
-          pos=item.to;
-          return withSource;
-        })};
+      const type=ordered?"ordered_list":"bullet_list";
+      const content=[];
+      for(const item of items){
+        const [marker,...paragraphs]=readChildren(item);
+        if(marker?.name!=="ListMark")return literal(sourceOf(node),"literal_block");
+        const gap=/^[ \t]+/.exec(slice(marker.to,item.to))?.[0].length??1;
+        const indent=marker.to-item.from+gap;
+        let current=[];
+        const emit=()=>{
+          const value={type:"list_item",content:current.length?current:[{type:"paragraph"}]};
+          if(clipboard)content.push(value);
+          else{
+            const retained=retain(value,item.from,item.to,slice(pos,item.from));
+            retained.attrs.source.listType=type;
+            content.push(retained);
+          }
+          current=[];
+        };
+        for(const block of paragraphs){
+          if(block.name==="Paragraph"){
+            // Lezer keeps the carriage return in a CRLF-terminated paragraph.
+            const end=block.to-Number(slice(block.to-1,block.to+1)==="\r\n");
+            current.push({type:"paragraph",content:inline(block.from,end,readChildren(block),[],indent)});
+          }
+          else if(clipboard&&(block.name==="BulletList"||block.name==="OrderedList")){
+            const nested=list(block);
+            if(nested.type==="literal_block")return literal(sourceOf(node),"literal_block");
+            if(current.length)emit();
+            content.push(...nested.content);
+          }else return literal(sourceOf(node),"literal_block");
+        }
+        if(current.length||!paragraphs.length)emit();
+        pos=item.to;
+      }
+      if(!content.length)return literal(sourceOf(node),"literal_block");
+      return {type,...(ordered?{attrs:{order:parseInt(sourceOf(child(items[0],"ListMark")),10)}}:{}),content};
     }
 
     function content(node){
@@ -177,7 +198,9 @@
         }
         continue;
       }
-      blocks.push(retain(content(node),node.from,node.to,slice(pos,node.from)));
+      const value=content(node);
+      blocks.push(clipboard&&["bullet_list","ordered_list"].includes(value.type)?
+        value:retain(value,node.from,node.to,slice(pos,node.from)));
       pos=node.to;
     }
     if(!blocks.length)blocks.push({type:"paragraph"});
@@ -188,6 +211,7 @@
   // original source. The range for a deliberately unlinked URL remains a
   // legacy suppression range in an edited section.
   const escapeText=value=>value.replace(/[\\`*_\[\]<>#!|~]/g,"\\$&")
+    .replace(/&(?=(?:#\d+|#x[0-9a-f]+|\w+);)/gi,"\\&")
     .replace(/^(\s*)([-+=])/gm,"$1\\$2")
     .replace(/^([ \t]*\d{1,9})([.)])(?=[ \t]|$)/gm,"$1\\$2")
     .replace(/^( {4,}|\t+)/gm,spaces=>[...spaces].map(c=>c===" "?"&#32;":"&#9;").join(""));
@@ -257,25 +281,34 @@
       }
       return false;
     }
-    function appendInline(content){
+    function appendInline(content,indent=""){
       for(const {text,suppress} of writeInline(content)){
-        if(text)add(text,suppress?[{start:0,end:text.length,href:null}]:[]);
+        if(text){
+          const value=indent?text.replaceAll("\n","\n"+indent):text;
+          add(value,suppress?[{start:0,end:value.length,href:null}]:[]);
+        }
       }
     }
     let previous=null;
     for(const block of doc.content||[]){
-      const simple=block.type==="paragraph"&&previous?.type==="paragraph";
-      const separator=previous?(simple?"\n":"\n\n"):"";
+      const separator=previous?"\n\n":"";
       if(!original(block,separator,true)){
         if(block.type==="bullet_list"||block.type==="ordered_list"){
-          const order=block.attrs?.order||1;
+          const order=block.attrs?.order??1;
+          const marker=block.content.find(item=>item.attrs?.source?.listType===block.type)
+            ?.attrs.source.raw.match(/^ {0,3}(?:\d{1,9})?([-*+.)])(?:[ \t]|$)/)?.[1];
           for(const [index,item] of (block.content||[]).entries()){
             if(original(item,index?"\n":"",false,block.type))continue;
-            add(block.type==="ordered_list"?(order+index)+". ":"- ");
-            appendInline(item.content?.[0]?.content);
+            const prefix=block.type==="ordered_list"?(order+index)+(marker||".")+" ":(marker||"-")+" ";
+            const indent=" ".repeat(prefix.length);
+            add(prefix);
+            for(const [index,paragraph] of (item.content||[]).entries()){
+              if(index)add("\n\n"+indent);
+              appendInline(paragraph.content,indent);
+            }
           }
         }else if(block.type==="literal_block")add(block.attrs.raw);
-        else if(block.type==="horizontal_rule")add("---");
+        else if(block.type==="horizontal_rule")add("***");
         else {
           if(block.type==="heading")add("## ");
           appendInline(block.content);

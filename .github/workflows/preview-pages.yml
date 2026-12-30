@@ -89,6 +89,7 @@ jobs:
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
+          node tests/note-markdown-package-browser.cjs
           node tests/paket1-focus-browser.cjs
           node tests/correction-dialog-browser.cjs
           node tests/search-preview-criteria-browser.cjs
@@ -749,6 +750,7 @@ jobs:
           node tests/post-v532-browser.cjs
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
+          node tests/note-markdown-package-browser.cjs
           node tests/paket1-focus-browser.cjs
           node tests/correction-dialog-browser.cjs
           node tests/search-preview-criteria-browser.cjs
