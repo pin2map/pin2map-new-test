@@ -1192,7 +1192,12 @@
     document,getElement:$,searchDomain:objectSearch,
     getProject:()=>state,getSpotlight:()=>notesMapView?null:objectSearchSpotlight,
     getMenu:()=>null,
-    render:()=>{renderMarkers();renderGeometry();},
+    render:()=>{
+      const view=objectSearchController.view;
+      if(notesMapView?.type==="pin")notesSpotlight?.setActive(!(view?.guided&&view.onlyHits));
+      renderMarkers();
+      renderGeometry();
+    },
     onFit:selected=>{
       liveGps?.pause();
       return fitVisibleProject.fit({project:selected,pinFilter,padding:[60,80],

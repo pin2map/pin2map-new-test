@@ -95,4 +95,6 @@ Die Suchkapsel behält ihre Geometrie und das eigene Lösch-X. Ihre Texteingabe 
 
 Geführte Suche und „Objekte anzeigen“ in der Schlagwortverwaltung nutzen dieselbe Karten-Suchvorschau. Die vorhandene Einstellung „Andere Objekte bei der Suche sichtbar lassen“ steuert allein die Darstellung. Bei ausgeschalteter Option werden ausschließlich Treffer gerendert. Sichtbare Ebenen, „inkl. unsichtbare“, Text und UND-Schlagwörter bestimmen weiterhin den jeweiligen Suchumfang. Der Verwaltungs-Einstieg umfasst alle zugeordneten Objekte, einschließlich ausgeblendeter Ebenen.
 
+Ab v540 hat die reine Trefferansicht auch bei einem laufenden Kartenbesuch aus der Notizübersicht Vorrang. Die vorübergehende Hervorhebung und Auswahl der Notizübersicht werden für die Vorschau ausgesetzt. Die Rückkehr zur Notizübersicht bleibt möglich.
+
 Die aktive Vorschau hält die echte Textabfrage und die stabilen Schlagwort-IDs zusammen. Die Suchleiste zeigt die aufgelösten Namen in einer separaten Anzeige. Beim erneuten Öffnen stehen der echte Suchtext und die ausgewählten Chips zur Verfügung. Beim Verwerfen, Behalten oder bestätigten Verschieben endet die Vorschau. Die Kriterienanzeige führt keine Providerabfrage aus und wird nicht gespeichert.

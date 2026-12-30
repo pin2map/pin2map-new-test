@@ -22,7 +22,7 @@
     renderGeometry(){
       if(typeof this.mapPort.renderProjectGeometry!=="function")return;
       const project=this.getProject(),view=this.getSearchView(),mode=this.getMapObjectMode();
-      const visit=this.getNoteMapView();
+      const visit=view?.guided&&view.onlyHits?null:this.getNoteMapView();
       const layers=new Map(project.layers.map(layer=>[layer.id,layer]));
       const revealed=this.getRevealedIds();
       const isMatch=(type,id,layerId)=>{
@@ -79,7 +79,7 @@
           }
         }
       }
-      const visit=this.getNoteMapView();
+      const visit=view?.guided&&onlyHits?null:this.getNoteMapView();
       let displayed=visible;
       if(visit?.type==="pin"){
         displayed=visible.filter(pin=>!visit.hiddenPins.has(pin.id));

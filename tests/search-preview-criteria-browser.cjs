@@ -26,7 +26,7 @@ async function seed(page){
    ]){
     const id=prefix+kind,name=prefix+" "+kind,lat=49+index*.014+j*.002,lng=8+index*.026;
     const value={id,name,kind,lat,lng,layerId,tagIds};
-    if(kind==="pin")project.pins.push(value);
+    if(kind==="pin")project.pins.push({...value,note:"Notiz zu "+name});
     else if(kind==="area"||kind==="lake"){
      value.geometry={type:"Polygon",coordinates:[[[lng,lat],[lng+.004,lat],[lng+.004,lat+.008],[lng,lat+.008],[lng,lat]]]};
      project.areas.push(value);
@@ -185,6 +185,22 @@ async function run(context,engine,width,height){
   assert.equal(await panel.getByRole("checkbox",{name:"inkl. unsichtbare"}).isChecked(),true);
   if(await hint.count())assert.equal(await panel.locator(".guided-selected button").count(),1);
   await page.keyboard.press("Escape");
+  await found(regular);
+  await page.locator("#transferExportButton").click();
+  await page.getByLabel("Pin-Notizen",{exact:true}).check();
+  await page.locator("#transferExport").click();
+  await page.locator("#pinNotesExport .notes-object-link").filter({hasText:"Kontext pin"}).click();
+  await page.locator("#closePin").click();
+  const noteSpotlight=page.locator(".p2m-notes-spotlight");
+  assert.equal(await noteSpotlight.isVisible(),true);
+  await begin();await all.click();
+  await found(matchNames);
+  assert.equal(await noteSpotlight.isHidden(),true);
+  await page.getByRole("button",{name:"Suchansicht verwerfen"}).click();
+  assert.equal(await noteSpotlight.isVisible(),true);
+  await page.locator("#notesMapReturnButton").click();
+  assert.equal(await page.locator("#pinNotesExport").isVisible(),true);
+  assert.equal(await noteSpotlight.isHidden(),true);
   await found(regular);
   assert.deepEqual(provider,[]);
   assert.deepEqual(failures,[]);

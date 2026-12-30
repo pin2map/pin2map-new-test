@@ -18,11 +18,11 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
-## v539 · Kombiniertes Korrektur- und Suchpaket
+## v540 · Kombiniertes Korrektur- und Suchpaket
 
 Ausgangspunkt ist der technisch veröffentlichte Anwendungscommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1`, Branch-Stand `fe68380fc0fe838caa6640552235a311193a9476`. Der Auftraggeber hat die Hyperlink-Bearbeitung in v538 persönlich abgenommen. Gegenbefunde bestehen beim fehlenden Schreibfokus leerer Notizen, bei mobilen Datumskürzeln, bei der Erreichbarkeit beider Schlagwortdialoge über der Tastatur, beim Kontexttitel und bei der eckigen Innenkontur im allgemeinen Anlegedialog. Damit bleibt die persönliche Abnahme von Paket 1 teilweise offen.
 
-Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Technische Abnahme und physische Geräteprüfung werden separat dokumentiert. K04, K05 und K12 bleiben dem späteren Markdown-Paket vorbehalten.
+Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Der Zwischenstand v539 erlaubte einem zuvor aus der Notizübersicht geöffneten Objekt, trotz Trefferfilter sichtbar zu bleiben. v540 setzt seine temporäre Hervorhebung für die Dauer des Filters aus und erhält die Rückkehr zur Notizübersicht. Technische Abnahme und physische Geräteprüfung werden separat dokumentiert. K04, K05 und K12 bleiben dem späteren Markdown-Paket vorbehalten.
 
 
 ## v538 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
