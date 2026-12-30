@@ -86,6 +86,7 @@
       input.setAttribute("aria-label","Name des Schlagworts");
       input.addEventListener("click",()=>input.select(),{once:true});
       const name=this.element("label");
+      name.className="focus-field";
       name.append(input,this.icons.svg("pencil-line",this.doc));
       const form=this.element("form");
       const confirm=this.confirmButton("Speichern",()=>form.requestSubmit());
@@ -106,7 +107,7 @@
         header.querySelector("h2").classList.add("sr-only");
         header.insertBefore(form,header.querySelector(".close"));
       }else dialog.append(form);
-      if(!tag){input.focus();input.select();return;}
+      if(!tag){input.focus({preventScroll:true});input.select();return;}
       if(tag.count)dialog.append(this.button(tag.count+" Objekte anzeigen",()=>{
         dialog.close();this.onShow(tag.id);
       },"map"));

@@ -83,7 +83,8 @@ test("Favorites and Layers both derive all UI behavior from one shared list core
  assert.match(read("ui/list-dialog-core.js"),/bindFilter\(\)/);
  assert.match(read("ui/list-dialog-core.js"),/actionEditor\(/);
  assert.match(read("ui/list-dialog-core.js"),/finishRender\(/);
- assert.match(read("ui/list-dialog-core.js"),/visualViewport/);
+ assert.match(read("ui/list-dialog-core.js"),/Pin2MapDialogViewport/);
+ assert.doesNotMatch(read("ui/list-dialog-core.js"),/visualViewport/);
 });
 test("filter resets without hiding default entries or losing user focus",()=>{
  const names=[{name:"Arbeit",date:"11.11.2026"},{name:"Bahnhöfe",date:"12.11.2026"}];

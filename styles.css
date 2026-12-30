@@ -684,8 +684,10 @@ body.pin-relocation-picking #map .leaflet-interactive{
 }
 /* Only when a mobile keyboard takes available height from the PIN NAME.
    The footer remains reachable without moving the underlying map pin. */
-#pinPanel.pin-keyboard-mode{overscroll-behavior:contain}
-#pinPanel.pin-keyboard-mode .pin-actions{
+:root[data-dialog-viewport] #app .object-editor.object-keyboard-mode{
+ max-height:var(--object-keyboard-height);overflow-y:auto;overscroll-behavior:contain;
+}
+:root[data-dialog-viewport] #app .object-editor.object-keyboard-mode .object-editor-actions{
   position:sticky;bottom:0;z-index:2;padding:7px 0 0;
   background:#fff;
 }
@@ -2387,7 +2389,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
  /* Settings panel is directly under the top-left Settings launcher. */
  left:var(--p2m-top-corner-inset,12px);
  right:auto;
- top:calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px))!important;
+ top:max(calc(var(--p2m-top-corner-offset) + var(--p2m-map-circle-size) + 8px + env(safe-area-inset-top,0px)),var(--dialog-viewport-top,0px) + 8px)!important;
 }
 
 /* v232 – NON-NEGOTIABLE: dialogs always paint ABOVE every map launcher.
@@ -3613,8 +3615,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 .note-link-field a{color:#1760a8;text-decoration:underline;cursor:pointer}
 .note-link-dialog{
  box-sizing:border-box;width:min(360px,calc(100vw - 28px));max-width:none;
- max-height:min(calc(100dvh - 24px),var(--note-link-max-height,100dvh));
- translate:0 var(--note-link-shift,0px);
+ max-height:calc(100dvh - 24px);
  border:1px solid #bdcbd9;border-radius:12px;padding:12px;overflow:auto;
 }
 .note-link-dialog header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
@@ -3710,7 +3711,9 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 .project-tag-dialog[open]{display:flex;flex-direction:column;overflow:auto}
 .project-tag-dialog header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
-.project-tag-dialog h2{margin:0;}
+.project-tag-dialog h2{margin:0;min-width:0;overflow-wrap:anywhere;display:-webkit-box;
+ -webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.project-tag-dialog header button{flex:none}
 
 .project-tag-dialog .project-tag-picker{
  position:static;box-shadow:none;border:0;border-radius:0;padding:0;overflow:visible;
@@ -4427,4 +4430,67 @@ button:focus-visible{--control-focus-ink:currentColor}
 #layerMergeDialog .layer-target-form .layer-target-create{
  min-height:42px;padding:4px 0;border:0;background:transparent;
  color:#1764bf;font-size:var(--ui-label-size);font-weight:700;
+}
+
+
+/* Native modal centering uses the layout viewport. Use the same centering
+   within the visible rectangle while the keyboard or browser overlay is up. */
+:root[data-dialog-viewport]{
+ --dialog-visible-top:max(var(--dialog-viewport-top),env(safe-area-inset-top,0px));
+ --dialog-visible-bottom:max(var(--dialog-viewport-bottomInset),env(safe-area-inset-bottom,0px));
+ --dialog-visible-left:max(var(--dialog-viewport-left),env(safe-area-inset-left,0px));
+ --dialog-visible-right:max(var(--dialog-viewport-rightInset),env(safe-area-inset-right,0px));
+ --dialog-visible-height:max(0px,calc(100% - var(--dialog-visible-top) - var(--dialog-visible-bottom) - 16px));
+}
+:root[data-dialog-viewport] dialog:modal:not(#transferPanel,#pinNotesExport){
+ position:fixed;box-sizing:border-box;
+ inset:calc(var(--dialog-visible-top) + 8px) calc(var(--dialog-visible-right) + 8px)
+       calc(var(--dialog-visible-bottom) + 8px) calc(var(--dialog-visible-left) + 8px);
+ margin:auto;max-block-size:var(--dialog-visible-height);
+ max-inline-size:calc(100% - var(--dialog-visible-left) - var(--dialog-visible-right) - 16px);
+ overscroll-behavior:contain;
+}
+:root[data-dialog-viewport] .pin-note-editor.is-viewport-constrained{
+ inset:calc(var(--dialog-visible-top) + 8px) calc(var(--dialog-visible-right) + 8px)
+       calc(var(--dialog-visible-bottom) + 8px) calc(var(--dialog-visible-left) + 8px);
+ margin:auto;transform:none;max-height:var(--dialog-visible-height);
+ max-width:calc(100% - var(--dialog-visible-left) - var(--dialog-visible-right) - 16px);
+}
+:root[data-dialog-viewport] .project-tag-dialog{
+ padding:12px 16px;box-sizing:border-box;overflow:auto;
+}
+:root[data-dialog-viewport] .project-tag-dialog header{flex:none}
+:root[data-dialog-viewport] .project-tag-dialog .project-tag-picker{
+ display:flex;flex-direction:column;min-height:0;overflow:visible;
+}
+:root[data-dialog-viewport] .project-tag-dialog .project-tag-picker > :not(.project-tag-list){flex:none}
+:root[data-dialog-viewport] .project-tag-dialog .project-tag-list{flex:0 1 auto;min-height:22px}
+:root[data-dialog-viewport] #projectTagAction:modal:has(.project-tag-merge-list){
+ display:flex;flex-direction:column;
+}
+:root[data-dialog-viewport] #projectTagAction:modal:has(.project-tag-merge-list) > :not(.project-tag-merge-list){flex:none}
+:root[data-dialog-viewport] #projectTagAction:modal .project-tag-merge-list{min-height:22px;overscroll-behavior:contain}
+:root[data-dialog-viewport="short"] .project-tag-dialog{padding:8px 12px}
+:root[data-dialog-viewport="short"] .project-tag-dialog header{margin-block-end:4px}
+:root[data-dialog-viewport] #quickMapRouteTarget:modal{
+ display:flex;flex-direction:column;
+}
+:root[data-dialog-viewport] #quickMapRouteTarget:modal > :not(#quickMapRoutePins){flex:none}
+:root[data-dialog-viewport] #quickMapRoutePins{min-height:22px;overscroll-behavior:contain}
+:root[data-dialog-viewport] #app .topbar:has(#searchInput[aria-expanded=true]:focus){
+ top:max(calc(7px + env(safe-area-inset-top,0px)),calc(var(--dialog-visible-top) + 4px));
+}
+#app #searchForm .guided-criteria{
+ position:absolute;inset-inline:11px 39px;top:50%;transform:translateY(-50%);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;
+ color:#566575;font:400 var(--ui-input-size) system-ui,-apple-system,sans-serif;
+}
+#app #searchForm .guided-criteria[hidden]{display:none}
+#app #searchForm.has-guided-criteria #searchInput:not(:focus){color:transparent}
+#app #searchForm.has-guided-criteria #searchInput::placeholder{color:transparent}
+:root[data-dialog-viewport] #app #carRoutePanel.transit-route-active:has(.transit-controls :focus){
+ bottom:calc(var(--dialog-visible-bottom) + 8px);max-height:var(--dialog-visible-height);
+}
+:root[data-dialog-viewport] #app #carRoutePanel:has(.transit-controls :focus) .car-route-head{
+ position:sticky;top:0;z-index:2;background:#fff;
 }

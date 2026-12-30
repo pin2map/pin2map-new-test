@@ -222,3 +222,17 @@ assert.doesNotMatch(app,/const recentlyCreated=new Map\(\)/);
 assert.match(recentObjectFlash,/if\(this\.entries\.get\(key\)!==deadline\)return/);
 assert.ok(source("index.html").includes('src="./ui/recent-object-flash.js"'));
 assert.ok(source("sw.js").includes('"./ui/recent-object-flash.js"'));
+
+const dialogViewportOwners=[
+ "ui/pin-note-editor.js","ui/guided-search.js","ui/list-dialog-core.js",
+ "ui/settings-tabs-controller.js","ui/project-tag-picker.js","ui/pin-panel-positioner.js","ui/search-results.js",
+ "ui/pin-layer-picker.js","ui/pin-navigation.js","ui/temporary-layer-picker.js",
+ "ui/geometry-editor.js","ui/project-transfer-controller.js","ui/pin-notes-export.js"
+];
+for(const filename of dialogViewportOwners){
+ const content=source(filename);
+ assert.match(content,/Pin2MapDialogViewport/,filename);
+ assert.doesNotMatch(content,/\.visualViewport\b/,filename+" must use the shared visible rectangle");
+}
+assert.match(source("index.html"),/src="\.\/ui\/dialog-viewport\.js"[\s\S]+src="\.\/ui\/list-dialog-core\.js"/);
+assert.match(source("sw.js"),/"\.\/ui\/dialog-viewport\.js"/);

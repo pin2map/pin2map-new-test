@@ -11,6 +11,10 @@
    this.externalActions=this.element("div","guided-external");
    panel.replaceChildren(this.externalActions,this.head,this.body);
    form.addEventListener("submit",()=>this.end(true,{retainInput:true}),true);
+   this.criteriaLabel=this.element("span","guided-criteria");
+   this.criteriaLabel.id="guidedSearchCriteria";
+   this.criteriaLabel.hidden=true;
+   form.append(this.criteriaLabel);
    this.clearLabel=this.clearButton.getAttribute("aria-label");
    this.clearTitle=this.clearButton.title;
    this.clearButton.addEventListener("click",event=>{
@@ -42,10 +46,7 @@
     if(this.open&&!panel.contains(event.target)&&!form.contains(event.target)&&!event.target.closest?.("#map"))this.close();
    });
    doc.addEventListener("keydown",event=>this.key(event),true);
-   for(const target of [doc.defaultView,doc.defaultView.visualViewport]){
-    target?.addEventListener("resize",()=>this.position());
-   }
-   doc.defaultView.visualViewport?.addEventListener("scroll",()=>this.position());
+   this.viewport=root.Pin2MapDialogViewport?.for(doc);
   }
   element(tag,cls,label){
    const el=this.doc.createElement(tag);
@@ -72,7 +73,14 @@
    if(this.open)return;
    this.beforeOpen(this.input);
    this.origin??=this.capture();
+   if(this.criteria){
+    this.ids=[...this.criteria.tagIds];
+    this.input.value=this.criteria.query;
+    this.scopeOverride=this.criteria.scopeOverride;
+   }
    this.open=true;
+   this.updateCriteria();
+   this.finishViewport=this.viewport?.watch(bounds=>this.position(bounds));
    this.clearButton.setAttribute("aria-label","Suche abbrechen");
    this.clearButton.title="Suche abbrechen";
    this.panel.classList.remove("hidden");
@@ -82,8 +90,10 @@
   close(){
    if(this.open)this.scroll=this.body.scrollTop;
    this.open=false;
+   this.finishViewport?.();this.finishViewport=null;
    this.panel.classList.add("hidden");
    this.input.setAttribute("aria-expanded","false");
+   this.updateCriteria();
    this.input.blur();
   }
   showTag(id){
@@ -93,6 +103,8 @@
    const matches=find();
    if(!matches.length)return;
    this.origin=this.capture();
+   this.ids=[id];
+   this.scopeOverride=true;
    this.preview(matches,find);
   }
   exitSearchMode(){this.end(true);}
@@ -100,17 +112,17 @@
    this.level=null;this.scroll=0;
    if(this.open)this.render();else this.show();
   }
-  position(){
-   if(!this.open)return;
-   const box=this.form.getBoundingClientRect(),win=this.doc.defaultView,vp=win.visualViewport;
-   const width=vp?.width||win.innerWidth,left=vp?.offsetLeft||0;
-   const top=Math.max(box.bottom+6,(vp?.offsetTop||0)+4);
+  position(bounds=this.viewport?.bounds()){
+   if(!this.open||!bounds)return;
+   const box=this.form.getBoundingClientRect();
+   const {width,left,top:visibleTop,bottom}=bounds;
+   const top=Math.max(box.bottom+6,visibleTop+4);
    const compact=width<=480;
    this.panel.dataset.compact=String(compact);
    this.panel.style.left=(compact?left+4:box.left)+"px";
    this.panel.style.top=top+"px";
    this.panel.style.width=(compact?width-8:box.width)+"px";
-   const space=Math.max(0,(vp?.offsetTop||0)+(vp?.height||win.innerHeight)-top-6);
+   const space=Math.max(0,bottom-top-6);
    this.panel.style.maxHeight=Math.min(compact?space:410,space)+"px";
    this.panel.style.height=compact?space+"px":"";
   }
@@ -147,6 +159,7 @@
   }
   end(keep,{retainInput=false}={}){
    const {origin,previewing}=this;
+   this.criteria=null;
    this.close();this.origin=null;this.previewing=false;
    this.ids=[];this.level=null;this.scroll=0;this.scopeOverride=undefined;
    this.actions?.classList.add("hidden");
@@ -158,10 +171,24 @@
   }
   preview(matches,refresh){
    if(!matches.length)return;
+   this.criteria={query:this.input.value.trim(),tagIds:[...this.ids],scopeOverride:this.scopeOverride};
    this.close();this.previewing=true;
    this.actions.classList.remove("hidden");
    this.moveButton.hidden=!this.onMoveMatches;
    this.onPreview(matches,refresh);
+  }
+  updateCriteria(){
+   const selected=this.criteria?.tagIds;
+   const names=selected?.length?(this.getProject().tags||[])
+    .filter(tag=>selected.includes(tag.id)).map(tag=>tag.name):[];
+   const visible=!this.open&&names.length>0;
+   this.criteriaLabel.hidden=!visible;
+   this.form.classList.toggle("has-guided-criteria",visible);
+   this.criteriaLabel.textContent=visible?
+    [this.criteria.query,"Tags: "+names.join(", ")].filter(Boolean).join(" · "):"";
+   this.criteriaLabel.title=this.criteriaLabel.textContent;
+   if(visible)this.input.setAttribute("aria-describedby",this.criteriaLabel.id);
+   else this.input.removeAttribute("aria-describedby");
   }
   go(level,{restoreFocus=true}={}){
    const previous=this.level;

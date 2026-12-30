@@ -34,10 +34,7 @@
       };
       this.window=document.defaultView;
       this.touchLayout=this.window.matchMedia("(pointer:coarse),(max-width:700px)");
-      this.viewport=this.window.visualViewport;
-      const resize=()=>this.layout();
-      this.viewport?.addEventListener("resize",resize);
-      this.viewport?.addEventListener("scroll",resize);
+      this.viewport=root.Pin2MapDialogViewport?.for(document);
       for(const [id,icon] of [["pinNotesExportCopy","clipboard-list"],["pinNotesExportSave","file-text"]])
         getElement(id).prepend(icons.svg(icon,document));
       this.dialog.addEventListener("cancel",event=>{event.preventDefault();this.finish();});
@@ -64,15 +61,15 @@
       getElement("pinNotesExportObsidian").onclick=()=>void this.send();
       getElement("pinNotesExportDone").onclick=()=>this.finish();
     }
-    layout(){
-      if(!this.dialog.open||!this.viewport)return;
-      const {pageTop,pageLeft,offsetTop,offsetLeft,height,width}=this.viewport;
+    layout(bounds=this.viewport?.bounds()){
+      if(!this.dialog.open||!bounds)return;
+      const {pageTop,pageLeft,top,left,height,width,reduced}=bounds;
       const touch=Boolean(this.fixedSurface)||this.touchLayout.matches;
       const field=this.document.activeElement;
       const editing=this.rows?.has(field);
-      const keyboard=touch&&this.window.innerHeight-height>90;
+      const keyboard=touch&&reduced;
       this.dialog.classList.toggle("notes-keyboard-visible",keyboard);
-      for(const [key,value] of Object.entries({top:touch?offsetTop:pageTop,left:touch?offsetLeft:pageLeft,height,width}))
+      for(const [key,value] of Object.entries({top:touch?top:pageTop,left:touch?left:pageLeft,height,width}))
         this.dialog.style.setProperty("--notes-view-"+key,(value||0)+"px");
       if(!touch||!editing)return;
       this.window.cancelAnimationFrame(this.editFrame);
@@ -145,7 +142,8 @@
         this.fixedSurface.inert=true;
         this.dialog.setAttribute("open","");
       }else this.dialog.showModal();
-      this.layout();
+      this.finishViewport?.();
+      this.finishViewport=this.viewport?.watch(bounds=>this.layout(bounds));
       this.fitFields?.();
       if(!this.fixedSurface)focus?.focus({preventScroll:true});
       this.list.scrollTop=scrollTop;
@@ -199,6 +197,8 @@
       return markdown&&content?"\n"+content+"\n\n":content;
     }
     closeSurface(){
+      this.finishViewport?.();this.finishViewport=null;
+      this.window.cancelAnimationFrame(this.editFrame);
       if(!this.fixedSurface){this.dialog.close();return;}
       const active=this.document.activeElement;
       if(this.dialog.contains(active))active.blur();

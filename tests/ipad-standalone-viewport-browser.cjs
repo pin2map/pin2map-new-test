@@ -56,9 +56,8 @@ async function check(browser,type){
   await editor.waitFor();
   assert.equal(await inlineNote.getAttribute("data-received-editable-focus"),null);
   const externalNote=editor.locator("#pinNoteEditorText");
-  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),false);
-  await externalNote.tap();
-  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true);
+  assert.equal(await externalNote.evaluate(node=>node===document.activeElement),true,
+    "The first touch on an empty note opens a focused editor");
   await externalNote.fill("iPad-Notiz");
   const setHeight=height=>page.evaluate(value=>{
    Object.defineProperty(visualViewport,"height",{configurable:true,value});

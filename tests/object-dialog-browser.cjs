@@ -226,7 +226,8 @@ const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
      assert.equal(await noteEditor.locator(".note-format-toolbar").isVisible(),true);
      const noteField=noteEditor.locator("#geometryNoteEditorText");
      assert.equal(await noteField.getAttribute("contenteditable"),"true");
-     assert.equal(await noteField.evaluate(el=>document.activeElement===el),false);
+     assert.equal(await noteField.evaluate(el=>document.activeElement===el),true,
+      "An empty geometry note opens with input focus");
      assert.equal(await page.locator("[data-test-object-panel] .object-editor-expand").count(),0);
      await noteEditor.getByRole("button",{name:"Schließen",exact:true}).click();
      assert.equal(await noteEditor.isHidden(),true);

@@ -59,6 +59,7 @@
         this.start(null);
         this.closeMergeDialog();
         this.open=false;this.mergeMode=false;
+        this.stopViewport();
         this.selectedIds.clear();
         this.el("layersButton")?.setAttribute("aria-expanded","false");
         this.el("layersButton")?.setAttribute("aria-pressed","false");
@@ -70,6 +71,7 @@
   }
   show(){
    this.open=true;this.mode=null;this.index=null;
+   this.watchViewport();
    this.mergeMode=false;this.selectedIds.clear();
    this.resetVisibilityCycle();
    this.el("layersPanel").classList.remove("hidden");
@@ -83,6 +85,7 @@
    this.start(null);
    this.closeMergeDialog();
    this.open=false;this.mode=null;this.index=null;this.mergeMode=false;
+   this.stopViewport();
    this.el("layersPanel").classList.add("hidden");
    this.el("layersButton")?.setAttribute("aria-expanded","false");
    this.el("layersButton")?.setAttribute("aria-pressed","false");

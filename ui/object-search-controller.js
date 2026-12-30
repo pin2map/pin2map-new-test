@@ -52,7 +52,7 @@
       // Editing a result must not move the viewport.
     }
     updateGuidedMatches(matches){
-      this.view={...this.view,matches,ids:new Set(matches.map(hit=>hit.type+":"+hit.id))};
+      Object.assign(this.view,{matches,ids:new Set(matches.map(hit=>hit.type+":"+hit.id))});
       this.doc.body.classList.toggle("object-search-active",matches.length>0);
       this.render();
       this.spotlight()?.setActive(matches.length>0&&!this.view.onlyHits);

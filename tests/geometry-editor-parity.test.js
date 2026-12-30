@@ -8,6 +8,8 @@ require("../ui/pin-note-editor.js");
 globalThis.Pin2MapNoteRichText=class{
   constructor(field,{onChange}){this.field=field;this.onChange=onChange;}
   setContent(note){this.field.textContent=note;}
+  isEmpty(){return !this.field.textContent;}
+  focus(){this.field.focus();}
   insertText(note){this.onChange(note,[]);}
   active(){return false;}
 };
@@ -102,6 +104,7 @@ test("area enlarged notes reuse the mobile pin note editor and save on change",(
   const {editor,item}=fixture();
   editor.notesInput.listeners.keydown({target:editor.notesInput,key:"Enter",preventDefault(){}});
   assert.equal(editor.noteEditor.open,true);
+  assert.equal(editor.noteNodes.pinNoteEditorText.focused,true);
   assert.equal(editor.noteNodes.pinNoteEditorTitle.textContent,"Lüttich");
   editor.noteEditor.surface.insertText("Flächennotiz");
   assert.equal(item.note,"Flächennotiz");

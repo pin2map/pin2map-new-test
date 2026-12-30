@@ -51,11 +51,10 @@
    if(!this.open)return;
    const panel=this.el("pinPanel");
    const bounds=panel.getBoundingClientRect();
-   const win=this.doc.defaultView,vv=win.visualViewport;
+   const win=this.doc.defaultView;
    const box=root.Pin2MapObjectDialogCore.layerMenuLayout({
     panel:bounds,trigger:this.trigger.getBoundingClientRect(),
-    viewport:{left:vv?.offsetLeft||0,top:vv?.offsetTop||0,
-     width:vv?.width||win.innerWidth,height:vv?.height||win.innerHeight},
+    viewport:this.viewport?.bounds()||{left:0,top:0,width:win.innerWidth,height:win.innerHeight},
     contained:true,visibleRows:20,
     header:panel.querySelector(".pin-editor-head").getBoundingClientRect(),
     footer:panel.querySelector(".pin-actions").getBoundingClientRect()
@@ -65,6 +64,7 @@
   }
   close(){
    this.open=false;this.menu.classList.add("hidden");
+   this.finishViewport?.();this.finishViewport=null;
    this.trigger.setAttribute("aria-expanded","false");
   }
   toggle(){
@@ -72,7 +72,8 @@
    if(this.open){this.close();return;}
    this.open=true;this.menu.classList.remove("hidden");
    this.trigger.setAttribute("aria-expanded","true");
-   this.position();
+   this.finishViewport=this.viewport?.watch(()=>this.position());
+   if(!this.viewport)this.position();
   }
   choose(mode){
    const pin=this.getPin();
@@ -93,7 +94,7 @@
    this.doc.addEventListener("keydown",event=>{
     if(event.key==="Escape"&&this.open&&!this.el("quickMapRouteTarget").open){event.preventDefault();this.close();this.trigger.focus();}
    });
-   this.doc.defaultView?.addEventListener?.("resize",()=>this.position());
+   this.viewport=root.Pin2MapDialogViewport?.for(this.doc);
   }
  }
  root.Pin2MapPinNavigation=PinNavigation;

@@ -15,14 +15,14 @@
         document.body.append(panel);
       }
       this.pending=null;this.busy=false;this.readGeneration=0;
-      this.viewport=document.defaultView?.visualViewport;
-      this.layoutExport=()=>{
-        if(!this.exportOpen||!this.viewport)return;
+      this.viewport=root.Pin2MapDialogViewport?.for(document);
+      this.layoutExport=(bounds=this.viewport?.bounds())=>{
+        if(!this.exportOpen||!bounds)return;
         const style=this.el("transferPanel").style;
-        style.setProperty("--transfer-view-x",(this.frame?this.viewport.offsetLeft:this.viewport.pageLeft)+"px");
-        style.setProperty("--transfer-view-y",(this.frame?this.viewport.offsetTop:this.viewport.pageTop)+"px");
-        style.setProperty("--transfer-view-width",this.viewport.width+"px");
-        style.setProperty("--transfer-view-height",this.viewport.height+"px");
+        style.setProperty("--transfer-view-x",(this.frame?bounds.left:bounds.pageLeft)+"px");
+        style.setProperty("--transfer-view-y",(this.frame?bounds.top:bounds.pageTop)+"px");
+        style.setProperty("--transfer-view-width",bounds.width+"px");
+        style.setProperty("--transfer-view-height",bounds.height+"px");
       };
     }
     el(id){return this.getElement(id);}
@@ -49,6 +49,7 @@
       this.el(focus).focus({preventScroll:true});
     }
     close(){
+      this.finishViewport?.();this.finishViewport=null;
       const panel=this.el("transferPanel");
       if(panel.open){
         if(this.frame){
@@ -81,6 +82,7 @@
       this.el(mode==="export"?"transferExportButton":"transferButton").setAttribute("aria-expanded","true");
       if(mode==="export")this.showExport();
       else this.showImport();
+      this.finishViewport??=this.viewport?.watch(this.layoutExport);
     }
     showImport(){
       this.pending=null;
@@ -385,8 +387,6 @@
       }finally{this.busy=false;}
     }
     bind(){
-      this.viewport?.addEventListener("resize",this.layoutExport);
-      this.viewport?.addEventListener("scroll",this.layoutExport);
       this.el("transferButton").addEventListener("click",()=>this.open("import"));
       this.el("transferExportButton").addEventListener("click",()=>this.open("export"));
       this.el("transferClose").addEventListener("click",()=>this.close());

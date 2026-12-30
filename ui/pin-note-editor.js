@@ -14,9 +14,7 @@
       this.el=getElement;this.document=doc;this.onChange=onChange;this.onClose=onClose;
       this.inline=inline;this.icons=icons;
       this.open=false;this.desktop=false;this.note="";this.noteLinks=[];
-      if(inline)return;
-      const vv=doc.defaultView?.visualViewport;
-      for(const type of ["resize","scroll"])vv?.addEventListener(type,()=>this.layoutViewport());
+      if(!inline)this.viewport=root.Pin2MapDialogViewport?.for(doc);
     }
     static bindInline(field,doc){
       return new PinNoteEditor({getElement:()=>field,document:doc,onChange:()=>{},onClose:()=>{},inline:true});
@@ -149,28 +147,26 @@
       });
       dialog.addEventListener("close",()=>{dialog.remove();this.linkDialog=null;},{once:true});
       dialog.append(header,form);this.el("pinMobileNoteEditor").append(dialog);
-      controls.href.autofocus=true;dialog.showModal();this.layoutViewport();
+      controls.href.autofocus=true;dialog.showModal();
     }
-    layoutViewport(){
-      if(!this.open||this.desktop)return;
+    layoutViewport(bounds){
       const node=this.el("pinMobileNoteEditor"),win=this.document.defaultView;
-      const vv=win?.visualViewport;
-      if(!vv)return;
-      const keyboard=win.innerHeight-vv.height>90;
-      if(this.linkDialog?.open){
-        this.linkDialog.style.setProperty("--note-link-max-height",Math.max(0,vv.height-20)+"px");
-        this.linkDialog.style.setProperty("--note-link-shift",((vv.height-win.innerHeight)/2+vv.offsetTop)+"px");
+      const {top,left,width,height,reduced}=bounds;
+      if(this.desktop){
+        node.classList.toggle("is-viewport-constrained",reduced);
+        return;
       }
+      const keyboard=reduced;
       node.classList.toggle("is-keyboard-visible",keyboard);
-      node.classList.toggle("is-tablet-keyboard",keyboard&&vv.width>=700);
-      node.classList.toggle("is-short-keyboard",keyboard&&vv.height<240);
-      if(this.viewportHeight!==vv.height){
-        this.viewportHeight=vv.height;
+      node.classList.toggle("is-tablet-keyboard",keyboard&&width>=700);
+      node.classList.toggle("is-short-keyboard",keyboard&&height<240);
+      if(this.viewportHeight!==height){
+        this.viewportHeight=height;
         if(keyboard&&this.document.activeElement===this.el("pinNoteEditorText"))
           win.requestAnimationFrame(()=>{if(this.open)this.surface?.keepCaretVisible();});
       }
-      node.style.top=(vv.offsetTop||0)+"px";node.style.height=vv.height+"px";node.style.bottom="auto";
-      node.style.left=(vv.offsetLeft||0)+"px";node.style.width=vv.width+"px";
+      node.style.top=top+"px";node.style.height=height+"px";node.style.bottom="auto";
+      node.style.left=left+"px";node.style.width=width+"px";
     }
     show({name="",fallbackTitle="Pin Notizen",note="",noteLinks=[],desktop=false,returnFocus=null}={}){
       this.returnFocus=returnFocus;
@@ -185,20 +181,25 @@
       this.makeSurface().setContent(note,noteLinks);
       this.note=note;this.noteLinks=noteLinks;
       this.el("pinNoteEditorText").scrollTop=0;
-      this.layoutViewport();
+      this.finishViewport=this.viewport?.watch(bounds=>this.layoutViewport(bounds));
       this.refreshToolbar();
-      title.tabIndex=-1;
-      title.focus?.({preventScroll:true});
+      if(this.surface.isEmpty())this.surface.focus();
+      else{
+        title.tabIndex=-1;
+        title.focus?.({preventScroll:true});
+      }
     }
     close(){
       if(!this.open)return;
       this.linkDialog?.close();
       this.open=false;
+      this.finishViewport?.();this.finishViewport=null;
+      this.viewportHeight=null;
       this.el("pinNoteEditorText").blur();
       const node=this.el("pinMobileNoteEditor");
       node.classList.add("hidden");
       node.style.top="";node.style.height="";node.style.bottom="";node.style.left="";node.style.width="";
-      node.classList.remove("is-desktop","is-keyboard-visible","is-tablet-keyboard","is-short-keyboard");
+      node.classList.remove("is-desktop","is-viewport-constrained","is-keyboard-visible","is-tablet-keyboard","is-short-keyboard");
       this.document.body.classList.remove("pin-note-editor-open");
       this.onClose();
       this.returnFocus?.focus({preventScroll:true});

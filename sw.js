@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v538';
+const CACHE='pin2map-new-v539';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const MAX_VIEWED_TILES=512;
@@ -144,6 +144,7 @@ const CORE=[
   "./application/pin-info-service.js",
   "./ui/pin-info-label.js",
   "./ui/pin-info-menu.js",
+  "./ui/dialog-viewport.js",
   "./ui/list-dialog-core.js",
   "./ui/layer-view.js",
   "./ui/bulk-delete-dialog.js",

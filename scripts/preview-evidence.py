@@ -24,6 +24,9 @@ PREVIEW = (
     "styles.css", "app.js", "domain/license-plate-catalog.js", "ui/pin-layer-picker.js",
     "ui/search-results.js", "ui/pwa-refresh.js", "sw.js", "manifest.webmanifest",
     "adapters/storage/indexeddb-project-store.js",
+    "ui/dialog-viewport.js", "ui/note-rich-text.js", "ui/pin-note-editor.js",
+    "ui/project-tag-picker.js", "ui/project-tag-settings.js", "ui/guided-search.js",
+    "ui/object-search-controller.js",
 )
 ROUTING = (
     "domain/active-car-route.js", "domain/route-guide-corridor.js",

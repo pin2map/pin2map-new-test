@@ -90,6 +90,8 @@ jobs:
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
           node tests/paket1-focus-browser.cjs
+          node tests/correction-dialog-browser.cjs
+          node tests/search-preview-criteria-browser.cjs
           node tests/ipad-standalone-viewport-browser.cjs
           P2M_CHECK
 
@@ -748,6 +750,8 @@ jobs:
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
           node tests/paket1-focus-browser.cjs
+          node tests/correction-dialog-browser.cjs
+          node tests/search-preview-criteria-browser.cjs
           P2M_CHECK
 
       - name: Preserve published settings and layer card evidence

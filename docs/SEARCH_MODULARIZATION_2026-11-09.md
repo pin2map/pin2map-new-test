@@ -90,3 +90,9 @@ Die direkte Löschung eines einzelnen ungenutzten Schlagworts bietet in der Schl
 Die Kartenvorschau der geführten Suche hat mittig an der gemeinsamen unteren Kartenkante gleich große runde Aktionen für Verwerfen, Treffer verschieben und Behalten. Verwerfen und Behalten verwenden das Rot des Abbruch-X in der Suchleiste mit weißen Symbolen. Treffer verschieben zeigt ausschließlich `layers-arrow-down` in demselben Rot auf aufgehellter Fläche. Die zugängliche Bezeichnung bleibt erhalten. Die gemeinsamen erweiterten Antippflächen gelten auch für diese Gruppe. Die grünen Dateiaktionen geben den Bereich frei, solange die Kartenaktionen der Suchvorschau angezeigt werden.
 
 Die Suchkapsel behält ihre Geometrie und das eigene Lösch-X. Ihre Texteingabe verwendet einen blauen Cursor und setzt den allgemeinen äußeren Fokusrahmen aus, dessen abgeschnittener Rand bisher als Streifen neben dem Lösch-X erschien.
+
+## v539 · Aktive Kriterien und Darstellung der Suchvorschau
+
+Geführte Suche und „Objekte anzeigen“ in der Schlagwortverwaltung nutzen dieselbe Karten-Suchvorschau. Die vorhandene Einstellung „Andere Objekte bei der Suche sichtbar lassen“ steuert allein die Darstellung. Bei ausgeschalteter Option werden ausschließlich Treffer gerendert. Sichtbare Ebenen, „inkl. unsichtbare“, Text und UND-Schlagwörter bestimmen weiterhin den jeweiligen Suchumfang. Der Verwaltungs-Einstieg umfasst alle zugeordneten Objekte, einschließlich ausgeblendeter Ebenen.
+
+Die aktive Vorschau hält die echte Textabfrage und die stabilen Schlagwort-IDs zusammen. Die Suchleiste zeigt die aufgelösten Namen in einer separaten Anzeige. Beim erneuten Öffnen stehen der echte Suchtext und die ausgewählten Chips zur Verfügung. Beim Verwerfen, Behalten oder bestätigten Verschieben endet die Vorschau. Die Kriterienanzeige führt keine Providerabfrage aus und wird nicht gespeichert.

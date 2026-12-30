@@ -117,7 +117,7 @@
     const start=press;press=null;
     if(event.defaultPrevented||event.target.closest?.("a")||selected()||event.detail>1||
        !stationary(start,event.clientX,event.clientY))return;
-    if(start.type==="mouse")timer=setTimeout(()=>{if(!selected()&&textarea.getClientRects().length)open();},260);
+    if(start.type==="mouse"&&String(getNote()??"").trim())timer=setTimeout(()=>{if(!selected()&&textarea.getClientRects().length)open();},260);
     else open();
    });
    textarea.addEventListener("keydown",event=>{

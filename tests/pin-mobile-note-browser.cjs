@@ -61,7 +61,7 @@ async function verify(engine){
     await page.locator("#pinNoteEditorDone").tap();
     await inline.tap();
     assert.equal(await field.getAttribute("contenteditable"),"true","Empty note is directly editable");
-    assert.equal(await field.evaluate(node=>document.activeElement===node),false);
+    assert.equal(await field.evaluate(node=>document.activeElement===node),true);
     await page.locator("#pinNoteEditorDone").tap();
   }finally{await browser.close();}
 }

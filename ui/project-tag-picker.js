@@ -3,7 +3,7 @@
 (function(root){
   class ProjectTagPicker{
     constructor({document:doc,getTags,getProject,create}){
-      this.doc=doc;this.getTags=getTags;this.getProject=getProject;this.create=create;
+      this.doc=doc;this.viewport=root.Pin2MapDialogViewport?.for(doc);this.getTags=getTags;this.getProject=getProject;this.create=create;
       const make=(tag,attrs={})=>Object.assign(doc.createElement(tag),attrs);
       this.make=make;
       const round=root.Pin2MapObjectDialogCore.roundAction;
@@ -37,7 +37,7 @@
         this.newTag.value=this.search.value.trim();
         error.textContent="";
         this.createForm.classList.remove("hidden");
-        this.newTag.focus();
+        this.newTag.focus({preventScroll:true});
       });
       this.createForm.addEventListener("submit",event=>{
         event.preventDefault();
@@ -62,7 +62,7 @@
       this.dialog=make("dialog",{className:"project-tag-dialog"});
       this.dialog.setAttribute("aria-labelledby","projectTagDialogTitle");
       const header=make("header");
-      const title=make("h2",{id:"projectTagDialogTitle",textContent:"Schlagwörter auswählen"});
+      const title=this.title=make("h2",{id:"projectTagDialogTitle"});
       this.dismiss=round(make("button",{type:"button"}),"x","Schließen");
       this.dismiss.setAttribute("autofocus","");
       this.dismiss.addEventListener("click",()=>this.close(true));
@@ -80,10 +80,6 @@
         event.preventDefault();event.stopImmediatePropagation();
         this.close(true);
       },true);
-      const position=()=>this.position();
-      doc.defaultView?.addEventListener("resize",position);
-      doc.defaultView?.visualViewport?.addEventListener("resize",position);
-      doc.defaultView?.visualViewport?.addEventListener("scroll",position);
     }
 
     button(id,onOpen){
@@ -119,7 +115,7 @@
       }
     }
 
-    show({trigger,owner,ids=[],operator="and",live=false,onChange}){
+    show({trigger,owner,ids=[],operator="and",live=false,onChange,name="",objectType="Pin"}){
       if(this.session?.trigger===trigger){this.close(true);return;}
       this.close();
       this.session={trigger,owner,live,onChange};
@@ -135,6 +131,7 @@
       if(live)this.done.textContent="Fertig";
       else root.Pin2MapObjectDialogCore.roundAction(this.done,"check","Fertig","confirm");
       if(!live){
+        this.title.textContent=String(name??"").trim()||objectType;
         this.panel.removeAttribute("role");
         this.dialog.append(this.panel);
         this.panel.removeAttribute("style");
@@ -144,7 +141,7 @@
       }
       this.panel.classList.remove("hidden");
       this.render();
-      if(live)this.position();
+      if(live)this.finishViewport=this.viewport?.watch(bounds=>this.position(bounds));
       else this.dialog.showModal();
     }
 
@@ -194,22 +191,19 @@
       if(this.session.live)this.session.onChange([...this.selected],this.operator.value);
     }
 
-    position(){
+    position(bounds=this.viewport?.bounds()){
       if(!this.session?.live)return;
       const {trigger,owner}=this.session;
       if(!trigger.getClientRects().length){this.close();return;}
       const rect=owner.getBoundingClientRect(),anchor=trigger.getBoundingClientRect();
-      const win=this.doc.defaultView,vv=win.visualViewport;
-      const viewTop=vv?.offsetTop||0,viewLeft=vv?.offsetLeft||0;
-      const viewBottom=viewTop+(vv?.height||win.innerHeight)-8;
-      const viewRight=viewLeft+(vv?.width||win.innerWidth)-8;
+      const {top:viewTop,left:viewLeft,bottom,right}=bounds;
+      const viewBottom=bottom-8,viewRight=right-8;
       const width=Math.min(rect.width,viewRight-viewLeft-8);
-      const bottom=viewBottom;
       let top=Math.max(viewTop+8,anchor.bottom+5);
-      if(bottom-top<180)top=Math.max(viewTop+8,bottom-220);
+      if(viewBottom-top<180)top=Math.max(viewTop+8,viewBottom-220);
       Object.assign(this.panel.style,{
         left:Math.max(viewLeft+8,Math.min(rect.left,viewRight-width))+"px",
-        top:top+"px",width:width+"px",maxHeight:Math.max(80,bottom-top)+"px"
+        top:top+"px",width:width+"px",maxHeight:Math.max(0,viewBottom-top)+"px"
       });
     }
 
@@ -217,6 +211,7 @@
       if(!this.session)return;
       const {trigger}=this.session;
       this.session=null;
+      this.finishViewport?.();this.finishViewport=null;
       trigger.setAttribute("aria-expanded","false");
       this.panel.classList.add("hidden");
       if(this.dialog.open)this.dialog.close();

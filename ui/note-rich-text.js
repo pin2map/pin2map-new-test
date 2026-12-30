@@ -109,10 +109,13 @@
         },
         handleDOMEvents:{
           beforeinput:(view,event)=>{
-            if(!dateShortcuts||event.isComposing||event.inputType!=="insertReplacementText"||
-               event.data!==". "||!this.typedShortcut?.prefix.endsWith(" "))return false;
-            const cursor=view.state.selection.from;
-            const handled=this.typeDateShortcut(view,cursor,cursor," ");
+            if(!dateShortcuts||!event.cancelable||event.isComposing||
+               !this.typedShortcut?.prefix.endsWith(" "))return false;
+            const space=(event.inputType==="insertText"&&/^[ \u00a0]$/.test(event.data))||
+              (event.inputType==="insertReplacementText"&&event.data===". ");
+            if(!space)return false;
+            const {from,to}=view.state.selection;
+            const handled=this.typeDateShortcut(view,from,to," ");
             if(handled)event.preventDefault();
             return handled;
           },
@@ -150,12 +153,15 @@
       this.view.updateState(this.makeState(note,noteLinks));
       this.refreshEmpty();
     }
-    refreshEmpty(){
+    isEmpty(){
       const {doc}=this.view.state;
+      return doc.childCount===1&&doc.firstChild.type===schema.nodes.paragraph&&!doc.firstChild.childCount;
+    }
+    focus(){this.view.focus();}
+    refreshEmpty(){
       const paragraph=this.field.querySelector("p");
       if(paragraph)paragraph.dataset.notePlaceholder=this.field.dataset.placeholder||"";
-      this.field.toggleAttribute("data-note-empty",doc.childCount===1&&
-        doc.firstChild.type===schema.nodes.paragraph&&!doc.firstChild.childCount);
+      this.field.toggleAttribute("data-note-empty",this.isEmpty());
     }
     apply(tr){
       if(tr.docChanged||tr.selectionSet)this.typedShortcut=tr.getMeta("typedDatePrefix")||null;
@@ -277,7 +283,7 @@
       const atStart=$pos.parentOffset===0||$pos.nodeBefore?.type===schema.nodes.soft_break;
       const emptyLine=atStart&&(!$pos.nodeAfter||$pos.nodeAfter.type===schema.nodes.soft_break);
       if(!continuing&&!emptyLine)return false;
-      const prefix=(continuing?previous.prefix:"")+text.replaceAll("\u00a0"," ");
+      const prefix=(continuing?previous.prefix:"")+text.replaceAll("\u00a0"," ").toLowerCase();
       const start=continuing?previous.start:from;
       if(prefix==="now  "||prefix==="date  "){
         const now=new Date();

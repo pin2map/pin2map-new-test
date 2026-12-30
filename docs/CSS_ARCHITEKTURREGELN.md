@@ -177,3 +177,9 @@ Für Gebiets-/See-/Flusslabels übernimmt `ui/feature-label.js` zentral Typ-Symb
 Die zentrale Innenkontur aus dem Funktionsbuttonvertrag gehört zur sichtbaren Control-Fläche. Bei zusammengesetzten Eingaben übernimmt der Feldrahmen die Kontur und der innere Eingabeknoten behält Cursor und Auswahl. Fokus eines separaten, mit Tab erreichbaren Kindbuttons bleibt auf dem Kindbutton. Das ersetzt die älteren Außenringe und lokalen Fokusvarianten. Aktive Formatierungen, Auswahlblau und fachliche Farbrollen werden unabhängig vom Fokus gesetzt.
 
 Die Auswahl beim Zusammenführen von Ebenen hält die fokussierte Checkbox im DOM. Der Auswahlwechsel aktualisiert die Verfügbarkeit der Aktion „Zusammenführen“. Auf der blau gefüllten Checkbox ist die gemeinsame Innenkontur weiß.
+
+## v539 · Sichtbarer Dialogviewport
+
+`ui/dialog-viewport.js` liest einmal pro Viewport-Ereignis Lage und Größe des sichtbaren Rechtecks. CSS verwendet dessen Einrückungen zusammen mit den Safe Areas für native modale Dialoge. Verankerte Panels beziehen das Rechteck über denselben Eigentümer und halten ihre fachlichen Anker, Kopfzeilen und inneren Scrollbereiche. Die Subskription eines geöffneten Dialogs endet beim Schließen. Der stabile Kartenrahmen behält seine eigenständige Aufgabe und folgt der Softwaretastatur nicht.
+
+Das abgerundete Eingabefeld für die allgemeine Schlagwortverwaltung mit Stiftsymbol ist eine `.focus-field`. Es erhält die gemeinsame 1-px-Innenkontur auf der sichtbaren Gesamtfläche. Tab-Fokus auf getrennten Schaltflächen bleibt bei der 2-px-Aktionskontur.

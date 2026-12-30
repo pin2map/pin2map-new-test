@@ -6,7 +6,7 @@
   constructor({document:doc,icons,onChoose,onCreate=()=>null,getLayers=()=>[],onClose=()=>{}}){
    if(!doc||typeof icons?.svg!=="function"||typeof onChoose!=="function")
      throw new TypeError("Temporary layer picker ports required");
-   this.doc=doc;this.icons=icons;this.onChoose=onChoose;
+   this.doc=doc;this.viewport=root.Pin2MapDialogViewport?.for(doc);this.icons=icons;this.onChoose=onChoose;
    this.onCreate=onCreate;this.getLayers=getLayers;this.onClose=onClose;
    this.entry=null;this.position=null;
    this.filterText="";this.options=[];
@@ -115,7 +115,8 @@
    this.applyFilter();
    if(!available.length){this.close();return;}
    this.box.classList.remove("hidden");
-   this.positionMenu();
+   this.finishViewport=this.viewport?.watch(bounds=>this.positionMenu(bounds));
+   if(!this.viewport)this.positionMenu();
   }
   applyFilter(){
    const query=this.filterText.trim().toLocaleLowerCase("de-DE");
@@ -127,13 +128,10 @@
    if(this.emptyMessage)this.emptyMessage.hidden=count>0;
    if(this.clearButton)this.clearButton.disabled=!this.filterText;
   }
-  positionMenu(){
+  positionMenu(bounds=this.viewport?.bounds()){
    if(!this.entry)return;
-   const view=this.doc.defaultView;
-   const viewport=view?.visualViewport;
-   const left=viewport?.offsetLeft||0,top=viewport?.offsetTop||0;
-   const width=viewport?.width||view?.innerWidth||window.innerWidth;
-   const height=viewport?.height||view?.innerHeight||window.innerHeight;
+   const {left,top,width,height}=bounds||
+    {left:0,top:0,width:this.doc.defaultView?.innerWidth,height:this.doc.defaultView?.innerHeight};
    const margin=12,gap=8,menuWidth=Math.min(260,width-2*margin);
    const a=this.position;
    const above=Math.max(0,a.top-(top+margin)-gap);
@@ -141,18 +139,19 @@
    // Prefer the side with enough room for ALL project layers rather than
    // clipping the menu to a single row near the top or bottom of a phone.
    const placeAbove=above>below;
-   const space=Math.max(72,placeAbove?above:below);
+   const space=Math.min(Math.max(0,height-2*margin),Math.max(72,placeAbove?above:below));
    const maxHeight=Math.min(440,space);
    this.box.style.width=menuWidth+"px";
    this.box.style.maxHeight=maxHeight+"px";
    this.box.style.left=Math.max(left+margin,Math.min(a.left,left+width-menuWidth-margin))+"px";
-   this.box.style.top=(placeAbove
-     ?Math.max(top+margin,a.top-gap-Math.min(this.box.scrollHeight,maxHeight))
-     :Math.max(top+margin,Math.min(top+height-margin-Math.min(this.box.scrollHeight,maxHeight),a.bottom+gap)))+"px";
+   const rendered=this.box.getBoundingClientRect?.().height??maxHeight;
+   const edge=placeAbove?a.top-gap-rendered:a.bottom+gap;
+   this.box.style.top=Math.max(top+margin,Math.min(top+height-margin-rendered,edge))+"px";
   }
   close(notify=true){
    if(!this.entry)return;
    this.entry=null;this.position=null;
+   this.finishViewport?.();this.finishViewport=null;
    this.box.classList.add("hidden");
    if(notify)this.onClose();
   }

@@ -32,9 +32,7 @@
    const portalHost=this.contained?
      this.el(this.panelId):doc.body;
    portalHost.append(menu);
-   this.onViewportChange=()=>{if(this.open)this.positionMenu();};
-   doc.defaultView?.addEventListener?.("resize",this.onViewportChange);
-   doc.defaultView?.visualViewport?.addEventListener?.("resize",this.onViewportChange);
+   this.viewport=root.Pin2MapDialogViewport?.for(doc);
    if(bindTrigger)trigger.addEventListener("click",()=>this.setOpen(!this.open));
    menu.addEventListener("keydown",event=>{
     if(event.key==="Escape"){
@@ -62,14 +60,13 @@
    const menu=this.el(this.menuId),panel=this.el(this.panelId);
    const trigger=this.el(this.triggerId),win=this.doc.defaultView;
    if(!win||!panel||!trigger)return;
-   const vv=win.visualViewport;
+   const viewport=this.viewport?.bounds()||{left:0,top:0,width:win.innerWidth,height:win.innerHeight};
    const Core=root.Pin2MapObjectDialogCore||
     (typeof require==="function"?require("./object-dialog-core.js"):null);
    const bounds=Core.layerMenuLayout({
     panel:panel.getBoundingClientRect(),
     trigger:trigger.getBoundingClientRect(),
-    viewport:{left:vv?.offsetLeft||0,top:vv?.offsetTop||0,
-     width:vv?.width||win.innerWidth,height:vv?.height||win.innerHeight},
+    viewport,
     // Visual popup is always constrained to the unchanged main editor
     // when used by the real Pin app. Portalling remains outside flow.
     contained:this.contained||this.withinPanel,
@@ -94,7 +91,12 @@
    trigger.setAttribute("aria-expanded",String(this.open));
    trigger.classList.toggle("is-active",this.open);
    this.el(this.panelId)?.classList.toggle("pin-layer-open",this.open);
-   if(this.open){this.applyFilter();this.positionMenu();}
+   this.finishViewport?.();this.finishViewport=null;
+   if(this.open){
+    this.applyFilter();
+    this.finishViewport=this.viewport?.watch(()=>this.positionMenu());
+    if(!this.viewport)this.positionMenu();
+   }
    this.onOpenChange(this.open);
   }
   applyFilter(){

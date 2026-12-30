@@ -18,6 +18,13 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## v539 · Kombiniertes Korrektur- und Suchpaket
+
+Ausgangspunkt ist der technisch veröffentlichte Anwendungscommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1`, Branch-Stand `fe68380fc0fe838caa6640552235a311193a9476`. Der Auftraggeber hat die Hyperlink-Bearbeitung in v538 persönlich abgenommen. Gegenbefunde bestehen beim fehlenden Schreibfokus leerer Notizen, bei mobilen Datumskürzeln, bei der Erreichbarkeit beider Schlagwortdialoge über der Tastatur, beim Kontexttitel und bei der eckigen Innenkontur im allgemeinen Anlegedialog. Damit bleibt die persönliche Abnahme von Paket 1 teilweise offen.
+
+Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Technische Abnahme und physische Geräteprüfung werden separat dokumentiert. K04, K05 und K12 bleiben dem späteren Markdown-Paket vorbehalten.
+
+
 ## v538 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
 
 Ausgangsstand ist der abgenommene Anwendungscommit `66dd368fe91f63bbb09cae1585ead3fa7fa8d0ca` auf dem Branch-Stand `6d5cd5f75c4e39329e3edac8b70febff3884d7fd`. Paket 1 umfasst K01, K02, K03, K06 und K07. Der Anwendungs-/Prüfcommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1` wurde technisch freigegeben. Physische iPhone- und iPad-Tests stehen aus. [Funktionsbuttonvertrag](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md) · [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v537--paket-1) · [CSS-Architektur](CSS_ARCHITEKTURREGELN.md#v537--fokuszuständigkeit-in-paket-1)

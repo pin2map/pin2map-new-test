@@ -9,7 +9,7 @@ const sample="## Gipfel\n\n**Fett und *kursiv***, `Code`, [Beispiel](https://exa
 const types=["area","lake","river","track"];
 const ids=["heading","strong","em","bullet_list","ordered_list","link","horizontal_rule","code"];
 
-async function geometry(page,type){
+async function geometry(page,type,note=sample){
  await page.evaluate(({type,note})=>{
   const item={id:"fixture-"+type,kind:type,name:"Test "+type,note,url:"",layerId:"private",
    chains:[[[49,8],[49.01,8.04]]],lengthKm:1};
@@ -19,7 +19,7 @@ async function geometry(page,type){
    onDelete(){},onWikipedia(){}});
   editor.show(type==="track"||type==="river"?"river":"area",item,Pin2MapProjectModel.defaultProject().layers,{x:innerWidth/2,y:innerHeight*.66});
   window.noteFixture={editor,item,updates};
- },{type,note:sample});
+ },{type,note});
 }
 const noteValue=page=>page.evaluate(()=>window.noteFixture.item.note);
 const isEditing=field=>field.evaluate(el=>el===document.activeElement);
@@ -101,9 +101,21 @@ async function dateShortcuts(page,field){
  await clearEditor(field);
  await field.pressSequentially("x date  ");
  assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"x date  ");
- await clearEditor(field);
- await field.pressSequentially("Date  ");
- assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"Date  ");
+ for(const [prefix,suffix] of [
+  ["now","00:05 - "],["Now","00:05 - "],["NOW","00:05 - "],["nOw","00:05 - "],
+  ["date",""],["Date",""],["DATE",""],["dAtE",""]
+ ]){
+  await clearEditor(field);
+  await field.pressSequentially(prefix+" ");
+  assert.equal(await field.textContent(),prefix+" ");
+  await field.press("Space");
+  assert.equal(await field.textContent(),"30.12.2026 - "+suffix);
+  assert.ok(await field.evaluate(el=>{
+   const range=document.getSelection().getRangeAt(0);
+   return range.collapsed&&range.endContainer===el.querySelector("p").lastChild&&
+    range.endOffset===range.endContainer.length;
+  }));
+ }
  await clearEditor(field);
  await paste(field,"date  ");
  assert.match(await field.textContent(),/^date\s*$/);
@@ -114,6 +126,35 @@ async function dateShortcuts(page,field){
  assert.equal(await field.textContent(),"30.12.2026 - ");
  await field.press("Control+z");
  assert.doesNotMatch(await field.textContent(),/30\.12\.2026/);
+ await clearEditor(field);
+}
+async function mobileDateInput(page,field){
+ await page.clock.setFixedTime(new Date(2026,11,30,5,31));
+ await clearEditor(field);
+ await page.keyboard.insertText("Now");
+ await page.keyboard.insertText(" ");
+ await page.keyboard.insertText(" ");
+ assert.equal(await field.textContent(),"30.12.2026 - 05:31 - ");
+ await clearEditor(field);
+ await field.pressSequentially("Date ");
+ const handled=await field.evaluate(el=>!el.dispatchEvent(new InputEvent("beforeinput",{
+  inputType:"insertReplacementText",data:". ",cancelable:true,bubbles:true
+ })));
+ assert.equal(handled,true);
+ assert.equal(await field.textContent(),"30.12.2026 - ");
+ await clearEditor(field);
+ await field.pressSequentially("Now ");
+ const composed=await field.evaluate(el=>{
+  el.dispatchEvent(new CompositionEvent("compositionstart",{bubbles:true}));
+  const event=new InputEvent("beforeinput",{
+   inputType:"insertText",data:" ",isComposing:true,cancelable:true,bubbles:true
+  });
+  const unhandled=el.dispatchEvent(event);
+  el.dispatchEvent(new CompositionEvent("compositionend",{bubbles:true}));
+  return unhandled;
+ });
+ assert.equal(composed,true);
+ assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"Now ");
  await clearEditor(field);
 }
 async function desktopCommands(page,field,panel){
@@ -222,9 +263,28 @@ async function verify(browser,engine,width,height){
   });
   await page.goto(base,{waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
-  await geometry(page,"area");
   const panel=page.locator("#geometryMobileNoteEditor:visible"),field=panel.locator("#geometryNoteEditorText");
   const compact=page.locator("#geometryNotes:visible");
+  if(width===390||width===768||width===1280){
+   for(const type of types){
+    await geometry(page,type,"");
+    if(mobile)await compact.tap();else await compact.click();
+    await panel.waitFor();
+    assert.equal(await isEditing(field),true,type+" empty note focuses the editor");
+    assert.equal(await field.evaluate(el=>el.contains(document.getSelection().anchorNode)&&document.getSelection().isCollapsed),true);
+    if(type==="area"&&width===390)await mobileDateInput(page,field);
+    await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+    await page.evaluate(()=>window.noteFixture.editor.close());
+    await geometry(page,type,sample);
+    await compact.press("Enter");
+    assert.equal(await isEditing(field),false,type+" filled note leaves the editor unfocused");
+    await panel.getByRole("button",{name:"Schließen",exact:true}).click();
+    assert.equal(await noteValue(page),sample);
+    assert.equal(await page.evaluate(()=>window.noteFixture.updates.length),0);
+    await page.evaluate(()=>window.noteFixture.editor.close());
+   }
+  }
+  await geometry(page,"area");
   const launch=()=>page.locator("#geometryNotes:visible").click({position:{x:10,y:8}});
   assert.equal(await compact.locator("h2").textContent(),"Gipfel");
   assert.deepEqual(await compact.evaluate(el=>[el.isContentEditable,getComputedStyle(el).fontSize,getComputedStyle(el).fontWeight]),[false,"13px","400"]);

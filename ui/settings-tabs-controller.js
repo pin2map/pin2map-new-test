@@ -14,6 +14,7 @@
         getMessageChannel,fetchWorker,doc,inspectStorage,resetStorage,confirmReset,reload,getObsidian,setObsidian,renderTags,getProject,setProjectName,hasProjectBackup,deleteProject,restoreProject,locale});
       this.tabs=["General","Interface","Gps","Routing","Tags","Obsidian","Services"];
       this.handlers=[];this.bound=false;this.storageUpdate=0;
+      this.viewport=root.Pin2MapDialogViewport?.for(doc);
     }
     async updateVersion(){
       const version=this.getElement("settingsProductVersion");
@@ -122,12 +123,12 @@
       if(key==="Tags")this.renderTags?.();
       if(key==="General"){this.renderProject();void this.updateVersion();void this.updateStorage();}
     }
-    updateViewport(){
-      const viewport=this.doc.defaultView?.visualViewport;
+    updateViewport(viewport=this.viewport?.bounds()){
+
       const panel=this.getElement("settingsPanel");
       if(!viewport||panel.classList.contains("hidden"))return;
       const top=panel.getBoundingClientRect().top;
-      panel.style.setProperty("--settings-visible-height",Math.max(1,viewport.offsetTop+viewport.height-top-8)+"px");
+      panel.style.setProperty("--settings-visible-height",Math.max(1,viewport.bottom-top-8)+"px");
     }
     bind(){
       if(this.bound)return;
@@ -136,11 +137,7 @@
         node.addEventListener(type,handler);
         this.handlers.push({node,type,handler});
       };
-      const viewport=this.doc.defaultView?.visualViewport;
-      if(viewport){
-        listen(viewport,"resize",()=>this.updateViewport());
-        listen(viewport,"scroll",()=>this.updateViewport());
-      }
+      this.finishViewport=this.viewport?.watch(bounds=>this.updateViewport(bounds));
       for(const tab of this.tabs)
         listen(this.getElement("settings"+tab+"Tab"),"click",()=>{
           this.select(tab);
@@ -174,6 +171,7 @@
     dispose(){
       for(const {node,type,handler} of this.handlers)node.removeEventListener(type,handler);
       this.handlers=[];this.bound=false;
+      this.finishViewport?.();this.finishViewport=null;
     }
   }
   root.Pin2MapSettingsTabsController=SettingsTabsController;

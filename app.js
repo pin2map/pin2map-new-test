@@ -301,11 +301,12 @@
     create:name=>{const tag=projectTags.create(state,uid(),name);save();return tag;}
   });
   let pinTagField=null;
-  function makeObjectTagField(id,owner,getObject){
+  function makeObjectTagField(id,owner,getObject,getType=()=>"pin"){
     return tagPicker.button(id,button=>{
       const object=getObject();
       if(!object)return;
-      tagPicker.show({trigger:button,owner,ids:object.tagIds,onChange:ids=>{
+      tagPicker.show({trigger:button,owner,ids:object.tagIds,name:object.name,
+        objectType:window.Pin2MapObjectDialogCore.objectType(getType()),onChange:ids=>{
         if(getObject()!==object)return;
         projectTags.assign(state,object,ids);
         tagPicker.summary(button,object.tagIds);
@@ -702,6 +703,7 @@
     routeSession?.pinsChanged();
     if(objectSearchController.view||searchTypeMenu?.open)queueMicrotask(()=>{
       if(objectSearchController.view)refreshObjectSearch();
+      searchTypeMenu?.updateCriteria();
       if(searchTypeMenu?.open)searchTypeMenu.render(searchTypeMenu.body.scrollTop);
     });
   };
@@ -1686,7 +1688,7 @@
       },
       onTrackDownload:item=>transferController.download(
         projectTransfer.encodeGpx({...state,pins:[],rivers:[item]}),"gpx","application/gpx+xml;charset=utf-8",item.name),
-      makeTagField:(panel,getObject)=>makeObjectTagField("geometryTagField",panel,getObject),
+      makeTagField:(panel,getObject,getType)=>makeObjectTagField("geometryTagField",panel,getObject,getType),
       renderTagSummary:(field,ids)=>tagPicker.summary(field,ids),
       onDelete:deleteGeometry,onFitArea:item=>mapAdapter.fitGeometry(item,{maxZoom:null}),
       onWikipedia:name=>{

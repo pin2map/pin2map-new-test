@@ -86,22 +86,8 @@
       panel.style.bottom="auto";panel.style.right="auto";
       panel.style.transform="none";panel.style.width=positions.panel.width+"px";
       panel.classList.remove("panel-near-top");
-      // When a narrow mobile visual viewport is reduced by the keyboard,
-      // anchor the editor near the top of the remaining visible area.
-      // The fullscreen note editor handles long-form mobile typing separately.
-      const vv=this.document.defaultView?.visualViewport;
-      const mobile=this.document.defaultView?.innerWidth<=700;
-      const keyboard=Boolean(mobile&&vv&&vv.height<this.document.defaultView.innerHeight*.78&&
-        panel.contains(this.document.activeElement));
-      panel.classList.toggle("pin-keyboard-mode",keyboard);
-      panel.style.maxHeight=keyboard?Math.max(130,vv.height-24)+"px":"";
-      panel.style.overflowY=keyboard?"auto":"";
-      if(keyboard){
-        panel.style.left=Math.max(12,(vv.width-positions.panel.width)/2+vv.offsetLeft)+"px";
-        panel.style.top=(vv.offsetTop+12)+"px";
-        tip.classList.add("hidden");
-        return true;
-      }
+      const viewport=root.Pin2MapDialogViewport?.for(this.document);
+      if(viewport?.fitObjectEditor(panel,tip,this.el("app").getBoundingClientRect()))return true;
       tip.style.left=positions.tip.left+"px";
       tip.style.top=positions.tip.top+"px";
       return true;

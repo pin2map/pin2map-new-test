@@ -126,7 +126,7 @@
       actions.classList.add("geometry-actions");
       panel.append(header);
       if(this.makeTagField){
-        this.tagField=this.makeTagField(panel,()=>this.model);
+        this.tagField=this.makeTagField(panel,()=>this.model,()=>this.model?.kind||this.type);
         panel.append(this.tagField);
       }
       panel.append(notes,actions,colorMenu);
@@ -359,6 +359,7 @@
       // Never use a stale offsetHeight from before the final browser layout.
       this.tip.style.top="";
       this.tip.classList.remove("hidden");
+      root.Pin2MapDialogViewport?.for(this.doc)?.fitObjectEditor(this.panel,this.tip,rect);
     }
     close(notify=true){
       this.trackAnchor=null;this.trackCenter=null;
@@ -367,6 +368,8 @@
       this.deleteController?.close();
       if(this.noteEditor?.open)this.noteEditor.close();
       this.panel.classList.add("hidden");
+      this.panel.classList.remove("object-keyboard-mode");
+      this.panel.style.removeProperty?.("--object-keyboard-height");
       this.fitArea.classList.add("hidden");
       this.tip?.classList.add("hidden");
       this.model=null;this.type=null;this.draft=null;

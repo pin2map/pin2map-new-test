@@ -26,9 +26,7 @@
       this.phoneLayout=root.matchMedia?.("(max-width:630px), (pointer:coarse) and (max-height:500px)");
       this.onPhoneLayout=()=>{if(this.pinResults)this.syncWidth();};
       this.phoneLayout?.addEventListener?.("change",this.onPhoneLayout);
-      this.syncFullHeightViewport=()=>{if(this.fullHeight)this.syncWidth();};
-      root.visualViewport?.addEventListener("resize",this.syncFullHeightViewport);
-      root.visualViewport?.addEventListener("scroll",this.syncFullHeightViewport);
+      this.viewport=root.Pin2MapDialogViewport?.for(doc);
       // Presentation geometry only: the results sheet is attached to the
       // OUTER search block, appears below the outer block and can extend
       // to the BOTTOM baseline of the lowest map controls. No domain/state ownership.
@@ -41,6 +39,7 @@
         this.widthObserver.observe(this.outerSearch);
         if(this.bottomControl)this.widthObserver.observe(this.bottomControl);
       }
+      this.finishViewport=this.viewport?.watch(()=>{if(this.fullHeight)this.syncWidth();});
       // Only the current view for this results container owns keyboard input.
       // No document-global shortcut may alter map or search input semantics.
       this.container.__pin2mapResultsKeyboardOwner=this;
@@ -71,9 +70,9 @@
       const sheetTop=box.bottom-origin+8;
       const bottomEdge=this.bottomControl?.getBoundingClientRect?.().bottom;
       const appBottom=this.appRoot?.getBoundingClientRect?.().bottom;
-      const viewport=root.visualViewport;
+      const viewport=this.viewport?.bounds();
       const limit=this.fullHeight?
-        Math.min(appBottom??Infinity,viewport?viewport.offsetTop+viewport.height:root.innerHeight):
+        Math.min(appBottom??Infinity,viewport?.bottom??root.innerHeight):
         Number.isFinite(bottomEdge)?bottomEdge:appBottom;
       this.container.style.width=this.pinResults&&this.phoneLayout?.matches?
         "calc(100% - 2 * var(--p2m-top-corner-inset))":box.width+"px";
@@ -181,8 +180,7 @@
       this.document.removeEventListener?.("pointerup",this.endHierarchyPress,true);
       this.document.removeEventListener?.("pointercancel",this.endHierarchyPress,true);
       this.widthObserver?.disconnect?.();
-      root.visualViewport?.removeEventListener("resize",this.syncFullHeightViewport);
-      root.visualViewport?.removeEventListener("scroll",this.syncFullHeightViewport);
+      this.finishViewport?.();this.finishViewport=null;
       if(this.container.__pin2mapResultsKeyboardOwner===this)
         delete this.container.__pin2mapResultsKeyboardOwner;
     }

@@ -17,6 +17,7 @@
     }
     show(values){
       this.values=values;this.mode=null;this.index=null;this.open=true;
+      this.watchViewport();
       this.el("favoritesSearch").value=this.searchText;
       this.el("favoritesPanel").classList.remove("hidden","search-focused");
       this.doc.body.classList.add("favorites-open");
@@ -29,6 +30,7 @@
     }
     close(){
       this.open=false;this.mode=null;this.index=null;
+      this.stopViewport();
       this.el("favoritesPanel").classList.add("hidden");
       this.doc.body.classList.remove("favorites-open");
       this.el("favoritesButton").setAttribute("aria-expanded","false");

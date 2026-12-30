@@ -13,10 +13,15 @@
    this.mobileClass=mobileClass;this.keyboardPrefix=keyboardPrefix;
    this.open=false;this.mode=null;this.index=null;this.values=[];
    this.onSearchChange=onSearchChange;this.searchText=String(getSearch()||"");
-   this.viewport=doc.defaultView?.visualViewport||null;
-   this.onViewportChange=()=>this.keepEditorVisible();
-   this.viewport?.addEventListener("resize",this.onViewportChange);
-   this.viewport?.addEventListener("scroll",this.onViewportChange);
+   this.viewport=root.Pin2MapDialogViewport?.for(doc);
+  }
+  watchViewport(){
+   this.finishViewport?.();
+   this.finishViewport=this.viewport?.watch(bounds=>this.keepEditorVisible(bounds));
+  }
+  stopViewport(){
+   this.finishViewport?.();
+   this.finishViewport=null;
   }
   button(icon,title,action,className=""){
    const button=this.doc.createElement("button");
@@ -283,7 +288,7 @@
    });
    return {target:section,focus:input||confirm};
   }
-  keepEditorVisible(){
+  keepEditorVisible(bounds=this.viewport?.bounds()){
    if(!this.open)return;
    const searchFocused=this.doc.activeElement===this.el(this.searchId);
    const editorActive=["new","rename","replace","private-color"].includes(this.mode);
@@ -298,10 +303,9 @@
     panel.style.removeProperty(prefix+"-height");
    }else{
     panel.classList.add(this.mobileClass);
-    const vv=this.viewport;
-    if(vv){
-     panel.style.setProperty(prefix+"-top",Math.max(5,Math.round(vv.offsetTop+6))+"px");
-     panel.style.setProperty(prefix+"-height",Math.max(120,Math.round(vv.height-12))+"px");
+    if(bounds){
+     panel.style.setProperty(prefix+"-top",Math.max(5,Math.round(bounds.top+6))+"px");
+     panel.style.setProperty(prefix+"-height",Math.max(0,Math.round(bounds.height-12))+"px");
     }
    }
    if(!editorActive)return;
