@@ -78,7 +78,7 @@
    const doc=textarea.ownerDocument;
    const selected=()=>{
     const selection=doc.getSelection();
-    return selection&&!selection.isCollapsed&&textarea.contains(selection.anchorNode);
+    return selection&&!selection.isCollapsed&&textarea.contains(selection.anchorNode)&&selection.toString().length>0;
    };
    const open=(keyboard=false)=>{
     if(editor.open)return;
