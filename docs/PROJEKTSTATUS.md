@@ -18,6 +18,18 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## Beschlossene nächste Entwicklungspakete (30.12.2026)
+
+Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; noch offene Abnahmen und geltende Freigabeverträge bleiben davon unberührt.
+
+1. **OFM01 – OpenFreeMap:** Die drei bereits vereinbarten Vektorkartenstile integrieren, den bisher angebotenen Stil „Humanitarian“ entfernen. Der separate Entwicklungsauftrag OFM01 bleibt maßgeblich.
+2. **Automatische Darstellung verlinkter HTTPS-Bilder in Notizen mit Offline-Bildcache (übernächster Punkt):** Beschlossen, noch nicht implementiert; nach OFM01 als eigenen Entwicklungsauftrag vorbereiten und umsetzen.
+
+   - Bestehende Link-Schaltfläche und Eingabemaske unverändert nutzen; Webseiten-Links bleiben Links, erkannte HTTPS-Bildressourcen werden an der entsprechenden Stelle eingebettet (auch mehrere pro Notiz). Erkennung nicht allein anhand der Endung; sichere Behandlung nicht erkennbarer, nicht erreichbarer oder nicht einbettbarer Ressourcen mit anklickbarem Ersatzlink. Keine neue Bild-Schaltfläche, keine Obsidian-/iCloud-Anbindung.
+   - Responsiv zur Notizbreite, Seitenverhältnis erhalten, Vergrößerung durch Antippen; gemeinsame Notizdarstellung aller fünf Objekttypen, bestehende Editor-, Link-, Auswahl-, Speicher-, Such- und Quelltextverträge berücksichtigen. Keine unaufgeforderten Nebenänderungen. Nur Bildadressen in den Notizen speichern/synchronisieren, keine Bilddateien in den synchronisierten Projektdaten.
+   - Bilder erst bei Anzeige der Notizen laden; erfolgreich geladene Bilder nach Möglichkeit bewusst im persistenten lokalen Bildcache (Service Worker/Cache Storage) speichern. Cache-first mit Hintergrundaktualisierung nach sieben Tagen, Zielbudget 100 MB je Gerät, keine feste Ablaufzeit; bei Platzbedarf am längsten ungenutzte Bilder zuerst entfernen. Bei fehlgeschlagener Aktualisierung zuletzt gültiges Bild behalten. Offline bereits geladene Bilder darstellen; Bildcache bei App-Versionswechsel erhalten, Preview/Stable/Referenzstände isolieren. Browser-/OS-Speicherbereinigung, externe Einbettungssperren, CORS und nicht messbare opaque Responses bei der technischen Spezifikation und Prüfung ausdrücklich berücksichtigen; keine geräteübergreifende Offline-Garantie. Bei notwendigen Abweichungen vor Umsetzung Zustimmung einholen.
+   - Vor Umsetzung aktuelle Notiz-/Objektdialog-, Architektur-, PWA-/Cache- und Testverträge prüfen; die tatsächliche Offline-Funktion einschließlich Reload, Versionswechsel, Fehlerfall und Cache-Grenze in Chromium/WebKit und auf ausgelieferter HTTPS-Preview nachweisen. Reale Geräteabnahme bleibt getrennt.
+
 ## v542 · Abschließendes Markdown-Paket
 
 Grundlage ist der technisch veröffentlichte App-Commit `205a9d413614cc2375999caf3f8d7206fda9c7f2` (v540) mit dokumentiertem Feature-Head `13581320d25e2d10ee28eabdf242b5507aa4d592`. Das neue Übergabepaket dokumentiert die persönliche Abnahme von K13–K17 und K09/K10 durch den Auftraggeber. Sie ist von den technischen Gates für v542 und den nativen Prüfungen des neuen Pakets getrennt.
