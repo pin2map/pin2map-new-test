@@ -34,6 +34,7 @@ async function photo(page,file){
 
 async function surface(page,note=""){
  await page.evaluate(note=>{
+  window.markdownFixture?.view.destroy();
   document.querySelector("#markdownFixture")?.remove();
   const field=document.body.appendChild(document.createElement("div"));
   field.id="markdownFixture";
@@ -85,8 +86,10 @@ async function reproduction(page,name){
   await field.locator("li").last().click();
   await field.press("End");
   await field.pressSequentially("weg");
+  await page.waitForFunction(()=>markdownResult.note.includes("Bachweg"),null,{timeout:3000});
   await field.press("Enter");
   await field.pressSequentially("Steg");
+  await page.waitForFunction(()=>markdownResult.note.includes("Steg"),null,{timeout:3000});
   let note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
   assert.deepEqual(await field.locator("ul > li").allTextContents(),["Marktmit Arkaden","Bachweg","Steg"]);
@@ -94,6 +97,7 @@ async function reproduction(page,name){
   await field.press("Home");await field.press("Shift+End");await field.press("Backspace");
   await field.press("Enter");
   await field.pressSequentially("Danach");
+  await page.waitForFunction(()=>markdownResult.note.includes("Danach"),null,{timeout:3000});
   note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
   assert.deepEqual(await field.locator("ul > li").allTextContents(),["Marktmit Arkaden","Bachweg"]);
