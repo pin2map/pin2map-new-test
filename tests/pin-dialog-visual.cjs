@@ -376,7 +376,8 @@ async function metrics(page){
     const field=page.locator("#pinNoteEditorText");
     await field.fill("");
     await field.pressSequentially("date  ");
-    assert.match(await field.textContent(),/^\d{2}\.\d{2}\.\d{4} - $/);
+    const text=await field.textContent();
+    assert.match(text,/^\d{2}\.\d{2}\.\d{4} - $/);
     assert.equal(await page.locator("#pinNoteInsertDate").count(),0);
     assert.equal(await page.locator("#pinNoteInsertTime").count(),0);
     const toolbar=await page.locator("#pinMobileNoteEditor .note-format-toolbar").boundingBox();
