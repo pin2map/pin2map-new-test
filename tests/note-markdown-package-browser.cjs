@@ -81,7 +81,13 @@ async function reproduction(page,name){
  field=await surface(page,legacy);
  await photo(page,name+"-legacy");
  await check("K04b gespeicherter mehrzeiliger Listenabschnitt",async()=>{
-  assert.deepEqual(await field.locator("ul > li").allTextContents(),["Marktmit Arkaden","Bach"]);
+  const expectItems=async(expected,stage)=>{
+   const actual=await field.locator("ul > li").allTextContents();
+   const diagnostic=await page.evaluate(()=>({note:markdownResult.note,model:markdownFixture.view.state.doc.textContent,
+    selected:document.getSelection().toString(),focus:document.activeElement?.id}));
+   assert.deepEqual(actual,expected,JSON.stringify({stage,expected,actual,...diagnostic}));
+  };
+  await expectItems(["Marktmit Arkaden","Bach"],"Bestandsliste");
   assert.equal(await field.locator(".note-original-markdown").count(),0);
   await field.locator("li").last().click();
   await field.press("End");
@@ -92,7 +98,7 @@ async function reproduction(page,name){
   await page.waitForFunction(()=>markdownResult.note.includes("Steg"),null,{timeout:3000});
   let note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
-  assert.deepEqual(await field.locator("ul > li").allTextContents(),["Marktmit Arkaden","Bachweg","Steg"]);
+  await expectItems(["Marktmit Arkaden","Bachweg","Steg"],"Wiederöffnen nach Erweiterung");
   await field.locator("li").last().click();
   await field.press("Home");await field.press("Shift+End");await field.press("Backspace");
   await field.press("Enter");
@@ -100,7 +106,7 @@ async function reproduction(page,name){
   await page.waitForFunction(()=>markdownResult.note.includes("Danach"),null,{timeout:3000});
   note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
-  assert.deepEqual(await field.locator("ul > li").allTextContents(),["Marktmit Arkaden","Bachweg"]);
+  await expectItems(["Marktmit Arkaden","Bachweg"],"Wiederöffnen nach Listenende");
   assert.ok((await field.locator(":scope > p").allTextContents()).includes("Danach"));
  });
  return errors;
