@@ -51,9 +51,11 @@ const fixtures=path.join(__dirname,"fixtures/track-notes");
    await notes.waitFor();
    const text=notes.locator("#geometryNoteEditorText");
    assert.equal(await notes.locator("header #geometryNoteEditorDone").getAttribute("aria-label"),"Schließen");
-   assert.equal(await text.evaluate(node=>node===document.activeElement),true);
+   assert.match(await text.textContent(),/\bkm\b/,"The import adds the track length to the note");
+   assert.equal(await text.evaluate(node=>node===document.activeElement),false,
+    "The imported track already has a note and opens without input focus");
    assert.equal(await text.getAttribute("contenteditable"),"true");
-   await capture("05-leer-mit-fokus");
+   await capture("05-importnotiz-ohne-fokus");
    await text.fill("Karte https://example.org/weg");
    await text.getByRole("link",{name:"https://example.org/weg"}).waitFor();
    await capture("06-bearbeiten");

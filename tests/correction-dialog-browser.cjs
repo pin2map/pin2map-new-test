@@ -109,7 +109,8 @@ async function run(context,engine,width,height,mobile,failures){
   await activate(picker.getByRole("button",{name:"Schlagwort anlegen"}));
   const objectBefore=await measure(picker,pickerBoxes);
   await capture(page,label+"-object-full");
-  await setViewport(page,reduced,34);
+  const objectOffset=width===390?180:34;
+  await setViewport(page,reduced,objectOffset);
   await capture(page,label+"-object-keyboard");
   const objectAfter=await measure(picker,pickerBoxes);
   console.log(label,"object",JSON.stringify({before:objectBefore,reduced:objectAfter}));
