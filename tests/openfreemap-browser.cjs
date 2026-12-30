@@ -40,6 +40,26 @@ async function screenshot(page,tag){
   await fs.mkdir(artifacts,{recursive:true});
   await page.screenshot({path:path.join(artifacts,tag+".png")});
 }
+async function assertVisibleShadedFeatures(page){
+  await page.waitForFunction(()=>[...document.querySelectorAll(".leaflet-p2mEsriRelief-pane img.leaflet-tile-loaded")]
+    .some(image=>image.naturalWidth>0));
+  const visibleShades=await page.evaluate(async png=>{
+    const image=new Image();
+    image.src="data:image/png;base64,"+png;
+    await image.decode();
+    const canvas=Object.assign(document.createElement("canvas"),{width:image.width,height:image.height});
+    const context=canvas.getContext("2d");
+    context.drawImage(image,0,0);
+    const colors=context.getImageData(65,85,image.width-130,image.height-170).data;
+    const shades=new Set();
+    for(let i=0;i<colors.length;i+=4){
+      const [r,g,b]=[colors[i],colors[i+1],colors[i+2]];
+      if(b-r>42&&b-g>=17&&r>=48&&r<=76)shades.add(r<60?"dark":"light");
+    }
+    return [...shades].sort();
+  },(await page.screenshot()).toString("base64"));
+  assert.deepEqual(visibleShades,["dark","light"],"Vector polygons remain visible in both parts of the hillshade tiles");
+}
 async function seedObjects(page){
   await page.evaluate(async()=>{
     const store=await Pin2MapIndexedDBProjectStore.open();
@@ -105,6 +125,11 @@ async function scenario(browser,engine,width,height){
   // Tile work may originate in the GL worker, which is outside WebKit's page route interception.
   const fixture=live?null:createServer((request,response)=>{
     const headers={"Access-Control-Allow-Origin":"*","Cache-Control":"no-store"};
+    if(request.url.startsWith("/hillshade/")){
+      response.writeHead(200,{...headers,"Content-Type":"image/svg+xml"});
+      response.end(shade);
+      return;
+    }
     if(request.url.startsWith("/styles/")){
       const id=styles.indexOf(request.url.split("/").pop());
       response.writeHead(failStyle?503:200,{...headers,"Content-Type":"application/json"});
@@ -121,6 +146,11 @@ async function scenario(browser,engine,width,height){
     await new Promise(resolve=>fixture.listen(0,"127.0.0.1",resolve));
     // The test server supplies real CORS responses to both page and worker.
     await context.addInitScript(({provider,origin})=>{
+      const imageSource=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,"src");
+      Object.defineProperty(HTMLImageElement.prototype,"src",{...imageSource,set(uri){
+        const isHillshade=typeof uri==="string"&&uri.startsWith("https://services.arcgisonline.com/")&&uri.includes("/World_Hillshade/");
+        imageSource.set.call(this,isHillshade?origin+"/hillshade"+new URL(uri).pathname:uri);
+      }});
       const native=window.fetch;
       window.fetch=function(input,options){
         const uri=typeof input==="string"?input:input instanceof URL?input.href:input?.url;
@@ -140,9 +170,6 @@ async function scenario(browser,engine,width,height){
     if(live)page.on("response",response=>{
       if(response.url().startsWith(provider+"/"))responses.set(new URL(response.url()).pathname,response.status());
     });
-    if(!live){
-      await context.route("https://services.arcgisonline.com/**/World_Hillshade/**",r=>r.fulfill({contentType:"image/svg+xml",body:shade}));
-    }
     await page.goto(base,{waitUntil:"domcontentloaded"});await ready(page);
     if(!live&&width===1280)await seedObjects(page);
     const menu=page.locator("#basemapMenu");
@@ -183,6 +210,7 @@ async function scenario(browser,engine,width,height){
         const [lat,lng,zoom,label]=location;
         await page.evaluate(({lat,lng,zoom})=>ofmBackground.map.setView([lat,lng],zoom,{animate:false}),{lat,lng,zoom});
         await rendered(page);
+        if(live)await page.waitForFunction(()=>ofmBackground.current.layer.getMaplibreMap().areTilesLoaded());
         const metrics=await page.evaluate(()=>{
           const layer=ofmBackground.current.layer, map=ofmBackground.map, gl=layer.getMaplibreMap();
           const c=map.getCenter(),v=gl.getCenter();
@@ -207,6 +235,7 @@ async function scenario(browser,engine,width,height){
       const box=await a.boundingBox();
       assert.ok(box.x>=0&&box.x+box.width<=width);
     }
+    if(!live&&width===1280)await assertVisibleShadedFeatures(page);
     await screenshot(page,engine+"-"+width+"-positron-Schummerung");
     if(!live&&width===1280){
       await panWithBackground(page);

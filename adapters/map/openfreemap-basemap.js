@@ -91,7 +91,11 @@
         this.map.attributionControl?.addAttribution(credits);
         renderer.on("error",fail);
         renderer.on("webglcontextlost",fail);
-        renderer.once("idle",()=>root.clearTimeout(active.timer));
+        renderer.once("idle",()=>{
+          root.clearTimeout(active.timer);
+          // WebKit can leave the composited canvas on the previous frame until it repaints.
+          if(relief&&this.current===active)renderer.triggerRepaint();
+        });
       }catch(error){
         if(this.current!==active)return;
         fail();
