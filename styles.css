@@ -1028,7 +1028,9 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
     right:10px!important;
   }
   #app #basemapMenu.basemap-menu{
-    right:10px;
+    --p2m-basemap-side-clearance:calc(var(--p2m-top-corner-inset,12px) + var(--p2m-map-circle-size) + 10px);
+    right:var(--p2m-basemap-side-clearance);
+    width:min(220px,calc(100% - 2 * var(--p2m-basemap-side-clearance)));
   }
 }
 
@@ -1367,8 +1369,8 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 /* Satellite sliders: basemap menu owns presentation; map adapter owns tile filters.
    No CSS override and no changes to the global map or marker panes. */
 #app #basemapMenu.basemap-menu{
-  /* Below the 35dvh map launcher, limited to the remaining visible height. */
-  max-height:calc(65dvh - var(--p2m-map-circle-size) / 2 - 18px - env(safe-area-inset-bottom,0px));
+  /* Scroll between the map launcher and the lower controls. */
+  max-height:calc(65dvh - var(--p2m-map-circle-size) / 2 - 16px - var(--p2m-map-circle-size) - var(--p2m-bottom-control-baseline));
   overflow-y:auto;overscroll-behavior:contain;
 }
 #app #basemapMenu .basemap-group-divider{margin:4px 3px;border:0;border-top:1px solid #c9dae9}

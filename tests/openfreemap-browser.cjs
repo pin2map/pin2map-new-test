@@ -161,6 +161,10 @@ async function scenario(browser,engine,width,height){
     await relief.scrollIntoViewIfNeeded();
     assert.equal(await relief.evaluate(el=>document.elementFromPoint(el.getBoundingClientRect().x+2,el.getBoundingClientRect().y+2)===el),true);
     assert.deepEqual(await page.evaluate(()=>[window.scrollX,window.scrollY]),[0,0]);
+    assert.equal(await page.locator("#favoritesButton").evaluate(el=>{
+      const {x,y,width,height}=el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x+width/2,y+height/2));
+    }),true);
     await screenshot(page,engine+"-"+width+"-menu");
     await choose(page,"street");
     assert.equal(external.length,0);

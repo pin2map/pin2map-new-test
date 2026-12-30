@@ -346,6 +346,6 @@ Im Abschnitt „Eigenschaften → Allgemein → Mein Projekt“ verwendet „Pro
 
 ## OFM01 · Kartenwahl und Offline-App-Shell
 
-Die Kartenwahl ordnet Standard, OSM Deutsch, International und Topographisch vor der zwischen zwei Trennlinien liegenden OpenFreeMap-Gruppe an. Liberty, Bright und Positron verwenden dieselben Auswahlzeilen und das Karten-Symbol. Satellit mit seinen Kontextfunktionen und die Schummerung schließen die Liste ab. Bei kleinen Viewports scrollt das Kartenmenü intern.
+Die Kartenwahl ordnet Standard, OSM Deutsch, International und Topographisch vor der zwischen zwei Trennlinien liegenden OpenFreeMap-Gruppe an. Liberty, Bright und Positron verwenden dieselben Auswahlzeilen und das Karten-Symbol. Satellit mit seinen Kontextfunktionen und die Schummerung schließen die Liste ab. Bei kleinen Viewports nutzt das intern scrollende Kartenmenü den Platz zwischen den seitlichen Kartenschaltflächen. Seine Unterkante endet oberhalb der unteren Bedienelemente, damit insbesondere der Favoriten-Launcher weiterhin erreichbar bleibt.
 
 Die statischen Renderbibliotheken gehören zum versionierten App-Shell-Paket. Die Anwendung lädt sie erst bei Auswahl eines OpenFreeMap-Hintergrunds in den Browser. Provider-Kartenressourcen verbleiben im normalen HTTP-Cache. Der Start und die lokalen Funktionen verwenden weiterhin den vorhandenen App-Shell-Cache.
