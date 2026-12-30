@@ -18,11 +18,13 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
-## v537 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
+## v538 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
 
 Ausgangsstand ist der abgenommene Anwendungscommit `66dd368fe91f63bbb09cae1585ead3fa7fa8d0ca` auf dem Branch-Stand `6d5cd5f75c4e39329e3edac8b70febff3884d7fd`. Paket 1 umfasst K01, K02, K03, K06 und K07. Die technische Prüfung läuft. Physische iPhone- und iPad-Tests bleiben separat auszuweisen. [Funktionsbuttonvertrag](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md) · [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v537--paket-1) · [CSS-Architektur](CSS_ARCHITEKTURREGELN.md#v537--fokuszuständigkeit-in-paket-1)
 
 K01 reproduzierte den Außenring beim Anlegefeld und die Innenfeldmarkierung ohne Einbezug der Lupe auf v536. Die Browserprüfung vergleicht dieselben Controls auf dem Kandidaten. K02 nutzt die bestehende Markdown-Renderbasis. K03 verarbeitet Datumskürzel innerhalb der Editortransaktion. K06 und K07 verwenden die gemeinsamen Kreis- und Farbrollen. Die Speicher- und Synchronisationsschnittstellen sind unverändert.
+
+Die v537-Preview diente der HTTPS-Prüfung. Die installierte iPad-Browserprobe zeigte ein Touch-Ende ohne folgendes Klickereignis auf der leeren Notiz. Der Editor reagiert in v538 direkt auf einen kurzen Tipp. Das installierte iPad-Profil prüft dies vor und nach dem Deploy. Die neue Worker-Kennung sorgt dafür, dass installierte Vorschauen die Korrektur erhalten.
 
 ## v536 · Visueller Markdown-Editor für Objekt-Notizen
 

@@ -90,6 +90,7 @@ jobs:
           node tests/project-file-sync-browser.cjs
           node tests/note-markdown-browser.cjs
           node tests/paket1-focus-browser.cjs
+          node tests/ipad-standalone-viewport-browser.cjs
           P2M_CHECK
 
       - name: Preserve settings and layer card preflight evidence

@@ -90,17 +90,33 @@
      desktop:!mobile,returnFocus:keyboard?textarea:null});
    };
    let press=null,timer;
+   const stationary=(start,x,y)=>start&&!start.moved&&Date.now()-start.time<=500&&
+     start.top===textarea.scrollTop&&Math.hypot(x-start.x,y-start.y)<=8;
    textarea.addEventListener("pointerdown",event=>{
     clearTimeout(timer);press=null;
     const edge=textarea.getBoundingClientRect().left+textarea.clientWidth;
     if(event.button===0&&event.isPrimary&&event.clientX<edge&&!event.target.closest?.("a"))
      press={type:event.pointerType,x:event.clientX,y:event.clientY,top:textarea.scrollTop,time:Date.now()};
    });
+   textarea.addEventListener("pointermove",event=>{
+    if(press&&Math.hypot(event.clientX-press.x,event.clientY-press.y)>8)press.moved=true;
+   });
    textarea.addEventListener("pointercancel",()=>{press=null;});
+   textarea.addEventListener("touchend",event=>{
+    const start=press;
+    if(start?.type!=="touch")return;
+    press=null;
+    const touch=event.changedTouches[0];
+    if(event.defaultPrevented||event.touches.length||event.changedTouches.length!==1||
+       event.target.closest?.("a")||selected()||!stationary(start,touch.clientX,touch.clientY))return;
+    // Standalone iPad WebKit can omit the compatibility click on empty notes.
+    event.preventDefault();
+    open();
+   },{passive:false});
    textarea.addEventListener("click",event=>{
     const start=press;press=null;
-    if(event.defaultPrevented||event.target.closest?.("a")||selected()||event.detail>1||!start||
-       Date.now()-start.time>500||start.top!==textarea.scrollTop||Math.hypot(event.clientX-start.x,event.clientY-start.y)>8)return;
+    if(event.defaultPrevented||event.target.closest?.("a")||selected()||event.detail>1||
+       !stationary(start,event.clientX,event.clientY))return;
     if(start.type==="mouse")timer=setTimeout(()=>{if(!selected()&&textarea.getClientRects().length)open();},260);
     else open();
    });
