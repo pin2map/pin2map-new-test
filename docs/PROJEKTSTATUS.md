@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-29 (v536 veröffentlicht, technisch geprüft und vom Auftraggeber abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-30 (v538 veröffentlicht und technisch geprüft. Physische Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -20,11 +20,49 @@
 
 ## v538 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
 
-Ausgangsstand ist der abgenommene Anwendungscommit `66dd368fe91f63bbb09cae1585ead3fa7fa8d0ca` auf dem Branch-Stand `6d5cd5f75c4e39329e3edac8b70febff3884d7fd`. Paket 1 umfasst K01, K02, K03, K06 und K07. Die technische Prüfung läuft. Physische iPhone- und iPad-Tests bleiben separat auszuweisen. [Funktionsbuttonvertrag](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md) · [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v537--paket-1) · [CSS-Architektur](CSS_ARCHITEKTURREGELN.md#v537--fokuszuständigkeit-in-paket-1)
+Ausgangsstand ist der abgenommene Anwendungscommit `66dd368fe91f63bbb09cae1585ead3fa7fa8d0ca` auf dem Branch-Stand `6d5cd5f75c4e39329e3edac8b70febff3884d7fd`. Paket 1 umfasst K01, K02, K03, K06 und K07. Der Anwendungs-/Prüfcommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1` wurde technisch freigegeben. Physische iPhone- und iPad-Tests stehen aus. [Funktionsbuttonvertrag](FUNCTION_BUTTONS_CONTRACT_2026-11-18.md) · [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v537--paket-1) · [CSS-Architektur](CSS_ARCHITEKTURREGELN.md#v537--fokuszuständigkeit-in-paket-1)
 
 K01 reproduzierte den Außenring beim Anlegefeld und die Innenfeldmarkierung ohne Einbezug der Lupe auf v536. Die Browserprüfung vergleicht dieselben Controls auf dem Kandidaten. K02 nutzt die bestehende Markdown-Renderbasis. K03 verarbeitet Datumskürzel innerhalb der Editortransaktion. K06 und K07 verwenden die gemeinsamen Kreis- und Farbrollen. Die Speicher- und Synchronisationsschnittstellen sind unverändert.
 
 Die v537-Preview diente der HTTPS-Prüfung. Die installierte iPad-Browserprobe zeigte ein Touch-Ende ohne folgendes Klickereignis auf der leeren Notiz. Der Editor reagiert in v538 direkt auf einen kurzen Tipp. Das installierte iPad-Profil prüft dies vor und nach dem Deploy. Die neue Worker-Kennung sorgt dafür, dass installierte Vorschauen die Korrektur erhalten.
+
+| Punkt | Nachweis |
+| --- | --- |
+| K01 | Das Anlegefeld verwendet eine 1-px-Innenkontur entlang der sichtbaren Feldkontur. Die Suchfeld-Kontur umschließt auch die Lupe. Tab erreicht die Schaltflächen mit 2-px-Innenkontur. |
+| K02 | Die schreibgeschützte Anzeige verwendet 13/400. Tastaturaktion und Klick öffnen den Editor. Links öffnen direkt. Ein Anzeigezyklus bewahrt die gespeicherte Quelle. |
+| K03 | 16/700 im Titel, 42/21 für die runden Aktionen und eine einzeilige Formatleiste. Die Datumskürzel setzen das lokale Datum und die Uhrzeit über eine Editortransaktion. |
+| K06 | Kreisaktionen, Feldlegenden, sichere URL-Validierung und Link-Langdruck einschließlich Loslassen sind browsergeprüft. |
+| K07 | Gemeinsame Titelrolle und Objektaktionen. Auswahl, Anlegen, Bestätigen und Ausblenden nicht verfügbarer Routing-Aktionen sind geprüft. |
+
+Alle Pflichtgates sind erfolgreich, einschließlich 936 Node-Fällen und der HTTPS-Nachprüfung. [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535332) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535605) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535323) · [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535449) · [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535370/attempts/2)
+
+Der erste Kandidat zeigte eine alte Testannahme zur Notizbearbeitung und einen CSS-Fehler beim Ausblenden der runden Standortaktion im Routing-Wahldialog. Der Korrekturstand hält verborgene Aktionen aus Layout und Hit-Targets heraus. Die aktualisierten Tests nutzen den neuen Notizeinstieg und behalten die Routing-Auswahlprüfung bei. [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52699209769) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52699209764)
+
+Der zweite Kandidat stoppte bei einer fehlenden lokalen Variable im Chromium-Vergleich für den gerenderten Datumswert. Die Prüffassung liest den Text vor dem Vergleich direkt aus dem kompakten Notizfeld. [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52699912155)
+
+Im dritten Kandidaten war die runde Aktion zum Kopieren der Koordinaten im Ausgangszustand blau. Die Korrektur nutzt die vorherige neutrale Palette und bewahrt den bestätigten Farbzustand. [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52700658034)
+
+Beim visuellen Vorher-/Nachher-Vergleich zeigte die Editortitel-Messung Schriftgewicht 900 durch die relative Fettung des Titels. Der Titel selbst übernimmt jetzt die gemeinsame Rolle 16/700. Die Fokusprüfung der Ebenenauswahl zeigte anschließend, dass beim Auswählen das aktive Element neu erzeugt wurde. Die Aktion wird jetzt in derselben Liste aktualisiert und die Checkbox behält Fokus und Kontur.
+
+Die Pages-Vorprüfung deckte eine interne, unsichtbare Auswahl beim Klick auf unverändert dargestellte Markdown-Bildsyntax auf. WebKit lieferte für diese Auswahl den vollständigen Text. Die Korrektur unterscheidet die interne Auswahl von einer sichtbaren Textmarkierung. Beide Engines öffnen den Editor beim Klick und lassen ihn beim Ziehen über Text geschlossen. Der Datei-Synchronisationstest deckt den zuvor blockierten Klick sowie Import, Revision und Offline-Neustart ab. [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52702276436) · [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52703701627)
+
+Eine Vorprüfung des Einfügefalls beim Datumskürzel fand Text aus dem vorausgehenden Prüfschritt im Editor. Die Prüfung leert den Editor per Tastatur und bestätigt den leeren Ausgangszustand. [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52708185988)
+
+Der iPad-Live-Test erwartete die Fokusregel der früheren Eingabeansicht. Die Prüfung verifiziert jetzt die schreibgeschützte Vorschau und bestätigt, dass beim Öffnen keine bearbeitbare Eingabe den Fokus bekommt. [iPad-Live-Test](https://github.com/pin2map/pin2map-new-test/actions/runs/52709471933/job/163134845945)
+
+Drei Chromium-Live-Versuche für das erste ausgelieferte Paket erreichten beim Neuladen im Suchtest das Startzeitlimit. Direkte Prüfungen derselben HTTPS-Fassung bestanden in Chromium 141, Chromium 156 und WebKit jeweils mit 320, 820 und 1280 CSS-Pixeln. Der Suchtest wartet direkt auf die Startmarkierung im DOM und protokolliert bei Fehlern fehlende Assets und Laufzeitfehler. Der Paketvergleich weist 423 identische Dateiprüfsummen für beide v537-Prüffassungen nach. [Chromium-Live-Versuch 1](https://github.com/pin2map/pin2map-new-test/actions/runs/52705074884/job/163117587488) · [Chromium-Live-Versuch 2](https://github.com/pin2map/pin2map-new-test/actions/runs/52705074884/job/163119515504) · [Chromium-Live-Versuch 3](https://github.com/pin2map/pin2map-new-test/actions/runs/52705074884/job/163122335251)
+
+Im installierten WebKit-iPad-Profil lieferte eine leere kompakte Notiz nach Touch-Ende kein Klickereignis. v538 öffnet den Editor beim Abschluss eines kurzen Tipps. Scrollen, Textauswahl und Linkklicks sind separat geprüft. Der iPad-Viewport-Test läuft vor und nach dem Deploy.
+
+Der erste v538-Chromium-Lauf wartete bei der Flächen-Notiz auf den gespeicherten Link. Der Test wartet jetzt auf die gewählte Textstelle und prüft den vorgeschlagenen Anzeigetext vor dem Speichern. [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52712955898)
+
+Beim ersten Chromium-Live-Lauf für den ausgelieferten Commit beantwortete GitHub Pages beim Suchtest mehrere Skriptanfragen mit HTTP 429. Die Suche bestand in einer unabhängigen Prüfung derselben HTTPS-Fassung. Der betroffene Job und seine Folgejobs wurden für denselben Commit erneut ausgeführt. [Erster Chromium-Live-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535370/job/163145941033)
+
+Die HTTPS-Preview liefert Artefakt `18225037876`, Digest `9646f2eeb61545d2aa869f0f4553fb084e80f2aca5b0b4019a1d6cb1b491962e` und den aktiven Worker `pin2map-preview-v538` mit SHA-256 `02abe54ff3e40b3f58187b708e78af8e7fa18e9e5684e10c56b7acc68cb3a72b`. Das Paketmanifest und alle 13 geänderten Dateien wurden verglichen. Unabhängige Prüfungen übten Datumskürzel und Notizspeicherung in Chromium und WebKit aus. Chromium bestätigte Bearbeitung und Neuladen bei unterbrochener Netzwerkverbindung. Geschützte Git-Referenzen entsprechen dem Ausgangsstand. Die optionale ÖPNV-Stichprobe für Wahlwies erhielt beim fest vorgegebenen historischen Datum HTTP 400 außerhalb des aktuellen Fahrplanfensters. [HTTPS-Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Auslieferungsmanifest](https://pin2map.github.io/pin2map-new-test/preview/release-evidence.json) · [Browserbilder](https://github.com/pin2map/pin2map-new-test/actions/runs/52713535370/artifacts/18226222775)
+
+Die Vorher-/Nachher-Aufnahmen in Chromium und WebKit decken Fokus in Anlege- und Suchfeld, kompakte Notiz-Anzeige, Editor, Linkdialog und Schlagwortauswahl ab. In den Messungen bei 390 und 1280 CSS-Pixeln blieb das Notizfeld 170 px hoch und der Abstand der Scrollfläche zur Feldkante sank von 10 auf 4 px. Der Editor gewann 16 beziehungsweise 20 px Texthöhe. Die Textfeldkontur erreicht 7,05:1 Kontrast auf Weiß. Beide Browser bestätigten die Aktualisierung von v536 und v537 auf v538 mit vorhandenen Testnotizen und die Bereinigung der alten App-Caches.
+
+30 protokollierte QUICK-Aufrufe mit zusammen 64:03 min. FULL für den ausgelieferten Commit benötigte 27:30 min Wandzeit und 34:42 min Runner-Zeit. Gesamt ab dem ersten Kandidaten 125:56 min Wandzeit und 176:39 min Runner-Zeit.
 
 ## v536 · Visueller Markdown-Editor für Objekt-Notizen
 
