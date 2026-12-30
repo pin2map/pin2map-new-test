@@ -8,7 +8,47 @@ const baseline=process.env.PIN2MAP_FILE_BASELINE;
 const artifacts=process.env.PIN2MAP_VISUAL_ARTIFACTS;
 const markdownNote="## Reise\n\n**Wichtig** und *kursiv*\n\n---\n\n![extern](https://example.org/karte.png)";
 const sizes=[[320,568],[667,375],[390,844],[768,1024],[1280,800]];
-const ready=page=>page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
+const ready=page=>page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
+
+async function openReleaseScreen(page,engine,size){
+  const errors=[],throttled=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  page.on("requestfailed",request=>{
+    if(request.url().startsWith(base))errors.push([request.url(),request.failure()?.errorText]);
+  });
+  page.on("response",response=>{
+    if(!response.url().startsWith(base)||response.status()<400)return;
+    errors.push([response.url(),response.status()]);
+    if(response.status()===429&&["script","stylesheet"].includes(response.request().resourceType()))
+      throttled.push(response.headers()["retry-after"]);
+  });
+  const open=async()=>{
+    await page.goto(base,{waitUntil:"domcontentloaded"});
+    await ready(page);
+  };
+  try{await open();}
+  catch(error){
+    if(throttled.length){
+      const header=throttled.find(Boolean);
+      const requested=Number(header);
+      const delay=Number.isFinite(requested)?requested*1000:Date.parse(header)-Date.now();
+      const wait=Math.max(30000,delay||45000);
+      if(wait<=60000){
+        console.log("Retry after published file-sync asset HTTP 429",engine,size.join("x"),wait);
+        await new Promise(resolve=>setTimeout(resolve,wait));
+        await page.goto("about:blank");
+        try{await open();return;}
+        catch(retryError){error=retryError;}
+      }
+    }
+    const startup=await page.evaluate(()=>({
+      ready:document.documentElement.dataset.pin2mapReady,
+      leaflet:typeof window.L,notice:document.querySelector("#notice")?.textContent
+    })).catch(()=>null);
+    console.error("File sync startup",JSON.stringify({engine,size,url:page.url(),startup,errors}));
+    throw error;
+  }
+}
 
 async function shot(page,engine,size,name){
   if(!artifacts)return;
@@ -20,11 +60,13 @@ async function screen(browser,engine,size){
   const [width,height]=size;
   const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000,isMobile:width<500,serviceWorkers:"block"});
   try{
-    await context.route(/^https?:\/\//,route=>{
+    const blockExternal=()=>context.route(/^https?:\/\//,route=>{
       const url=route.request().url();
       return url.startsWith(base)||baseline&&url.startsWith(baseline)||url.startsWith("https://unpkg.com/leaflet@")
         ?route.continue():route.abort();
     });
+    const published=base.startsWith("https:")&&!baseline;
+    if(!published)await blockExternal();
     const page=await context.newPage();
     let reference;
     if(baseline){
@@ -32,7 +74,13 @@ async function screen(browser,engine,size){
       reference=await page.locator("#transferButton").boundingBox();
       await shot(page,engine,size,"v534-Kartenbuttons");
     }
-    await page.goto(base);await ready(page);
+    if(published){
+      // Routing every request disables HTTP caching even for the hosted app shell.
+      await openReleaseScreen(page,engine,size);
+      await blockExternal();
+    }else{
+      await page.goto(base);await ready(page);
+    }
     const importButton=page.locator("#transferButton"),exportButton=page.locator("#transferExportButton");
     const a=await importButton.boundingBox(),b=await exportButton.boundingBox();
     if(reference)assert.deepEqual([a.width,a.height],[reference.width,reference.height]);
