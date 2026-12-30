@@ -27,7 +27,9 @@ PREVIEW = (
     "ui/dialog-viewport.js", "ui/note-clipboard.js", "ui/note-rich-text.js", "ui/pin-note-editor.js",
     "assets/note-editor/editing.js", "domain/note-markdown.js",
     "ui/project-tag-picker.js", "ui/project-tag-settings.js", "ui/guided-search.js",
-    "ui/object-search-controller.js",
+    "ui/object-search-controller.js", "domain/basemaps.js", "adapters/map/openfreemap-basemap.js",
+    "assets/maplibre/maplibre-gl.mjs", "assets/maplibre/maplibre-gl-worker.mjs",
+    "assets/maplibre/maplibre-gl.css", "assets/maplibre/leaflet-maplibre-gl.js",
 )
 ROUTING = (
     "domain/active-car-route.js", "domain/route-guide-corridor.js",
@@ -160,7 +162,7 @@ def verify_assets(base, receipt, area, get=fetch):
     for path, key in [(p, p) for p in paths] + list(aliases.items()):
         body, mime = get(urljoin(base, path))
         require(sha(body) == receipt["files"][key], f"Published bytes differ: {path}")
-        for suffix, content_type in ((".js", "javascript"), (".css", "text/css"), (".html", "text/html")):
+        for suffix, content_type in ((".js", "javascript"), (".mjs", "javascript"), (".css", "text/css"), (".html", "text/html")):
             if key.endswith(suffix):
                 require(content_type in mime.lower(), f"Unexpected MIME for {path}: {mime}")
         if key in MARKERS:

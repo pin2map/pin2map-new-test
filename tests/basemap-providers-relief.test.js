@@ -25,20 +25,19 @@ function mount(){
       return item;
     }
   };
-  const window={L};
+  const window={L,Pin2MapBasemaps:require("../domain/basemaps.js")};
   vm.runInNewContext(fs.readFileSync(path.join(__dirname,"../map-adapter-leaflet.js"),"utf8"),
     {window});
   return {adapter:new window.Pin2MapLeafletAdapter(map),records,removed,panes};
 }
-test("six background sources live only in the Leaflet adapter",()=>{
+test("five raster sources live only in the Leaflet adapter",()=>{
   const x=mount();
   const cases=[
     ["international","World_Street_Map",19],
     ["street","tile.openstreetmap.org",19],
     ["osm-de","tile.openstreetmap.de",19],
     ["topo","a.tile.opentopomap.org",17],
-    ["satellite","World_Imagery",19],
-    ["humanitarian","tile.openstreetmap.fr/hot",19]
+    ["satellite","World_Imagery",19]
   ];
   for(const [id,host,maxZoom] of cases){
     x.adapter.setBasemap(id);
@@ -47,11 +46,14 @@ test("six background sources live only in the Leaflet adapter",()=>{
     assert.equal(x.adapter.basemapLayer.options.maxZoom,maxZoom);
     assert.ok(x.adapter.basemapLayer.options.attribution);
   }
-  assert.equal(x.removed.length,5);
+  assert.equal(x.removed.length,4);
   x.adapter.setBasemap("osm-de");
   for(const entry of [/FOSSGIS/,/opendatacommons.org/,/creativecommons.org/,/openstreetmap.org\/fixthemap/])
     assert.match(x.adapter.basemapLayer.options.attribution,entry);
-  assert.throws(()=>x.adapter.setBasemap("invalid"),/Unknown basemap/);
+  for(const old of ["humanitarian","invalid"]){
+    x.adapter.setBasemap(old);
+    assert.match(x.adapter.basemapLayer.url,/tile\.openstreetmap\.org/);
+  }
 });
 test("historical Esri hillshade compositing, draw order, and clean off/on transitions",()=>{
   const x=mount();
@@ -78,11 +80,11 @@ test("historical Esri hillshade compositing, draw order, and clean off/on transi
   assert.equal(x.adapter.reliefOverlay,null);
   assert.equal(x.adapter.basemapLayer.style.filter,undefined);
 });
-test("UI exposes all six choices and an independently persisted overlay setting",()=>{
+test("UI exposes all basemap choices and an independently persisted overlay setting",()=>{
   const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
   const app=fs.readFileSync(path.join(__dirname,"../app.js"),"utf8");
   const domain=fs.readFileSync(path.join(__dirname,"../domain/project-model.js"),"utf8");
-  for(const id of ["international","street","osm-de","topo","satellite","humanitarian"])
+  for(const id of require("../domain/basemaps.js").ids)
     assert.match(html,new RegExp('data-basemap="'+id+'"'));
   assert.match(html,/id="esriReliefToggle"/);
   assert.match(app,/onReliefChange:enabled/);

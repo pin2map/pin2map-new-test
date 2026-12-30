@@ -251,3 +251,7 @@ Die geführte Suche besitzt die aktiven Kriterien und den Vorschaulebenszyklus. 
 `ui/note-clipboard.js` normalisiert externes HTML in einem inerten Template mit neu erzeugten sicheren Knoten. ProseMirror übernimmt das erlaubte Modell über sein bestehendes Schema. Die Notizdomäne verwendet für alte und neue Markdown-Quellen weiterhin den vorhandenen Lezer-Parser. Sie erhält Quellbereiche bei unveränderten Abschnitten und serialisiert bearbeitete Listen mit dem zum Marker passenden Fortsetzungseinzug. Die Zwischenablage kann erkannt verschachtelte Listen als flache Einträge einfügen. Bestehende verschachtelte Markdown-Quellen bleiben geschützt.
 
 Die Eingaberegeln beobachten die laufende Eingabefolge und ergänzen die native ProseMirror-Transaktion für Texteingabe samt deren Selektion. Einfügen, Eingabeautomatik und Undo teilen das Dokumentmodell und den Speicherport. ProseMirror verwaltet die History-Grenzen für Paste und Formatumwandlungen. Die Kopfaktion verwendet dieselbe Historie wie die Tastatur. Persistenzschema, Revisionen, Dateiprotokoll und Projektjournal bleiben unverändert.
+
+## OFM01 · Basemap-Port
+
+`domain/basemaps.js` verwaltet die stabilen Karten-IDs und die Normalisierung historischer Humanitarian-Werte. Die Leaflet-Karteninstanz gehört weiterhin dem Kartenadapter. `adapters/map/openfreemap-basemap.js` lädt die geprüften lokalen Bibliotheken nur bei Auswahl und verwaltet Vektorhintergrund, WebGL-Lebensdauer, Attribution und veraltete Ladeantworten. Karten-UI, Ansichten und Projektdateien arbeiten mit den neutralen IDs.

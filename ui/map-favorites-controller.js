@@ -3,6 +3,7 @@
  * in application/map-favorites.js; Leaflet and persistence are accessed only
  * through injected ports. The panel owns rendering, focus and confirmations. */
 (function(root){
+  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   class MapFavoritesController{
     constructor({document:doc,getElement,icons,Panel,favorites,getProject,getVisiblePins,
       mapPort,onSave,onRenderProject,onStopSatellite,onSetBasemap,onFlushHistory,
@@ -71,9 +72,9 @@
       const viewport=this.favorites.apply(project,index);
       if(!viewport)return;
       const favorite=project.favorites[index];
-      if(favorite?.basemap&&["street","osm-de","topo","international","satellite","humanitarian"].includes(favorite.basemap)
-        &&project.basemap!==favorite.basemap){
-        this.onStopSatellite();project.basemap=favorite.basemap;this.onSetBasemap();
+      const restored=basemaps.normalize(favorite?.basemap,project.basemap);
+      if(project.basemap!==restored){
+        this.onStopSatellite();project.basemap=restored;this.onSetBasemap();
       }
       this.onSave();this.onRenderProject();
       this.panel.close();

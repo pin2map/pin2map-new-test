@@ -18,7 +18,7 @@ async function verify(engine){
     assert.equal(await german.innerText(),"OSM Deutsch");
     const choices=await page.locator("#basemapMenu [data-basemap]").evaluateAll(
       items=>items.map(item=>item.dataset.basemap));
-    assert.deepEqual(choices,["street","osm-de","international","humanitarian","topo","satellite"]);
+    assert.deepEqual(choices,["street","osm-de","international","topo","openfreemap-liberty","openfreemap-bright","openfreemap-positron","satellite"]);
     await german.click();
     await page.waitForFunction(host=>[...document.images].some(
       img=>img.src.startsWith(host)&&img.naturalWidth===256),tileHost);

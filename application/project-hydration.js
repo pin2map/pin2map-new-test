@@ -2,6 +2,7 @@
 /* Project hydration retains the v113 startup data contract. Loading and
  * schema ownership stay with the injected storage adapter; no migrations. */
 (function(root){
+  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   function hydrate(saved,{defaults,privateLayerId,cleanupSearch}){
     if(typeof defaults!=="function"||typeof privateLayerId!=="string"||
       typeof cleanupSearch!=="function")throw new TypeError("Project hydration ports required");
@@ -19,6 +20,8 @@
     if(!Array.isArray(state.routingSets))state.routingSets=[];
     if(!state.routeGuideOptions||typeof state.routeGuideOptions!=="object"||Array.isArray(state.routeGuideOptions))
       state.routeGuideOptions={};
+    state.basemap=basemaps.normalize(state.basemap);
+    if(Array.isArray(state.favorites))state.favorites=basemaps.normalizeFavorites(state.favorites);
     state.allowGeocode=true;
     delete state.activeLayer;
     cleanupSearch(state);

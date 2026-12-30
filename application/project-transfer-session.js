@@ -2,6 +2,7 @@
 /* Project replacement is an application transaction, not a dialog action.
  * No DOM, browser storage API, map engine or filesystem knowledge here. */
 (function(root){
+  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   const model=root.Pin2MapProjectModel||
     (typeof require==="function"?require("../domain/project-model.js"):null);
   class ProjectTransferSession {
@@ -18,8 +19,8 @@
           ?this.transfer.merge(previous,incoming)
           :this.transfer.safeProject(incoming);
       const next={...this.defaults(),...candidate};
-      if(!["street","osm-de","international","humanitarian","topo","satellite"].includes(next.basemap))
-        next.basemap=previous.basemap;
+      next.basemap=basemaps.normalize(next.basemap,previous.basemap);
+      if(Array.isArray(next.favorites))next.favorites=basemaps.normalizeFavorites(next.favorites);
       if(options?.nameFromFile)next.projectName=model.normalizeProjectName(filename);
       else if(choice==="obsidian"||options?.preserveProjectName)next.projectName=previous.projectName||"";
       this.repairPrivate(next);

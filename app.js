@@ -269,6 +269,7 @@
     onOpening:()=>{pinInfoMenu.close();nameLabelMenu.close();uiShell.closePanels();searchView.hide();},
     onSelect:value=>{
       if(state.basemap!==value){satelliteInspector.stop();state.basemap=value;setTileLayer();save();}
+      else if(window.Pin2MapBasemaps.vectorIds.includes(value))setTileLayer();
     },
     onRoadsChange:enabled=>{
       if(state.basemap!=="satellite")return;
@@ -769,7 +770,8 @@
     mapAdapter.setBasemap(state.basemap,{
       esriRelief:!!state.esriRelief,
       satelliteBrightness:state.satelliteBrightness,
-      satelliteRoads:!!state.satelliteRoads
+      satelliteRoads:!!state.satelliteRoads,
+      onBasemapError:()=>showNotice("OpenFreeMap ist gerade nicht vollständig verfügbar. Du kannst die Karte erneut wählen oder zu Standard wechseln.")
     });
     basemapMenu.render(state.basemap,!!state.esriRelief,{
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads

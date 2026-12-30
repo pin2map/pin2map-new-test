@@ -229,7 +229,7 @@
       const tiles=this.basemapLayer.getContainer();
       if(tiles)tiles.style.filter="brightness("+(bounded/100)+")";
     }
-    setBasemap(id,{esriRelief=false,satelliteBrightness=120,satelliteRoads=false}={}) {
+    setBasemap(id,{esriRelief=false,satelliteBrightness=120,satelliteRoads=false,onBasemapError=()=>{}}={}) {
       const sources={
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -242,19 +242,21 @@
         topo:{url:"https://a.tile.opentopomap.org/{z}/{x}/{y}.png",maxZoom:17,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://opentopomap.org/">OpenTopoMap</a>'},
         international:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",maxZoom:19,attribution:"Tiles &copy; Esri"},
-        satellite:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",maxZoom:19,attribution:"Tiles &copy; Esri"},
-        humanitarian:{url:"https://{s}.tile.openstreetmap.fr/hot/{z}/{x}/{y}.png",maxZoom:19,
-          attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · HOT'}
+        satellite:{url:"https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",maxZoom:19,attribution:"Tiles &copy; Esri"}
       };
+      const basemaps=root.Pin2MapBasemaps || (typeof require==="function" ? require("./domain/basemaps.js") : null);
+      id=basemaps.normalize(id);
+      const vector=basemaps.vectorIds.includes(id);
       const source=sources[id];
-      if(!source)throw new RangeError("Unknown basemap: "+id);
+      this.openFreeMap?.clear();
       // Remove previous overlay first; never let its pane obscure markers or controls.
       if(this.reliefOverlay){this.map.removeLayer(this.reliefOverlay);this.reliefOverlay=null;}
       if(this.satelliteReferenceOverlays){for(const layer of this.satelliteReferenceOverlays)this.map.removeLayer(layer);this.satelliteReferenceOverlays=null;}
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
       this.activeBasemap=id;
-      const tileOptions={maxZoom:source.maxZoom,crossOrigin:source.crossOrigin??true,attribution:source.attribution};
-      if(source.referrerPolicy)tileOptions.referrerPolicy=source.referrerPolicy;
+      this.map.getContainer?.()?.classList.toggle("p2m-openfreemap-active",vector);
+      const tileOptions={maxZoom:source?.maxZoom??19,crossOrigin:source?.crossOrigin??true,attribution:source?.attribution};
+      if(source?.referrerPolicy)tileOptions.referrerPolicy=source.referrerPolicy;
       if(esriRelief&&id!=="satellite"){
         const name="p2mEsriReliefPane";
         const pane=this.map.getPane(name)||this.map.createPane(name);
@@ -263,9 +265,14 @@
         pane.style.isolation="isolate";
         Object.assign(tileOptions,{pane:name,zIndex:2});
       }
-      const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
-        window.L.tileLayer(source.url,tileOptions);
-      this.basemapLayer=layer.addTo(this.map);
+      if(vector){
+        this.openFreeMap??=new root.Pin2MapOpenFreeMapBasemap(this.map);
+        this.openFreeMap.show(id,{pane:tileOptions.pane||"tilePane",relief:esriRelief,onError:onBasemapError});
+      }else{
+        const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
+          window.L.tileLayer(source.url,tileOptions);
+        this.basemapLayer=layer.addTo(this.map);
+      }
       this.setSatelliteAppearance({brightness:satelliteBrightness});
       // Historical relief composite still applies to non-satellite basemaps.
       // Do not override user brightness/contrast for satellite tiles.
@@ -281,7 +288,7 @@
         ).addTo(this.map));
       }
       if(esriRelief&&id!=="satellite"){
-        const container=this.basemapLayer.getContainer();
+        const container=this.basemapLayer?.getContainer();
         if(container){
           container.style.filter="saturate(0.68) contrast(0.94) brightness(1.04)";
           container.style.mixBlendMode="multiply";

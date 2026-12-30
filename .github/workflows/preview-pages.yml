@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -95,6 +95,13 @@ jobs:
           node tests/search-preview-criteria-browser.cjs
           node tests/ipad-standalone-viewport-browser.cjs
           P2M_CHECK
+
+      - name: REQUIRED OpenFreeMap browser rendering and fallback with controlled resources
+        env:
+          PIN2MAP_TEST_URL: http://127.0.0.1:8765/
+          PIN2MAP_OFM_ARTIFACTS: settings-layers-artifacts/openfreemap
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'OpenFreeMap controlled rendering, menu and failures' -- node tests/openfreemap-browser.cjs
 
       - name: Preserve settings and layer card preflight evidence
         if: always()
@@ -269,7 +276,11 @@ jobs:
           root=Path("site-root/preview")
           forbidden=("maplibre", "pmtiles", "osm-raster-parity", "diagnostics.html", "tests/", "docs/", "scripts/")
           files=[p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()]
-          unexpected=[f for f in files if any(fragment in f for fragment in forbidden)]
+          vector_assets={f"assets/maplibre/{f}" for f in (
+              "leaflet-maplibre-gl.js", "maplibre-gl.css", "maplibre-gl.mjs", "maplibre-gl-worker.mjs",
+              "maplibre-gl-LICENSE.txt", "maplibre-gl-leaflet-LICENSE.txt")}
+          assert {f for f in files if f.startswith("assets/maplibre/")} == vector_assets
+          unexpected=[f for f in files if f not in vector_assets and any(fragment in f for fragment in forbidden)]
           assert not unexpected, "Non-app experiments published: "+repr(unexpected)
           assert "index.html" in files and "sw.js" in files and "app.js" in files
           print("PASS: only application assets, no historical experiment routes")
@@ -630,7 +641,7 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.56.1-noble
-    timeout-minutes: 15
+    timeout-minutes: 18
     steps:
       - uses: actions/checkout@v4
         with:
@@ -755,6 +766,14 @@ jobs:
           node tests/correction-dialog-browser.cjs
           node tests/search-preview-criteria-browser.cjs
           P2M_CHECK
+
+      - name: REQUIRED published OpenFreeMap rendering, attribution and style comparison
+        env:
+          PIN2MAP_TEST_URL: https://pin2map.github.io/pin2map-new-test/preview/
+          PIN2MAP_OFM_LIVE: '1'
+          PIN2MAP_OFM_ARTIFACTS: settings-layers-live-artifacts/openfreemap
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'OpenFreeMap provider and Stuttgart style comparison' -- node tests/openfreemap-browser.cjs
 
       - name: Preserve published settings and layer card evidence
         if: always()

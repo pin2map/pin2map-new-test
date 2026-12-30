@@ -1171,7 +1171,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   --p2m-bottom-attribution-height:12px;
   --p2m-bottom-credit-gap:6px;
   --p2m-bottom-control-baseline:max(
-    calc(var(--p2m-bottom-attribution-height) + var(--p2m-bottom-credit-gap)),
+    calc(var(--p2m-bottom-attribution-height) + var(--p2m-bottom-credit-gap) + var(--p2m-openfreemap-attribution-extra,0px)),
     env(safe-area-inset-bottom,0px)
   );
 }
@@ -1191,6 +1191,12 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   padding:0 4px!important;
   line-height:var(--p2m-bottom-attribution-height)!important;
   white-space:nowrap;
+}
+#map.p2m-openfreemap-active .leaflet-bottom.leaflet-right .leaflet-control-attribution{white-space:normal}
+@media(max-width:440px){
+  :root:has(#map.p2m-openfreemap-active){
+    --p2m-openfreemap-attribution-extra:var(--p2m-bottom-attribution-height);
+  }
 }
 
 
@@ -1365,6 +1371,7 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
   max-height:calc(65dvh - var(--p2m-map-circle-size) / 2 - 18px - env(safe-area-inset-bottom,0px));
   overflow-y:auto;overscroll-behavior:contain;
 }
+#app #basemapMenu .basemap-group-divider{margin:4px 3px;border:0;border-top:1px solid #c9dae9}
 #app #basemapMenu .basemap-choice{display:flex;align-items:center;gap:8px}
 #app #basemapMenu .basemap-choice svg{width:17px;height:17px}
 #app .basemap-satellite-controls{

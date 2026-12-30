@@ -343,3 +343,9 @@ Ein Rechtsklick auf freie Kartenfläche verwendet den vorhandenen Kartenklick-Pf
 Die grünen Dateiaktionen stehen horizontal zentriert an der gemeinsamen Unterkante von Autozoom und Ansichten. Import steht links mit `square-arrow-right-enter`, Export rechts mit `download` wie im Exportdialog. Der freie Abstand entspricht dem Durchmesser einer regulären Kartenaktion. Die vorhandenen Positionen der seitlichen Kartenaktionen bleiben bestehen. Bei sichtbaren Kartenaktionen der geführten Suchvorschau stehen beide Dateiaktionen für diese Dauer aus der Anzeige, Antipperkennung und Tab-Reihenfolge heraus. Die vorhandenen Dialogprioritäten und Bearbeitungsregeln gelten weiterhin.
 
 Im Abschnitt „Eigenschaften → Allgemein → Mein Projekt“ verwendet „Projekt löschen“ dieselbe destruktive Rolle und denselben Papierkorb wie die bestehende Löschaktion. Eine Sicherheitsbestätigung schützt die Projektlöschung. Bei erfolgreich angewandter Dateisynchronisation zeigt die App eine kompakte Statusmeldung mit den Fallzahlen.
+
+## OFM01 · Kartenwahl und Offline-App-Shell
+
+Die Kartenwahl ordnet Standard, OSM Deutsch, International und Topographisch vor der zwischen zwei Trennlinien liegenden OpenFreeMap-Gruppe an. Liberty, Bright und Positron verwenden dieselben Auswahlzeilen und das Karten-Symbol. Satellit mit seinen Kontextfunktionen und die Schummerung schließen die Liste ab. Bei kleinen Viewports scrollt das Kartenmenü intern.
+
+Die statischen Renderbibliotheken gehören zum versionierten App-Shell-Paket. Die Anwendung lädt sie erst bei Auswahl eines OpenFreeMap-Hintergrunds in den Browser. Provider-Kartenressourcen verbleiben im normalen HTTP-Cache. Der Start und die lokalen Funktionen verwenden weiterhin den vorhandenen App-Shell-Cache.

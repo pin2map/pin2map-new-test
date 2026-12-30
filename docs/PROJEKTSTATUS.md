@@ -30,6 +30,12 @@ Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; no
    - Bilder erst bei Anzeige der Notizen laden; erfolgreich geladene Bilder nach Möglichkeit bewusst im persistenten lokalen Bildcache (Service Worker/Cache Storage) speichern. Cache-first mit Hintergrundaktualisierung nach sieben Tagen, Zielbudget 100 MB je Gerät, keine feste Ablaufzeit; bei Platzbedarf am längsten ungenutzte Bilder zuerst entfernen. Bei fehlgeschlagener Aktualisierung zuletzt gültiges Bild behalten. Offline bereits geladene Bilder darstellen; Bildcache bei App-Versionswechsel erhalten, Preview/Stable/Referenzstände isolieren. Browser-/OS-Speicherbereinigung, externe Einbettungssperren, CORS und nicht messbare opaque Responses bei der technischen Spezifikation und Prüfung ausdrücklich berücksichtigen; keine geräteübergreifende Offline-Garantie. Bei notwendigen Abweichungen vor Umsetzung Zustimmung einholen.
    - Vor Umsetzung aktuelle Notiz-/Objektdialog-, Architektur-, PWA-/Cache- und Testverträge prüfen; die tatsächliche Offline-Funktion einschließlich Reload, Versionswechsel, Fehlerfall und Cache-Grenze in Chromium/WebKit und auf ausgelieferter HTTPS-Preview nachweisen. Reale Geräteabnahme bleibt getrennt.
 
+## OFM01 · OpenFreeMap
+
+Ausgangsstand ist die technisch veröffentlichte und persönlich abgenommene v542. Der Entwicklungskandidat v543 ergänzt Liberty, Bright und Positron in derselben Leaflet-Karte und ersetzt historische Humanitarian-Werte durch Standard, sobald die Karte wiederhergestellt wird. [Kartenvertrag](KARTENMIGRATION.md#ofm01--zusätzliche-online-vektorhintergründe)
+
+Der lokale Machbarkeitsnachweis rendert kontrollierte MVT-Daten mit Leaflet 1.9.4 und dem offiziellen Binding in Chromium und WebKit. Der sichtbare Leaflet-Pin empfängt seinen Klick über dem Canvas. Die Cloud-Konfiguration sperrt direkte Zugriffe auf `openfreemap.org` und `tiles.openfreemap.org`. Für die Originalstile und den Stuttgart-Vergleich ist im Pages-Workflow eine separate echte HTTPS-Browserprüfung vorgesehen. Die Freigabe und die persönliche Geräteprüfung werden getrennt dokumentiert.
+
 ## v542 · Abschließendes Markdown-Paket
 
 Grundlage ist der technisch veröffentlichte App-Commit `205a9d413614cc2375999caf3f8d7206fda9c7f2` (v540) mit dokumentiertem Feature-Head `13581320d25e2d10ee28eabdf242b5507aa4d592`. Das neue Übergabepaket dokumentiert die persönliche Abnahme von K13–K17 und K09/K10 durch den Auftraggeber. Sie ist von den technischen Gates für v542 und den nativen Prüfungen des neuen Pakets getrennt.

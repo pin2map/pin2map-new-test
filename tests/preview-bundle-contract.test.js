@@ -26,7 +26,10 @@ test("Defer script order matches the offline shell and has no duplicate module",
  assert.ok(manifest().includes(worker),"The overlap worker must be available offline");
  assert.match(fs.readFileSync(path.join(ROOT,"map-adapter-leaflet.js"),"utf8"),
    /new URL\("\.\/workers\/area-overlap\.js"/);
- const coreModules=manifest().filter(p=>p.endsWith(".js")&&p!==worker);
+ const lazyBinding="assets/maplibre/leaflet-maplibre-gl.js";
+ assert.ok(manifest().includes(lazyBinding));
+ assert.ok(!htmlModules.includes(lazyBinding),"Vector binding is lazy");
+ const coreModules=manifest().filter(p=>p.endsWith(".js")&&p!==worker&&p!==lazyBinding);
  assert.deepEqual(coreModules,htmlModules,
    "The same modules must load and cache in the same order; no second manually maintained list");
 });
@@ -58,7 +61,10 @@ test("Build publishes only app-shell assets and no historical experiments",()=>{
   }
   crawl(dst);
   assert.deepEqual(actual.sort(),[...manifest(),"sw.js"].sort());
-  assert.ok(!actual.some(x=>/maplibre|pmtiles|diagnostics|\.github|docs\//.test(x)));
+  const vectorAssets=["leaflet-maplibre-gl.js","maplibre-gl.css","maplibre-gl.mjs","maplibre-gl-worker.mjs",
+    "maplibre-gl-LICENSE.txt","maplibre-gl-leaflet-LICENSE.txt"].map(x=>"assets/maplibre/"+x);
+  assert.deepEqual(actual.filter(x=>x.startsWith("assets/maplibre/")).sort(),vectorAssets.sort());
+  assert.ok(!actual.some(x=>!vectorAssets.includes(x)&&/maplibre|pmtiles|diagnostics|\.github|docs\//.test(x)));
  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
 });
 test("Preview packager refuses nonempty target to avoid accidentally deleting stable data",()=>{

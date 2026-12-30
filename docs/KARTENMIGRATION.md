@@ -359,3 +359,13 @@ Nach dem OSM-/Protomaps-Informationsvergleich wurde **Leaflet als Standard-Engin
 - `index.html` lädt alle Module in festgelegter Reihenfolge, und `.github/workflows/leaflet-modular.yml` prüft auf diesem Zweig Syntax, reine Fachregeln, Datenbankschema und Abhängigkeitsrichtung.
 
 **Wichtig:** Weitere Ausgliederungen sind nötig: Pin-/Ebenen-Use-Cases, UI, Interaktion/Gesten, Suche und Routen-/Geometriedienste liegen teilweise noch in `app.js`. Keine Behauptung, die Anwendung sei bereits vollständig modular. Umsetzung nur inkrementell, pro Modul mit Vertrag/Test und Regression gegen die stabile Leaflet-V18-Referenz. Keine Änderungen an `main` oder früheren Referenzen ohne gesonderte Abnahme.
+
+## OFM01 – zusätzliche Online-Vektorhintergründe
+
+Liberty, Bright und Positron ergänzen die Rasterkarten. Leaflet behält Kamera, Eingaben, Koordinaten und Fachobjekte. Das offizielle MapLibre-Leaflet-Binding zeichnet pro Auswahl einen Hintergrund unter den Fachobjekten und gibt ihn beim Wechsel frei. MapLibre GL JS 6.23.1 (BSD-3-Clause) und das Binding 0.1.4 (ISC) liegen mit ihren Lizenzen als lokale App-Ressourcen vor. Der separate MapLibre-Worker verwendet dieselbe Versionsbindung. Style, Kacheln, Sprites und Glyphen lädt der Browser erst bei Auswahl direkt von OpenFreeMap.
+
+Humanitarian entfällt als aktive Kartenart. Gespeicherte Altwerte werden bei Anwendung zu Standard normalisiert. Das Dateiformat und die Projektobjekte behalten ihre vorhandenen Felder und IDs. Der bisherige OSM-Kachelcache behandelt weiterhin nur seinen bisherigen Dienst. OpenFreeMap verwendet den HTTP-Cache des Browsers. Bei einem Lade- oder WebGL-Fehler bleibt der Wechsel zu einer Rasterkarte möglich. Der gewählte Kartenwert bleibt erhalten.
+
+Die Schummerung verwendet den gemeinsamen isolierten Layerbereich unter den Fachobjekten. Mit kontrollierten Vektorkacheln und einem Reliefbild wurden Zeichenreihenfolge und Multiplikationsmischung im Browser geprüft. Die Live-Prüfung umfasst die drei Originalstile, sichtbare Vektorgeometrien und die Attribution. Der visuelle Detailvergleich verwendet Villa Berg und eine nah gelegene Straße.
+
+Die Anbieterangaben nennen OpenFreeMap, OpenMapTiles und OpenStreetMap. Der Browser übermittelt beim Abruf die sichtbaren Kartenkoordinaten, die IP-Adresse und übliche HTTP-Header. Der Dienst verarbeitet die Anfragen eigenständig. [Offizielle Leaflet-Anleitung](https://openfreemap.org/quick_start/) · [Datenschutz](https://openfreemap.org/privacy/) · [Nutzungsbedingungen](https://openfreemap.org/tos/)

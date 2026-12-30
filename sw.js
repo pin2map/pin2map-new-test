@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v542';
+const CACHE='pin2map-new-v543';
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const MAX_VIEWED_TILES=512;
@@ -17,6 +17,7 @@ const CORE=[
   "./assets/pwa-icon-192.png",
   "./assets/pwa-icon-512.png",
   "./domain/project-model.js",
+  "./domain/basemaps.js",
   "./domain/project-change-journal.js",
   "./domain/project-file-sync.js",
   "./domain/note-links.js",
@@ -216,6 +217,13 @@ const CORE=[
   "./ui/temporary-object-move-controller.js",
   "./ui/pin-panel-positioner.js",
   "./ui/map-overlay-layout.js",
+  "./adapters/map/openfreemap-basemap.js",
+  "./assets/maplibre/leaflet-maplibre-gl.js",
+  "./assets/maplibre/maplibre-gl-LICENSE.txt",
+  "./assets/maplibre/maplibre-gl-leaflet-LICENSE.txt",
+  "./assets/maplibre/maplibre-gl-worker.mjs",
+  "./assets/maplibre/maplibre-gl.css",
+  "./assets/maplibre/maplibre-gl.mjs",
   "./map-adapter-leaflet.js",
   "./domain/active-car-route.js",
   "./domain/route-guide-corridor.js",

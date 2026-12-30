@@ -44,6 +44,7 @@
 </script>
 <script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script defer src="./domain/project-model.js"></script>
+<script defer src="./domain/basemaps.js"></script>
 <script defer src="./domain/project-change-journal.js"></script>
 <script defer src="./domain/project-file-sync.js"></script>
 <script defer src="./domain/note-links.js"></script>
@@ -188,6 +189,7 @@
 <script defer src="./ui/temporary-object-move-controller.js"></script>
 <script defer src="./ui/pin-panel-positioner.js"></script>
 <script defer src="./ui/map-overlay-layout.js"></script>
+<script defer src="./adapters/map/openfreemap-basemap.js"></script>
 <script defer src="./map-adapter-leaflet.js"></script>
 <script defer src="./domain/active-car-route.js"></script>
 <script defer src="./domain/route-guide-corridor.js"></script>
@@ -411,8 +413,12 @@
     <button type="button" class="basemap-choice" data-basemap="street" aria-pressed="false"><span data-pin-icon="map"></span>Standard</button>
     <button type="button" class="basemap-choice" data-basemap="osm-de" aria-pressed="false"><span data-pin-icon="map"></span>OSM Deutsch</button>
     <button type="button" class="basemap-choice" data-basemap="international" aria-pressed="false"><span data-pin-icon="lambda"></span>International</button>
-    <button type="button" class="basemap-choice" data-basemap="humanitarian" aria-pressed="false"><span data-pin-icon="factory"></span>Humanitarian</button>
     <button type="button" class="basemap-choice" data-basemap="topo" aria-pressed="false"><span data-pin-icon="house"></span>Topographisch</button>
+    <hr class="basemap-group-divider">
+    <button type="button" class="basemap-choice" data-basemap="openfreemap-liberty" aria-pressed="false"><span data-pin-icon="map"></span>OpenFreeMap Liberty</button>
+    <button type="button" class="basemap-choice" data-basemap="openfreemap-bright" aria-pressed="false"><span data-pin-icon="map"></span>OpenFreeMap Bright</button>
+    <button type="button" class="basemap-choice" data-basemap="openfreemap-positron" aria-pressed="false"><span data-pin-icon="map"></span>OpenFreeMap Positron</button>
+    <hr class="basemap-group-divider">
     <button type="button" class="basemap-choice" data-basemap="satellite" aria-pressed="false"><span data-pin-icon="satellite"></span>Satellit</button>
     <div class="basemap-satellite-controls hidden" role="group" aria-label="Satellitenbild anpassen">
       <div class="basemap-satellite-brightness">
@@ -517,7 +523,7 @@
       <li>Betreiberkontakt pin2map NEW: <a href="mailto:freddy.fleischer@gmx.de">freddy.fleischer@gmx.de</a></li>
       <li><a href="https://opentopomap.org/" target="_blank" rel="noopener">OpenTopoMap</a> – topografische Kartenkacheln.</li>
       <li><a href="https://www.esri.com/" target="_blank" rel="noopener">Esri ArcGIS</a> – Weltstraßenkarte, Satellitenbilder, Beschriftungen, Geländeschummerung und Bildinformationen.</li>
-      <li><a href="https://www.hotosm.org/" target="_blank" rel="noopener">Humanitarian OpenStreetMap</a> – humanitärer Kartenstil.</li>
+      <li><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> – Liberty, Bright und Positron mit Daten von OpenStreetMap und OpenMapTiles. Bei Auswahl werden Kartenressourcen für den sichtbaren Ausschnitt direkt vom Anbieter geladen. Dabei werden IP-Adresse und übliche Browser-Header übertragen. Projektdaten bleiben lokal. <a href="https://openfreemap.org/privacy/" target="_blank" rel="noopener">Datenschutz</a> · <a href="https://openfreemap.org/tos/" target="_blank" rel="noopener">Nutzungsbedingungen</a>.</li>
     </ul>
   </details>
   <details class="settings-section"><summary class="settings-band"><span>Geografische Suche</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>

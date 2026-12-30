@@ -3,6 +3,7 @@
  * Stable layer IDs preserve intent across synced devices; unknown/new IDs
  * remain untouched when a favorite is applied. */
 (function(root){
+  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   const CAPACITY=100;
   const ACTIVE_CAPACITY=100; // Product limit; original array order remains stable.
   const letter=index=>String.fromCharCode(65+index);
@@ -15,7 +16,7 @@
       layers:(layers||[]).filter(l=>typeof l?.id==="string").map(l=>({id:l.id,visible:!!l.visible})),
       savedAt:String(date),
       name:String(name||"").trim().slice(0,120),
-      basemap:String(basemap||"street")
+      basemap:basemaps.normalize(basemap)
     };
   }
   function list(project){

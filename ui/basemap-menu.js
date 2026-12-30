@@ -1,6 +1,7 @@
 "use strict";
 /* Presentation-only basemap menu; no Leaflet, persistence or project ownership. */
 (function(root){
+  const basemaps=root.Pin2MapBasemaps||(typeof require==="function"?require("../domain/basemaps.js"):null);
   class BasemapMenu {
     constructor({getElement,document:doc,onSelect,onReliefChange=()=>{},onSatelliteAdjust=()=>{},onSatelliteReset=()=>{},onRoadsChange=()=>{},onOpening=()=>{}}){
       if(typeof getElement!=="function"||!doc||typeof doc.querySelectorAll!=="function")
@@ -56,6 +57,9 @@
       this.onOpening();
       this.menu.classList.remove("hidden");
       this.button.setAttribute("aria-expanded","true");
+      const selected=this.menu.querySelector?.('[aria-pressed="true"]');
+      if(selected?.offsetTop+selected?.offsetHeight>this.menu.scrollTop+this.menu.clientHeight)
+        this.menu.scrollTop=selected.offsetTop+selected.offsetHeight-this.menu.clientHeight;
     }
     toggle(){if(this.isOpen())this.close();else this.open();}
     listen(target,type,handler){
@@ -67,7 +71,7 @@
       this.listen(this.button,"click",()=>this.toggle());
       this.options().forEach(button=>this.listen(button,"click",()=>{
         const value=button.dataset.basemap;
-        if(!["street","osm-de","topo","international","satellite","humanitarian"].includes(value))return;
+        if(!basemaps.ids.includes(value))return;
         this.onSelect(value);
         this.close();
         this.button.focus();
