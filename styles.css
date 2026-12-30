@@ -4315,7 +4315,7 @@ body:not(.pin-open) #app #settingsPanel.settings-panel:not(.hidden):has(.setting
 
 
 /* Shared dialog typography and actions (K01/K12). */
-dialog h2,.panel-head h2,#settingsPanel .settings-header h2,.pin-note-editor-header,#pinRoutingTools > strong{font-size:var(--ui-title-size);font-weight:700}
+dialog h2,.panel-head h2,#settingsPanel .settings-header h2,.pin-note-editor-header > strong,#pinRoutingTools > strong{font-size:var(--ui-title-size);font-weight:700}
 #settingsPanel .settings-band{font-size:var(--ui-section-size)}
 #settingsPanel .settings-field-label{font-size:var(--ui-label-size)}
 #app #layersPanel .layer-card .favorite-name{font-size:var(--ui-label-size)}

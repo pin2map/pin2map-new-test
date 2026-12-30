@@ -236,6 +236,12 @@ async function verify(browser,engine,width,height){
   assert.equal(await panel.count(),0);
   await compact.press("Enter");
   await panel.waitFor();
+  const typography=locator=>locator.evaluate(el=>{
+   const style=getComputedStyle(el);
+   return [style.fontSize,style.fontWeight];
+  });
+  assert.deepEqual(await typography(panel.locator("#geometryNoteEditorTitle")),["16px","700"]);
+  assert.deepEqual(await typography(field),["16px","400"]);
   assert.equal(await isEditing(field),false);
   assert.equal(await field.getAttribute("contenteditable"),"true");
   assert.equal(await panel.getByRole("button",{name:"Ändern",exact:true}).count(),0);
@@ -287,6 +293,7 @@ async function verify(browser,engine,width,height){
   const urlField=page.getByRole("textbox",{name:"Internetadresse"});
   await panel.getByRole("button",{name:"Hyperlink",exact:true}).click();
   const linkDialog=page.locator(".note-link-dialog");
+  assert.deepEqual(await typography(linkDialog.getByRole("heading",{name:"Hyperlink anlegen"})),["16px","700"]);
   assert.equal(await linkDialog.getByRole("textbox",{name:"Anzeigetext"}).inputValue(),"Fett");
   assert.equal(await isEditing(urlField),true);
   await take(page,engine,width,"04-link-dialog");
