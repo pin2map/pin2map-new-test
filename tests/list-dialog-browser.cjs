@@ -225,8 +225,18 @@ async function verifyLayerTouch(context,page){
     assert.equal(await layer.locator(".layer-merge-check").count(),1);
     assert.equal(await layer.locator(".layer-eye").isDisabled(),true);
     assert.equal(await addLayer.isDisabled(),true);
+    const mergeCheckbox=layer.locator(".layer-merge-check");
+    await mergeCheckbox.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const checkboxOutline=()=>mergeCheckbox.evaluate(el=>{
+      const style=getComputedStyle(el);
+      return [document.activeElement===el,style.outlineWidth,style.outlineOffset,style.outlineColor];
+    });
+    assert.deepEqual(await checkboxOutline(),[true,"2px","-2px","rgb(36, 91, 145)"]);
+    await page.keyboard.press("Space");
+    assert.equal(await mergeCheckbox.isChecked(),true);
+    assert.deepEqual(await checkboxOutline(),[true,"2px","-2px","rgb(255, 255, 255)"]);
     await firstVisibleLayer.locator(".layer-merge-check").check();
-    await layer.locator(".layer-merge-check").check();
     assert.equal(await addLayer.isEnabled(),true);
     await addLayer.click();
     const targetDialog=page.locator("#layerMergeDialog");

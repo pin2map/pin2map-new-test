@@ -175,3 +175,5 @@ Für Gebiets-/See-/Flusslabels übernimmt `ui/feature-label.js` zentral Typ-Symb
 ## v537 · Fokuszuständigkeit in Paket 1
 
 Die zentrale Innenkontur aus dem Funktionsbuttonvertrag gehört zur sichtbaren Control-Fläche. Bei zusammengesetzten Eingaben übernimmt der Feldrahmen die Kontur und der innere Eingabeknoten behält Cursor und Auswahl. Fokus eines separaten, mit Tab erreichbaren Kindbuttons bleibt auf dem Kindbutton. Das ersetzt die älteren Außenringe und lokalen Fokusvarianten. Aktive Formatierungen, Auswahlblau und fachliche Farbrollen werden unabhängig vom Fokus gesetzt.
+
+Die Auswahl beim Zusammenführen von Ebenen hält die fokussierte Checkbox im DOM. Der Auswahlwechsel aktualisiert die Verfügbarkeit der Aktion „Zusammenführen“. Auf der blau gefüllten Checkbox ist die gemeinsame Innenkontur weiß.

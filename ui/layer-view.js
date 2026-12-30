@@ -124,6 +124,12 @@
    const participants=this.mergeParticipants();
    return this.mergeMode&&participants.length>=2&&participants.some(layer=>layer.id!=="private");
   }
+  updateAddLayerAvailability(){
+   const add=this.el("addLayer");
+   if(!add)return;
+   add.disabled=this.mergeMode&&!this.canChooseMergeTarget();
+   add.setAttribute("aria-disabled",String(add.disabled));
+  }
   openMergeDialog(){
    if(!this.canChooseMergeTarget())return false;
    const participants=this.mergeParticipants();
@@ -378,7 +384,7 @@
      check.addEventListener("change",()=>{
       if(check.checked)this.selectedIds.add(id);
       else this.selectedIds.delete(id);
-      this.render();
+      this.updateAddLayerAvailability();
      });
      circle.append(check);leading.append(circle);
     }else{
@@ -452,8 +458,7 @@
    const add=this.el("addLayer"),cancel=this.el("layersCloseBottom");
    if(add){
     add.textContent=this.mergeMode?"Zusammenführen":"+ Ebene hinzufügen";
-    add.disabled=this.mergeMode&&!this.canChooseMergeTarget();
-    add.setAttribute("aria-disabled",String(!!add.disabled));
+    this.updateAddLayerAvailability();
    }
    if(cancel){
     cancel.textContent="Abbrechen";

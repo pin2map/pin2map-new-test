@@ -2368,8 +2368,9 @@ body.favorites-open #app #layersButton.layers-bottom-button.p2m-icon-control{
 }
 #app #layersPanel .layer-color-checkbox .layer-merge-check{
  margin:0;flex:0 0 18px;width:18px;height:18px;
- accent-color:#1764bf;outline:1px solid #fff;
+ accent-color:#1764bf;box-shadow:0 0 0 1px #fff;
 }
+#app #layersPanel .layer-merge-check:checked{--control-focus-ink:#fff}
 #app #layersPanel .list-dialog-row.list-reorder-handle{
  touch-action:pan-y;cursor:grab;
 }
