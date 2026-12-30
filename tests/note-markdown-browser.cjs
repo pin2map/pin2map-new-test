@@ -77,10 +77,15 @@ async function verifyTouchLinkRelease(context,page,field,dialog){
   await input.detach();
  }
 }
+async function clearEditor(field){
+ await field.press("Control+a");
+ await field.press("Backspace");
+ assert.equal(await field.textContent(),"");
+}
 async function dateShortcuts(page,field){
  const local=new Date(2026,11,30,0,5);
  await page.clock.setFixedTime(new Date(2026,11,29,23,59));
- await field.fill("");
+ await clearEditor(field);
  await field.pressSequentially("now ");
  await page.clock.setFixedTime(local);
  assert.equal(await field.textContent(),"now ");
@@ -93,31 +98,26 @@ async function dateShortcuts(page,field){
  await field.pressSequentially("Ende");
  await field.press("Backspace");
  assert.match(await field.textContent(),/ - End$/);
- await field.fill("");
+ await clearEditor(field);
  await field.pressSequentially("x date  ");
  assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"x date  ");
- await field.fill("");
+ await clearEditor(field);
  await field.pressSequentially("Date  ");
  assert.equal((await field.textContent()).replaceAll("\u00a0"," "),"Date  ");
- await field.fill("");
+ await clearEditor(field);
  await paste(field,"date  ");
- assert.match(await field.textContent(),/^date/);
- await field.fill("");
+ assert.match(await field.textContent(),/^date\s*$/);
+ await clearEditor(field);
  await field.pressSequentially("date");
  await field.press("Space");
  await field.press("Space");
  assert.equal(await field.textContent(),"30.12.2026 - ");
  await field.press("Control+z");
  assert.doesNotMatch(await field.textContent(),/30\.12\.2026/);
- await field.fill("");
+ await clearEditor(field);
 }
 async function desktopCommands(page,field,panel){
  const format=kind=>panel.locator('[data-format="'+kind+'"]');
- const clear=async()=>{
-  await field.press("Control+a");
-  await field.press("Backspace");
-  assert.equal(await field.textContent(),"");
- };
  await field.fill("Testtext");
  await select(field,"p",0,8);
  for(const kind of ["strong","em","code"]){
@@ -155,13 +155,13 @@ async function desktopCommands(page,field,panel){
  await field.press("Backspace");
  assert.equal(await field.locator("hr").count(),0);
 
- await clear();
+ await clearEditor(field);
  if(await format("strong").getAttribute("aria-pressed")==="true")await format("strong").click();
  await format("strong").click();
  assert.equal(await format("strong").getAttribute("aria-pressed"),"true");
  await page.keyboard.insertText("Fett");
  assert.equal(await field.locator("strong").textContent(),"Fett");
- await clear();
+ await clearEditor(field);
  await paste(field,"**Markdown** und *kursiv*");
  assert.equal(await field.locator("strong").textContent(),"Markdown");
  assert.equal(await field.locator("em").textContent(),"kursiv");
