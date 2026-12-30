@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-30 (v538 veröffentlicht und technisch geprüft. Physische Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-30 (v540 technisch veröffentlicht. Physische Geräteprüfung steht aus.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -22,7 +22,62 @@
 
 Ausgangspunkt ist der technisch veröffentlichte Anwendungscommit `c680019e0d6d514ba2758e9ae327f5c0220aadf1`, Branch-Stand `fe68380fc0fe838caa6640552235a311193a9476`. Der Auftraggeber hat die Hyperlink-Bearbeitung in v538 persönlich abgenommen. Gegenbefunde bestehen beim fehlenden Schreibfokus leerer Notizen, bei mobilen Datumskürzeln, bei der Erreichbarkeit beider Schlagwortdialoge über der Tastatur, beim Kontexttitel und bei der eckigen Innenkontur im allgemeinen Anlegedialog. Damit bleibt die persönliche Abnahme von Paket 1 teilweise offen.
 
-Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Der Zwischenstand v539 erlaubte einem zuvor aus der Notizübersicht geöffneten Objekt, trotz Trefferfilter sichtbar zu bleiben. v540 setzt seine temporäre Hervorhebung für die Dauer des Filters aus und erhält die Rückkehr zur Notizübersicht. Technische Abnahme und physische Geräteprüfung werden separat dokumentiert. K04, K05 und K12 bleiben dem späteren Markdown-Paket vorbehalten.
+Die Korrekturen K13–K17 verwenden die gemeinsame Notiz-, Fokus- und Dialogbasis. K09/K10 verwenden dieselbe Suchvorschau und die vorhandene Darstellungseinstellung. Die Kartenansicht zeigt die tatsächlich aktiven Schlagwortnamen. Der Zwischenstand v539 erlaubte einem zuvor aus der Notizübersicht geöffneten Objekt, trotz Trefferfilter sichtbar zu bleiben. v540 setzt seine temporäre Hervorhebung für die Dauer des Filters aus und erhält die Rückkehr zur Notizübersicht. Die technische Prüfung ist abgeschlossen. Die physische Geräteprüfung steht separat aus. K04, K05 und K12 bleiben dem späteren Markdown-Paket vorbehalten.
+
+
+Der veröffentlichte Anwendungs-/Prüfcommit ist `205a9d413614cc2375999caf3f8d7206fda9c7f2`. Alle fünf Pflichtworkflows und die 938 Node-Tests sind erfolgreich. [WebKit](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970396) · [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/52774969966) · [Routing](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970072) · [Node und Chromium](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970143) · [Pages und HTTPS](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970079/attempts/2)
+
+| Punkt | Umsetzung und Nachweis |
+| --- | --- |
+| K13 | Leere Notiz hat beim Öffnen Fokus und Cursor. Gefüllte Notizen öffnen mit Titelfokus. Alle fünf Typen, kurzer Touch, Linkaktivierung, Auswahl, Speichern und Quellerhalt geprüft. |
+| K14 | Datum und Uhrzeit mit Groß-/Kleinschreibung, zweitem Leerzeichen, lokalen Zeitwerten und Cursorposition geprüft. Der Browser-Test umfasst direkte Texteingabe und simulierte Ersatz- und Kompositionsereignisse. |
+| K15 | Dialoge beziehen das sichtbare Rechteck zentral. Objekt-Schlagwortauswahl, Anlegen in Einstellungen, Notizeditor und Routing-Pinsuche oberhalb der simulierten Tastatur geprüft. |
+| K16 | Die Objekt-Schlagwortauswahl übernimmt den aktuellen Namen und den typbezogenen Fallback, mit erreichbarem Schließen bei langen Titeln. |
+| K17 | 1-px-Innenkontur auf dem abgerundeten Gesamtfeld einschließlich Stift. Eingabe und Bestätigung bleiben erreichbar. |
+| K09 | Dieselbe Anzeigeoption steuert die Vorschau. Die Browserprüfung vergleicht tatsächlich dargestellte Kartenobjekte und Labels, auch während eines Kartenbesuchs aus der Notizübersicht. Tag-Namen und kombinierte Textabfrage erscheinen im Suchbereich. |
+| K10 | Die Schlagwortverwaltung nutzt die gemeinsame Vorschau. Ihr Suchumfang schließt die ausgeblendeten Ebenen ein. Karte und Sichtbarkeit wurden nach Abschluss wiederhergestellt. |
+
+Der erste Chromium-Lauf erwartete Schreibfokus bei einer bereits im Test befüllten Geometrienotiz. Der Test prüft den Fokus jetzt separat bei der leeren und der gespeicherten Notiz. Ein Routing-Test behandelte den GPX-Import als leer. Das reale Feld enthielt die importierte Längenangabe „6,22 km“. Die korrigierte Prüfung unterscheidet den gefüllten Import von der leeren Track-Notiz. Die Korrekturstände lieferten dieselben Anwendungsdateien. [Erster Chromium-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52759679777/job/163296944095) · [Routing-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52760100179/job/163298409723)
+
+Zwei Chromium-Live-Läufe des ersten v539-Pakets erhielten HTTP 429 für Anwendungsskripte. Die geführte Suche lief in allen drei Profilen bei unabhängiger HTTPS-Prüfung. Das CI-Skript beobachtet unerwartete Provideranfragen von Anfang an und richtet die Netzwerksimulation erst beim ausdrücklich ausgelösten Provider-Aufruf ein. Damit bleibt der Browsercache beim Start verfügbar. Bei bestätigtem HTTP 429 für Skripte oder Styles folgt höchstens ein begrenzter Neuversuch unter Beachtung von Retry-After. Diese CI-Korrektur arbeitet mit denselben Anwendungsdateien wie die erste v539-Auslieferung. [Erster Live-Lauf](https://github.com/pin2map/pin2map-new-test/actions/runs/52761774591/job/163309507331) · [Gezielter Wiederholungslauf](https://github.com/pin2map/pin2map-new-test/actions/runs/52761774591/job/163312016897)
+
+Ein Kartenbesuch aus der Notizübersicht blendete in v539 zusätzlich einen Pin ohne Suchtreffer ein. Der Browser-Gegentest erfasste den Pin und sein Label. In v540 blendet die gemeinsame Objektdarstellung diesen Pin während der reinen Trefferansicht aus und erhält die Rückkehr zur Notizübersicht. Chromium und WebKit haben dieses Zusammenspiel geprüft.
+
+Im ersten v540-Live-Lauf meldete der Chromium-Teil des mobilen Notiztests fehlenden Fokus beim unmittelbaren Wiederöffnen einer soeben geleerten Notiz. Der unveränderte Test bestand lokal in beiden Browsern. Die gezielte Wiederholung des Live-Jobs verwendete dasselbe veröffentlichte Paket und dieselben Assertions. Der Notiztest bestand bei dieser Wiederholung. [Erster Live-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52766899546/job/163330541789)
+
+Im zweiten Lauf bestand der mobile Notiztest. Eine frische WebKit-Sitzung im Desktopprofil des Dateisynchronisationstests erreichte danach die Startbereitschaft innerhalb der 30 Sekunden nicht. Ein getrennter HTTPS-Gegenlauf mit Netzwerk- und JavaScript-Protokoll bestand alle fünf WebKit-Layouts. Für den fehlgeschlagenen GitHub-Start ist kein konkreter HTTP-Status belegt. [Zweiter Live-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52766899546/job/163335041851)
+
+Der dritte Live-Lauf bestätigte denselben WebKit-Startabbruch. Die Prüffassung registriert Start- und Ressourcenfehler, prüft das vorhandene Bereitschaftsmerkmal direkt und lässt den Browsercache beim Start verfügbar. Bei bestätigtem HTTP 429 einer benötigten Skript- oder CSS-Datei greift ein einzelner begrenzter Neuversuch. Ein kontrollierter 429-Gegenversuch reproduzierte den bisherigen Timeout. Der angepasste Test wartete die verlangten 45 Sekunden und setzte die Layoutprüfungen fort. Das v540-App-Paket bleibt bytegleich. [Dritter Live-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52766899546/job/163341644680)
+
+Zwei separate Browserläufe erreichten den Start und blieben beim Öffnen des Importdialogs über die erweiterte Klickfläche hängen. Fünf isolierte HTTPS-Wiederholungen prüften dieselbe Koordinate und protokollierten die Weiterleitung an die Importschaltfläche. Die synthetische Netzwerkprüfung deckte die Dateisynchronisation einschließlich Offline-Import und Wiederanlauf ab.
+
+Beim ersten Live-Lauf des abschließenden Prüfcommits erreichte Playwright das GPX-Ordnerfeld in WebKit. Die Dateiübergabe beendete sich innerhalb von 30 Sekunden nicht. Der betroffene Job wurde mit demselben Artefakt erneut ausgeführt. [GPX-Live-Befund](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970079/job/163358195635)
+
+Ein kontrollierter lokaler HTTPS-Test lieferte HTTP 429 für Leaflet mit Retry-After von 45 Sekunden. Danach bestand der betroffene Chromium-Suchtest einschließlich Trefferprüfung und absichtlicher Providerabfrage.
+
+Die optionale Wahlwies-Stichprobe erhielt HTTP 400, weil ihr festes historisches Datum außerhalb des geladenen Fahrplanfensters liegt. Die Routing-Pflichtprüfungen waren erfolgreich.
+
+Bei 390 CSS-Pixeln Breite und sichtbarem Bereich von y=180 bis y=619 reichte die Objektauswahl in v538 von y=119,5 bis y=724,5. Der Titel begann in WebKit bei y=155 und lag oberhalb des sichtbaren Bereichs. In v539 liegt der Dialog in beiden Browsern bei y=188 bis y=611, der Titel bei y=200 beziehungsweise y=202. Die Einstellungen-Anlage lag bei einem sichtbaren Bereich von y=0 bis y=439 zuvor bei y=354,8 bis y=489,2. Nach der Korrektur liegt sie bei y=152,3 bis y=286,7. Eingaben, Kopf und Abschlussaktionen bestehen das Hit-Testing und die letzte Option ist durch internes Scrollen erreichbar. Die Feldkontur liegt direkt auf der 8-px-Rundung einschließlich Stift. Die Karte behält ihr Rechteck.
+
+| Dialogfamilie | Zuständigkeit in v538 | Gemeinsame Zuständigkeit | Prüfung |
+| --- | --- | --- | --- |
+| Objekt-Schlagwörter und Anlegen/Umbenennen in Einstellungen | Native Zentrierung im Layout-Viewport | Zentrierung im gemeinsamen sichtbaren Rechteck, innere Chip-Liste | Fokuswechsel, Scrollende, Titel und Abschluss bei verkleinerter Höhe |
+| Notizeditor und Hyperlink | Lokale VisualViewport-Zuständigkeit des Editors und native Subdialogrolle | Zentrale Viewport-Ereignisse und Rechteck, bestehende Vollfläche beziehungsweise native Subdialogrolle | Leere und gefüllte Notizen, Langdruck, Tastaturphase und persistierte Notizen |
+| Einstellungen, Favoriten und Ebenen | Lokale Einstellungen-Berechnung und Listenpositionierung | Dasselbe Rechteck, verankerte Panels und eigene scrollende Inhalte | Eigenschaften, Fokus, Ebenenfarbe und Listenregression |
+| Pin-/Geometrienamen, Ebenenauswahl und Zuweisung | Kartenanker und lokale Viewport-Abfrage der Ebenenauswahl | Gemeinsames Rechteck und vorhandene Kartenankerrolle | Geometrie, Fokus und Auswahl ohne Kartenverschiebung |
+| Suche und Routing-Pinsuche | Lokale Suchpositionierung und native Routing-Dialogzentrierung | Gemeinsames Rechteck, suchleistenverankertes Panel beziehungsweise native Dialogzentrierung | Geführte Suche, temporäre Kartenfilter, Routing-Eingabe und Auto-Routing-Gate |
+| Dateitransfer und Notizübersicht | Jeweils eigene VisualViewport-Ereignisse für iPad-Flächenrolle | Gemeinsames Rechteck und bestehende iPad-Flächenrolle | iPad-Viewport-Zyklus, Übertragung und Offline-Update |
+
+Die HTTPS-Preview liefert Artefakt `18251148153`, Manifest-Digest `bb421d2c9c6e31f078ee0cbffcfef15c48ca4a51f0839a4f00819c8bea358b52` und den aktiven Service Worker `pin2map-preview-v540` mit SHA-256 `df563d036995a482bf8d4ba4c256393b9c760c3ea7e084ac635870c22059b7db`. Das Manifest mit 424 Dateien und die 25 geänderten Dateien stimmen mit dem getesteten Paket überein. Chromium und WebKit bestätigten die isolierte Registrierung. Der Updateversuch v539 → v540 erhielt die vorhandene Testnotiz und bereinigte den alten Cache. Chromium hat offline neu geladen und bearbeitet. WebKit hat beim simulierten HTTP-503-Ausfall aus dem Cache neu geladen. Die Live-Suche wurde in beiden Browsern bei 390 und 1280 CSS-Pixeln mit sichtbaren Kartenobjekten, Kriterien und Rücksetzung geprüft. [HTTPS-Preview](https://pin2map.github.io/pin2map-new-test/preview/) · [Auslieferungsmanifest](https://pin2map.github.io/pin2map-new-test/preview/release-evidence.json) · [CI-Browserbilder](https://github.com/pin2map/pin2map-new-test/actions/runs/52774970079/artifacts/18252626837)
+
+26 protokollierte QUICK-Aufrufe summieren sich auf 87:31 min. FULL für den veröffentlichten Prüfcommit dauerte 27:52 min und verwendete 37:32 min Runner-Zeit. Seit dem ersten Kandidaten vergingen 116:24 min.
+
+Physische Tests auf iPhone und iPad stehen aus. Die Aufnahmen zeigen automatisierte Chromium- und WebKit-Profile mit simulierter Tastaturgeometrie.
+
+1. Leere und gefüllte Notizen öffnen. Die leere Notiz muss beim ersten Tipp die Tastatur öffnen. In der gefüllten Notiz öffnen Links direkt und der Text bleibt scrollbar.
+2. `Date` und `Now` jeweils am Zeilenanfang mit zwei Leerzeichen eingeben. Eingabe mit aktiver Auto-Großschreibung, Ausgabe und unmittelbares Weiterschreiben prüfen.
+3. Über Plus in der Objekt-Schlagwortauswahl und in den Einstellungen ein Schlagwort anlegen. Titel, Fokusrahmen, Schließen und Bestätigung bei ein- und ausgeblendeter Tastatur prüfen.
+4. Eine Text-/Schlagwortsuche und „Objekte anzeigen“ in der Verwaltung vergleichen. Beide Einstellungen zur Sichtbarkeit anderer Objekte testen und die Vorschau per X oder Haken verlassen.
 
 
 ## v538 · Paket 1 – Objekt-Dialoge, Notiz-Anzeige und Editor
