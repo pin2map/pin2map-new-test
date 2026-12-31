@@ -17,6 +17,7 @@ L.gridLayer=options=>({
   }
 });
 const scope={window:{L}};
+runInNewContext(readFileSync(new URL('../domain/basemaps.js',import.meta.url),'utf8'),scope);
 runInNewContext(source,scope);
 const Adapter=scope.window.Pin2MapLeafletAdapter;
 assert.equal(typeof Adapter,'function');
@@ -29,7 +30,7 @@ const map={
   dragging:{enabled:()=>true,disable:()=>calls.push(['panDisabled']),enable:()=>calls.push(['panEnabled'])},
   hasLayer:()=>true,removeLayer:()=>calls.push(['removeLayer']),setZoomAround:()=>calls.push(['zoomAround']),
   getCenter:()=>center,getZoom:()=>zoom,
-  getContainer:()=>({id:'map'}),getSize:()=>({x:400,y:300}),
+  getContainer:()=>({id:'map',classList:{toggle(){}}}),getSize:()=>({x:400,y:300}),
   latLngToContainerPoint:p=>({x:p.lat*2,y:p.lng*3}),
   containerPointToLatLng:p=>({lat:p.x/2,lng:p.y/3}),
   panBy:(p,options)=>calls.push(['panBy',p,options]),
@@ -92,7 +93,11 @@ assert.equal(calls.at(-1)[0],'basemap');
 adapter.setBasemap('topo');
 assert.equal(calls.at(-1)[0],'basemap');
 assert.ok(calls.some(c=>c[0]==='removeLayer'));
-assert.throws(()=>adapter.setBasemap('invalid'),/Unknown basemap/);
+for(const id of ['humanitarian','invalid']){
+  adapter.setBasemap(id);
+  assert.equal(adapter.activeBasemap,'street');
+  assert.equal(calls.at(-1)[1],'https://tile.openstreetmap.org/{z}/{x}/{y}.png');
+}
 adapter.addZoomControls({onFitAll:()=>{},onUndo:()=>calls.push(['undo']),onRedo:()=>calls.push(['redo'])});
 const buttons=elements.filter(el=>el.tag==="button");
 assert.equal(buttons.length,5);
