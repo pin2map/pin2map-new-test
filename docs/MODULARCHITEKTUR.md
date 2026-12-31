@@ -255,3 +255,7 @@ Die Eingaberegeln beobachten die laufende Eingabefolge und ergänzen die native 
 ## OFM01 · Basemap-Port
 
 `domain/basemaps.js` verwaltet die stabilen Karten-IDs und die Normalisierung historischer Humanitarian-Werte. Die Leaflet-Karteninstanz gehört weiterhin dem Kartenadapter. `adapters/map/openfreemap-basemap.js` lädt die geprüften lokalen Bibliotheken nur bei Auswahl und verwaltet Vektorhintergrund, WebGL-Lebensdauer, Attribution und veraltete Ladeantworten. Karten-UI, Ansichten und Projektdateien arbeiten mit den neutralen IDs.
+
+## v544 · NB01 – Notizbild-Präsentation und Speicherport
+
+`domain/note-image-url.js` prüft die für Bildabrufe zulässigen Adressen. `ui/note-images.js` verwaltet sichtbare ProseMirror-Dekorationen, begrenzte parallele Arbeit und die Dekodierbestätigung. `ui/note-image-viewer.js` stellt das vorhandene Bildelement innerhalb des gemeinsamen sichtbaren Viewports dar. Der Notiz- und Projektinhalt verbleibt im bestehenden Markdown-/Linkmodell. `workers/note-image-cache.js` besitzt Abruf, Dekodierhandshake und Cache-Katalog. Dessen Bildroute ist vom allgemeinen Worker-Fetch und vom Kartenkachelpfad getrennt.

@@ -4507,3 +4507,32 @@ button:focus-visible{--control-focus-ink:currentColor}
 :root[data-dialog-viewport] #app #carRoutePanel:has(.transit-controls :focus) .car-route-head{
  position:sticky;top:0;z-index:2;background:#fff;
 }
+
+/* Shared note image presentation. ProseMirror owns the original link ranges. */
+.note-image-slot{display:inline-block;width:1px;height:1px;vertical-align:middle}
+.note-image-slot.has-image{width:auto;height:auto;max-width:100%;vertical-align:middle}
+.note-image-source{display:none}
+.note-image-open{
+  display:block;max-width:100%;padding:0;border:0;background:none;color:inherit;
+  line-height:0;cursor:zoom-in;
+}
+.note-image-open img{
+  display:block;width:auto;height:auto;max-width:min(100%,480px);max-height:300px;object-fit:contain;
+}
+@media (max-width:700px), (pointer:coarse) and (max-height:500px){
+  .note-image-open img{max-width:100%;max-height:240px}
+}
+.note-image-viewer{
+  position:fixed;inset:0 auto auto 0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+  padding:0;border:0;border-radius:0;background:#000;overflow:hidden;color:#fff;
+}
+.note-image-viewer::backdrop{background:#000}
+.note-image-viewer-stage{
+  display:grid;place-items:center;position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;
+}
+.note-image-viewer-stage img{
+  display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:center;
+}
+.note-image-viewer>.p2m-icon-control{
+  position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));
+}

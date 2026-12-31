@@ -76,7 +76,7 @@
       root.Pin2MapObjectDialogCore.roundAction(close,"check","Speichern und schließen","confirm",this.icons);
       close.addEventListener("click",()=>this.close());
       doc.addEventListener("pointerdown",event=>{
-        if(this.open&&!editor.contains(event.target))this.close();
+        if(this.open&&!editor.contains(event.target)&&!event.target.closest?.(".note-image-viewer"))this.close();
       });
       doc.addEventListener("keydown",event=>{
         if(this.open&&!this.linkDialog?.open&&event.key==="Escape"){event.preventDefault();this.close();}

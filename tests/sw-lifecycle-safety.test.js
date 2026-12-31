@@ -33,7 +33,12 @@ function harness({offline=false,failAsset=null,failCache=null}={}){
   if(failAsset&&url.includes(failAsset))throw Error("asset failed");
   return new Response("asset:"+url,{status:200});
  };
- vm.runInNewContext(source,{self:worker,caches,fetch,Request,Response,URL,Date,Promise,console,setTimeout,clearTimeout},{filename:"sw.js"});
+ const context=vm.createContext({...worker,caches,fetch,Request,Response,URL,Date,Promise,console,setTimeout,clearTimeout});
+ context.self=context;
+ context.importScripts=(...files)=>{
+  for(const name of files)vm.runInContext(fs.readFileSync(path.join(__dirname,"..",name),"utf8"),context,{filename:name});
+ };
+ vm.runInContext(source,context,{filename:"sw.js"});
  const dispatch=(type,request)=>{
   let pending;
   handlers[type]({request,waitUntil(p){pending=Promise.resolve(p);},respondWith(p){pending=Promise.resolve(p);}});
@@ -62,10 +67,12 @@ test("activation removes old app shells but preserves previously viewed OSM tile
  const url="https://tile.openstreetmap.org/1/1/1.png";
  await h.cache("pin2map-viewed-osm-tiles-v1").put(url,new Response("saved tile"));
  await h.cache("pin2map-viewed-osm-tile-metadata-v1").put("./metadata",new Response("metadata"));
+ const noteImages="pin2map-note-images-v1:https://example.test/preview/";
+ await h.cache(noteImages).put("./__note_image/saved",new Response("saved image"));
  await h.dispatch("activate");
  assert.equal(h.claimed,1);
  assert.equal(h.stores.has("pin2map-new-v1"),false);
- for(const name of [workerVersion,"pin2map-viewed-osm-tiles-v1","pin2map-viewed-osm-tile-metadata-v1"]){
+ for(const name of [workerVersion,"pin2map-viewed-osm-tiles-v1","pin2map-viewed-osm-tile-metadata-v1",noteImages]){
   assert.ok(h.stores.has(name),name+" must survive update");
  }
 });

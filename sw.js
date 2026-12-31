@@ -1,6 +1,7 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v543';
+const CACHE='pin2map-new-v544';
+importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
 const MAX_VIEWED_TILES=512;
@@ -26,8 +27,12 @@ const CORE=[
   "./assets/note-editor/editing.js",
   "./assets/note-editor/LICENSES.txt",
   "./ui/note-clipboard.js",
+  "./domain/note-image-url.js",
+  "./ui/note-image-viewer.js",
+  "./ui/note-images.js",
   "./ui/note-rich-text.js",
   "./domain/track-geometry.js",
+  "./workers/note-image-cache.js",
   "./domain/project-features.js",
   "./workers/area-overlap.js",
   "./domain/area-geometry.js",
@@ -374,6 +379,7 @@ self.addEventListener('activate',event=>{
   )).then(()=>self.clients.claim()));
 });
 self.addEventListener('message',event=>{
+  if(self.Pin2MapNoteImageCache.reply(event))return;
   if(event.data?.type==='GET_VERSION'){
     event.ports?.[0]?.postMessage({version:CACHE});
   }else if(event.data?.type==='RESET_VIEWED_TILES'){
@@ -386,6 +392,7 @@ self.addEventListener('message',event=>{
   }
 });
 self.addEventListener('fetch',event=>{
+  if(self.Pin2MapNoteImageCache.serve(event))return;
   const request=event.request;
   if(request.method!=='GET')return;
   const url=new URL(request.url);

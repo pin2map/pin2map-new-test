@@ -29,7 +29,10 @@ test("Defer script order matches the offline shell and has no duplicate module",
  const lazyBinding="assets/maplibre/leaflet-maplibre-gl.js";
  assert.ok(manifest().includes(lazyBinding));
  assert.ok(!htmlModules.includes(lazyBinding),"Vector binding is lazy");
- const coreModules=manifest().filter(p=>p.endsWith(".js")&&p!==worker&&p!==lazyBinding);
+ const imageWorker="workers/note-image-cache.js";
+ assert.ok(manifest().includes(imageWorker));
+ assert.match(sw,/importScripts\('\.\/domain\/note-image-url\.js','\.\/workers\/note-image-cache\.js'\)/);
+ const coreModules=manifest().filter(p=>p.endsWith(".js")&&p!==worker&&p!==lazyBinding&&p!==imageWorker);
  assert.deepEqual(coreModules,htmlModules,
    "The same modules must load and cache in the same order; no second manually maintained list");
 });

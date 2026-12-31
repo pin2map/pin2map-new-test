@@ -72,23 +72,34 @@
     tr.setSelection(pm.TextSelection.create(tr.doc,block+(prefix?.nodeSize||0)+caret));
   }
 
-  function autoLinks(doc){
-    const decorations=[];
+  function noteLinks(doc){
+    const automatic=[],marked=[];
     doc.descendants((node,pos)=>{
       if(!node.isTextblock)return;
       const text=node.textBetween(0,node.content.size," ","\ufffc"), explicit=[];
       node.forEach((part,offset)=>{
         const reserved=part.marks.some(m=>m.type===schema.marks.link||m.type===schema.marks.code);
         if(reserved)explicit.push({start:offset,end:offset+part.nodeSize,href:null});
+        const href=part.marks.find(mark=>mark.type===schema.marks.link)?.attrs.href;
+        if(!part.isText||!href||part.marks.some(mark=>mark.type===schema.marks.code))return;
+        const start=pos+1+offset,end=start+part.nodeSize;
+        const previous=marked.at(-1);
+        if(previous?.href===href&&previous.end===start){
+          previous.end=end;previous.label+=part.text;
+        }else marked.push({start,end,href,label:part.text});
       });
       for(const {start,end,href} of links.getLinks(text,explicit)){
         if(!markdown.linkValue(href))continue;
-        decorations.push(pm.Decoration.inline(pos+1+start,pos+1+end,{
-          nodeName:"a",href,target:"_blank",rel:"noopener noreferrer","data-note-auto-link":""
-        }));
+        automatic.push({start:pos+1+start,end:pos+1+end,href,label:text.slice(start,end)});
       }
     });
-    return pm.DecorationSet.create(doc,decorations);
+    return {automatic,marked};
+  }
+  function autoLinks(doc){
+    return pm.DecorationSet.create(doc,noteLinks(doc).automatic.map(({start,end,href})=>
+      pm.Decoration.inline(start,end,{
+        nodeName:"a",href,target:"_blank",rel:"noopener noreferrer","data-note-auto-link":""
+      })));
   }
 
   class NoteRichText{
@@ -96,6 +107,7 @@
       Object.assign(this,{field,editable,onChange,onSelection,onLinkEdit});
       this.doc=field.ownerDocument;
       this.pasteCount=0;
+      this.images=root.Pin2MapNoteImages?new root.Pin2MapNoteImages(this):null;
       this.statePlugins=[
         pm.history(),
         pm.keymap({
@@ -115,6 +127,11 @@
       ];
       this.view=new pm.EditorView({mount:field},{
         state:this.makeState("",[]),editable,
+        decorations:state=>{
+          if(!this.images)return null;
+          const {automatic,marked}=noteLinks(state.doc);
+          return this.images.decorations(state,[...marked,...automatic]);
+        },
         dispatchTransaction:tr=>this.apply(tr),
         handleTextInput:(view,from,to,text,nativeChange)=>dateShortcuts&&
           (this.typeDateShortcut(view,from,to,text)||this.typeMarkdown(view,from,to,text,nativeChange)),

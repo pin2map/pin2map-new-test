@@ -103,6 +103,12 @@ jobs:
         run: |
           python3 scripts/check-result.py --stage FULL --purpose 'OpenFreeMap controlled rendering, menu and failures' -- node tests/openfreemap-browser.cjs
 
+      - name: REQUIRED HTTPS note image display, cache and update in Chromium and WebKit
+        env:
+          PIN2MAP_NOTE_IMAGE_ARTIFACTS: settings-layers-artifacts/note-images
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'NB01 controlled HTTPS image, cache and update' -- node tests/note-image-browser.cjs
+
       - name: Preserve settings and layer card preflight evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -774,6 +780,13 @@ jobs:
           PIN2MAP_OFM_ARTIFACTS: settings-layers-live-artifacts/openfreemap
         run: |
           python3 scripts/check-result.py --stage FULL --purpose 'OpenFreeMap provider and Stuttgart style comparison' -- node tests/openfreemap-browser.cjs
+
+      - name: REQUIRED published HTTPS note image display and offline cache
+        env:
+          PIN2MAP_NOTE_IMAGE_LIVE: https://pin2map.github.io/pin2map-new-test/preview/
+          PIN2MAP_NOTE_IMAGE_ARTIFACTS: settings-layers-live-artifacts/note-images
+        run: |
+          python3 scripts/check-result.py --stage FULL --purpose 'NB01 published HTTPS image and offline cache' -- node tests/note-image-browser.cjs
 
       - name: Preserve published settings and layer card evidence
         if: always()
