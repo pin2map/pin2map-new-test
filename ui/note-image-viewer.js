@@ -22,7 +22,7 @@
       const stage=make("div","note-image-viewer-stage");
       const position=make("span","gallery-index");
       position.setAttribute("aria-live","polite");
-      const close=round("x","Bild schließen",()=>dialog.close());
+      const close=round("x","Bild schließen",dismiss);
       const previous=round("chevron-left","Vorheriger Bildplatz",()=>move(-1));
       const next=round("chevron-right","Nächster Bildplatz",()=>move(1));
       close.classList.add("gallery-close");
@@ -149,12 +149,19 @@
         });
       dialog.addEventListener("keydown",event=>{
         event.stopPropagation();
-        if(event.key==="Escape"){event.preventDefault();dialog.close();}
+        if(event.key==="Escape"){event.preventDefault();dismiss();}
         if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
           event.preventDefault();move(event.key==="ArrowLeft"?-1:1);
         }
       });
-      dialog.addEventListener("close",()=>{
+      // The native close event is queued. Return focus in the initiating
+      // action so the next keystroke cannot be redirected by that later event.
+      function dismiss(){
+        dialog.close();
+        finish();
+      }
+      function finish(){
+        dialog.removeEventListener("close",finish);
         unwatch?.();stage.release?.();
         dialog.remove();
         if(focus?.isConnected)focus.focus({preventScroll:true});
@@ -162,7 +169,8 @@
           selection.removeAllRanges();selection.addRange(range);
         }
         if(field.isConnected){field.scrollTop=scrollTop;field.scrollLeft=scrollLeft;}
-      },{once:true});
+      }
+      dialog.addEventListener("close",finish);
       const viewport=root.Pin2MapDialogViewport?.for(doc);
       const unwatch=viewport?.watch(({top,left,width,height})=>{
         Object.assign(dialog.style,{top:top+"px",left:left+"px",width:width+"px",height:height+"px"});

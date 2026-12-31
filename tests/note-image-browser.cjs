@@ -322,6 +322,15 @@ async function objectNotes(page,engine,width,url,management=null){
     assert.equal(await panel.isVisible(),false);
     await viewer.getByRole("button",{name:"Bild schließen"}).click();
     await viewer.waitFor({state:"detached"});
+    assert.ok(await badge.evaluate(node=>document.activeElement===node));
+    // Exercise immediate keyboard continuation in the same frame as close.
+    await badge.press("Enter");
+    await viewer.waitFor();
+    assert.ok(await badge.evaluate(node=>{
+      const dialog=document.querySelector(".note-image-viewer");
+      dialog.querySelector(".gallery-close").click();
+      return !dialog.isConnected&&document.activeElement===node;
+    }));
     await compact.press("Enter");
     await panel.waitFor();
     const image=thumbnail(panel,"Kartenbild");
