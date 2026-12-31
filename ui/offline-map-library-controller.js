@@ -2,23 +2,24 @@
 
 (function(root){
   class OfflineMapLibraryController {
-    constructor({map,getSources,dialog,launchers,onBeforeOpen,onDisplay,onRestore,onDownload,onError,readSelection,writeSelection}){
+    constructor({map,gridButton,storage,getStyle,getSources,dialog,launchers,onBeforeOpen,onDisplay,onRestore,onDownload,onError,readSelection,writeSelection}){
       Object.assign(this,{map,getSources,dialog,onDisplay,onRestore,onDownload,onError,readSelection,writeSelection});
       this.view=new root.Pin2MapOfflineMapLibraryView({
         dialog,inventory:root.Pin2MapOfflineMapInventory,
         onPrepare:pkg=>this.prepare(pkg),
         onImport:file=>this.import(file),
         onExport:packages=>this.export(packages),
-        onDelete:ids=>this.delete(ids),
+        onDelete:(ids,bytes)=>this.delete(ids,bytes),
         onRename:async(id,name)=>{
           const library=await this.storage();
           await library.rename(id,name);
           return this.packages();
         },
         onShow:async manifest=>{
-          await this.display(manifest);
+          if(manifest.origin==="licensed-fixture")await this.display(manifest);
           if(manifest.corners)this.focus(manifest);
           this.dialog.close();
+          if(manifest.origin==="openfreemap-public")await this.manager.open();
         },
         onRestore:()=>{
           this.clear();
@@ -26,6 +27,8 @@
           this.dialog.close();
         }
       });
+      this.manager=new root.Pin2MapOfflineMapManager(this,storage,getStyle,onBeforeOpen);
+      gridButton?.addEventListener("click",()=>this.manager.open());
       dialog.addEventListener("click",event=>{
         if(event.target!==dialog)return;
         const {left,right,top,bottom}=dialog.getBoundingClientRect();
@@ -52,34 +55,14 @@
       button.focus();
     }
 
-    async service(){
-      return this.downloads??=new root.Pin2MapOfflineMapService(await this.storage());
+    async service(grant){
+      return new root.Pin2MapOfflineMapService(await this.storage(),undefined,
+        ()=>this.manager.connection.policy(grant)==="allow");
     }
 
     async prepare(pkg){
-      const service=await this.service();
-      const pending=await service.store.pending("state");
-      root.Pin2MapOfflineMapPreparation(this,service,this.getSources(),pkg,pending);
-    }
-
-    status(){
-      const pkg=this.current?.manifest;
-      if(!pkg?.detail)return;
-      const state=root.Pin2MapOfflineMapPlan.viewportStatus(pkg,this.map.getImageryQueryViewport());
-      if(this.lastStatus===state)return;
-      this.lastStatus=state;
-      this.onError({complete:"Lokale Karte · "+pkg.name,partial:"Offline-Karte deckt den Ausschnitt nur teilweise ab.",
-        absent:"Außerhalb der lokalen Karte oder ihrer Zoomstufen."}[state]);
-    }
-
-    async fallback(){
-      if(this.current||root.navigator.onLine)return false;
-      const view=this.map.getImageryQueryViewport();
-      const pkg=(await this.packages()).find(p=>p.automatic&&root.Pin2MapOfflineMapPlan.viewportStatus(p,view)==="complete");
-      if(this.current||root.navigator.onLine)return false;
-      if(!pkg){this.onError("Offline · Keine freigegebene Karte für diesen Ausschnitt.");return false;}
-      await this.display(pkg,true);
-      return true;
+      const pending=await (await this.storage()).pending("state");
+      root.Pin2MapOfflineMapPreparation(this,await this.service(),this.getSources(),pkg,pending);
     }
 
     storage(){
@@ -100,6 +83,9 @@
       if(this.dialog.open)return;
       this.dialog.showModal();
       this.view.setActive(!!this.current);
+      this.manager.route.hidden=this.getSources().length<2;
+      void this.manager.initialize().then(()=>{if(!this.manager.queue.active)return this.manager.queue.restore();})
+        .catch(e=>this.onError(e.message));
       void this.view.run(()=>this.packages());
     }
 
@@ -135,14 +121,16 @@
       this.onDownload(blob,fileName);
     }
 
-    async delete(ids){
+    async delete(ids,freeable){
       if(ids.includes(this.current?.manifest.id))throw new Error("Die aktuell angezeigte Karte kann nicht gelöscht werden");
       const library=await this.storage();
-      await library.delete(ids);
+      const released=await this.map.releaseOfflineDisplay(ids);
+      try{await library.delete(ids,freeable);}
+      finally{if(released)this.onRestore();}
       return this.packages();
     }
 
-    async display(manifest,automatic=false){
+    async display(manifest){
       const library=await this.storage();
       const release=await library.hold(manifest.id);
       try{
@@ -154,13 +142,11 @@
         release();
         throw error;
       }
-      if(automatic&&(this.current||root.navigator.onLine)){release();return;}
       this.current?.release();
-      this.current={manifest,library,release,automatic};
+      this.current={manifest,library,release};
       this.lastStatus=null;
       this.onDisplay(this.current);
-      if(!automatic)this.writeSelection(manifest.id);
-      this.status();
+      this.writeSelection(manifest.id);
     }
 
     clear(){
@@ -170,16 +156,12 @@
     }
 
     async restore(){
-      this.map.on("moveend zoomend",()=>this.status());
-      root.addEventListener("offline",()=>this.fallback().catch(e=>this.onError(e.message)));
-      root.addEventListener("online",()=>{
-        if(this.current?.automatic)this.onError("Wieder online. Die ursprüngliche Karte kannst du unter Offline-Karten aktivieren.");
-      });
       try{
         const id=this.readSelection();
-        if(!id)return await this.fallback();
+        if(!id)return false;
         const manifest=(await this.packages()).find(pkg=>pkg.id===id);
-        if(!manifest)throw new Error("Die zuletzt gewählte Offline-Karte fehlt");
+        // Only explicitly imported stand-alone maps remain separate from OFM.
+        if(manifest?.origin!=="licensed-fixture")return false;
         await this.display(manifest);
         return true;
       }catch(error){

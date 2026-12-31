@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="./styles.css">
 <link rel="stylesheet" href="./ui/offline-map-library.css">
+<link rel="stylesheet" href="./ui/offline-map-grid.css">
 <!-- Startup guard runs even if the application scripts or Leaflet fail to load.
      One automatic cache-keyed recovery is safe; never reset project data. -->
 <script>
@@ -207,6 +208,14 @@
 <script defer src="./domain/offline-map-licenses.js"></script>
 <script defer src="./application/offline-map-download.js"></script>
 <script defer src="./application/offline-map-service.js"></script>
+<script defer src="./domain/offline-map-grid.js"></script>
+<script defer src="./adapters/storage/offline-map-connection.js"></script>
+<script defer src="./adapters/map/offline-map-overview.js"></script>
+<script defer src="./adapters/map/offline-map-gaps.js"></script>
+<script defer src="./adapters/map/offline-map-hybrid.js"></script>
+<script defer src="./application/offline-map-queue.js"></script>
+<script defer src="./ui/offline-map-grid.js"></script>
+<script defer src="./ui/offline-map-manager.js"></script>
 <script defer src="./ui/offline-map-preparation.js"></script>
 <script defer src="./ui/offline-map-library-view.js"></script>
 <script defer src="./ui/offline-map-library-controller.js"></script>
@@ -455,6 +464,8 @@
     <div id="basemapReliefControls" class="basemap-satellite-controls" role="group" aria-label="Geländedarstellung">
       <label class="basemap-relief-toggle"><input type="checkbox" id="esriReliefToggle"> Schummerung</label>
     </div>
+    <hr class="basemap-group-divider">
+    <button id="basemapOffline" type="button" class="basemap-choice"><span data-pin-icon="download"></span>Offline-Karten verwalten</button>
   </section>
   <aside id="satelliteInfoPanel" class="satellite-info-panel hidden" aria-label="Bildinformationen" role="region"><div class="satellite-info-head"><strong>Esri-Bildinformationen</strong><button type="button" id="satelliteInfoClose" data-pin-icon="x" aria-label="Bildinformationen schließen"></button></div><div id="satelliteInfoFields" aria-live="polite"></div><small>Für den ausgewählten Kartenpunkt und Maßstab. Bildquellen können je nach Zoom variieren.</small></aside>
   <div id="searchResults" class="search-results hidden" role="status" aria-live="polite"></div>

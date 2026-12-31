@@ -36,9 +36,10 @@
   function coverTileKeys(manifests,requiredKeys,style){
     const need=new Set(requiredKeys);
     const versions=new Map();
+    const groups=root.Pin2MapOfflineMapGrid?.index(manifests)||[];
     for(const pkg of manifests){
       if(pkg.style!==style||pkg.available!==true)continue;
-      const groupKey=pkg.origin+" "+pkg.revision;
+      const groupKey=groups.find(g=>g.packages.includes(pkg))||pkg.origin+" "+pkg.revision;
       if(!versions.has(groupKey))versions.set(groupKey,{revision:pkg.revision,found:new Set(),packages:[]});
       const group=versions.get(groupKey);
       let relevant=false;

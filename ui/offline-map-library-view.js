@@ -32,7 +32,7 @@
       this.dialog.classList.add("offline-map-library");
       const heading=this.node("header",null,"panel-head");
       heading.append(title,this.action("x","Schließen",()=>this.dialog.close()));
-      this.restoreButton=this.node("button","Online-Karte anzeigen","secondary");
+      this.restoreButton=this.node("button","Importierte Karte schließen","secondary");
       this.restoreButton.type="button";
       this.restoreButton.hidden=true;
       this.restoreButton.addEventListener("click",()=>this.onRestore?.());
@@ -74,8 +74,8 @@
       this.deleteButton=this.action("trash","Ausgewählte Karten löschen",
         ()=>{
           const {freeable}=this.inventory.inventory(this.packages,[...this.selected]);
-          if(this.document.defaultView.confirm(this.selected.size+" Kartenpakete löschen? Frei werden "+this.size(freeable)+"."))
-            void this.run(()=>this.onDelete([...this.selected]));
+          if(this.document.defaultView.confirm(this.selected.size+" Kartenpakete löschen? Frei werden "+this.size(freeable)+". Geteilte Inhalte bleiben erhalten. Reservierte Pakete sind geschützt."))
+            void this.run(()=>this.onDelete([...this.selected],freeable));
         },"destructive");
       this.importButton=this.action("folder-open","Kartenarchiv importieren",()=>this.file.click(),"confirm");
       footer.append(this.importButton,

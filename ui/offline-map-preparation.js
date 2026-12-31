@@ -21,7 +21,7 @@
     dialog.append(header,body,status,start,stop,discard);
     doc.body.append(dialog);
     dialog.showModal();
-    let abort=new AbortController(),parts=[],meta,estimate,working=false;
+    let abort=new AbortController(),parts=[],meta,estimate,working=false,verified=[];
     dialog.addEventListener("close",()=>{
       if(dialog.returnValue==="preview"){dialog.returnValue="";return;}
       abort.abort();controller.mark(null);dialog.remove();
@@ -52,11 +52,8 @@
     const scale=select("Abschnittsgröße",[[96,"Standard"],[32,"Klein"],[8,"Sehr klein"],[1,"Einzelne Detailkachel"]]);
     const segment=select("Abschnitt",[]);
     const info=node("div",null,"offline-map-totals");
-    const check=node("input");check.type="checkbox";
-    const auto=node("label","Bei fehlendem Internet lokale Karte verwenden","offline-auto");
-    auto.prepend(check);
     const note=node("small","Jeden Teil einzeln starten. Pro Download höchstens 3.000 Kacheln und 50 MB. Kein Export öffentlicher OpenFreeMap-Pakete bis zur Klärung der Rechte.");
-    body.append(info,auto,note);
+    body.append(info,note);
     const preview=node("button","Auf Karte prüfen","secondary");
     body.insertBefore(preview,info);
     preview.onclick=()=>{
@@ -66,13 +63,13 @@
     };
     function details(){
       const part=parts[+segment.value];
-      const cached=new Set(view.packages.filter(p=>p.revision===meta.revision&&p.origin==="openfreemap-public")
+      const cached=new Set(verified.filter(p=>p.available&&p.revision===meta.revision&&p.origin==="openfreemap-public")
         .flatMap(pkg=>pkg.resources.filter(r=>r.kind==="tile").map(r=>r.key)));
       const known=part.tiles.filter(k=>cached.has(k)).length;
       const area=choices[+source.value];
       info.textContent=[area?.length?area.length.toFixed(1)+" km · "+area.area.chains.length+" Linien (ohne Lückenfüllung)":"",
         "Mitte "+position(part.center)+" · "+meta.revision.slice(0,8),
-        part.tiles.length+" Kacheln · "+known+" vorhanden · "+(part.tiles.length-known)+" neu",
+        part.tiles.length+" Kacheln · "+known+" lokal gefunden. Datenstand wird beim Start geprüft.",
         "Schätzung ca. "+view.size(2000000+(part.tiles.length-known)*100000)+" · Umfang abhängig von Beschriftung und Dichte",
         estimate?"Frei ca. "+view.size(Math.max(0,estimate.quota-estimate.usage)):"Freier Speicher unbekannt"].filter(Boolean).join("\n");
       start.disabled=false;preview.disabled=false;
@@ -113,18 +110,29 @@
     }
     start.onclick=async()=>{
       if(working||(!pending&&!name.value.trim())){status.textContent="Bitte einen Paketnamen eingeben.";return;}
+      const estimateBytes=Math.min(50000000,2000000+(pending?.part||parts[+segment.value]).tiles.length*100000);
+      try{
+        const approval=await controller.manager.authorize(estimateBytes);
+        if(!approval)return;
+        service=await controller.service(approval.grant);
+      }catch(error){status.textContent=error.message;return;}
       working=true;body.inert=true;stop.hidden=false;discard.hidden=true;start.hidden=true;
       abort=new AbortController();
       try{
         const persisted=await root.navigator.storage?.persist?.().catch(()=>false);
         const part=parts[+segment.value];
+        if(!pending){
+          meta=await service.metadata(abort.signal);
+          if(meta.max<part.max||meta.min>part.min)throw new Error("Zoomstufen nicht verfügbar.");
+        }
         const input=pending?null:{id:existing?.id||root.crypto.randomUUID(),part,meta,
           name:name.value.trim()+(parts.length>1?" · Teil "+(+segment.value+1):""),style:style.value,
-          automatic:check.checked,region:position(part.center),expected:existing&&{date:existing.date,name:existing.name}};
+          automatic:false,region:position(part.center),expected:existing&&{date:existing.date,name:existing.name}};
         const pkg=await service.download(input,abort.signal,({verified,tiles,total,bytes})=>{
           status.textContent=tiles+" / "+total+" Kacheln · "+verified+" Ressourcen · "+view.size(bytes);
-        });
+        }, "",()=>controller.map.releaseOfflineDisplay([input?.id||pending.id]));
         view.setPackages(await controller.packages());
+        void controller.manager.reload(true);
         status.textContent=pkg.name+" gespeichert."+(persisted?"":" Browser kann lokale Daten entfernen.");
         if(parts.length>1&&!pending){
           segment.selectedOptions[0].textContent+=" ✓";
@@ -134,6 +142,7 @@
           dialog.close();
         }
       }catch(e){
+        if(existing||pending?.expected)controller.onRestore();
         const state=await service.store.pending("state");
         if(state&&dialog.open)resume(state);
         status.textContent=e.name==="AbortError"?"Download angehalten.":e.name==="QuotaExceededError"?
@@ -141,16 +150,19 @@
       }finally{stop.hidden=true;start.hidden=false;body.inert=false;working=false;}
     };
     if(pending){resume(pending);return;}
-    status.textContent="OpenFreeMap-Datenstand wird geprüft …";body.hidden=true;
+    status.textContent="Speicher wird geprüft …";body.hidden=true;
     (async()=>{
       estimate=await root.navigator.storage?.estimate?.().catch(()=>null);
-      meta=await service.metadata(abort.signal);
+      // Planning is local. Resolve and verify the edition only on explicit start.
+      verified=await service.verified();
+      const revisions=verified.filter(p=>p.available).map(p=>p.revision).sort();
+      meta={min:0,max:14,revision:revisions.at(-1)||"offen"};
       if(!dialog.open)return;
       for(let z=meta.min;z<=meta.max;z++)for(const el of [low,high])el.add(new Option(z,z));
       low.value=existing?.min??Math.min(meta.max,Math.max(meta.min,7));high.value=existing?.max??meta.max;
       if(existing){
         if(existing.min<meta.min||existing.max>meta.max)throw new Error("Bisherige Zoomstufen fehlen beim Anbieter.");
-        style.value=existing.style;check.checked=existing.automatic;
+        style.value=existing.style;
         for(const el of [source,style,scale])el.parentNode.hidden=true;
         low.disabled=high.disabled=true;name.readOnly=true;
         start.textContent="Kartenpaket aktualisieren";

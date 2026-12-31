@@ -46,32 +46,118 @@
 
   class OpenFreeMapBasemap {
     constructor(map){this.map=map;this.current=null;}
+    async releaseForChange(ids){
+      if(![this.current,this.current?.previous].some(layer=>
+        layer?.lease?.group?.packages.some(pkg=>ids.includes(pkg.id))))return false;
+      await this.clear();return true;
+    }
+    refresh(){
+      const active=this.current;
+      if(!active||active.options.local)return false;
+      void this.show(active.id,active.options,true);
+      return true;
+    }
     clear(){
       const active=this.current;
-      if(!active)return;
       this.current=null;
-      root.clearTimeout(active.timer);
-      if(active.layer)this.map.removeLayer(active.layer);
-      active.release?.();
-      if(active.attributed)this.map.attributionControl?.removeAttribution(credits);
+      return this.dispose(active);
     }
-    async show(id,{pane,relief,onError,local}){
-      this.clear();
-      const active=this.current={layer:null,attributed:false,reported:false};
+    dispose(active){
+      if(!active)return;
+      root.clearTimeout(active.swap);
+      root.clearTimeout(active.timer);
+      root.clearTimeout(active.reconnect);
+      active.stop?.();
+      active.gaps?.clear();
+      if(active.layer)this.map.removeLayer(active.layer);
+      if(active.attributed)this.map.attributionControl?.removeAttribution(credits);
+      return Promise.all([active.release?.(),this.dispose(active.previous)]);
+    }
+    async show(id,options,keepVisible=false){
+      const {pane,relief,onError,local,catalog,viewport}=options;
+      // Preserve the visible layer while the first frame from the updated
+      // catalog is being prepared. Keep at most one previous layer.
+      let previous;
+      if(keepVisible&&this.current){
+        previous=this.current.previous||this.current;
+        if(previous!==this.current){
+          this.current.previous=null;
+          this.clear();
+        }
+      }else this.clear();
+      const active=this.current={id,options,previous,layer:null,attributed:false,reported:false};
+      const present=()=>{
+        if(this.current!==active||!active.previous)return;
+        root.clearTimeout(active.swap);
+        active.layer.getContainer().style.opacity="1";
+        this.dispose(active.previous);
+        active.previous=null;
+      };
       const fail=()=>{
         if(this.current!==active||active.reported)return;
         active.reported=true;
         root.clearTimeout(active.timer);
         onError(id);
       };
+      const missing=new Set();
+      let attempts=0;
+      if(!local)active.gaps=new root.Pin2MapOfflineMapGaps(this.map,pane,missing);
+      const retry=()=>{
+        if(this.current!==active||root.navigator.onLine===false)return;
+        if(!active.lease){
+          if(active.reported&&attempts<2){attempts++;active.reported=false;
+            // Keep the overview visible while the replacement style loads.
+            active.layer?.getMaplibreMap()?.setStyle(styleUrl(id),{diff:false});}
+          return;
+        }
+        if(!missing.size)return;
+        if(!active.lease.retry()){
+          root.clearTimeout(active.reconnect);active.reconnect=root.setTimeout(retry,15000);return;
+        }
+        const gl=active.layer.getMaplibreMap();
+        const tiles=Array.from(missing).filter(k=>k.startsWith("tile/")).map(k=>{
+          const [,z,x,y]=k.split("/").map(Number);
+          return {z,x,y};
+        });
+        missing.clear();active.gaps.redraw();active.reported=false;attempts++;
+        if(tiles.length)gl.refreshTiles("openmaptiles",tiles);
+        else if(gl.getSource("openmaptiles"))gl.refreshTiles("openmaptiles");
+      };
+      const gap=key=>{
+        if(this.current!==active)return;
+        if(missing.size>=1024)missing.clear();
+        missing.add(key);active.gaps.redraw();
+        if(!active.reported){
+          fail();
+          root.clearTimeout(active.reconnect);
+          if(attempts<2)active.reconnect=root.setTimeout(retry,15000);
+        }
+      };
+      const online=()=>{attempts=0;retry();};
+      const moved=()=>{
+        if(this.current===active&&active.lease?.switchNeeded?.())this.refresh();
+      };
+      if(!local){
+        root.addEventListener("online",online);
+        this.map.on("moveend",moved);
+        active.stop=()=>{root.removeEventListener("online",online);this.map.off("moveend",moved);};
+      }
       // The timeout is feedback only. A successful delayed load can still render.
       active.timer=root.setTimeout(fail,15000);
       try{
         const binding=await load();
         if(this.current!==active)return;
-        const lease=local&&await root.Pin2MapOfflineMapProtocol.prepare(root.maplibregl,local.manifest,local.library);
+        const lease=local?await root.Pin2MapOfflineMapProtocol.prepare(root.maplibregl,local.manifest,local.library):
+          catalog&&await root.Pin2MapOfflineMapHybrid.prepare(root.maplibregl,{
+            catalog,style:id.slice("openfreemap-".length),viewport,gap
+          }).catch(()=>null);
+        active.lease=lease;
         if(this.current!==active){lease?.release();return;}
         active.release=lease?.release;
+        if(!local){
+          active.gaps.keys=lease?.group?.keys;
+          if(!lease&&root.navigator.onLine===false)gap("style");
+        }
         const layer=active.layer=binding.maplibreGL({
           style:lease?.style??styleUrl(id),pane,interactive:false,attributionControl:false,
           transformRequest:lease?url=>{
@@ -90,6 +176,11 @@
         const renderer=layer.getMaplibreMap();
         const container=layer.getContainer();
         container.style.pointerEvents="none";
+        if(active.previous){
+          container.style.opacity="0";
+          renderer.once("load",present);
+          active.swap=root.setTimeout(present,15000);
+        }
         if(relief){
           container.style.zIndex="2";
           container.style.filter="saturate(0.68) contrast(0.94) brightness(1.04)";
@@ -99,9 +190,20 @@
           active.attributed=true;
           this.map.attributionControl?.addAttribution(credits);
         }
-        renderer.on("error",fail);
+        renderer.on("error",event=>{
+          if(local){fail();return;}
+          const coord=event.tile?.tileID?.canonical;
+          gap(coord?"tile/"+coord.z+"/"+coord.x+"/"+coord.y:"style");
+        });
         renderer.on("webglcontextlost",fail);
+        if(!lease)renderer.on("sourcedata",event=>{
+          if(this.current!==active||!event.tile||event.tile.state!=="loaded")return;
+          const coord=event.tile.tileID?.canonical;
+          if(coord)missing.delete("tile/"+coord.z+"/"+coord.x+"/"+coord.y);
+          if(missing.delete("style")||active.gaps.visible)active.gaps.redraw();
+        });
         renderer.once("idle",()=>{
+          present();
           root.clearTimeout(active.timer);
           // WebKit can leave the composited canvas on the previous frame until it repaints.
           if(relief&&this.current===active)renderer.triggerRepaint();

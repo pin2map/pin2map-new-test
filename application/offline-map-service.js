@@ -9,8 +9,8 @@
   const digest=body=>root.Pin2MapOfflineMapLibrary.digest(body);
 
   class OfflineMapService {
-    constructor(store,request=root.fetch.bind(root)){
-      this.store=store;this.request=request;
+    constructor(store,request=root.fetch.bind(root),allow=()=>true){
+      this.store=store;this.request=request;this.allow=allow;
     }
     lock(run){
       if(!root.navigator.locks)throw new Error("Download-Sperre nicht verfügbar");
@@ -31,6 +31,8 @@
       budget.bytes+=cap;
       if(tile)budget.tiles++;
       await checkpoint();
+      signal.throwIfAborted();
+      if(!this.allow())throw new Error("Verbindung geändert. Download pausiert.");
       const response=await this.request(url,{mode:"cors",signal,redirect:"error",credentials:"omit",
         referrerPolicy:"strict-origin-when-cross-origin"});
       try{
@@ -49,37 +51,60 @@
         return blob;
       }catch(error){await response.body?.cancel().catch(()=>{});throw error;}
     }
-    async metadata(signal){
-      return this.lock(async()=>{
-        const budget={bytes:0,tiles:0};
-        const source=await this.read(plan.host+"/planet","source",budget,signal,async()=>{});
-        return {...plan.metadata(await json(source)),source:await source.arrayBuffer()};
-      });
+    async verified(style){
+      const packages=await this.store.list();
+      for(const pkg of packages){
+        if(pkg.origin!=="openfreemap-public"||style&&pkg.style!==style)continue;
+        const release=await this.store.hold(pkg.id);
+        try{
+          await this.store.verify(pkg);
+          const source=pkg.resources.find(r=>r.key==="source");
+          const meta=plan.metadata(await json(await this.store.payload(source.hash)));
+          pkg.available=meta.revision===pkg.revision&&meta.max>=pkg.max&&meta.min<=pkg.min;
+        }catch{pkg.available=false;}
+        finally{await release();}
+      }
+      return packages;
     }
-    discard(){
+    async source(signal){
+      const budget={bytes:0,tiles:0};
+      const source=await this.read(plan.host+"/planet","source",budget,signal,async()=>{});
+      return {...plan.metadata(await json(source)),source:await source.arrayBuffer(),bytes:budget.bytes};
+    }
+    metadata(signal){return this.lock(()=>this.source(signal));}
+    discard(prefix=""){
       return this.lock(async()=>{
         const pause=await this.store.pending("retry");
         if(pause?.until>Date.now())throw new Error("Anbieterpause aktiv");
-        await this.store.checkpoint(null);
+        await this.store.checkpoint(null,null,prefix);
       });
     }
-    async download(input,signal,progress){
-      return this.lock(async()=>{
-        const pending=await this.store.pending("state");
+    async download(input,signal,progress,prefix="",beforeReplace){
+      return this.lock(async()=>this.transfer(input,signal,progress,prefix,beforeReplace));
+    }
+    async transfer(input,signal,progress,prefix,beforeReplace){
+        const pending=await this.store.pending(prefix+"state");
         if(pending&&input)throw new Error("Zuerst den begonnenen Abschnitt fortsetzen oder verwerfen.");
         if(!pending&&!input)throw new Error("Kein ausstehender Download");
-        const state=pending||{...input,resources:[],budget:{bytes:input.meta.source.byteLength,tiles:0}};
+        const state=pending||{...input,resources:[],budget:{bytes:input.meta.bytes??input.meta.source.byteLength,tiles:0}};
         const {part,meta,style,resources,budget}=state;
         const map=new Map(resources.map(row=>[row.key,row]));
         const payloads=new Map();
         const previous=(await this.store.list()).filter(pkg=>pkg.origin==="openfreemap-public"&&pkg.revision===meta.revision);
-        const reuse=new Map(previous.flatMap(pkg=>pkg.resources.filter(row=>row.kind==="tile").map(row=>[row.key,row])));
-        const checkpoint=()=>this.store.checkpoint(state);
+        const source=new Blob([meta.source]);
+        const sourceHash=await digest(source);
+        const reuse=new Map();
+        for(const pkg of previous){
+          if(!pkg.resources.some(row=>row.key==="source"&&row.hash===sourceHash))continue;
+          for(const row of pkg.resources)if(row.kind==="tile"||row.kind==="earth")reuse.set(row.key,row);
+        }
+        const checkpoint=()=>this.store.checkpoint(state,null,prefix);
+        await checkpoint();
         const get=async(key,kind,url,custom)=>{
           signal.throwIfAborted();
           let row=map.get(key),body;
           if(row){
-            const entry=await this.store.pending(key);
+            const entry=await this.store.pending(prefix+key);
             body=entry&&new Blob([entry.data]);
             if(!body||await digest(body)!==row.hash)throw new Error("Zwischenspeicher beschädigt. Abschnitt neu starten.");
           }else{
@@ -91,16 +116,22 @@
             body??=custom||await this.read(url,kind,budget,signal,checkpoint);
             row={key,kind,hash:await digest(body),bytes:body.size};
             resources.push(row);map.set(key,row);
-            await this.store.checkpoint(state,{key,data:await body.arrayBuffer()});
+            await this.store.checkpoint(state,{key,data:await body.arrayBuffer()},prefix);
           }
           payloads.set(row.hash,body);
           progress({verified:resources.length,tiles:resources.filter(r=>["tile","earth"].includes(r.kind)).length,
-            total:part.tiles.length,bytes:budget.bytes});
+            total:part.tiles.length,bytes:budget.bytes,stored:resources.reduce((n,r)=>n+r.bytes,0)});
           return body;
         };
         if(!["liberty","bright","positron"].includes(style)||part.tiles.length>limits.tiles)throw new Error(errorLimit);
         await get("source","source",null,new Blob([meta.source]));
         const original=await json(await get("original","source",plan.host+"/styles/"+style));
+        if(!state.expected){
+          for(const pkg of previous){
+            if(pkg.style!==style||!pkg.resources.some(row=>row.key==="original"&&row.hash===map.get("original").hash))continue;
+            for(const row of pkg.resources)if(["sprite","sprite-index","glyph"].includes(row.kind))reuse.set(row.key,row);
+          }
+        }
         const {local,fonts}=plan.stylePlan(original,part.min,part.max);
         await get("style","style",null,encode(local));
         await get("license","license",null,new Blob([root.Pin2MapOfflineMapLicenses]));
@@ -131,9 +162,9 @@
           center:part.center,corners:part.corners,bytes:budget.bytes,fonts,ranges:[...ranges]};
         const schema=root.Pin2MapOfflineMapPackage;
         schema.offlineStyle(local,id,schema.validate(manifest).keys);
-        await this.store.install(manifest,payloads,{replace:!!expected,expected,finish:true});
+        if(expected)await beforeReplace?.();
+        await this.store.install(manifest,payloads,{replace:!!expected,expected,finish:true,prefix});
         return manifest;
-      });
     }
     async coverage(areas,min,max,style,session){
       const required=new Set(areas.flatMap(area=>root.Pin2MapOfflineMapCoverage.plan(area,min,max)).map(k=>"tile/"+k));

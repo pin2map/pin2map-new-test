@@ -771,12 +771,12 @@
   function setTileLayer() {
     const local=offlineMaps?.current||null;
     mapAdapter.setBasemap(state.basemap,{
-      local,
+      local,offlineCatalog:offlineMaps?.manager&&((style)=>offlineMaps.manager.catalog(style)),
       esriRelief:!!state.esriRelief,
       satelliteBrightness:state.satelliteBrightness,
       satelliteRoads:!!state.satelliteRoads,
       onBasemapError:()=>showNotice(local?"Für diesen Ausschnitt fehlen lokale Kartenressourcen, oder die Offline-Karte konnte nicht geladen werden.":
-        "OpenFreeMap ist gerade nicht vollständig verfügbar. Du kannst die Karte erneut wählen oder zu Standard wechseln.")
+        "OpenFreeMap · Kartendetails fehlen.")
     });
     basemapMenu.render(state.basemap,!!state.esriRelief,{
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads
@@ -1951,7 +1951,7 @@
     if(offlineDialog){
       const selectionKey="pin2map-offline-map-selection-v1";
       offlineMaps=new window.Pin2MapOfflineMapLibraryController({
-        dialog:offlineDialog,map:mapAdapter,
+        dialog:offlineDialog,map:mapAdapter,gridButton:$("basemapOffline"),storage:appStorage,getStyle:()=>state.basemap,
         getSources:()=>window.Pin2MapOfflineMapPlan.sources(mapAdapter.getImageryQueryViewport(),routeSession?.snapshot(),state.rivers),
         launchers:["settingsOfflineMaps","transferOfflineImport","transferOfflineExport"].map($),
         onBeforeOpen:closeAllMapMenus,onDisplay:()=>setTileLayer(),onRestore:()=>setTileLayer(),onError:showNotice,

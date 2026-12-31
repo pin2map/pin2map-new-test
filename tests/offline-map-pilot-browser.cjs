@@ -312,7 +312,7 @@ async function run(){
           await app.screenshot({path:path.join(process.env.OFM02_PILOT_ARTIFACTS,type.name()+"-app-offline.png")});
         await app.locator("#settingsButton").click();
         await app.locator("#settingsOfflineMaps").click();
-        await library.getByRole("button",{name:"Online-Karte anzeigen",exact:true}).click();
+        await library.getByRole("button",{name:"Importierte Karte schließen",exact:true}).click();
         await app.waitForFunction(()=>!window.ofmBackground?.current);
         console.log(type.name()+": App-Dateirundlauf, Kartenauswahl, Offline-Neustart und Rückkehr zur vorherigen Kartenart OK");
       }finally{await browser.close();}

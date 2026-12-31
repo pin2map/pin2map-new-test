@@ -117,7 +117,7 @@ assert.doesNotMatch(app,/function confirmBulkDeletion\(id\)\{\s*const result=lay
 assert.match(app,/Pin2MapLayerView/,"App must use layer presentation");
 assert.match(app,/pinEditorView\.render/,"Pin editor must render through its view");
 const html=source("index.html");
-for(const asset of ["domain/note-image-slots.js","application/project-note-transfer.js"]){
+for(const asset of ["adapters/map/offline-map-overview.js","adapters/map/offline-map-gaps.js","adapters/map/offline-map-hybrid.js","domain/offline-map-grid.js","adapters/storage/offline-map-connection.js","application/offline-map-queue.js","ui/offline-map-grid.js","ui/offline-map-manager.js","domain/note-image-slots.js","application/project-note-transfer.js"]){
   assert.ok(html.includes('src="./'+asset+'"')&&source("sw.js").includes('"./'+asset+'"'));
 }
 assert.doesNotMatch(source("ui/note-rich-text.js"),/Pin2MapNoteImage|note-image-slot/);

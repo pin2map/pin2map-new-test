@@ -53,11 +53,26 @@
       return this.transaction(["pending"],"readonly",({pending})=>request(pending.get(key)));
     }
 
-    checkpoint(state,entry){
+    async unfinished(){
+      return this.transaction(["pending"],"readonly",async({pending})=>{
+        const keys=await request(pending.getAllKeys());
+        return Promise.all(keys.filter(k=>k.startsWith("grid:")&&k.endsWith(":state"))
+          .map(k=>request(pending.get(k))));
+      });
+    }
+
+    async clearPending(pending,prefix){
+      const keys=await request(pending.getAllKeys());
+      for(const key of keys){
+        if(prefix?key.startsWith(prefix):!key.startsWith("grid:")&&key!=="retry")pending.delete(key);
+      }
+    }
+
+    checkpoint(state,entry,prefix=""){
       return this.transaction(["pending"],"readwrite",async({pending})=>{
-        if(!state)return request(pending.clear());
-        if(entry)await request(pending.put(entry));
-        await request(pending.put({...state,key:"state"}));
+        if(!state)return this.clearPending(pending,prefix);
+        if(entry)await request(pending.put({...entry,key:prefix+entry.key}));
+        await request(pending.put({...state,key:prefix+"state"}));
       });
     }
 
@@ -90,7 +105,12 @@
       const locks=root.navigator?.locks;
       if(!locks)throw new Error("Offline-Kartensperren werden von diesem Browser nicht unterstützt");
       return new Promise((resolve,reject)=>{
-        locks.request(this.lockName(id),{mode:"shared"},()=>new Promise(release=>resolve(release))).catch(reject);
+        // Resolving the callback only requests release. Wait for the outer
+        // Web Locks promise before attempting an exclusive update or delete.
+        const done=locks.request(this.lockName(id),{mode:"shared"},()=>new Promise(release=>{
+          resolve(()=>{release();return done;});
+        }));
+        done.catch(reject);
       });
     }
 
@@ -109,7 +129,7 @@
       return (await this.installBatch([manifest],payloads,options))[0];
     }
 
-    async installBatch(manifests,payloads,{replace=false,finish=false,expected}={}){
+    async installBatch(manifests,payloads,{replace=false,finish=false,expected,prefix=""}={}){
       const schema=root.Pin2MapOfflineMapPackage;
       if(!Array.isArray(manifests)||!manifests.length)throw new TypeError("Keine Kartenpakete");
       const ids=new Set(),lengths=new Map();
@@ -132,7 +152,7 @@
         if(!body)continue;
         if(body.size!==bytes||await digest(body)!==hash)
           throw new Error("Prüfsumme der Kartenressource stimmt nicht");
-        if(!known.has(hash))checked.set(hash,await body.arrayBuffer());
+        checked.set(hash,await body.arrayBuffer());
       }
       const publish=()=>this.transaction(["packages","blobs","reservations","pending"],"readwrite",async({packages,blobs,reservations,pending})=>{
         const oldHashes=new Set();
@@ -148,14 +168,15 @@
         }
         for(const [hash,bytes] of lengths){
           const stored=await request(blobs.get(hash));
-          if(stored?.data?.byteLength===bytes)continue;
           const data=checked.get(hash);
+          if(stored?.data?.byteLength===bytes&&!data)continue;
+          // Reinstalling verified content also repairs a missing or damaged shared blob.
           if(!data)throw new Error("Kartenressource fehlt");
           await request(blobs.put({hash,data}));
         }
         for(const manifest of manifests)await request(packages.put(manifest));
         if(oldHashes.size)await this.collect(packages,blobs,oldHashes);
-        if(finish)await request(pending.clear());
+        if(finish)await this.clearPending(pending,prefix);
         return manifests;
       });
       return replace?this.whileUnused(ids,publish):publish();
@@ -166,11 +187,16 @@
       for(const hash of candidates)if(!referenced.has(hash))await request(blobs.delete(hash));
     }
 
-    delete(ids){
+    delete(ids,expectedFreeable){
       const selected=new Set(ids);
       return this.whileUnused(ids,()=>this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
         if((await request(reservations.getAll())).some(lock=>lock.packages.some(id=>selected.has(id))))
           throw new Error("Ein ausgewähltes Kartenpaket ist reserviert");
+        if(expectedFreeable!==undefined){
+          const current=await request(packages.getAll());
+          if(root.Pin2MapOfflineMapInventory.inventory(current,ids).freeable!==expectedFreeable)
+            throw new Error("Belegung geändert. Bitte Auswahl erneut prüfen.");
+        }
         const removed=new Set();
         for(const id of selected){
           const pkg=await request(packages.get(id));

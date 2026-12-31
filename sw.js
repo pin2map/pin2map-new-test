@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v547';
+const CACHE='pin2map-new-v548';
 importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
@@ -236,6 +236,16 @@ const CORE=[
   "./domain/offline-map-licenses.js",
   "./application/offline-map-download.js",
   "./application/offline-map-service.js",
+  "./domain/offline-map-grid.js",
+  "./adapters/storage/offline-map-connection.js",
+  "./assets/offline-world.json",
+  "./adapters/map/offline-map-overview.js",
+  "./adapters/map/offline-map-gaps.js",
+  "./adapters/map/offline-map-hybrid.js",
+  "./application/offline-map-queue.js",
+  "./ui/offline-map-grid.js",
+  "./ui/offline-map-manager.js",
+  "./ui/offline-map-grid.css",
   "./ui/offline-map-preparation.js",
   "./ui/offline-map-library-view.js",
   "./ui/offline-map-library-controller.js",
@@ -461,6 +471,10 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE);
     const canonical=new URL(url.pathname,self.location.origin);
+    if(canonical.href===new URL("./assets/offline-world.json",self.registration.scope).href){
+      const world=await cache.match(canonical.href);
+      if(world)return world;
+    }
     try{
       // Force a fresh release-specific URL online, but retain the canonical
       // offline fallback for installed PWAs and plain /preview/ visits.

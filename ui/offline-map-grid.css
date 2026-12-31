@@ -1,0 +1,103 @@
+#app #basemapMenu #basemapOffline {
+  min-height:44px;
+  font-weight:600;
+  color:#174f87;
+}
+body.offline-grid-open #app > :not(#map):not(dialog),
+body.offline-grid-open #map .leaflet-control:not(.leaflet-control-attribution) {
+  visibility:hidden !important;
+  pointer-events:none !important;
+}
+body.offline-grid-open #map .leaflet-pane { pointer-events:none; }
+.offline-grid-head,.offline-grid-message,.offline-detail {
+  font:14px/1.35 system-ui,sans-serif;
+  color:#253a4b;
+  background:#fff;
+  border:1px solid #b7c5d4;
+  border-radius:10px;
+  box-shadow:0 2px 8px #12253a25;
+}
+.offline-grid-head,.offline-grid-message {
+  position:fixed;
+  z-index:2600;
+  top:calc(10px + env(safe-area-inset-top,0px));
+  left:calc(8px + env(safe-area-inset-left,0px));
+  right:calc(8px + env(safe-area-inset-right,0px));
+  max-width:620px;
+  margin:auto;
+  padding:4px 6px 4px 12px;
+}
+.offline-grid-head { display:flex;align-items:center;gap:6px;min-height:54px;box-sizing:border-box; }
+.offline-grid-head strong { white-space:nowrap; }
+.offline-grid-head > div {
+  margin-left:auto;
+  white-space:pre-line;
+  min-width:0;
+  overflow-wrap:anywhere;
+  font-size:12px;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.offline-grid-head button {flex:none;min-width:44px;min-height:44px;}
+.offline-grid-message { top:calc(70px + env(safe-area-inset-top,0px));padding:8px 10px;overflow-wrap:anywhere; }
+.offline-grid-message:empty {display:none;}
+.offline-grid { position:absolute;z-index:850;inset:0;overflow:hidden;touch-action:none; }
+#map .offline-grid-cell {
+  position:absolute;
+  display:grid;
+  place-items:center;
+  box-sizing:border-box;
+  background:#45526052;
+  border:none;
+  box-shadow:inset 0 0 0 1px #ffffffd9;
+  border-radius:0;
+  padding:0;
+  min-height:0;
+  min-width:0;
+  cursor:pointer;
+  touch-action:none;
+  overflow:hidden;
+  color:#fff;
+  font:600 14px/1.25 system-ui,sans-serif;
+}
+#map .offline-grid-cell.clipped,#map .offline-grid-cell[data-state="unavailable"] {cursor:grab;}
+#map .offline-grid-cell.suggested { outline:3px solid #1764bf;outline-offset:-4px; }
+#map .offline-grid-cell:focus-visible {outline:3px solid #142d46;outline-offset:-4px;}
+.offline-grid-badge {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+  pointer-events:none;
+  background:#253a4be6;
+  padding:5px;
+  border-radius:9px;
+  max-width:100%;
+}
+.offline-grid-badge svg { width:22px;height:22px; }
+.offline-grid-badge progress {width:54px;height:5px;accent-color:#278348;}
+.offline-grid-cell.clipped .offline-grid-badge,.offline-grid-cell[data-state="unavailable"] .offline-grid-badge {display:none;}
+#map .offline-grid-cell[data-state="complete"] {background:transparent;place-items:start end;}
+.offline-grid-cell[data-state="complete"] .offline-grid-badge {margin:8px;border-radius:50%;background:white;color:#176636;}
+#map .offline-grid-cell[data-state="waiting"] {background:#9dcaf3a8;}
+#map .offline-grid-cell[data-state="active"] {background:#1764bf9e;}
+#map .offline-grid-cell[data-state="partial"] {background:repeating-linear-gradient(45deg,#68768155 0 6px,transparent 6px 12px);}
+#map .offline-grid-cell[data-state="paused"] {background:#c777225e;}
+.offline-grid-cell[data-state="paused"] .offline-grid-badge { background:#853906; }
+.offline-detail { width:min(360px,calc(100vw - 24px));padding:14px;max-height:calc(100dvh - 24px);overflow:auto; }
+.offline-detail h2 {margin:0;font-size:17px;}
+.offline-detail p {white-space:pre-line;overflow-wrap:anywhere;}
+.offline-detail button.secondary,.offline-map-library .offline-entry {display:block;width:100%;margin-top:5px;min-height:44px;}
+.offline-detail button.secondary {font:inherit;border:1px solid #b7c5d4;border-radius:8px;background:#f1f3f6;color:#174f87;}
+.offline-detail button.danger {color:#991e26;}
+.offline-map-library .offline-options {display:flex;flex-wrap:wrap;gap:6px;}
+.offline-map-library .offline-options > * {min-width:0;flex:1 1 124px;font-size:14px;}
+.offline-map-library .offline-options select {width:100%;flex-basis:100%;}
+.offline-map-library .offline-options select[hidden] {display:none;}
+.offline-map-library[open] {overflow:auto;}
+@media (max-height:540px) {
+  .offline-map-library .offline-map-rows {flex:none;max-height:150px;}
+}
+
+.offline-gap-mask {position:absolute;pointer-events:none;z-index:3;}
+.offline-gap-status {font-weight:600;color:#253a4b;}

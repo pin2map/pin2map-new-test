@@ -154,6 +154,12 @@
         });
       })).addTo(this.map);
     }
+    offlineCamera(){
+      const {min}=this.map.getPixelBounds(),size=this.map.getSize();
+      const attribution=this.map.attributionControl?.getContainer();
+      const bottomInset=attribution?.getBoundingClientRect().height||0;
+      return {zoom:this.map.getZoom(),left:min.x,top:min.y,width:size.x,height:size.y,bottomInset};
+    }
     getImageryQueryViewport(){
       const bounds=this.map.getBounds(),size=this.map.getSize();
       return {zoom:this.map.getZoom(),bounds:[
@@ -244,7 +250,11 @@
       const tiles=this.basemapLayer.getContainer();
       if(tiles)tiles.style.filter="brightness("+(bounded/100)+")";
     }
-    setBasemap(id,{esriRelief=false,satelliteBrightness=120,satelliteRoads=false,onBasemapError=()=>{},local=null}={}) {
+    refreshOfflineDisplay(){return this.openFreeMap?.refresh();}
+    releaseOfflineDisplay(ids){
+      return this.openFreeMap?.releaseForChange(ids);
+    }
+    setBasemap(id,{offlineCatalog,esriRelief=false,satelliteBrightness=120,satelliteRoads=false,onBasemapError=()=>{},local=null}={}) {
       const sources={
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -283,7 +293,8 @@
       }
       if(vector){
         this.openFreeMap??=new root.Pin2MapOpenFreeMapBasemap(this.map);
-        this.openFreeMap.show(id,{pane:tileOptions.pane||"tilePane",relief:esriRelief,onError:onBasemapError,local});
+        this.openFreeMap.show(id,{pane:tileOptions.pane||"tilePane",relief:esriRelief,onError:onBasemapError,local,
+          catalog:offlineCatalog,viewport:()=>this.getImageryQueryViewport()});
       }else{
         const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
           window.L.tileLayer(source.url,tileOptions);

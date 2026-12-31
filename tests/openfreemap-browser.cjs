@@ -192,7 +192,7 @@ async function scenario(browser,engine,width,height){
     if(!live&&width===1280)await seedObjects(page);
     const menu=page.locator("#basemapMenu");
     await page.locator("#basemapButton").click();
-    assert.equal(await menu.locator("hr.basemap-group-divider").count(),2);
+    assert.equal(await menu.locator("hr.basemap-group-divider").count(),3);
     assert.deepEqual(await menu.locator("[data-basemap]").evaluateAll(rows=>rows.map(r=>r.dataset.basemap)),
       ["street","osm-de","international","topo",...styles.map(id=>"openfreemap-"+id),"satellite"]);
     const menuBox=await menu.boundingBox();
@@ -344,6 +344,7 @@ async function scenario(browser,engine,width,height){
       for(const [width,height] of live?[[960,720]]:[[320,568],[768,1024],[1280,800]])
         await scenario(browser,engine,width,height);
       await require("./offline-map-library-browser.cjs")(browser,engine,base,artifacts);
+      if(!live)await require("./offline-map-grid-browser.cjs")(browser,engine,base,artifacts);
     }finally{await browser.close();}
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});
