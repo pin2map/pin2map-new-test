@@ -1939,20 +1939,27 @@
         state[field]=savedProject.pinInfoPeriod;
     }
     syncPinInfoDisplay();
-    const selectionKey="pin2map-offline-map-selection-v1";
-    offlineMaps=new window.Pin2MapOfflineMapLibraryController({
-      dialog:$("offlineMapLibrary"),map:mapAdapter,
-      getSources:()=>window.Pin2MapOfflineMapPlan.sources(mapAdapter.getImageryQueryViewport(),routeSession?.snapshot(),state.rivers),
-      launchers:["settingsOfflineMaps","transferOfflineImport","transferOfflineExport"].map($),
-      onBeforeOpen:closeAllMapMenus,onDisplay:()=>setTileLayer(),onRestore:()=>setTileLayer(),onError:showNotice,
-      onDownload:(blob,name)=>transferController.download(blob,"p2mmap","application/octet-stream",name),
-      readSelection:()=>appStorage.readPreference(selectionKey),
-      writeSelection:id=>{
-        try{appStorage.writePreference(selectionKey,id);}
-        catch{showNotice("Die Offline-Kartenauswahl konnte nicht gespeichert werden.");}
-      }
-    });
-    if(!await offlineMaps.restore())setTileLayer();
+    // A previous worker may still serve the pre-OFM02 shell on the first
+    // navigation after deployment. Keep its map and update button usable.
+    const offlineDialog=$("offlineMapLibrary");
+    if(offlineDialog){
+      const selectionKey="pin2map-offline-map-selection-v1";
+      offlineMaps=new window.Pin2MapOfflineMapLibraryController({
+        dialog:offlineDialog,map:mapAdapter,
+        getSources:()=>window.Pin2MapOfflineMapPlan.sources(mapAdapter.getImageryQueryViewport(),routeSession?.snapshot(),state.rivers),
+        launchers:["settingsOfflineMaps","transferOfflineImport","transferOfflineExport"].map($),
+        onBeforeOpen:closeAllMapMenus,onDisplay:()=>setTileLayer(),onRestore:()=>setTileLayer(),onError:showNotice,
+        onDownload:(blob,name)=>transferController.download(blob,"p2mmap","application/octet-stream",name),
+        readSelection:()=>appStorage.readPreference(selectionKey),
+        writeSelection:id=>{
+          try{appStorage.writePreference(selectionKey,id);}
+          catch{showNotice("Die Offline-Kartenauswahl konnte nicht gespeichert werden.");}
+        }
+      });
+    }else{
+      showNotice("Für Offline-Karten bitte „Neueste Version laden“ wählen.");
+    }
+    if(!await offlineMaps?.restore())setTileLayer();
     bind();
     if(state.activeRouting){
       routePanel.setVisible(false);

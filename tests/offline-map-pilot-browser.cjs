@@ -193,7 +193,11 @@ async function run(){
         const content=local==="index.html"||local==="sw.js"?bytes.toString()
           .replaceAll("https://unpkg.com/leaflet@1.9.4/dist/leaflet","./leaflet"):bytes;
         res.writeHead(200,{"Content-Type":media[extension]||"application/octet-stream"});
-        res.end(content);
+        // A v544 worker can return its old HTML with the new network app.js.
+        if(req.url==="/app/?previous-shell"){
+          res.end(content.split("\n").filter(line=>
+            !/offline-map-|settingsOfflineMaps|transferOffline(Import|Export)|offlineMapLibrary/.test(line)).join("\n"));
+        }else res.end(content);
       }catch{res.writeHead(404);res.end();}
       return;
     }
@@ -213,6 +217,20 @@ async function run(){
       unavailable=false;
       const browser=await type.launch(type===chromium?{args:["--enable-unsafe-swiftshader"]}:{});
       try{
+        const previous=await browser.newPage({serviceWorkers:"block"});
+        const errors=[];
+        previous.on("pageerror",error=>errors.push(error.message));
+        await previous.route("**/*",route=>route.request().url().startsWith(url+"/")?route.continue():route.abort());
+        await previous.goto(url+"/app/?previous-shell");
+        assert.equal(await previous.locator("#offlineMapLibrary").count(),0);
+        await previous.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached",timeout:10000})
+          .catch(error=>{throw new Error(errors.join(", ")||error.message);});
+        assert.deepEqual(errors,[]);
+        assert.ok(await previous.locator("#refreshButton").isEnabled());
+        await previous.locator("#settingsButton").click();
+        assert.ok(await previous.locator("#settingsPanel").isVisible());
+        await previous.close();
+        console.log(type.name()+": previous shell remains usable during update");
         const page=await browser.newPage({viewport:{width:390,height:560}});
         await page.goto(url);
         await page.evaluate(()=>navigator.serviceWorker.register("/worker.js"));

@@ -46,16 +46,19 @@ const baseline=process.env.PIN2MAP_GPX_BASELINE==="1";
       if(!baseline){
        assert.equal(await obsidian.isVisible(),hasVault);
        const buttons=page.locator("#transferImportOptions button:visible");
-       assert.deepEqual(await buttons.allInnerTexts(),hasVault?["pin2map / GPX","GPX-Ordner","Obsidian-Notiz"]:
-        ["pin2map / GPX","GPX-Ordner"]);
+       const actions=["pin2map / GPX","GPX-Ordner","Offline-Karten"];
+       if(hasVault)actions.push("Obsidian-Notiz");
+       assert.deepEqual(await buttons.allInnerTexts(),actions);
        await page.mouse.move(1,1);
        const navigation=await buttons.evaluateAll(nodes=>nodes.map(node=>{
         const style=getComputedStyle(node);
-        return {background:style.backgroundColor,radius:style.borderRadius,height:node.offsetHeight};
+        const rect=node.getBoundingClientRect();
+        return {background:style.backgroundColor,radius:style.borderRadius,height:node.offsetHeight,
+         hit:node.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2))};
        }));
        assert.deepEqual(navigation.map(item=>item.background),
-        Array(hasVault?3:2).fill("rgb(237, 243, 250)"));
-       assert.ok(navigation.every(item=>item.radius==="8px"&&item.height>=42));
+        Array(actions.length).fill("rgb(237, 243, 250)"));
+       assert.ok(navigation.every(item=>item.radius==="8px"&&item.height>=42&&item.hit));
       }
       const bounds=await panel.boundingBox();
       assert.ok(bounds.y>=0&&bounds.y+bounds.height<=height);
