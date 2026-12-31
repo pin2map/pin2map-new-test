@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-31 (v543 veröffentlicht und vom Auftraggeber abgenommen. Fünf technische Workflows erfolgreich. Stuttgart-Sichtvergleich vom Auftraggeber abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-31 (v544 über HTTPS ausgeliefert. Die technische Freigabe wartet auf den Pages-Live-Job. v543 persönlich abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -36,7 +36,9 @@ Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; no
 
 Der v544-Kandidat stellt geeignete HTTPS-Bildlinks in allen fünf gespeicherten Objektarten dar. Die gemeinsame Notizansicht und der bestehende Editor teilen sich Dekorationen und Vollbildansicht. Die Rohnotiz und `noteLinks` bleiben beim Anzeigen bytegleich. Der Cache nutzt die ausdrückliche Freigabe zur Speicherung geprüfter opaker Bildantworten und berücksichtigt lesbare Providerregeln. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v544--nb01--verlinkte-https-bilder) · [PWA-Vertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#v544--nb01--offline-cache-für-notizbilder)
 
-Die kontrollierten HTTPS-Browserprüfungen decken transparente und opake Antworten, normale HTML-Adressen, Bilddirektlinks, Weiterleitung, no-store, Dialoge aller fünf Typen, Revision, Worker-Update und Cache-Neustart ab. Die Live-Nachweise und physische Geräteprüfung werden getrennt geführt.
+Die kontrollierten HTTPS-Browserprüfungen decken transparente und opake Antworten, normale HTML-Adressen, Bilddirektlinks, Weiterleitung, no-store, Dialoge aller fünf Typen, Revision, Worker-Update und Cache-Neustart ab. Das HTTPS-Paket aus `a3c70ce4f5ffe72fb5477a5c4b48e1684d9722b8` mit SHA-256 `cf82d23ac6fa1670dac4501ffb132241512f8595b10319cacd3f9f68cdf5cbc5` wurde direkt überprüft. Beide Engines meldeten `pin2map-preview-v544` als aktiven Worker. Die physischen Geräteprüfungen stehen gesondert aus.
+
+Der bestehende Chromium-Listentest K04b meldete im Pages-Live-Job zweimal einen Timeout nach drei Sekunden. Der vollständige Notizeditortest und zehn gezielte Wiederholungen von K04b auf demselben veröffentlichten Paket bestanden außerhalb des GitHub-Runners. Die erweiterte Fehlerausgabe identifiziert künftig den genauen Eingabeschritt, die bearbeitete Liste und die tatsächliche Auswahl. Die Sollbedingungen und die Drei-Sekunden-Grenze gelten weiter. Bis zum vollständigen Nachweis bleibt v544 ohne technische Freigabe. [Pages-Versuch 1](https://github.com/pin2map/pin2map-new-test/actions/runs/52940233547/job/163911943474) · [Pages-Versuch 2](https://github.com/pin2map/pin2map-new-test/actions/runs/52940233547/job/163916747302)
 
 ## OFM01 · OpenFreeMap
 

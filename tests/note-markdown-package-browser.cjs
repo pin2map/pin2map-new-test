@@ -81,6 +81,19 @@ async function reproduction(page,name){
  field=await surface(page,legacy);
  await photo(page,name+"-legacy");
  await check("K04b gespeicherter mehrzeiliger Listenabschnitt",async()=>{
+  const waitForEdit=async(stage,predicate)=>{
+   try{await page.waitForFunction(predicate,null,{timeout:3000});}
+   catch(error){
+    const state=await page.evaluate(()=>{
+     const {view}=markdownFixture,selection=document.getSelection();
+     return {note:markdownResult.note,modelSelection:view.state.selection.toJSON(),
+      selected:selection.toString(),offset:selection.anchorOffset,
+      anchor:selection.anchorNode?.parentElement?.tagName,focus:document.activeElement?.id,
+      items:[...view.dom.querySelectorAll("ul > li")].map(item=>item.textContent)};
+    });
+    throw new Error(stage+" "+JSON.stringify(state)+" "+error.message,{cause:error});
+   }
+  };
   const expectItems=async(expected,stage)=>{
    const actual=await field.locator("ul > li").allTextContents();
    const diagnostic=await page.evaluate(()=>({note:markdownResult.note,model:markdownFixture.view.state.doc.textContent,
@@ -92,30 +105,30 @@ async function reproduction(page,name){
   await field.locator("li").last().click();
   await field.press("End");
   await field.pressSequentially("weg");
-  await page.waitForFunction(()=>markdownResult.note.includes("Bachweg"),null,{timeout:3000});
+  await waitForEdit("Listeneintrag erweitern",()=>markdownResult.note.includes("Bachweg"));
   await field.press("Enter");
   await field.pressSequentially("Steg");
-  await page.waitForFunction(()=>markdownResult.note.includes("Steg"),null,{timeout:3000});
+  await waitForEdit("Neuer Listeneintrag",()=>markdownResult.note.includes("Steg"));
   let note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
   await expectItems(["Marktmit Arkaden","Bachweg","Steg"],"Wiederöffnen nach Erweiterung");
   await field.locator("li").last().click();
   await field.press("Home");
   await field.press("Shift+End");
-  await page.waitForFunction(()=>document.getSelection().toString()==="Steg",null,{timeout:3000});
+  await waitForEdit("Letzten Listeneintrag auswählen",()=>document.getSelection().toString()==="Steg");
   await field.press("Backspace");
-  await page.waitForFunction(()=>{
+  await waitForEdit("Listeneintrag leeren",()=>{
    const {selection}=markdownFixture.view.state;
    return selection.empty&&selection.$from.node(-1)?.type.name==="list_item"&&
     selection.$from.parent.content.size===0&&!markdownResult.note.includes("Steg");
-  },null,{timeout:3000});
+  });
   await field.press("Enter");
-  await page.waitForFunction(()=>{
+  await waitForEdit("Liste beenden",()=>{
    const {selection}=markdownFixture.view.state;
    return selection.$from.depth===1&&selection.$from.parent.content.size===0;
-  },null,{timeout:3000});
+  });
   await field.pressSequentially("Danach");
-  await page.waitForFunction(()=>markdownResult.note.includes("Danach"),null,{timeout:3000});
+  await waitForEdit("Absatz nach der Liste eingeben",()=>markdownResult.note.includes("Danach"));
   note=await page.evaluate(()=>markdownResult.note);
   field=await surface(page,note);
   await expectItems(["Marktmit Arkaden","Bachweg"],"Wiederöffnen nach Listenende");
