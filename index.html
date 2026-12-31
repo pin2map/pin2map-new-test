@@ -8,6 +8,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./assets/pwa-icon-180.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./ui/offline-map-library.css">
 <!-- Startup guard runs even if the application scripts or Leaflet fail to load.
      One automatic cache-keyed recovery is safe; never reset project data. -->
 <script>
@@ -193,6 +194,13 @@
 <script defer src="./ui/pin-panel-positioner.js"></script>
 <script defer src="./ui/map-overlay-layout.js"></script>
 <script defer src="./adapters/map/openfreemap-basemap.js"></script>
+<script defer src="./domain/offline-map-package.js"></script>
+<script defer src="./domain/offline-map-inventory.js"></script>
+<script defer src="./adapters/storage/offline-map-library.js"></script>
+<script defer src="./application/offline-map-archive.js"></script>
+<script defer src="./adapters/map/offline-map-protocol.js"></script>
+<script defer src="./ui/offline-map-library-view.js"></script>
+<script defer src="./ui/offline-map-library-controller.js"></script>
 <script defer src="./map-adapter-leaflet.js"></script>
 <script defer src="./domain/active-car-route.js"></script>
 <script defer src="./domain/route-guide-corridor.js"></script>
@@ -324,6 +332,7 @@
     <div id="transferImportOptions" class="transfer-options hidden">
       <button type="button" id="transferImport"><span data-pin-icon="map-pinned" aria-hidden="true"></span> pin2map / GPX</button>
       <button type="button" id="transferImportFolder"><span data-pin-icon="folder-open" aria-hidden="true"></span> GPX-Ordner</button>
+      <button type="button" id="transferOfflineImport"><span data-pin-icon="map" aria-hidden="true"></span> Offline-Karten</button>
       <button type="button" class="hidden" id="transferOpenObsidian">Obsidian-Notiz</button>
     </div>
     <form id="transferObsidianOptions" class="transfer-options hidden">
@@ -350,6 +359,7 @@
         <label><input type="radio" name="transferFormat" value="project" checked> pin2map</label>
       </fieldset>
       <input id="transferExportName" type="text" aria-label="Dateiname" maxlength="100" autocomplete="off" placeholder="Dateiname">
+      <button type="button" id="transferOfflineExport"><span data-pin-icon="map" aria-hidden="true"></span> Offline-Karten</button>
       <div class="transfer-footer">
         <button type="submit" id="transferExport" class="dialog-confirm">Exportieren</button>
         <button type="button" class="secondary" data-transfer-cancel>Abbrechen</button>
@@ -468,6 +478,7 @@
  <button type="button" id="settingsTagsTab" aria-controls="settingsTagsContent"><span data-pin-icon="tag"></span><span><strong>Schlagwörter</strong><small>Schlagwörter verwalten</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsObsidianTab" aria-controls="settingsObsidianContent"><span data-pin-icon="folder-open"></span><span><strong>Obsidian</strong><small>Vault und Ordner</small></span><span data-pin-icon="chevron-right"></span></button>
  <button type="button" id="settingsServicesTab" aria-controls="settingsServicesContent"><span data-pin-icon="layers"></span><span><strong>Dienste</strong><small>Karten und externe Anbieter</small></span><span data-pin-icon="chevron-right"></span></button>
+ <button type="button" id="settingsOfflineMaps" aria-haspopup="dialog" aria-controls="offlineMapLibrary"><span data-pin-icon="map"></span><span><strong>Offline-Karten</strong><small>Lokale Kartenpakete verwalten</small></span><span data-pin-icon="chevron-right"></span></button>
 </nav>
 <div id="settingsGeneralContent" class="settings-detail hidden">
   <p class="settings-product-name settings-row settings-inset"><span>pin2map NEW</span><strong id="settingsProductVersion">Version wird ermittelt …</strong></p>
@@ -615,6 +626,7 @@
   </div>
 </div></div></aside>
   <dialog id="settingsColorEditor" aria-labelledby="settingsColorEditorTitle"></dialog>
+  <dialog id="offlineMapLibrary"></dialog>
   <div id="notesMapReturn" class="hidden">
     <button id="notesMapReturnButton" type="button">Zurück</button>
   </div>

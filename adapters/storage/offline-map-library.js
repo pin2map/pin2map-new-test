@@ -62,6 +62,35 @@
       });
     }
 
+    async verify(manifest){
+      for(const [hash,bytes] of root.Pin2MapOfflineMapPackage.validate(manifest).lengths){
+        const body=await this.payload(hash);
+        if(body?.size!==bytes||await digest(body)!==hash)
+          throw new Error("Kartenpaket ist unvollständig oder beschädigt");
+      }
+    }
+
+    lockName(id){return this.database.name+":package:"+id;}
+
+    async hold(id){
+      const locks=root.navigator?.locks;
+      if(!locks)throw new Error("Offline-Kartensperren werden von diesem Browser nicht unterstützt");
+      return new Promise((resolve,reject)=>{
+        locks.request(this.lockName(id),{mode:"shared"},()=>new Promise(release=>resolve(release))).catch(reject);
+      });
+    }
+
+    async whileUnused(ids,operation){
+      const locks=root.navigator?.locks;
+      if(!locks)return operation();
+      const names=[...new Set(ids)].sort().map(id=>this.lockName(id));
+      const acquire=index=>index===names.length?operation():locks.request(names[index],{ifAvailable:true},lock=>{
+        if(!lock)throw new Error("Ein ausgewähltes Kartenpaket wird gerade angezeigt");
+        return acquire(index+1);
+      });
+      return acquire(0);
+    }
+
     async install(manifest,payloads,options){
       return (await this.installBatch([manifest],payloads,options))[0];
     }
@@ -86,7 +115,7 @@
           throw new Error("Prüfsumme der Kartenressource stimmt nicht");
         checked.set(hash,await body.arrayBuffer());
       }
-      return this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
+      const publish=()=>this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
         const oldHashes=new Set();
         const locks=replace?await request(reservations.getAll()):[];
         for(const manifest of manifests){
@@ -107,6 +136,7 @@
         if(oldHashes.size)await this.collect(packages,blobs,oldHashes);
         return manifests;
       });
+      return replace?this.whileUnused(ids,publish):publish();
     }
 
     async collect(packages,blobs,candidates){
@@ -116,7 +146,7 @@
 
     delete(ids){
       const selected=new Set(ids);
-      return this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
+      return this.whileUnused(ids,()=>this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
         if((await request(reservations.getAll())).some(lock=>lock.packages.some(id=>selected.has(id))))
           throw new Error("Ein ausgewähltes Kartenpaket ist reserviert");
         const removed=new Set();
@@ -127,7 +157,7 @@
           await request(packages.delete(id));
         }
         await this.collect(packages,blobs,removed);
-      });
+      }));
     }
 
     rename(id,name){

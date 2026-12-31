@@ -34,7 +34,7 @@
     const style=schema.offlineStyle(JSON.parse(await resource.text()),id,keys);
     const registry=registryFor(renderer);
     registry.set(id,{resources:keys,readBlob:hash=>library.payload(hash)});
-    return {style,release:()=>registry.delete(id)};
+    return {style,prefix:"p2mofm://"+id+"/",release:()=>registry.delete(id)};
   }
 
   root.Pin2MapOfflineMapProtocol=Object.freeze({prepare});
