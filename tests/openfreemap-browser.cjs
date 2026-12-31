@@ -4,6 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
 const {createServer}=require("node:http");
 const path=require("node:path");
+const {setTimeout:delay}=require("node:timers/promises");
 const {chromium,webkit}=require("playwright");
 const base=process.env.PIN2MAP_TEST_URL||"http://127.0.0.1:8765/";
 const artifacts=process.env.PIN2MAP_OFM_ARTIFACTS;
@@ -36,10 +37,17 @@ async function rendered(page){
   },null,{timeout:35000});
 }
 async function waitForSavedBasemap(page,id){
-  await page.waitForFunction(async id=>{
-    const store=await Pin2MapIndexedDBProjectStore.open();
-    try{return (await store.loadProject())?.basemap===id;}finally{store.close();}
-  },id);
+  const until=Date.now()+10000;
+  let saved;
+  do{
+    saved=await page.evaluate(async()=>{
+      const store=await Pin2MapIndexedDBProjectStore.open();
+      try{return (await store.loadProject())?.basemap;}finally{store.close();}
+    });
+    if(saved===id)return;
+    await delay(50);
+  }while(Date.now()<until);
+  assert.equal(saved,id,"Persisted basemap before reload");
 }
 async function screenshot(page,tag){
   if(!artifacts)return;
