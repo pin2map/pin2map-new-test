@@ -115,7 +115,10 @@ async function reproduction(page,name){
   await field.locator("li").last().click();
   await field.press("Home");
   await field.press("Shift+End");
-  await waitForEdit("Letzten Listeneintrag auswählen",()=>document.getSelection().toString()==="Steg");
+  await waitForEdit("Letzten Listeneintrag auswählen",()=>{
+   const {doc,selection}=markdownFixture.view.state;
+   return document.getSelection().toString()==="Steg"&&doc.textBetween(selection.from,selection.to)==="Steg";
+  });
   await field.press("Backspace");
   await waitForEdit("Listeneintrag leeren",()=>{
    const {selection}=markdownFixture.view.state;
