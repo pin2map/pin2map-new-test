@@ -248,32 +248,30 @@ async function scenario(browser,engine,width,height,url,origin){
       resources.set(new URL(links.wide).pathname,{status:503});
       resources.set(new URL(links.opaque).pathname,{status:503});
       try{
-        if(!live){
-          const workerVersion=async()=>page.evaluate(async()=>{
-            const controller=navigator.serviceWorker.controller;
-            if(!controller)return null;
-            return new Promise(resolve=>{
-              const channel=new MessageChannel();
-              const timer=setTimeout(()=>{channel.port1.close();resolve(null);},1000);
-              channel.port1.onmessage=event=>{
-                clearTimeout(timer);channel.port1.close();resolve(event.data.version);
-              };
-              controller.postMessage({type:"GET_VERSION"},[channel.port2]);
-            });
+        const workerVersion=async()=>page.evaluate(async()=>{
+          const controller=navigator.serviceWorker.controller;
+          if(!controller)return null;
+          return new Promise(resolve=>{
+            const channel=new MessageChannel();
+            const timer=setTimeout(()=>{channel.port1.close();resolve(null);},1000);
+            channel.port1.onmessage=event=>{
+              clearTimeout(timer);channel.port1.close();resolve(event.data.version);
+            };
+            controller.postMessage({type:"GET_VERSION"},[channel.port2]);
           });
-          const before=await workerVersion();
-          const expected=before.replace(/v\d+$/,"v1544");
-          nextWorker=true;
-          await page.evaluate(async()=>{
-            const registration=await navigator.serviceWorker.register("./sw.js?nb01-update=1",{updateViaCache:"none"});
-            await registration.update();
-          });
-          await waited(async()=>(await workerVersion())===expected,"NB01 worker update never took control");
-          console.log(engine,"NB01 version-independent image cache",before,"→",expected);
-        }
+        });
+        const before=await workerVersion();
+        const expected=before.replace(/v\d+$/,"v1544");
+        nextWorker=true;
+        await page.evaluate(async()=>{
+          const registration=await navigator.serviceWorker.register("./sw.js?nb01-update=1",{updateViaCache:"none"});
+          await registration.update();
+        });
+        await waited(async()=>(await workerVersion())===expected,"NB01 worker update never took control");
+        console.log(engine,"NB01 version-independent image cache",before,"→",expected);
         const reads=names=>names.map(name=>counts.get(new URL(links[name]).pathname));
         const beforeReload=reads(["wide","opaque"]);
-        if(!live)offlineApp=true;
+        offlineApp=true;
         await page.reload({waitUntil:"domcontentloaded"});
         await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
         const offlineField=await fixture(page,note);
@@ -293,6 +291,64 @@ async function scenario(browser,engine,width,height,url,origin){
     if(width===390||width===1280)await objectNotes(page,engine,width,links.tiny);
     console.log(engine,width,height,"NB01 actual image and worker cache passed",JSON.stringify(box));
   }finally{await context.close();nextWorker=false;offlineApp=false;}
+}
+async function publishedScenario(browser,engine,width,height,revision){
+  const context=await browser.newContext({viewport:{width,height},hasTouch:width<1000});
+  try{
+    const page=await context.newPage();
+    await initialize(page,live);
+    const root=revision+"/tests/fixtures/";
+    const file=root+"note-image-nb01.png";
+    const direct="https://raw.githubusercontent.com/pin2map/pin2map-new-test/"+file;
+    const opaque="https://github.com/pin2map/pin2map-new-test/raw/"+file;
+    const note=`Vorher [Panorama](${direct})\n\n[Opakes Bild](${opaque}) danach`;
+    const id=engine+"-"+width;
+    const field=await fixture(page,note);
+    const image=(parent,label)=>parent.getByRole("button",{name:label+" vergrößern",exact:true});
+    const panorama=image(field,"Panorama");
+    await panorama.waitFor({timeout:26000});
+    await image(field,"Opakes Bild").waitFor();
+    const dimensions=await panorama.locator("img").evaluate(el=>[el.naturalWidth,el.naturalHeight]);
+    assert.deepEqual(dimensions,[1000,380]);
+    await screenshot(page,id+"-published-note");
+    if(width<1000)await panorama.tap();else await panorama.click();
+    const viewer=page.getByRole("dialog",{name:"Panorama",exact:true});
+    await viewer.waitFor();
+    assert.equal(await viewer.evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(0, 0, 0)");
+    await screenshot(page,id+"-published-viewer");
+    await viewer.getByRole("button",{name:"Bild schließen"}).click();
+    await viewer.waitFor({state:"detached"});
+    await waited(async()=>(await catalog(page)).filter(row=>[direct,opaque].includes(row.url)).length===2,
+      "The HTTPS images did not reach the durable cache");
+    const entries=(await catalog(page)).filter(row=>[direct,opaque].includes(row.url));
+    const redirects=entries.find(row=>row.url===opaque);
+    assert.ok(redirects.size>8_000_000,"Published redirect should exercise the opaque response path");
+    assert.ok(entries.find(row=>row.url===direct).size<8_000_000);
+    await context.setOffline(true);
+    assert.equal(await page.evaluate(()=>navigator.onLine),false);
+    if(engine==="chromium"){
+      await page.reload({waitUntil:"domcontentloaded"});
+      await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
+    }else{
+      await field.evaluate(el=>{
+        fixture.view.destroy();
+        el.parentElement.remove();
+      });
+    }
+    const reopened=await fixture(page,note);
+    for(const [label,url] of [["Panorama",direct],["Opakes Bild",opaque]]){
+      const img=image(reopened,label).locator("img");
+      await img.waitFor();
+      assert.equal(await img.getAttribute("src"),entries.find(row=>row.url===url).src);
+      assert.equal(await img.evaluate(el=>el.complete&&el.naturalWidth===1000),true);
+    }
+    await screenshot(page,id+"-published-offline");
+    await context.setOffline(false);
+    await objectNotes(page,engine,width,
+      "https://raw.githubusercontent.com/pin2map/pin2map-new-test/"+root+"note-image-nb01-small.png");
+    console.log(engine,width,height,"NB01 published HTTPS direct, opaque redirect and offline cache passed",
+      JSON.stringify({dimensions,offline:engine==="chromium"?"complete reload":"reopened note"}));
+  }finally{await context.close();}
 }
 async function refreshAndFailureCases(browser,engine,url,provider){
   const c=await browser.newContext({viewport:{width:1280,height:800},ignoreHTTPSErrors:true});
@@ -358,6 +414,18 @@ async function refreshAndFailureCases(browser,engine,url,provider){
 }
 
 (async()=>{
+  if(live){
+    const revision=process.env.GITHUB_SHA||execFileSync("git",["rev-parse","HEAD"],{encoding:"utf8"}).trim();
+    assert.match(revision,/^[a-f0-9]{40}$/);
+    for(const [name,type] of [["chromium",chromium],["webkit",webkit]]){
+      const browser=await type.launch();
+      try{
+        for(const [width,height] of [[390,844],[1280,800]])
+          await publishedScenario(browser,name,width,height,revision);
+      }finally{await browser.close();}
+    }
+    return;
+  }
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),"p2m-nb01-"));
   execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=localhost",
     "-addext","subjectAltName=DNS:localhost,IP:127.0.0.1","-keyout",path.join(directory,"key.pem"),
@@ -410,9 +478,9 @@ async function refreshAndFailureCases(browser,engine,url,provider){
     for(const [name,type] of [["chromium",chromium],["webkit",webkit]]){
       const browser=await type.launch(type===chromium?{args:["--ignore-certificate-errors"]}:{});
       try{
-        for(const [w,h] of live?[[390,844],[1280,800]]:[[320,568],[375,667],[390,844],[768,1024],[1280,800]])
-          await scenario(browser,name,w,h,live||app.origin,provider.origin);
-        if(!live)await refreshAndFailureCases(browser,name,app.origin,provider.origin);
+        for(const [w,h] of [[320,568],[375,667],[390,844],[768,1024],[1280,800]])
+          await scenario(browser,name,w,h,app.origin,provider.origin);
+        await refreshAndFailureCases(browser,name,app.origin,provider.origin);
       }finally{await browser.close();}
     }
   }finally{app.instance.close();provider.instance.close();fs.rmSync(directory,{recursive:true,force:true});}
