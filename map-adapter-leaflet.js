@@ -139,6 +139,21 @@
       const center=this.map.getCenter();
       return {center:{lat:center.lat,lng:center.lng},zoom:this.map.getZoom()};
     }
+    markOfflineArea(part){
+      this.offlineFootprint?.remove();
+      if(!part)return;
+      const n=2**part.max;
+      const lat=y=>Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI;
+      const center=this.map.getCenter().lng;
+      this.offlineFootprint=window.L.layerGroup(part.detail.map(key=>{
+        const [,x,y]=key.split("/").map(Number);
+        const west=x/n*360-180;
+        const left=west+360*Math.round((center-west)/360);
+        return window.L.rectangle([[lat(y),left],[lat(y+1),left+360/n]],{
+          interactive:false,weight:1,color:"#1764bf",fillOpacity:0.18
+        });
+      })).addTo(this.map);
+    }
     getImageryQueryViewport(){
       const bounds=this.map.getBounds(),size=this.map.getSize();
       return {zoom:this.map.getZoom(),bounds:[

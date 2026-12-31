@@ -24,12 +24,14 @@
     constructor(database){this.database=database;}
 
     static async open({indexedDB=root.indexedDB,scope=root.location.pathname.replace(/[^/]*$/,"")}={}){
-      const opening=indexedDB.open("pin2map-offline-library:"+scope,1);
+      const opening=indexedDB.open("pin2map-offline-library:"+scope,2);
       opening.onupgradeneeded=()=>{
-        for(const [name,keyPath] of [["packages","id"],["blobs","hash"],["reservations","id"]])
-          opening.result.createObjectStore(name,{keyPath});
+        for(const [name,keyPath] of [["packages","id"],["blobs","hash"],["reservations","id"],["pending","key"]])
+          if(!opening.result.objectStoreNames.contains(name))opening.result.createObjectStore(name,{keyPath});
       };
-      return new OfflineMapLibrary(await request(opening));
+      const db=await request(opening);
+      db.onversionchange=()=>db.close();
+      return new OfflineMapLibrary(db);
     }
 
     async transaction(names,mode,operation){
@@ -45,6 +47,18 @@
         await done.catch(()=>{});
         throw error;
       }
+    }
+
+    pending(key){
+      return this.transaction(["pending"],"readonly",({pending})=>request(pending.get(key)));
+    }
+
+    checkpoint(state,entry){
+      return this.transaction(["pending"],"readwrite",async({pending})=>{
+        if(!state)return request(pending.clear());
+        if(entry)await request(pending.put(entry));
+        await request(pending.put({...state,key:"state"}));
+      });
     }
 
     list(){
@@ -95,7 +109,7 @@
       return (await this.installBatch([manifest],payloads,options))[0];
     }
 
-    async installBatch(manifests,payloads,{replace=false}={}){
+    async installBatch(manifests,payloads,{replace=false,finish=false,expected}={}){
       const schema=root.Pin2MapOfflineMapPackage;
       if(!Array.isArray(manifests)||!manifests.length)throw new TypeError("Keine Kartenpakete");
       const ids=new Set(),lengths=new Map();
@@ -108,18 +122,25 @@
         }
       }
       const checked=new Map();
+      const estimate=await root.navigator?.storage?.estimate?.().catch(()=>null);
+      const known=new Set((await this.list()).flatMap(pkg=>pkg.resources.map(row=>row.hash)));
+      let required=0;
+      for(const [hash,size] of lengths)if(!known.has(hash))required+=size;
+      if(estimate&&estimate.quota-estimate.usage<required)throw new Error("Zu wenig Speicher für die Offline-Karten");
       for(const [hash,bytes] of lengths){
         const body=payloads.get(hash);
         if(!body)continue;
         if(body.size!==bytes||await digest(body)!==hash)
           throw new Error("Prüfsumme der Kartenressource stimmt nicht");
-        checked.set(hash,await body.arrayBuffer());
+        if(!known.has(hash))checked.set(hash,await body.arrayBuffer());
       }
-      const publish=()=>this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
+      const publish=()=>this.transaction(["packages","blobs","reservations","pending"],"readwrite",async({packages,blobs,reservations,pending})=>{
         const oldHashes=new Set();
         const locks=replace?await request(reservations.getAll()):[];
         for(const manifest of manifests){
           const existing=await request(packages.get(manifest.id));
+          if(expected&&(!existing||existing.date!==expected.date||existing.name!==expected.name))
+            throw new Error("Paket wurde zwischenzeitlich geändert");
           if(existing&&!replace&&JSON.stringify(existing)!==JSON.stringify(manifest))
             throw new Error("Kartenpaket-ID bereits vergeben");
           if(locks.some(lock=>lock.packages.includes(manifest.id)))throw new Error("Kartenpaket ist reserviert");
@@ -134,6 +155,7 @@
         }
         for(const manifest of manifests)await request(packages.put(manifest));
         if(oldHashes.size)await this.collect(packages,blobs,oldHashes);
+        if(finish)await request(pending.clear());
         return manifests;
       });
       return replace?this.whileUnused(ids,publish):publish();

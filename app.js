@@ -1941,7 +1941,8 @@
     syncPinInfoDisplay();
     const selectionKey="pin2map-offline-map-selection-v1";
     offlineMaps=new window.Pin2MapOfflineMapLibraryController({
-      dialog:$("offlineMapLibrary"),
+      dialog:$("offlineMapLibrary"),map:mapAdapter,
+      getSources:()=>window.Pin2MapOfflineMapPlan.sources(mapAdapter.getImageryQueryViewport(),routeSession?.snapshot(),state.rivers),
       launchers:["settingsOfflineMaps","transferOfflineImport","transferOfflineExport"].map($),
       onBeforeOpen:closeAllMapMenus,onDisplay:()=>setTileLayer(),onRestore:()=>setTileLayer(),onError:showNotice,
       onDownload:(blob,name)=>transferController.download(blob,"p2mmap","application/octet-stream",name),

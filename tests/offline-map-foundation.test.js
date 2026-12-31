@@ -135,3 +135,79 @@ test("coverage only combines available packages of a compatible edition and styl
     state:"complete",missing:[],revision:"old",packages:["one","two"]
   });
 });
+
+const plan=require("../domain/offline-map-plan.js");
+const glyphs=require("../domain/offline-map-glyphs.js");
+test("edition check distinguishes CORS-visible specific PBF from provider fallback",()=>{
+  const {verifyEdition}=require("../application/offline-map-download.js");
+  const url=plan.host+"/planet/20261227_080001_pt/14/8609/5642.pbf";
+  const specific={url,status:200,headers:new Headers({"cache-control":"max-age=315360000,public",
+    "content-type":"application/vnd.mapbox-vector-tile"})};
+  verifyEdition(url,specific);
+  for(const policy of ["max-age=86400,public","no-store","max-age=315360000,private",""]){
+    const headers=new Headers(specific.headers);
+    headers.set("cache-control",policy);
+    assert.throws(()=>verifyEdition(url,{...specific,headers}),/Kartendatenversion/);
+  }
+  assert.throws(()=>verifyEdition(url,{...specific,redirected:true}),/Kartendatenversion/);
+  assert.throws(()=>verifyEdition(url,{...specific,url:url+"x"}),/Kartendatenversion/);
+});
+
+test("source zoom limits, user segments, real track gaps and buffered geometry",()=>{
+  const meta=plan.metadata({tiles:[plan.host+"/planet/20261227_080001_pt/{z}/{x}/{y}.pbf"],minzoom:1,maxzoom:15});
+  assert.equal(meta.max,15);
+  assert.throws(()=>plan.metadata({tiles:[origin+"/planet/20261227_080001_pt/{z}/{x}/{y}.pbf"],minzoom:1,maxzoom:15}));
+  const route={mode:"car",legs:[{geometry:{type:"MultiLineString",coordinates:[[[9,48],[9.1,48]],[[9.1,48],[9.1,48.1]]]}}]};
+  const track={kind:"track",name:"Test",chains:[[[10,1],[10,2]],[[10,2],[10,8]],[[10,8],[10,9]]],trackGaps:[1]};
+  const original=structuredClone([route,track]);
+  const [,r,t]=plan.sources({bounds:[179,1,181,4]},route,[track]);
+  assert.equal(r.area.radiusMeters,5000);
+  assert.equal(t.area.chains.length,2);
+  assert.equal(t.area.radiusMeters,2000);
+  const parts=plan.sections(t.area,7,10,true,2);
+  assert.ok(parts.length>1);
+  assert.deepEqual(new Set(parts.flatMap(p=>p.tiles)),new Set(coverage.collect(t.area,7,10).map(k=>"tile/"+k)));
+  assert.deepEqual([route,track],original);
+  assert.ok(plan.sections(r.area,4,10,true)[0].tiles.some(key=>key.startsWith("earth/")));
+  assert.ok(plan.sections(r.area,4,10,false).every(p=>!p.tiles.some(k=>k.startsWith("earth/"))));
+  assert.ok(plan.sections({kind:"region",south:48,north:49,west:9,east:10},7,14,false)
+    .every(p=>p.tiles.length<3000));
+});
+
+test("glyph planning reads tagged names, skips unused multilingual properties and rejects truncated PBF",()=>{
+  const field=(tag,bytes)=>[tag*8+2,bytes.length,...bytes];
+  const str=value=>[...new TextEncoder().encode(value)];
+  const tile=Uint8Array.from(field(3,[...field(3,str("name")),...field(3,str("name:uk")),
+    ...field(4,field(1,str("Łódź Αθήνα"))),...field(4,field(1,str("Львів"))),...field(2,field(2,[0,0,1,1]))]));
+  assert.deepEqual(glyphs.ranges(tile),new Set([0,256,768]));
+  assert.throws(()=>glyphs.ranges(tile.slice(0,-1)),/Unvollständige/);
+});
+
+test("offline archive accepts a multi-package backup over 50 MB and verifies each unique payload",async()=>{
+  const {manifest,payloads}=await fixture();
+  const manifests=[];
+  for(let i=0;i<13;i++){
+    const body=new Blob([new Uint8Array(4_000_000).fill(i+1)]);
+    const hash=await digest(body);
+    payloads.set(hash,body);
+    manifests.push({...manifest,id:"test-"+i,resources:[...manifest.resources,{kind:"tile",key:"tile/1/1/1",bytes:body.size,hash}]});
+  }
+  const file=await archive.write(manifests,key=>payloads.get(key));
+  assert.ok(file.size>50000000);
+  assert.equal((await archive.read(file,digest)).payloads.size,16);
+});
+
+test("the protocol returns a parsed sprite index for MapLibre's SpriteJSON request",async()=>{
+  require("../adapters/map/offline-map-protocol.js");
+  const {manifest,payloads}=await fixture();
+  for(const density of ["","@2x"])for(const suffix of [".png",".json"]){
+    const body=new Blob([suffix===".json"?'{"pilot":{"x":0,"y":1}}':"pixels"]);
+    const hash=await digest(body);
+    payloads.set(hash,body);
+    manifest.resources.push({key:"sprite"+density+suffix,kind:suffix===".json"?"sprite-index":"sprite",hash,bytes:body.size});
+  }
+  let handler;
+  const lease=await globalThis.Pin2MapOfflineMapProtocol.prepare({addProtocol:(_,fn)=>handler=fn},manifest,{payload:h=>payloads.get(h)});
+  assert.deepEqual((await handler({url:lease.prefix+"sprite.json"})).data,{pilot:{x:0,y:1}});
+  lease.release();
+});

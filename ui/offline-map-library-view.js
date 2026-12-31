@@ -2,8 +2,8 @@
 
 (function(root){
   class OfflineMapLibraryView {
-    constructor({dialog,inventory,onImport,onExport,onDelete,onRename,onShow,onRestore}){
-      Object.assign(this,{dialog,inventory,onImport,onExport,onDelete,onRename,onShow,onRestore});
+    constructor({dialog,inventory,onPrepare,onImport,onExport,onDelete,onRename,onShow,onRestore}){
+      Object.assign(this,{dialog,inventory,onPrepare,onImport,onExport,onDelete,onRename,onShow,onRestore});
       this.document=dialog.ownerDocument;
       this.selected=new Set();
       this.packages=[];
@@ -40,7 +40,7 @@
       const filter=this.node("div",null,"offline-map-filters");
       this.search=this.node("input",null,"settings-field");
       this.search.type="search";
-      this.search.placeholder="Kartenpakete suchen …";
+      this.search.placeholder="Suchen …";
       this.search.setAttribute("aria-label","Kartenpakete suchen");
       this.search.addEventListener("input",()=>this.render());
       this.sort=this.node("select",null,"settings-field");
@@ -63,7 +63,10 @@
       this.file.addEventListener("change",()=>{
         const file=this.file.files[0];
         this.file.value="";
-        if(file)void this.run(()=>this.onImport(file));
+        if(!file)return;
+        const importFile=()=>this.onImport(file);
+        if(this.busy)this.next=importFile;
+        else void this.run(importFile);
       });
       this.count=this.node("span");
       this.exportButton=this.action("download","Ausgewählte Karten exportieren",
@@ -77,12 +80,23 @@
       this.importButton=this.action("folder-open","Kartenarchiv importieren",()=>this.file.click(),"confirm");
       footer.append(this.importButton,
         this.count,this.exportButton,this.deleteButton);
-      this.dialog.replaceChildren(heading,this.restoreButton,this.totals,filter,this.list,this.message,footer,this.file);
+      this.prepare=this.node("button","Kartenbereich herunterladen","secondary");
+      this.prepare.onclick=()=>this.run(()=>this.onPrepare());
+      this.prepare.hidden=!this.onPrepare;
+      this.all=this.node("button","Alle auswählen","secondary");
+      this.all.onclick=()=>{
+        if(this.selected.size===this.packages.length)this.selected.clear();
+        else for(const pkg of this.packages)this.selected.add(pkg.id);
+        this.render();
+      };
+      this.notice=this.node("small",null,"offline-export-info");
+      this.dialog.replaceChildren(heading,this.restoreButton,this.prepare,this.totals,filter,this.all,this.list,this.message,this.notice,footer,this.file);
     }
 
     setActive(active){this.restoreButton.hidden=!active;}
 
     size(bytes){
+      if(bytes>0&&bytes<10000)return bytes.toLocaleString("de-DE")+" B";
       return new Intl.NumberFormat("de-DE",{style:"unit",unit:"megabyte",maximumFractionDigits:2})
         .format(bytes/1_000_000);
     }
@@ -104,6 +118,7 @@
         this.busy=false;
         this.dialog.removeAttribute("aria-busy");
         this.renderSelection();
+        if(this.next){const next=this.next;this.next=null;void this.run(next);}
       }
     }
 
@@ -117,14 +132,24 @@
     renderSelection(){
       const selected=this.chosen();
       this.count.textContent=selected.length+" ausgewählt";
-      this.importButton.disabled=this.busy===true;
+      this.importButton.disabled=this.prepare.disabled=this.busy===true;
+      this.all.hidden=!this.packages.length;
+      this.all.textContent=selected.length===this.packages.length?"Auswahl aufheben":"Alle auswählen";
+      this.notice.textContent=selected.some(p=>p.origin!=="licensed-fixture")?
+        "Export gesperrt. Die Freigabe für persönliche OpenFreeMap-Archive fehlt.":selected.length?
+        "Nur für eigene Geräte. Name und Kartenausschnitt verraten das Reisegebiet.":"";
+      this.notice.hidden=!selected.length;
       this.exportButton.disabled=this.busy===true||!selected.length||selected.some(pkg=>pkg.origin!=="licensed-fixture");
       this.deleteButton.disabled=this.busy===true||!selected.length||selected.some(pkg=>pkg.reserved);
     }
 
     render(){
       const totals=this.inventory.inventory(this.packages);
-      this.totals.textContent=totals.packages+" Pakete · "+this.size(totals.unique)+" belegt · "+this.size(totals.saved)+" gespart";
+      const stored=this.node("span",totals.packages+(totals.packages===1?" Paket":" Pakete")+" · belegt");
+      const saved=this.node("span","Gespart");
+      stored.append(this.node("strong",this.size(totals.unique)));
+      saved.append(this.node("strong",this.size(totals.saved)));
+      this.totals.replaceChildren(stored,saved);
       const packages=this.inventory.list(this.packages,this.search.value,this.sort.value);
       this.list.replaceChildren(...packages.map(pkg=>{
         const item=this.node("li",null,"offline-map-row");
@@ -139,14 +164,26 @@
         });
         const text=this.node("div",null,"offline-map-row-title");
         text.append(this.node("strong",pkg.name),this.node("small",
-          [pkg.region,new Date(pkg.date).toLocaleDateString("de-DE"),
+          [pkg.region,pkg.detail?pkg.style+" · "+pkg.revision.slice(0,8)+" · Z"+pkg.min+"–"+pkg.max:"",new Date(pkg.date).toLocaleDateString("de-DE"),
             this.size(pkg.resources.reduce((bytes,row)=>bytes+row.bytes,0)),pkg.reserved?"Reserviert":""].filter(Boolean).join(" · ")));
         const show=this.action("map",pkg.name+" auf Karte anzeigen",()=>this.run(()=>this.onShow(pkg)));
+        if(pkg.reserved){
+          const lock=this.node("span",null,"offline-lock");
+          lock.append(root.Pin2MapIcons.svg("lock-keyhole",this.document));
+          text.prepend(lock);
+        }
         const edit=this.action("pencil-line",pkg.name+" umbenennen",()=>{
           const name=this.document.defaultView.prompt("Kartenpaket umbenennen",pkg.name);
           if(name?.trim())void this.run(()=>this.onRename(pkg.id,name.trim()));
         });
-        item.append(selected,text,show,edit);
+        const hit=this.node("label",null,"offline-select");
+        hit.append(selected);
+        item.append(hit,text,show,edit);
+        if(pkg.origin==="openfreemap-public"){
+          const refresh=this.action("refresh-cw",pkg.name+" aktualisieren",()=>this.run(()=>this.onPrepare(pkg)));
+          refresh.disabled=!!pkg.reserved;
+          text.append(refresh);
+        }
         return item;
       }));
       if(!packages.length)this.list.append(this.node("li","Keine Kartenpakete vorhanden."));

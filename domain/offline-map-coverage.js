@@ -40,10 +40,10 @@
     return true;
   }
 
-  function collect(coverage,minZoom,maxZoom,maxTiles=limit){
+  function enumerate(coverage,minZoom,maxZoom,maxTiles,ceiling){
     if(!Number.isInteger(minZoom)||!Number.isInteger(maxZoom)||minZoom<0||maxZoom<minZoom||maxZoom>24)
       throw new RangeError("Ungültige Zoomstufen");
-    if(!Number.isInteger(maxTiles)||maxTiles<1||maxTiles>limit)
+    if(!Number.isInteger(maxTiles)||maxTiles<1||maxTiles>ceiling)
       throw new RangeError("Ungültige Kachelgrenze");
     const tiles=new Set();
     function add(z,x,y,n){
@@ -94,6 +94,10 @@
     return [...tiles];
   }
 
+  function collect(area,min,max,count=limit){return enumerate(area,min,max,count,limit);}
+  // Planning does not grant permission to download the whole union.
+  function plan(area,min,max){return enumerate(area,min,max,100000,100000);}
+
   function check(requiredKeys,availableKeys){
     const required=new Set(requiredKeys);
     const missing=[...required].filter(key=>!availableKeys.has(key));
@@ -101,7 +105,7 @@
       missing.length===required.size?"absent":"partial",missing};
   }
 
-  const api=Object.freeze({collect,check,budgets:Object.freeze(budgets)});
+  const api=Object.freeze({collect,plan,check,budgets:Object.freeze(budgets)});
   root.Pin2MapOfflineMapCoverage=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

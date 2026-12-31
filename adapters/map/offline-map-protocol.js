@@ -13,10 +13,15 @@
       if(!active||request.search||request.hash)throw new Error("Offline-Karte ist nicht verfügbar");
       const key=request.pathname.slice(1).split("/").map(decodeURIComponent).join("/");
       const entry=active.resources.get(key);
+      // MapLibre requests a padded viewport. Missing neighbours outside the
+      // validated footprint must stay blank, never fall back to the network.
+      if(!entry&&active.bounded&&key.startsWith("tile/"))return {data:new ArrayBuffer(0)};
+      if(!entry&&active.bounded&&key.startsWith("earth/"))return {data:Uint8Array.from(
+        atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQImWNgAAIAAAUAAWJVMogAAAAASUVORK5CYII="),c=>c.charCodeAt(0)).buffer};
       if(!entry)throw new Error("Kartenressource fehlt: "+key);
       const body=await active.readBlob(entry.hash);
       if(body?.size!==entry.bytes)throw new Error("Kartenressource fehlt: "+key);
-      const data=await body.arrayBuffer();
+      const data=entry.kind==="sprite-index"?JSON.parse(await body.text()):await body.arrayBuffer();
       signal?.signal?.throwIfAborted();
       return {data};
     });
@@ -33,7 +38,7 @@
     const id=root.crypto.randomUUID();
     const style=schema.offlineStyle(JSON.parse(await resource.text()),id,keys);
     const registry=registryFor(renderer);
-    registry.set(id,{resources:keys,readBlob:hash=>library.payload(hash)});
+    registry.set(id,{bounded:manifest.origin==="openfreemap-public",resources:keys,readBlob:hash=>library.payload(hash)});
     return {style,prefix:"p2mofm://"+id+"/",release:()=>registry.delete(id)};
   }
 

@@ -127,6 +127,7 @@ async function render(page){
   assert.deepEqual(await page.evaluate(()=>window.testErrors),[]);
   assert.ok(await page.evaluate(()=>window.testMap.queryRenderedFeatures({layers:["feature"]}).length));
   assert.ok(await page.evaluate(()=>window.testMap.queryRenderedFeatures({layers:["label"]}).length));
+  assert.ok(await page.evaluate(()=>window.testMap.hasImage("pilot")),"Sprite was decoded by MapLibre");
 }
 
 async function exerciseLibrary(page,engine){
@@ -301,4 +302,5 @@ async function run(){
   }finally{await new Promise(resolve=>server.close(resolve));}
 }
 
-run().catch(error=>{console.error(error);process.exitCode=1;});
+module.exports={setup};
+if(require.main===module)run().catch(error=>{console.error(error);process.exitCode=1;});

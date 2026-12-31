@@ -10,7 +10,15 @@
     const parsed=new URL(url);
     if(parsed.origin!==provider)return;
     const match=/^\/(planet|backup_planet)\/([a-zA-Z0-9._-]+)\/\d+\/\d+\/\d+\.pbf$/.exec(parsed.pathname);
-    if(!match||response.headers.get("x-ofm-debug")?.trim()!==`specific PBF ${match[1]} ${match[2]}`)
+    const debug=response.headers.get("x-ofm-debug");
+    // OpenFreeMap nginx_config_gen.py: specific PBF expires 10y, wildcard 1d.
+    // CORS exposes Cache-Control, but normally hides x-ofm-debug.
+    const directives=response.headers.get("cache-control")?.split(",").map(x=>x.trim().toLowerCase()).sort();
+    const specific=match&&/^\d{8}_\d{6}_pt$/.test(match[2])&&
+      response.url===url&&!response.redirected&&response.status===200&&
+      response.headers.get("content-type")==="application/vnd.mapbox-vector-tile"&&
+      directives?.join(",")==="max-age=315360000,public";
+    if(!match||(debug?debug.trim()!==`specific PBF ${match[1]} ${match[2]}`:!specific))
       throw new OfflineDownloadError("Kartendatenversion kann nicht sicher geprüft werden");
   }
 
@@ -100,7 +108,7 @@
     },signal);
   }
 
-  const api=Object.freeze({download,assertPlan,OfflineDownloadError});
+  const api=Object.freeze({download,assertPlan,OfflineDownloadError,verifyEdition,readBody,readRetryAfter});
   root.Pin2MapOfflineMapDownload=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(typeof window!=="undefined"?window:globalThis);

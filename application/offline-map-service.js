@@ -1,0 +1,156 @@
+"use strict";
+(function(root){
+  const plan=root.Pin2MapOfflineMapPlan;
+  const {verifyEdition,readBody,readRetryAfter}=root.Pin2MapOfflineMapDownload;
+  const limits=root.Pin2MapOfflineMapCoverage.budgets;
+  const json=async blob=>JSON.parse(await blob.text());
+  const encode=value=>new Blob([JSON.stringify(value)]);
+  const errorLimit="Downloadlimit erreicht. Bitte den Abschnitt verkleinern.";
+  const digest=body=>root.Pin2MapOfflineMapLibrary.digest(body);
+
+  class OfflineMapService {
+    constructor(store,request=root.fetch.bind(root)){
+      this.store=store;this.request=request;
+    }
+    lock(run){
+      if(!root.navigator.locks)throw new Error("Download-Sperre nicht verfügbar");
+      return root.navigator.locks.request("pin2map:ofm-download",{ifAvailable:true},lock=>{
+        if(!lock)throw new Error("In einem anderen Fenster läuft ein Download.");
+        return run();
+      });
+    }
+    async read(url,kind,budget,signal,checkpoint){
+      const pause=(await this.store.pending("retry"))?.until;
+      if(pause>Date.now())throw new Error("Bitte bis "+new Date(pause).toLocaleTimeString()+" warten.");
+      const tile=kind==="tile"||kind==="earth";
+      const cap=kind==="source"?128000:kind==="style"?512000:2000000;
+      if(budget.bytes+cap>limits.bytes||tile&&budget.tiles>=limits.tiles)throw new Error(errorLimit);
+      if(!url.startsWith(plan.host+"/"))throw new Error("Unzulässige Kartenquelle");
+      // Persist the entire reservation before I/O, even across a crash or abort.
+      const before=budget.bytes;
+      budget.bytes+=cap;
+      if(tile)budget.tiles++;
+      await checkpoint();
+      const response=await this.request(url,{mode:"cors",signal,redirect:"error",credentials:"omit",
+        referrerPolicy:"strict-origin-when-cross-origin"});
+      try{
+        if(response.status===429||response.status===503){
+          const until=Math.max(Date.now()+60000,readRetryAfter(response.headers.get("Retry-After"),Date.now())||0);
+          await this.store.transaction(["pending"],"readwrite",({pending})=>pending.put({key:"retry",until}));
+          throw new Error("Anbieterpause bis "+new Date(until).toLocaleTimeString());
+        }
+        if(response.status!==200||response.type==="opaque"||/no-store/i.test(response.headers.get("cache-control")))
+          throw new Error("Kartenressource nicht verfügbar ("+response.status+").");
+        if(kind==="tile")verifyEdition(url,response);
+        const length=Number(response.headers.get("content-length"));
+        if(!Number.isSafeInteger(length)||length<0||length>cap)throw new Error(errorLimit);
+        const blob=await readBody(response,cap,signal);
+        budget.bytes=before+Math.max(blob.size,length);
+        return blob;
+      }catch(error){await response.body?.cancel().catch(()=>{});throw error;}
+    }
+    async metadata(signal){
+      return this.lock(async()=>{
+        const budget={bytes:0,tiles:0};
+        const source=await this.read(plan.host+"/planet","source",budget,signal,async()=>{});
+        return {...plan.metadata(await json(source)),source:await source.arrayBuffer()};
+      });
+    }
+    discard(){
+      return this.lock(async()=>{
+        const pause=await this.store.pending("retry");
+        if(pause?.until>Date.now())throw new Error("Anbieterpause aktiv");
+        await this.store.checkpoint(null);
+      });
+    }
+    async download(input,signal,progress){
+      return this.lock(async()=>{
+        const pending=await this.store.pending("state");
+        if(pending&&input)throw new Error("Zuerst den begonnenen Abschnitt fortsetzen oder verwerfen.");
+        if(!pending&&!input)throw new Error("Kein ausstehender Download");
+        const state=pending||{...input,resources:[],budget:{bytes:input.meta.source.byteLength,tiles:0}};
+        const {part,meta,style,resources,budget}=state;
+        const map=new Map(resources.map(row=>[row.key,row]));
+        const payloads=new Map();
+        const previous=(await this.store.list()).filter(pkg=>pkg.origin==="openfreemap-public"&&pkg.revision===meta.revision);
+        const reuse=new Map(previous.flatMap(pkg=>pkg.resources.filter(row=>row.kind==="tile").map(row=>[row.key,row])));
+        const checkpoint=()=>this.store.checkpoint(state);
+        const get=async(key,kind,url,custom)=>{
+          signal.throwIfAborted();
+          let row=map.get(key),body;
+          if(row){
+            const entry=await this.store.pending(key);
+            body=entry&&new Blob([entry.data]);
+            if(!body||await digest(body)!==row.hash)throw new Error("Zwischenspeicher beschädigt. Abschnitt neu starten.");
+          }else{
+            const existing=reuse.get(key);
+            if(existing){
+              body=await this.store.payload(existing.hash);
+              if(!body||await digest(body)!==existing.hash)body=null;
+            }
+            body??=custom||await this.read(url,kind,budget,signal,checkpoint);
+            row={key,kind,hash:await digest(body),bytes:body.size};
+            resources.push(row);map.set(key,row);
+            await this.store.checkpoint(state,{key,data:await body.arrayBuffer()});
+          }
+          payloads.set(row.hash,body);
+          progress({verified:resources.length,tiles:resources.filter(r=>["tile","earth"].includes(r.kind)).length,
+            total:part.tiles.length,bytes:budget.bytes});
+          return body;
+        };
+        if(!["liberty","bright","positron"].includes(style)||part.tiles.length>limits.tiles)throw new Error(errorLimit);
+        await get("source","source",null,new Blob([meta.source]));
+        const original=await json(await get("original","source",plan.host+"/styles/"+style));
+        const {local,fonts}=plan.stylePlan(original,part.min,part.max);
+        await get("style","style",null,encode(local));
+        await get("license","license",null,new Blob([root.Pin2MapOfflineMapLicenses]));
+        for(const suffix of ["","@2x"]){
+          const index=await get("sprite"+suffix+".json","sprite-index",original.sprite+suffix+".json");
+          if(!Object.keys(await json(index)).length)throw new Error("Symbolindex fehlt");
+          const png=await get("sprite"+suffix+".png","sprite",original.sprite+suffix+".png");
+          const image=await root.createImageBitmap(png);image.close();
+        }
+        const ranges=new Set([0]);
+        for(const key of part.tiles){
+          const [kind,z,x,y]=key.split("/");
+          const url=kind==="tile"?meta.template.replace("{z}",z).replace("{x}",x).replace("{y}",y):
+            plan.host+"/natural_earth/ne2sr/"+[z,x,y].join("/")+".png";
+          const body=await get(key,kind,url);
+          if(kind==="tile")root.Pin2MapOfflineMapGlyphs.ranges(new Uint8Array(await body.arrayBuffer()),ranges);
+          else{const image=await root.createImageBitmap(body);image.close();}
+        }
+        for(const font of fonts)for(const start of ranges){
+          const range=start+"-"+(start+255);
+          const glyph=await get("glyph/"+font+"/"+range,"glyph",plan.host+"/fonts/"+encodeURIComponent(font)+"/"+range+".pbf");
+          if(new Uint8Array(await glyph.slice(0,1).arrayBuffer())[0]!==10)throw new Error("Fehlerhafte Schriftdatei");
+        }
+        signal.throwIfAborted();
+        const {name,id,automatic,region,expected}=state;
+        const manifest={version:1,id,name,automatic,region,origin:"openfreemap-public",style,
+          revision:meta.revision,date:new Date().toISOString(),resources,detail:part.detail,min:part.min,max:part.max,
+          center:part.center,corners:part.corners,bytes:budget.bytes,fonts,ranges:[...ranges]};
+        const schema=root.Pin2MapOfflineMapPackage;
+        schema.offlineStyle(local,id,schema.validate(manifest).keys);
+        await this.store.install(manifest,payloads,{replace:!!expected,expected,finish:true});
+        return manifest;
+      });
+    }
+    async coverage(areas,min,max,style,session){
+      const required=new Set(areas.flatMap(area=>root.Pin2MapOfflineMapCoverage.plan(area,min,max)).map(k=>"tile/"+k));
+      const manifests=await this.store.list();
+      const releases=[];
+      try{
+        for(const pkg of manifests.filter(p=>p.style===style&&p.origin==="openfreemap-public")){
+          releases.push(await this.store.hold(pkg.id));
+          try{await this.store.verify(pkg);pkg.available=true;}catch{pkg.available=false;}
+        }
+        const result=root.Pin2MapOfflineMapInventory.coverTileKeys(manifests,required,style);
+        const used=manifests.filter(p=>result.packages.includes(p.id));
+        if(session&&result.state==="complete"&&used.length)await this.store.reserve(session,result.packages);
+        return {...result,bytes:root.Pin2MapOfflineMapInventory.inventory(used).unique};
+      }finally{for(const release of releases)release();}
+    }
+    release(session){return this.store.release(session);}
+  }
+  root.Pin2MapOfflineMapService=OfflineMapService;
+})(globalThis);

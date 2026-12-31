@@ -2,7 +2,7 @@
 
 (function(root){
   const media={
-    style:"application/json",source:"application/json",tile:"application/vnd.mapbox-vector-tile",
+    earth:"image/png",style:"application/json",source:"application/json",tile:"application/vnd.mapbox-vector-tile",
     glyph:"application/x-protobuf",sprite:"image/png","sprite-index":"application/json",license:"text/plain"
   };
   const idPattern=/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/;
@@ -26,8 +26,8 @@
         !Number.isSafeInteger(entry.bytes)||entry.bytes<1||!Object.hasOwn(media,entry.kind)||
         (lengths.has(entry.hash)&&lengths.get(entry.hash)!==entry.bytes))
         throw new TypeError("Ungültige Kartenressource");
-      if(entry.kind==="tile"){
-        if(!/^tile\/(0|[1-9]\d*)\/(0|[1-9]\d*)\/(0|[1-9]\d*)$/.test(entry.key))
+      if(entry.kind==="tile"||entry.kind==="earth"){
+        if(!entry.key.startsWith(entry.kind+"/")||!/^(tile|earth)\/(0|[1-9]\d*)\/(0|[1-9]\d*)\/(0|[1-9]\d*)$/.test(entry.key))
           throw new TypeError("Ungültiger Kachelindex");
         const [,z,x,y]=entry.key.split("/").map(Number);
         if(z>24||x>=2**z||y>=2**z)throw new TypeError("Ungültiger Kachelindex");
@@ -38,17 +38,36 @@
     if(keys.get("style")?.kind!=="style"||!manifest.resources.some(row=>row.kind==="license")||
       !manifest.resources.some(row=>row.kind==="tile"))
       throw new TypeError("Kartenpaket ist unvollständig");
+    if(manifest.origin==="openfreemap-public"){
+      const {detail,min,max,style,fonts,ranges}=manifest;
+      if(!Array.isArray(detail)||!detail.length||detail.length>3000||!Number.isInteger(min)||min<0||
+        !Number.isInteger(max)||max<min||max>24||detail.some(k=>!keys.has("tile/"+k)||!k.startsWith(max+"/"))||
+        !fonts?.length||!ranges?.includes(0))throw new Error("Unvollständiger Kartenplan");
+      const part=root.Pin2MapOfflineMapPlan.section(detail,min,style==="liberty");
+      const required=["source","original","license","sprite.png","sprite.json","sprite@2x.png","sprite@2x.json",...part.tiles];
+      for(const font of fonts)for(const start of ranges)required.push("glyph/"+font+"/"+start+"-"+(start+255));
+      if(required.some(key=>!keys.has(key)))throw new Error("Erforderliche Kartenressource fehlt");
+    }
     return {keys,lengths};
   }
 
   function offlineStyle(value,packageId,resources){
     if(!value||value.version!==8||!Array.isArray(value.layers)||!value.sources||
       typeof value.sources!=="object"||Array.isArray(value.sources)||value.imports||value.models||
-      Object.values(value.sources).length!==1||typeof packageId!=="string"||!idPattern.test(packageId))
+      !Object.values(value.sources).length||Object.values(value.sources).length>2||typeof packageId!=="string"||!idPattern.test(packageId))
       throw new TypeError("Nicht unterstützter Offline-Kartenstil");
     const prefix="p2mofm://"+packageId+"/";
     const style=structuredClone(value);
-    const [source]=Object.values(style.sources);
+    const vector=Object.values(style.sources).filter(item=>item.type==="vector");
+    if(vector.length!==1)throw new TypeError("Ungültige Kartenquelle");
+    const [source]=vector;
+    for(const entry of Object.values(style.sources)){
+      if(entry===source)continue;
+      if(entry.type!=="raster"||entry.url||entry.data||entry.tiles?.length!==1||
+        entry.tiles[0]!=="earth/{z}/{x}/{y}"||entry.tileSize!==256||entry.maxzoom>6||
+        ![...resources.values()].some(e=>e.kind==="earth"))throw new TypeError("Ungültige Reliefquelle");
+      entry.tiles=[prefix+entry.tiles[0]];
+    }
     if(source.type!=="vector"||source.url||source.data||source.tiles?.length!==1||
       source.tiles[0]!=="tile/{z}/{x}/{y}"||!Array.isArray(source.bounds)||source.bounds.length!==4||
       !source.bounds.every(Number.isFinite)||!Number.isInteger(source.minzoom)||!Number.isInteger(source.maxzoom)||
@@ -67,7 +86,7 @@
       style.sprite=prefix+"sprite";
     }
     for(const layer of style.layers){
-      if(!["background","fill","line","symbol","circle","fill-extrusion","heatmap","hillshade"].includes(layer.type)||
+      if(!["background","fill","line","symbol","circle","fill-extrusion","heatmap","hillshade","raster"].includes(layer.type)||
         (layer.source!==undefined&&!Object.hasOwn(style.sources,layer.source)))
         throw new TypeError("Unzulässige Kartenebene");
     }

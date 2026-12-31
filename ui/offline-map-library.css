@@ -39,3 +39,49 @@
 .offline-map-footer { justify-content: space-between; }
 .offline-map-message { margin: 0; }
 .offline-map-message:empty { display: none; }
+.offline-map-library [hidden] { display: none !important; }
+.offline-map-library .panel-head { margin: 0; }
+.offline-map-library .secondary, .offline-start, .offline-back {
+  min-height: 42px; padding: 6px 10px; font: inherit; border-radius: 8px;
+}
+.offline-start, .offline-back { background: #1764bf; color: white; border: 0; font-weight: 600; }
+.offline-back { position: fixed; bottom: 76px; left: 50%; transform: translateX(-50%); z-index: 2400; }
+.offline-map-library .settings-field {
+  min-height: 42px; border: 1px solid #96a9b8; border-radius: 8px; padding: 6px;
+  font: inherit; color: #23384a; background: white; box-sizing: border-box;
+}
+.offline-map-library .settings-field::placeholder { color: #526374; opacity: 1; }
+.offline-map-library .offline-map-totals {
+  border-radius: 8px; padding: 8px; background: #f1f3f6; color: #253a4b;
+  font-size: 14px; white-space: pre-line; font-variant-numeric: tabular-nums;
+}
+.offline-map-rows { overscroll-behavior: contain; min-height: 60px; }
+.offline-map-row { gap: 5px; }
+.offline-select { display: grid; place-items: center; flex: none; width: 42px; min-height: 42px; }
+.offline-select input, .offline-auto input { width: 19px; height: 19px; flex: none; }
+.offline-map-row-title small, .offline-export-info, .offline-plan-body small {
+  color: #405364; line-height: 1.35; font-size: 13px;
+}
+.offline-map-footer span { font-size: 14px; text-align: center; }
+.offline-plan-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 10px; overflow-y: auto; overscroll-behavior: contain; }
+.offline-plan-body label { display: grid; gap: 4px; min-width: 0; font-size: 14px; color: #253a4b; }
+.offline-plan-body .settings-field { width: 100%; font-size: 16px; }
+.offline-plan-body .offline-auto { display: flex; align-items: center; min-height: 42px; }
+.offline-preparation h2 { font-size: 17px; }
+.offline-zoom { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.offline-map-message { overflow-wrap: anywhere; max-height: 6em; overflow-y: auto; }
+@media (max-width: 385px) {
+  .offline-map-filters { flex-wrap: nowrap; }
+  .offline-map-filters input, .offline-map-filters select { min-width: 0; width: 48%; font-size: 14px !important; }
+  .offline-map-filters select { flex: 0 0 143px; }
+  .offline-map-library[open] { gap: 6px; }
+}
+.offline-map-library:not(.offline-preparation) .offline-map-totals {
+  display:flex; justify-content:space-between; gap:4px; font-size:13px;
+}
+.offline-map-totals strong { display:block; font-size:16px; }
+.offline-map-totals span:last-child strong, .offline-lock { color:#176636; }
+.offline-lock svg { width:16px; height:16px; margin-right:4px; vertical-align:middle; }
+.offline-preparation button.offline-start { --dialog-button-background:#1764bf; --dialog-button-text:#fff; --dialog-button-border:#1764bf; }
+.offline-preparation .offline-plan-body { scroll-padding: 6px; }
+.offline-map-library button:focus-visible { outline:2px solid #1764bf; outline-offset:-3px; }

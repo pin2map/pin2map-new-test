@@ -343,6 +343,7 @@ async function scenario(browser,engine,width,height){
     try{
       for(const [width,height] of live?[[960,720]]:[[320,568],[768,1024],[1280,800]])
         await scenario(browser,engine,width,height);
+      await require("./offline-map-library-browser.cjs")(browser,engine,base,artifacts);
     }finally{await browser.close();}
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});
