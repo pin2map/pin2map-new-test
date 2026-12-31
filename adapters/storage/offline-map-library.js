@@ -1,0 +1,163 @@
+"use strict";
+
+(function(root){
+  function request(operation){
+    return new Promise((resolve,reject)=>{
+      operation.onsuccess=()=>resolve(operation.result);
+      operation.onerror=()=>reject(operation.error);
+    });
+  }
+
+  function completion(transaction){
+    return new Promise((resolve,reject)=>{
+      transaction.oncomplete=resolve;
+      transaction.onabort=()=>reject(transaction.error||new Error("Kartenspeichertransaktion abgebrochen"));
+    });
+  }
+
+  async function digest(blob){
+    const hash=await root.crypto.subtle.digest("SHA-256",await blob.arrayBuffer());
+    return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
+
+  class OfflineMapLibrary {
+    constructor(database){this.database=database;}
+
+    static async open({indexedDB=root.indexedDB,scope=root.location.pathname.replace(/[^/]*$/,"")}={}){
+      const opening=indexedDB.open("pin2map-offline-library:"+scope,1);
+      opening.onupgradeneeded=()=>{
+        for(const [name,keyPath] of [["packages","id"],["blobs","hash"],["reservations","id"]])
+          opening.result.createObjectStore(name,{keyPath});
+      };
+      return new OfflineMapLibrary(await request(opening));
+    }
+
+    async transaction(names,mode,operation){
+      const transaction=this.database.transaction(names,mode);
+      const done=completion(transaction);
+      done.catch(()=>{});
+      try{
+        const result=await operation(Object.fromEntries(names.map(name=>[name,transaction.objectStore(name)])));
+        await done;
+        return result;
+      }catch(error){
+        try{transaction.abort();}catch{/* Already ended. */}
+        await done.catch(()=>{});
+        throw error;
+      }
+    }
+
+    list(){
+      return this.transaction(["packages","reservations"],"readonly",async({packages,reservations})=>{
+        const [manifests,locks]=await Promise.all([request(packages.getAll()),request(reservations.getAll())]);
+        const reserved=new Set(locks.flatMap(lock=>lock.packages));
+        return manifests.map(pkg=>({...pkg,reserved:reserved.has(pkg.id)}));
+      });
+    }
+
+    payload(hash){
+      return this.transaction(["blobs"],"readonly",async({blobs})=>{
+        const row=await request(blobs.get(hash));
+        return row?.data?new Blob([row.data]):null;
+      });
+    }
+
+    async install(manifest,payloads,options){
+      return (await this.installBatch([manifest],payloads,options))[0];
+    }
+
+    async installBatch(manifests,payloads,{replace=false}={}){
+      const schema=root.Pin2MapOfflineMapPackage;
+      if(!Array.isArray(manifests)||!manifests.length)throw new TypeError("Keine Kartenpakete");
+      const ids=new Set(),lengths=new Map();
+      for(const manifest of manifests){
+        if(ids.has(manifest.id))throw new Error("Doppelte Kartenpaket-ID");
+        ids.add(manifest.id);
+        for(const [hash,bytes] of schema.validate(manifest).lengths){
+          if(lengths.has(hash)&&lengths.get(hash)!==bytes)throw new Error("Inkonsistente Kartenressource");
+          lengths.set(hash,bytes);
+        }
+      }
+      const checked=new Map();
+      for(const [hash,bytes] of lengths){
+        const body=payloads.get(hash);
+        if(!body)continue;
+        if(body.size!==bytes||await digest(body)!==hash)
+          throw new Error("Prüfsumme der Kartenressource stimmt nicht");
+        checked.set(hash,await body.arrayBuffer());
+      }
+      return this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
+        const oldHashes=new Set();
+        const locks=replace?await request(reservations.getAll()):[];
+        for(const manifest of manifests){
+          const existing=await request(packages.get(manifest.id));
+          if(existing&&!replace&&JSON.stringify(existing)!==JSON.stringify(manifest))
+            throw new Error("Kartenpaket-ID bereits vergeben");
+          if(locks.some(lock=>lock.packages.includes(manifest.id)))throw new Error("Kartenpaket ist reserviert");
+          for(const row of existing?.resources||[])oldHashes.add(row.hash);
+        }
+        for(const [hash,bytes] of lengths){
+          const stored=await request(blobs.get(hash));
+          if(stored?.data?.byteLength===bytes)continue;
+          const data=checked.get(hash);
+          if(!data)throw new Error("Kartenressource fehlt");
+          await request(blobs.put({hash,data}));
+        }
+        for(const manifest of manifests)await request(packages.put(manifest));
+        if(oldHashes.size)await this.collect(packages,blobs,oldHashes);
+        return manifests;
+      });
+    }
+
+    async collect(packages,blobs,candidates){
+      const referenced=new Set((await request(packages.getAll())).flatMap(pkg=>pkg.resources.map(row=>row.hash)));
+      for(const hash of candidates)if(!referenced.has(hash))await request(blobs.delete(hash));
+    }
+
+    delete(ids){
+      const selected=new Set(ids);
+      return this.transaction(["packages","blobs","reservations"],"readwrite",async({packages,blobs,reservations})=>{
+        if((await request(reservations.getAll())).some(lock=>lock.packages.some(id=>selected.has(id))))
+          throw new Error("Ein ausgewähltes Kartenpaket ist reserviert");
+        const removed=new Set();
+        for(const id of selected){
+          const pkg=await request(packages.get(id));
+          if(!pkg)continue;
+          for(const row of pkg.resources)removed.add(row.hash);
+          await request(packages.delete(id));
+        }
+        await this.collect(packages,blobs,removed);
+      });
+    }
+
+    rename(id,name){
+      name=String(name).trim();
+      if(!name||name.length>200)throw new TypeError("Ungültiger Kartenname");
+      return this.transaction(["packages"],"readwrite",async({packages})=>{
+        const pkg=await request(packages.get(id));
+        if(!pkg)throw new Error("Kartenpaket fehlt");
+        pkg.name=name;
+        await request(packages.put(pkg));
+      });
+    }
+
+    reserve(id,packageIds){
+      const unique=[...new Set(packageIds)];
+      if(!id||!unique.length)throw new TypeError("Ungültige Kartenreservierung");
+      return this.transaction(["packages","reservations"],"readwrite",async({packages,reservations})=>{
+        for(const key of unique)if(!await request(packages.getKey(key)))throw new Error("Kartenpaket fehlt");
+        await request(reservations.put({id,packages:unique}));
+      });
+    }
+
+    release(id){
+      return this.transaction(["reservations"],"readwrite",({reservations})=>request(reservations.delete(id)));
+    }
+
+    close(){this.database.close();}
+  }
+
+  OfflineMapLibrary.digest=digest;
+  root.Pin2MapOfflineMapLibrary=OfflineMapLibrary;
+  if(typeof module!=="undefined"&&module.exports)module.exports=OfflineMapLibrary;
+})(typeof window!=="undefined"?window:globalThis);
