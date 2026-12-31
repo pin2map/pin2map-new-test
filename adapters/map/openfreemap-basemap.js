@@ -205,8 +205,15 @@
         renderer.once("idle",()=>{
           present();
           root.clearTimeout(active.timer);
-          // WebKit can leave the composited canvas on the previous frame until it repaints.
-          if(relief&&this.current===active)renderer.triggerRepaint();
+        });
+        // WebKit can leave a resized GL canvas blank even when features are
+        // queryable. Coalesce resizes and repaint only once after settling.
+        let repaint=!!relief;
+        renderer.on("resize",()=>{repaint=true;});
+        renderer.on("idle",()=>{
+          if(!repaint||this.current!==active)return;
+          repaint=false;
+          renderer.triggerRepaint();
         });
       }catch(error){
         if(this.current!==active)return;

@@ -174,6 +174,24 @@ async function scenario(browser,engine,base,folder){
       });
       console.log(engine,result);assert.ok(result.ok&&result.cells);
       await shot(String(width));
+      // A loaded GL map with queryable features can still composite a blank
+      // canvas after resizing. Measure the fixture polygons on the final page.
+      const painted=await page.evaluate(async png=>{
+        const image=new Image();
+        image.src="data:image/png;base64,"+png;
+        await image.decode();
+        const canvas=document.createElement("canvas");
+        canvas.width=image.width;canvas.height=image.height;
+        const ctx=canvas.getContext("2d");
+        ctx.drawImage(image,0,0);
+        const pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        let blue=0;
+        for(let i=0;i<pixels.length;i+=4)
+          if(pixels[i+2]-pixels[i]>84&&pixels[i+2]-pixels[i+1]>68)blue++;
+        return blue/(canvas.width*canvas.height);
+      },(await page.screenshot()).toString("base64"));
+      console.log(engine,"visible fixture after resize",width,painted);
+      assert.ok(painted>0.15,"Missing blue map polygons after resize to "+width);
     }
     await close.click();
     await page.waitForFunction(()=>renderer.current.layer.getMaplibreMap().queryRenderedFeatures().some(f=>f.layer.id==="feature"));
