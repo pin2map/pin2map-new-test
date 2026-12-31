@@ -4,6 +4,7 @@ const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
 const {execFileSync}=require("node:child_process");
+const {createHash}=require("node:crypto");
 const {createServer}=require("node:https");
 const {crc32,deflateSync}=require("node:zlib");
 const {chromium,webkit}=require("playwright");
@@ -431,16 +432,32 @@ async function refreshAndFailureCases(browser,engine,url,provider){
     "-addext","subjectAltName=DNS:localhost,IP:127.0.0.1","-keyout",path.join(directory,"key.pem"),
     "-out",path.join(directory,"cert.pem")],{stdio:"ignore"});
   const tls={key:fs.readFileSync(path.join(directory,"key.pem")),cert:fs.readFileSync(path.join(directory,"cert.pem"))};
+  // Match Pages: both service worker installations must see the same pinned
+  // Leaflet bytes, even if the public CDN goes away during the update.
+  const cdn="https://unpkg.com/leaflet@1.9.4/dist/";
+  const vendor="vendor/leaflet/";
+  const dist=path.join(directory,"dist");
+  if(fs.readFileSync(path.join(site,"index.html"),"utf8").includes(cdn)){
+    const archive=execFileSync("curl",["-fsSL","--retry","3","--max-time","30",
+      "https://registry.npmjs.org/leaflet/-/leaflet-1.9.4.tgz"],{maxBuffer:2*1024*1024});
+    assert.equal(createHash("sha256").update(archive).digest("hex"),
+      "84c65a256e50657896f54c33bd857b6849ebe94c817803be818bf32a3dde0b77");
+    execFileSync("tar",["-xzf","-","-C",directory,"--strip-components=1","package/dist"],{input:archive});
+  }
   const app=await server(tls,(req,res)=>{
     if(offlineApp){res.writeHead(503);res.end("Offline fixture");return;}
     const route=new URL(req.url,"https://localhost").pathname.replace(/^\/+/,"");
-    const file=path.resolve(site,route||"index.html");
-    if(!file.startsWith(path.resolve(site)+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
+    const vendored=route.startsWith(vendor)&&fs.existsSync(dist);
+    const base=vendored?dist:path.resolve(site);
+    const file=path.resolve(base,vendored?route.slice(vendor.length):route||"index.html");
+    if(!file.startsWith(base+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){
       res.writeHead(404);res.end();return;
     }
     res.writeHead(200,{"Content-Type":type(file)});
-    if(route==="sw.js"&&nextWorker){
-      res.end(fs.readFileSync(file,"utf8").replace(/(const CACHE='[^']*-v)\d+/,(_,prefix)=>prefix+"1544"));
+    if(!route||route==="index.html"||route==="sw.js"){
+      let body=fs.readFileSync(file,"utf8").replaceAll(cdn,"./"+vendor);
+      if(route==="sw.js"&&nextWorker)body=body.replace(/(const CACHE='[^']*-v)\d+/,(_,prefix)=>prefix+"1544");
+      res.end(body);
       return;
     }
     fs.createReadStream(file).pipe(res);
