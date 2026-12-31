@@ -2,8 +2,8 @@
 
 (function(root){
   class OfflineMapLibraryView {
-    constructor({dialog,inventory,onImport,onExport,onDelete,onRename,onShow}){
-      Object.assign(this,{dialog,inventory,onImport,onExport,onDelete,onRename,onShow});
+    constructor({dialog,inventory,onImport,onExport,onDelete,onRename,onShow,onRestore}){
+      Object.assign(this,{dialog,inventory,onImport,onExport,onDelete,onRename,onShow,onRestore});
       this.document=dialog.ownerDocument;
       this.selected=new Set();
       this.packages=[];
@@ -32,6 +32,10 @@
       this.dialog.classList.add("offline-map-library");
       const heading=this.node("header",null,"panel-head");
       heading.append(title,this.action("x","Schließen",()=>this.dialog.close()));
+      this.restoreButton=this.node("button","Online-Karte anzeigen","secondary");
+      this.restoreButton.type="button";
+      this.restoreButton.hidden=true;
+      this.restoreButton.addEventListener("click",()=>this.onRestore?.());
       this.totals=this.node("div",null,"offline-map-totals");
       const filter=this.node("div",null,"offline-map-filters");
       this.search=this.node("input",null,"settings-field");
@@ -70,10 +74,13 @@
           if(this.document.defaultView.confirm(this.selected.size+" Kartenpakete löschen? Frei werden "+this.size(freeable)+"."))
             void this.run(()=>this.onDelete([...this.selected]));
         },"destructive");
-      footer.append(this.action("folder-open","Kartenarchiv importieren",()=>this.file.click(),"confirm"),
+      this.importButton=this.action("folder-open","Kartenarchiv importieren",()=>this.file.click(),"confirm");
+      footer.append(this.importButton,
         this.count,this.exportButton,this.deleteButton);
-      this.dialog.replaceChildren(heading,this.totals,filter,this.list,this.message,footer,this.file);
+      this.dialog.replaceChildren(heading,this.restoreButton,this.totals,filter,this.list,this.message,footer,this.file);
     }
+
+    setActive(active){this.restoreButton.hidden=!active;}
 
     size(bytes){
       return new Intl.NumberFormat("de-DE",{style:"unit",unit:"megabyte",maximumFractionDigits:2})
@@ -83,11 +90,21 @@
     chosen(){return this.packages.filter(pkg=>this.selected.has(pkg.id));}
 
     async run(operation){
-      this.message.textContent="";
+      if(this.busy)return;
+      this.busy=true;
+      this.dialog.setAttribute("aria-busy","true");
+      this.renderSelection();
+      this.message.textContent="Kartenbibliothek wird geprüft …";
       try{
         const result=await operation();
         if(result) this.setPackages(result);
+        this.message.textContent="";
       }catch(error){this.message.textContent=error.message;}
+      finally{
+        this.busy=false;
+        this.dialog.removeAttribute("aria-busy");
+        this.renderSelection();
+      }
     }
 
     setPackages(packages){
@@ -100,8 +117,9 @@
     renderSelection(){
       const selected=this.chosen();
       this.count.textContent=selected.length+" ausgewählt";
-      this.exportButton.disabled=!selected.length||selected.some(pkg=>pkg.origin!=="licensed-fixture");
-      this.deleteButton.disabled=!selected.length||selected.some(pkg=>pkg.reserved);
+      this.importButton.disabled=this.busy===true;
+      this.exportButton.disabled=this.busy===true||!selected.length||selected.some(pkg=>pkg.origin!=="licensed-fixture");
+      this.deleteButton.disabled=this.busy===true||!selected.length||selected.some(pkg=>pkg.reserved);
     }
 
     render(){

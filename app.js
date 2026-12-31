@@ -268,6 +268,7 @@
     getElement:$,document,
     onOpening:()=>{pinInfoMenu.close();nameLabelMenu.close();uiShell.closePanels();searchView.hide();},
     onSelect:value=>{
+      if(offlineMaps?.current){offlineMaps.clear();state.basemap=value;setTileLayer();save();return;}
       if(state.basemap!==value){satelliteInspector.stop();state.basemap=value;setTileLayer();save();}
       else if(window.Pin2MapBasemaps.vectorIds.includes(value))setTileLayer();
     },
@@ -766,12 +767,16 @@
       }catch(_){}
     }
   });
+  let offlineMaps;
   function setTileLayer() {
+    const local=offlineMaps?.current||null;
     mapAdapter.setBasemap(state.basemap,{
+      local,
       esriRelief:!!state.esriRelief,
       satelliteBrightness:state.satelliteBrightness,
       satelliteRoads:!!state.satelliteRoads,
-      onBasemapError:()=>showNotice("OpenFreeMap ist gerade nicht vollständig verfügbar. Du kannst die Karte erneut wählen oder zu Standard wechseln.")
+      onBasemapError:()=>showNotice(local?"Für diesen Ausschnitt fehlen lokale Kartenressourcen, oder die Offline-Karte konnte nicht geladen werden.":
+        "OpenFreeMap ist gerade nicht vollständig verfügbar. Du kannst die Karte erneut wählen oder zu Standard wechseln.")
     });
     basemapMenu.render(state.basemap,!!state.esriRelief,{
       brightness:state.satelliteBrightness,roads:!!state.satelliteRoads
@@ -1934,7 +1939,20 @@
         state[field]=savedProject.pinInfoPeriod;
     }
     syncPinInfoDisplay();
-    setTileLayer();bind();
+    const selectionKey="pin2map-offline-map-selection-v1";
+    offlineMaps=new window.Pin2MapOfflineMapLibraryController({
+      dialog:$("offlineMapLibrary"),
+      launchers:["settingsOfflineMaps","transferOfflineImport","transferOfflineExport"].map($),
+      onBeforeOpen:closeAllMapMenus,onDisplay:()=>setTileLayer(),onRestore:()=>setTileLayer(),onError:showNotice,
+      onDownload:(blob,name)=>transferController.download(blob,"p2mmap","application/octet-stream",name),
+      readSelection:()=>appStorage.readPreference(selectionKey),
+      writeSelection:id=>{
+        try{appStorage.writePreference(selectionKey,id);}
+        catch{showNotice("Die Offline-Kartenauswahl konnte nicht gespeichert werden.");}
+      }
+    });
+    if(!await offlineMaps.restore())setTileLayer();
+    bind();
     if(state.activeRouting){
       routePanel.setVisible(false);
       restoreProjectRoute();

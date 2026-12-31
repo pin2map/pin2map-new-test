@@ -52,9 +52,10 @@
       this.current=null;
       root.clearTimeout(active.timer);
       if(active.layer)this.map.removeLayer(active.layer);
+      active.release?.();
       if(active.attributed)this.map.attributionControl?.removeAttribution(credits);
     }
-    async show(id,{pane,relief,onError}){
+    async show(id,{pane,relief,onError,local}){
       this.clear();
       const active=this.current={layer:null,attributed:false,reported:false};
       const fail=()=>{
@@ -68,8 +69,15 @@
       try{
         const binding=await load();
         if(this.current!==active)return;
+        const lease=local&&await root.Pin2MapOfflineMapProtocol.prepare(root.maplibregl,local.manifest,local.library);
+        if(this.current!==active){lease?.release();return;}
+        active.release=lease?.release;
         const layer=active.layer=binding.maplibreGL({
-          style:styleUrl(id),pane,interactive:false,attributionControl:false,
+          style:lease?.style??styleUrl(id),pane,interactive:false,attributionControl:false,
+          transformRequest:lease?url=>{
+            if(!url.startsWith(lease.prefix))throw new Error("Externe Ressource im Offline-Kartenstil");
+            return {url};
+          }:undefined,
           pitch:0,bearing:0,maxZoom:19,fadeDuration:0
         });
         // The binding can append its container before MapLibre throws on unavailable WebGL.
@@ -87,8 +95,10 @@
           container.style.filter="saturate(0.68) contrast(0.94) brightness(1.04)";
           container.style.mixBlendMode="multiply";
         }
-        active.attributed=true;
-        this.map.attributionControl?.addAttribution(credits);
+        if(!local||local.manifest.origin==="openfreemap-public"){
+          active.attributed=true;
+          this.map.attributionControl?.addAttribution(credits);
+        }
         renderer.on("error",fail);
         renderer.on("webglcontextlost",fail);
         renderer.once("idle",()=>{

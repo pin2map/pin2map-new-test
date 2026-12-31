@@ -229,7 +229,7 @@
       const tiles=this.basemapLayer.getContainer();
       if(tiles)tiles.style.filter="brightness("+(bounded/100)+")";
     }
-    setBasemap(id,{esriRelief=false,satelliteBrightness=120,satelliteRoads=false,onBasemapError=()=>{}}={}) {
+    setBasemap(id,{esriRelief=false,satelliteBrightness=120,satelliteRoads=false,onBasemapError=()=>{},local=null}={}) {
       const sources={
         street:{url:"https://tile.openstreetmap.org/{z}/{x}/{y}.png",maxZoom:19,
           attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'},
@@ -246,14 +246,15 @@
       };
       const basemaps=root.Pin2MapBasemaps || (typeof require==="function" ? require("./domain/basemaps.js") : null);
       id=basemaps.normalize(id);
-      const vector=basemaps.vectorIds.includes(id);
+      const vector=!!local||basemaps.vectorIds.includes(id);
+      if(local)esriRelief=false;
       const source=sources[id];
       this.openFreeMap?.clear();
       // Remove previous overlay first; never let its pane obscure markers or controls.
       if(this.reliefOverlay){this.map.removeLayer(this.reliefOverlay);this.reliefOverlay=null;}
       if(this.satelliteReferenceOverlays){for(const layer of this.satelliteReferenceOverlays)this.map.removeLayer(layer);this.satelliteReferenceOverlays=null;}
       if(this.basemapLayer){this.map.removeLayer(this.basemapLayer);this.basemapLayer=null;}
-      this.activeBasemap=id;
+      this.activeBasemap=local?"offline":id;
       this.map.getContainer?.()?.classList.toggle("p2m-openfreemap-active",vector);
       const tileOptions={maxZoom:source?.maxZoom??19,crossOrigin:source?.crossOrigin??true,attribution:source?.attribution};
       if(source?.referrerPolicy)tileOptions.referrerPolicy=source.referrerPolicy;
@@ -267,7 +268,7 @@
       }
       if(vector){
         this.openFreeMap??=new root.Pin2MapOpenFreeMapBasemap(this.map);
-        this.openFreeMap.show(id,{pane:tileOptions.pane||"tilePane",relief:esriRelief,onError:onBasemapError});
+        this.openFreeMap.show(id,{pane:tileOptions.pane||"tilePane",relief:esriRelief,onError:onBasemapError,local});
       }else{
         const layer=id==="topo"?topographicLayer(window.L,source.url,tileOptions):
           window.L.tileLayer(source.url,tileOptions);
@@ -276,7 +277,7 @@
       this.setSatelliteAppearance({brightness:satelliteBrightness});
       // Historical relief composite still applies to non-satellite basemaps.
       // Do not override user brightness/contrast for satellite tiles.
-      if(id==="satellite"&&satelliteRoads){
+      if(!local&&id==="satellite"&&satelliteRoads){
         let pane=this.map.getPane("p2mSatelliteReferencePane");
         if(!pane)pane=this.map.createPane("p2mSatelliteReferencePane");
         pane.style.zIndex="280";pane.style.pointerEvents="none";

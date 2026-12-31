@@ -42,8 +42,8 @@ const glyph=Buffer.from(field(10,[
   ...field(26,[8,65,...field(18,Array(100).fill(230)),24,4,32,4,40,0,48,8,56,6])
 ])).toString("base64");
 
-async function setup(page){
-  return page.evaluate(async({tile:encoded,glyph:encodedGlyph})=>{
+async function setup(page,{archiveOnly=false}={}){
+  return page.evaluate(async({tile:encoded,glyph:encodedGlyph,archiveOnly})=>{
     const library=await Pin2MapOfflineMapLibrary.open();
     const tile=new Blob([Uint8Array.from(atob(encoded),char=>char.charCodeAt(0))]);
     const createSprite=async scale=>{
@@ -79,6 +79,10 @@ async function setup(page){
     try{
       const file=await Pin2MapOfflineMapArchive.write([manifest,{...manifest,id:"copy"}],
         hash=>payloads.get(hash));
+      if(archiveOnly){
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        return btoa(String.fromCharCode(...bytes));
+      }
       const data=await Pin2MapOfflineMapArchive.read(file,Pin2MapOfflineMapLibrary.digest);
       await library.installBatch(data.manifests,data.payloads);
       await library.reserve("reservation",["test"]);
@@ -90,7 +94,7 @@ async function setup(page){
       await library.rename("test","Offline-Prüfkarte");
       return {uniqueBlobs:data.payloads.size,packages:data.manifests.length};
     }finally{library.close();}
-  },{tile,glyph});
+  },{tile,glyph,archiveOnly});
 }
 
 async function render(page){
@@ -171,6 +175,27 @@ async function run(){
   const server=createServer(async(req,res)=>{
     requests.push(req.url);
     if(unavailable){req.socket.destroy();return;}
+    if(req.url==="/lock-probe"){
+      res.writeHead(200,{"Content-Type":"text/html"});
+      res.end('<!doctype html><script src="/adapters/storage/offline-map-library.js"></script>');
+      return;
+    }
+    if(req.url.startsWith("/app/")){
+      const local=new URL(req.url,"http://localhost").pathname.slice("/app/".length)||"index.html";
+      const extension=path.extname(local);
+      const media={".html":"text/html",".css":"text/css",".js":"text/javascript",".mjs":"text/javascript",
+        ".webmanifest":"application/manifest+json",".png":"image/png",".svg":"image/svg+xml"};
+      try{
+        const bytes=local==="leaflet.js"||local==="leaflet.css"
+          ?await fs.readFile(require.resolve("leaflet/dist/"+local))
+          :await fs.readFile(path.join(__dirname,"..",local));
+        const content=local==="index.html"||local==="sw.js"?bytes.toString()
+          .replaceAll("https://unpkg.com/leaflet@1.9.4/dist/leaflet","./leaflet"):bytes;
+        res.writeHead(200,{"Content-Type":media[extension]||"application/octet-stream"});
+        res.end(content);
+      }catch{res.writeHead(404);res.end();}
+      return;
+    }
     if(req.url==="/"){res.writeHead(200,{"Content-Type":"text/html"});res.end(testPage);return;}
     if(req.url==="/worker.js"){res.writeHead(200,{"Content-Type":"text/javascript"});res.end(worker);return;}
     if(!files.includes(req.url)){res.writeHead(404);res.end();return;}
@@ -212,6 +237,65 @@ async function run(){
         await exerciseLibrary(page,type.name());
         assert.ok(!requests.some(url=>url.includes("openfreemap")));
         console.log(type.name()+": Leaflet-Reload ohne erreichbaren Testursprung, lokale Kachel, Symbole, Glyphen, Overzoom, Archiv, Deduplikation und Reservierung OK");
+        unavailable=false;
+        const appContext=await browser.newContext({viewport:{width:390,height:650}});
+        const app=await appContext.newPage();
+        await app.addInitScript(()=>{
+          Object.defineProperty(window,"Pin2MapOpenFreeMapBasemap",{configurable:true,set(Type){
+            Object.defineProperty(window,"Pin2MapOpenFreeMapBasemap",{value:class extends Type{
+              constructor(map){super(map);window.ofmBackground=this;}
+            }});
+          }});
+        });
+        await appContext.route("**/*",route=>route.request().url().startsWith(url)?route.continue():route.abort());
+        const ready=()=>app.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
+        const library=app.locator("#offlineMapLibrary");
+        const localMap=()=>app.waitForFunction(()=>{
+          const map=window.ofmBackground?.current?.layer?.getMaplibreMap();
+          return map?.getStyle()?.sources?.world?.tiles?.[0]?.startsWith("p2mofm://")&&
+            map.queryRenderedFeatures({layers:["feature"]}).length>0;
+        });
+        await app.goto(url+"/app/");await ready();
+        await app.waitForFunction(()=>navigator.serviceWorker.controller);
+        const archive=Buffer.from(await setup(app,{archiveOnly:true}),"base64");
+        await app.locator("#transferButton").click();
+        await app.locator("#transferOfflineImport").click();
+        await library.locator('input[type="file"]').setInputFiles({
+          name:"pruefkarte.p2mmap",mimeType:"application/octet-stream",buffer:archive
+        });
+        await library.getByText("2 Pakete",{exact:false}).waitFor();
+        await library.getByRole("checkbox",{name:"Prüfkarte auswählen",exact:true}).first().check();
+        const downloaded=app.waitForEvent("download");
+        await library.getByRole("button",{name:"Ausgewählte Karten exportieren",exact:true}).click();
+        const exported=await downloaded;
+        assert.equal(exported.suggestedFilename(),"Prüfkarte.p2mmap");
+        await library.locator('input[type="file"]').setInputFiles(await exported.path());
+        await library.locator('p[role="status"]').waitFor({state:"hidden"});
+        if(process.env.OFM02_PILOT_ARTIFACTS)
+          await app.screenshot({path:path.join(process.env.OFM02_PILOT_ARTIFACTS,type.name()+"-app-library.png")});
+        await library.getByRole("button",{name:"Prüfkarte auf Karte anzeigen",exact:true}).first().click();
+        await localMap();
+        const secondTab=await app.context().newPage();
+        await secondTab.goto(url+"/lock-probe",{waitUntil:"domcontentloaded"});
+        try{
+          assert.equal(await secondTab.evaluate(async()=>{
+            const store=await Pin2MapOfflineMapLibrary.open({scope:"/app/"});
+            try{
+              await store.delete(["test","copy"]);
+              return false;
+            }catch(error){return error.message.includes("wird gerade angezeigt");}
+            finally{store.close();}
+          }),true,"A second tab must not be able to delete a displayed map");
+        }finally{await secondTab.close();}
+        unavailable=true;
+        await app.reload();await ready();await localMap();
+        if(process.env.OFM02_PILOT_ARTIFACTS)
+          await app.screenshot({path:path.join(process.env.OFM02_PILOT_ARTIFACTS,type.name()+"-app-offline.png")});
+        await app.locator("#settingsButton").click();
+        await app.locator("#settingsOfflineMaps").click();
+        await library.getByRole("button",{name:"Online-Karte anzeigen",exact:true}).click();
+        await app.waitForFunction(()=>!window.ofmBackground?.current);
+        console.log(type.name()+": App-Dateirundlauf, Kartenauswahl, Offline-Neustart und Rückkehr zur vorherigen Kartenart OK");
       }finally{await browser.close();}
     }
   }finally{await new Promise(resolve=>server.close(resolve));}
