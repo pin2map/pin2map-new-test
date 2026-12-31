@@ -5,6 +5,11 @@
     (typeof require==="function"?require("./project-change-journal.js"):null);
   const model=root.Pin2MapProjectModel||
     (typeof require==="function"?require("./project-model.js"):null);
+  const images=root.Pin2MapNoteImageSlots||
+    (typeof require==="function"?require("./note-image-slots.js"):null);
+  const imageRecord=(entry,value)=>value?.noteImages&&["pins","areas","rivers"].includes(JSON.parse(entry)[0]);
+  const lastChange=(entry,value,at)=>imageRecord(entry,value)
+    ?images.slots(value).reduce((max,row)=>row?.at>max?row.at:max,at):at;
   const collections=[...journal.collections,"routeGuides"];
   const objects=["pins","areas","rivers","routingSets"];
   const singletons=["projectName","activeRouting","routeGuideOptions","layerOrder","favoriteOrder"];
@@ -105,7 +110,10 @@
     const versions={...meta.versions},tombstones={...meta.tombstones},authored={...meta.authored};
     for(const [entry,value] of next){
       if(journal.equal(value,previous.get(entry)))continue;
-      versions[entry]=timestamp(now,versions[entry]??tombstones[entry]?.at);
+      // Image-only edits do not advance the clock that arbitrates note text.
+      const onlyImages=imageRecord(entry,value)&&previous.has(entry)&&
+        journal.equal(images.withoutImages(value),images.withoutImages(previous.get(entry)));
+      if(!onlyImages)versions[entry]=timestamp(now,versions[entry]??tombstones[entry]?.at);
       delete tombstones[entry];
       // Retain a repaired reference when an unrelated field is edited.
       if(authored[entry]&&previous.has(entry)&&value&&typeof value==="object"&&!Array.isArray(value)){
@@ -127,7 +135,7 @@
       const layerId=objects.includes(collection)?previous.get(entry)?.layerId:undefined;
       const layerIds=collection==="tags"?[...new Set(objects.flatMap(kind=>
         (before[kind]||[]).filter(item=>item.tagIds?.includes(id)).map(item=>item.layerId)))]:[];
-      tombstones[entry]={at:timestamp(now,versions[entry]),deleted:true,...(to?{to}:{}),
+      tombstones[entry]={at:timestamp(now,lastChange(entry,previous.get(entry),versions[entry])),deleted:true,...(to?{to}:{}),
         ...(layerId?{layerId}:{}),...(layerIds.length?{layerIds}:{})};
       delete versions[entry];
       delete authored[entry];
@@ -141,6 +149,17 @@
     if(a.at!==b.at)return order(a.at,b.at)>0?a:b;
     if(Boolean(a.deleted)!==Boolean(b.deleted))return a.deleted?a:b;
     return order(canonical(a),canonical(b))>=0?a:b;
+  }
+
+  function chooseRecord(entry,a,b){
+    if(!a||!b||(!imageRecord(entry,a.value)&&!imageRecord(entry,b.value)))return winner(a,b);
+    if(a.deleted||b.deleted){
+      const live=a.deleted?b:a,deletion=a.deleted?a:b;
+      return deletion.at>=lastChange(entry,live.value,live.at)?deletion:live;
+    }
+    const plain=record=>({at:record.at,value:images.withoutImages(record.value)});
+    const selected=winner(plain(a),plain(b));
+    return {at:selected.at,value:{...selected.value,noteImages:images.merge(a.value,b.value)}};
   }
 
   function distinctNames(records,maxLength){
@@ -190,7 +209,7 @@
       const group=groups.get(collection);
       for(const [id,value] of group){
         const entry=key(collection,id);
-        const target=destination(value.layerId,meta.versions[entry]);
+        const target=destination(value.layerId,lastChange(entry,value,meta.versions[entry]));
         if(!target){group.delete(id);continue;}
         const item={...value,layerId:target};
         if(Array.isArray(value.tagIds)){
@@ -257,7 +276,7 @@
     const counts={added:0,updated:0,deleted:0};
     for(const [entry,record] of right){
       const before=left.get(entry);
-      const chosen=winner(before,record);
+      const chosen=chooseRecord(entry,before,record);
       if(journal.equal(before,chosen))continue;
       records.set(entry,chosen);
       if(entry===top("layerOrder")||entry===top("favoriteOrder"))continue;

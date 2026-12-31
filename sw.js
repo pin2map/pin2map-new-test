@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v546';
+const CACHE='pin2map-new-v547';
 importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
@@ -20,6 +20,8 @@ const CORE=[
   "./domain/project-model.js",
   "./domain/basemaps.js",
   "./domain/project-change-journal.js",
+  "./domain/note-image-url.js",
+  "./domain/note-image-slots.js",
   "./domain/project-file-sync.js",
   "./domain/note-links.js",
   "./assets/note-editor/syntax.js",
@@ -27,7 +29,6 @@ const CORE=[
   "./assets/note-editor/editing.js",
   "./assets/note-editor/LICENSES.txt",
   "./ui/note-clipboard.js",
-  "./domain/note-image-url.js",
   "./ui/note-image-viewer.js",
   "./ui/note-images.js",
   "./ui/note-rich-text.js",
@@ -106,6 +107,7 @@ const CORE=[
   "./domain/project-tags.js",
   "./application/project-file-transfer.js",
   "./application/project-transfer.js",
+  "./application/project-note-transfer.js",
   "./application/project-file-session.js",
   "./application/sync-pilot-gpx.js",
   "./application/project-sync-replay.js",

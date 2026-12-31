@@ -70,122 +70,144 @@
     if(!flights.has(key))flights.set(key,enqueue(()=>load(url,refresh)).finally(()=>flights.delete(key)));
     return flights.get(key);
   }
-  const rangeKey=({start,end,href,label})=>JSON.stringify([start,end,href,label]);
+  // Bound once per object surface, entirely outside the editable document.
+  const slots=root.Pin2MapNoteImageSlots;
   class NoteImages{
-    constructor(editor){
+    constructor({editor,textarea,getObject,saveImages,closeTransient}){
       this.editor=editor;
-      this.rendered=new Map();
-      this.observer=new IntersectionObserver(entries=>{
-        for(const entry of entries)if(entry.isIntersecting)entry.target.loadImage();
-      },{root:editor.field});
-    }
-    decorations(state,ranges){
-      const decorations=[],present=new Set(),pm=root.Pin2MapEditing;
-      for(const range of ranges){
-        const url=root.Pin2MapNoteImageUrl(range.href);
-        if(!url)continue;
-        const key=rangeKey(range);
-        present.add(key);
-        const editable=this.editor.editable();
-        const focusedLink=editable&&state.selection.from>=range.start&&state.selection.from<range.end;
-        if(this.rendered.has(key)&&!focusedLink){
-          decorations.push(pm.Decoration.inline(range.start,range.end,{class:"note-image-source"}));
+      this.getObject=getObject;
+      this.saveImages=saveImages;
+      this.doc=textarea.ownerDocument;
+      this.compact=textarea;
+      const makeRow=mini=>{
+        const row=this.doc.createElement("div");
+        row.className=mini?"note-image-strip":"note-image-indicators";
+        row.setAttribute("role","group");
+        row.setAttribute("aria-label","Bilder der Notiz");
+        for(let i=0;i<3;i++){
+          const button=this.doc.createElement("button");
+          button.className=mini?"note-image-thumbnail":"note-image-status";
+          button.type="button";
+          if(!mini)button.append(this.doc.createElement("span"));
+          button.setAttribute("aria-haspopup","dialog");
+          button.addEventListener("pointerdown",e=>{
+            if(mini)this.focusBefore=this.doc.activeElement;
+            e.stopPropagation();
+          });
+          button.addEventListener("mousedown",e=>e.preventDefault());
+          button.addEventListener("click",event=>{
+            event.stopPropagation();
+            if(!this.getObject())return;
+            closeTransient();
+            const field=mini?editor.el("pinNoteEditorText"):textarea;
+            const focus=event.detail&&this.focusBefore===field?field:button;
+            this.focusBefore=null;
+            root.Pin2MapNoteImageViewer.open(this,i,field,focus);
+          });
+          row.append(button);
         }
-        // A trailing widget forces ProseMirror to add a line break to plain links.
-        decorations.push(pm.Decoration.widget(range.start,()=>this.widget(range,key,url),{
-          side:1,marks:[],key,ignoreSelection:true,stopEvent:()=>true,
-          destroy:element=>element.releaseImage?.()
-        }));
+        return row;
+      };
+      this.strip=makeRow(true);
+      this.status=makeRow(false);
+      textarea.closest("fieldset").append(this.status);
+      editor.el("pinNoteEditorText").before(this.strip);
+      this.refresh();
+    }
+    get rows(){return slots.slots(this.getObject());}
+    refresh(){
+      for(let i=0;i<3;i++)this.render(i);
+    }
+    render(i,loaded){
+      const row=this.rows[i],full=Boolean(row?.href);
+      const label="Bildplatz "+(i+1)+", "+(full?"belegt":"leer")+(row?.label?", "+row.label:"");
+      const button=this.status.children[i],thumb=this.strip.children[i];
+      for(const node of [button,thumb]){
+        node.setAttribute("aria-label",label);
+        node.classList.toggle("is-filled",full);
+        node.title=label;
       }
-      for(const key of this.rendered.keys())if(!present.has(key))this.rendered.delete(key);
-      return pm.DecorationSet.create(state.doc,decorations);
+      if(!this.editor.open)return;
+      thumb.replaceChildren();
+      if(!full){thumb.release?.();delete thumb.dataset.imageState;thumb.append(root.Pin2MapIcons.svg("image-plus",this.doc));}
+      else this.display(thumb,row,loaded);
     }
-    widget(range,key,url){
-      const editor=this.editor,doc=editor.doc;
-      const slot=doc.createElement("span");
-      slot.className="note-image-slot";
-      slot.contentEditable="false";
-      let live=true,loading=false,retryAt=0;
-      const online=()=>{if(slot.getClientRects().length)slot.loadImage();};
-      const workerReady=()=>{if(slot.getClientRects().length)void sharedLoad(url);};
-      slot.releaseImage=()=>{
-        live=false;this.observer.unobserve(slot);root.removeEventListener("online",online);
-        navigator.serviceWorker?.removeEventListener("controllerchange",workerReady);
+    hide(){
+      for(const node of this.strip.children){
+        node.release?.();
+        node.replaceChildren();
+      }
+    }
+    // A view owns only its current image and cancels stale completion callbacks.
+    display(node,row,loaded,{onLoad,onError}={}){
+      node.release?.();
+      let active=true;
+      const ready=()=>{if(active)void sharedLoad(row.href);};
+      const retry=()=>{if(active)this.display(node,row,null,{onLoad,onError});};
+      node.release=()=>{
+        active=false;
+        root.removeEventListener("online",retry);
+        navigator.serviceWorker?.removeEventListener("controllerchange",ready);
+        node.decoded=null;
       };
-      const repaint=()=>editor.view.dispatch(editor.view.state.tr.setMeta("addToHistory",false));
-      const add=({src,width,height})=>{
-        const button=doc.createElement("button"),image=doc.createElement("img");
-        button.type="button";
-        button.className="inline-button note-image-open";
-        button.setAttribute("aria-label",(range.label||"Notizbild")+" vergrößern");
-        image.alt=range.label;
-        image.referrerPolicy="no-referrer";
+      node.replaceChildren();
+      node.dataset.imageState="loading";
+      const draw=result=>{
+        if(!active)return;
+        if(!result){
+          node.dataset.imageState="error";
+          onError?.(retry);
+          root.addEventListener("online",retry,{once:true});
+          return;
+        }
+        node.decoded=result;
+        const image=this.doc.createElement("img");
         image.draggable=false;
-        image.width=width;
-        image.height=height;
-        image.src=src;
-        button.append(image);
-        slot.replaceChildren(button);
-        slot.classList.add("has-image");
-        let press=null,hold=null;
-        const cancel=()=>{clearTimeout(hold);press=null;};
-        const stationary=event=>press&&Math.hypot(event.clientX-press.x,event.clientY-press.y)<=8&&
-          editor.field.scrollTop===press.scroll;
-        button.addEventListener("mousedown",event=>event.preventDefault());
-        button.addEventListener("pointerdown",event=>{
-          cancel();
-          if(event.button!==0||!event.isPrimary)return;
-          press={x:event.clientX,y:event.clientY,scroll:editor.field.scrollTop};
-          if(editor.onLinkEdit)hold=setTimeout(()=>{
-            if(!press)return;
-            cancel();
-            editor.onLinkEdit(range);
-          },550);
-        });
-        button.addEventListener("pointermove",event=>{if(!stationary(event))cancel();});
-        button.addEventListener("pointercancel",cancel);
-        button.addEventListener("pointerleave",event=>{if(event.pointerType!=="touch")cancel();});
-        button.addEventListener("pointerup",()=>clearTimeout(hold));
-        button.addEventListener("touchend",event=>{
-          if(event.touches.length||event.changedTouches.length!==1||!stationary(event.changedTouches[0]))return;
-          event.preventDefault();event.stopPropagation();
-          cancel();
-          root.Pin2MapNoteImageViewer.open(image,range.label);
-        },{passive:false});
-        button.addEventListener("contextmenu",event=>event.preventDefault());
-        button.addEventListener("click",event=>{
-          event.preventDefault();event.stopPropagation();
-          if(event.detail===0||stationary(event))root.Pin2MapNoteImageViewer.open(image,range.label);
-          cancel();
-        });
-      };
-      slot.loadImage=async()=>{
-        if(loading||Date.now()<retryAt)return;
-        loading=true;
-        const result=await sharedLoad(url);
-        if(!live)return;
-        loading=false;
-        if(!result){retryAt=Date.now()+1500;root.addEventListener("online",online,{once:true});return;}
-        root.removeEventListener("online",online);
-        add(result);
-        this.rendered.set(key,result);
-        this.observer.unobserve(slot);
-        repaint();
+        image.alt=row.label||"Notizbild";
+        image.referrerPolicy="no-referrer";
+        image.onload=()=>{if(active&&node.contains(image))onLoad?.(image);};
+        image.onerror=()=>{if(active&&node.contains(image)){image.remove();draw(null);}};
+        image.src=result.src;
+        node.replaceChildren(image);
+        node.dataset.imageState="ready";
         if(result.direct){
-          if(navigator.serviceWorker?.controller)workerReady();
-          else navigator.serviceWorker?.addEventListener("controllerchange",workerReady,{once:true});
-        }
-        if(result.stale){
-          const current=slot.querySelector("img");
-          const replacement=await sharedLoad(url,true);
-          if(live&&replacement&&slot.contains(current)){
-            add(replacement);
-            this.rendered.set(key,replacement);
-          }
+          if(navigator.serviceWorker?.controller)ready();
+          else navigator.serviceWorker?.addEventListener("controllerchange",ready,{once:true});
         }
       };
-      this.observer.observe(slot);
-      return slot;
+      // Even if a damaged local snapshot bypassed file validation, never
+      // request it or offer it as a navigable external link.
+      if(!row.href||root.Pin2MapNoteImageUrl(row.href)!==row.href){
+        node.dataset.imageState="error";
+        onError?.(null);
+        return;
+      }
+      if(loaded){draw(loaded);return;}
+      sharedLoad(row.href).then(async result=>{
+        if(!active)return;
+        draw(result);
+        if(result?.stale){
+          const fresh=await sharedLoad(row.href,true);
+          if(fresh)draw(fresh);
+        }
+      });
+    }
+    async prepare(href,label,previous){
+      const value=slots.reference(href,label);
+      const loaded=previous?.href===value.href?null:await sharedLoad(value.href);
+      if(!loaded&&previous?.href!==value.href)
+        throw Error("Bild konnte nicht geladen werden. Adresse und Verbindung prüfen.");
+      return {value,loaded};
+    }
+    commit(id,index,previous,value,loaded){
+      const item=this.getObject();
+      if(!item||item.id!==id||this.rows[index]!==previous)
+        throw Error("Bildplatz wurde geändert. Bitte erneut öffnen.");
+      const next=slots.change(item,index,value,new Date().toISOString());
+      if(next!==this.rows){
+        this.saveImages(next);
+        this.render(index,loaded);
+      }
     }
   }
   root.Pin2MapNoteImages=NoteImages;

@@ -70,7 +70,10 @@
    const labels={pin:"Pin Notizen",area:"Flächen Notizen",lake:"See Notizen",river:"Fluss Notizen",track:"Track-Notizen"};
    legend.textContent=labels[type]||"Notizen";
   }
-  static bindNoteLaunch({textarea,editor,getName,getNote,getFallbackTitle=()=>"Pin Notizen",getNoteLinks=()=>[],closeTransient=()=>{},matchMedia}){
+  static bindNoteLaunch({textarea,editor,getName,getNote,getObject,saveImages,getFallbackTitle=()=>"Pin Notizen",getNoteLinks=()=>[],closeTransient=()=>{},matchMedia}){
+   if(getObject&&root.Pin2MapNoteImageSlots&&root.Pin2MapNoteImages){
+    editor.gallery=new root.Pin2MapNoteImages({editor,textarea,getObject,saveImages,closeTransient});
+   }
    textarea.tabIndex=0;
    textarea.setAttribute("role","group");
    textarea.setAttribute("aria-label","Notiz-Anzeige. Editor öffnen mit Eingabe oder Leertaste.");
@@ -95,7 +98,7 @@
    textarea.addEventListener("pointerdown",event=>{
     clearTimeout(timer);press=null;
     const edge=textarea.getBoundingClientRect().left+textarea.clientWidth;
-    if(event.button===0&&event.isPrimary&&event.clientX<edge&&!event.target.closest?.("a,.note-image-slot"))
+    if(event.button===0&&event.isPrimary&&event.clientX<edge&&!event.target.closest?.("a"))
      press={type:event.pointerType,x:event.clientX,y:event.clientY,top:textarea.scrollTop,time:Date.now()};
    });
    textarea.addEventListener("pointermove",event=>{
@@ -108,14 +111,14 @@
     press=null;
     const touch=event.changedTouches[0];
     if(event.defaultPrevented||event.touches.length||event.changedTouches.length!==1||
-       event.target.closest?.("a,.note-image-slot")||selected()||!stationary(start,touch.clientX,touch.clientY))return;
+       event.target.closest?.("a")||selected()||!stationary(start,touch.clientX,touch.clientY))return;
     // Standalone iPad WebKit can omit the compatibility click on empty notes.
     event.preventDefault();
     open();
    },{passive:false});
    textarea.addEventListener("click",event=>{
     const start=press;press=null;
-    if(event.defaultPrevented||event.target.closest?.("a,.note-image-slot")||selected()||event.detail>1||
+    if(event.defaultPrevented||event.target.closest?.("a")||selected()||event.detail>1||
        !stationary(start,event.clientX,event.clientY))return;
     if(start.type==="mouse"&&String(getNote()??"").trim())timer=setTimeout(()=>{if(!selected()&&textarea.getClientRects().length)open();},260);
     else open();

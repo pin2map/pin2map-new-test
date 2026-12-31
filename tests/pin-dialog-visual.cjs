@@ -80,7 +80,7 @@ async function metrics(page){
         // Synthetic layout-only GPX association: no track file is opened or imported.
         project.pins.push({id:"visual-reference-pin",lat:48.7758,lng:9.1829,
           name:"Referenz-Pin",layerId:"private",note:"Kontrolle",
-          noteLinks:[{start:0,end:1,href:"obsidian://pin/referenz"}],gpxKey:"visual-only-gpx"});
+          noteLinks:[{start:0,end:1,href:"obsidian://pin/referenz"}],gpxKey:"visual-only-gpx",noteImages:[null,{href:"https://example.org/image",at:"2026-12-31T12:00:00.000Z"},null]});
         await store.saveProject(project);
       }finally{store.close();}
     });
@@ -186,10 +186,10 @@ async function metrics(page){
     await page.locator("#pinRoutingToolsButton").click();
     assert.ok(m.markerCount>=2,"Other pins remain rendered while dialog is open");
     const sectors=await page.locator(".pin-status-segments").evaluateAll(nodes=>
-      nodes.map(n=>["note","url","gpx"].map(t=>
-        n.querySelector(".pin-sector-"+t)?.getAttribute("fill"))));
-    assert.ok(sectors.some(colors=>colors.join(",")==="#d94f55,#2979d1,#8f989f"),
-      "A loaded test pin shows red note, blue URL, gray GPX inside its circle");
+      nodes.map(n=>["note","url","image"].map(t=>
+        getComputedStyle(n.querySelector(".pin-sector-"+t)).fill)));
+    assert.ok(sectors.some(colors=>colors.join("|")==="rgb(217, 79, 85)|rgb(41, 121, 209)|rgb(39, 131, 72)"),
+      "A loaded test pin shows red note, blue URL, green gallery inside its circle");
     assert.equal(await page.locator(".pin-status-column").count(),0,
       "Former external microbadges must be removed");
     const touchRects=await page.locator(".leaflet-marker-icon.pin-icon").evaluateAll(nodes=>

@@ -4,15 +4,15 @@ const fs=require("node:fs"),path=require("node:path");
 const marker=require("../ui/pin-marker-view.js");
 const read=name=>fs.readFileSync(path.join(__dirname,"..",name),"utf8");
 test("compact 30x40 pin retains three status sectors and a transparent 52x56 hitbox",()=>{
- const pin={id:"p",name:"Test",categoryId:"city",note:"Eine Notiz",noteLinks:[{start:0,end:4,href:"obsidian://note/a"}],gpxKey:"track"};
+ const pin={id:"p",name:"Test",categoryId:"city",note:"Eine Notiz",noteLinks:[{start:0,end:4,href:"obsidian://note/a"}],gpxKey:"track",noteImages:[null,null,{href:"https://example.org/a"}]};
  const look=marker.appearance({pin,color:"#2474b7",selected:true});
  assert.match(look.html,/pin-marker selected/);
  assert.match(look.html,/viewBox="0 0 30 40"/);
- for(const type of ["note","url","gpx"])assert.ok(look.html.includes("pin-sector-"+type));
+ for(const type of ["note","url","image"])assert.ok(look.html.includes("pin-sector-"+type));
  assert.match(look.html,/stroke="#fff"/);
  assert.match(look.html,/fill="#d94f55"/);
  assert.match(look.html,/fill="#2979d1"/);
- assert.match(look.html,/fill="#8f989f"/);
+ assert.ok(look.html.includes('fill="var(--p2m-transfer-green)"'));
  assert.ok(!look.html.includes("pin-status-column"));
  const css=read("styles.css");
  assert.match(css,/\.pin-marker\{[^}]*width:30px;height:40px/);
@@ -20,14 +20,14 @@ test("compact 30x40 pin retains three status sectors and a transparent 52x56 hit
  assert.doesNotMatch(css,/#map \.leaflet-marker-icon\.pin-icon\{[^}]*background:rgba\(255,224,0,\.55\)/);
  assert.match(read("map-adapter-leaflet.js"),/iconAnchor:\[0,47\]/);
 });
-test("note, link and GPX content maps to the corresponding sector colors",()=>{
- const fills={note:"#d94f55",url:"#2979d1",gpx:"#8f989f"};
+test("note, link and gallery content maps to the corresponding sector colors",()=>{
+ const fills={note:"#d94f55",url:"#2979d1",image:"var(--p2m-transfer-green)"};
  for(let mask=0;mask<8;mask++){
   if((mask&2)&&!(mask&1))continue; // A link always has visible note text.
   const pin={id:"p",note:mask&1?"Notiz":"",noteLinks:mask&2?[{start:0,end:5,href:"mailto:a@example.org"}]:[],
-   gpxKey:mask&4?"track":null};
+   noteImages:mask&4?[null,{href:"https://example.org/a"},null]:undefined};
   const flags=marker.statusFlags(pin);
-  assert.deepEqual(flags,{note:!!(mask&1),url:!!(mask&2),gpx:!!(mask&4)});
+  assert.deepEqual(flags,{note:!!(mask&1),url:!!(mask&2),image:!!(mask&4)});
   const html=marker.appearance({pin,color:"#333333"}).html;
   for(const [type,active] of Object.entries(flags)){
    const re=new RegExp('class="pin-sector-'+type+'"[^>]*fill="([^"]+)"');
@@ -38,13 +38,13 @@ test("note, link and GPX content maps to the corresponding sector colors",()=>{
   assert.ok(!html.includes("pin-status-badge"));
  }
 });
-test("a newly imported attached GPX route activates only the lower gray pin sector",()=>{
+test("a newly imported attached GPX route does not occupy the gallery sector",()=>{
  const pin={id:"p",name:"PV_Tour_4",note:"",url:"",
   gpxAttachment:{filename:"PV_Tour_4.gpx",chains:[[[48,9],[48.1,9.1]]]}};
  const flags=marker.statusFlags(pin);
- assert.deepEqual(flags,{note:false,url:false,gpx:true});
+ assert.deepEqual(flags,{note:false,url:false,image:false});
  const html=marker.appearance({pin,color:"#326cc2"}).html;
- assert.match(html,/class="pin-sector-gpx"[^>]*fill="#8f989f"/);
+ assert.match(html,/class="pin-sector-image"[^>]*fill="#e8edf2"/);
  assert.match(html,/class="pin-sector-note"[^>]*fill="#e8edf2"/);
  assert.match(html,/class="pin-sector-url"[^>]*fill="#e8edf2"/);
 });

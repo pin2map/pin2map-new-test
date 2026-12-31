@@ -472,7 +472,7 @@
     isPrivateLayerVisible:()=>layerById(PRIVATE_ID).visible,
     onRenderMarkers:()=>renderMarkers(),
   });
-  const projectTransfer=window.Pin2MapProjectTransfer;
+  const projectTransfer=window.Pin2MapProjectNoteTransfer||window.Pin2MapProjectTransfer;
   const fileDomain=window.Pin2MapProjectFileSync;
   const fileTransfer=window.Pin2MapProjectFileTransfer;
   const fileTracking=new fileTransfer.ProjectFileTracking(uid);
@@ -1451,6 +1451,7 @@
 
     pinEditorActions.bind();
     pinDetails.bind();
+    pinDetails.onNoteOwner=()=>noteEditor.gallery?.refresh();
     routePanel?.bind();
     pinNavigation.bind();
     noteEditor.bind();
@@ -1459,6 +1460,11 @@
       getName:()=>selectedPin()?.name||"",
       getNote:()=>selectedPin()?.note||"",
       getNoteLinks:()=>selectedPin()?.noteLinks,
+      getObject:selectedPin,
+      saveImages:noteImages=>{
+        const pin=selectedPin();
+        if(pin){window.Pin2MapNoteLinks.updateNote(pin,{noteImages});save();renderMarkers();}
+      },
       matchMedia:query=>window.matchMedia(query)
     });
     mapInteraction.bindPinMoveButtons();

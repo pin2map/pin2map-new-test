@@ -9,11 +9,11 @@
   function escapeHtml(value){
     return String(value).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   }
+  const images=root.Pin2MapNoteImageSlots||(typeof require==="function"?require("../domain/note-image-slots.js"):null);
   // Visual-only badges are derived from existing pin information.
   // No additional persistent marker state or schema is introduced.
   function statusFlags(pin){
-    const hasGpx=Boolean(pin.gpxAttachment?.chains?.length||pin.gpxKey||pin.gpxTrackId||pin.gpxFileId||pin.gpxRef);
-    return {...objectStatus.flags(pin),gpx:hasGpx};
+    return {...objectStatus.flags(pin),image:images?.occupied(pin)??false};
   }
   const VIEWPORT_RENDER_MINIMUM=100;
   const PIN_PATH="M15 38C10 30 2 21 2 15a13 13 0 0 1 26 0c0 6-8 15-13 23Z";
@@ -56,19 +56,19 @@
     if(routeRole)return routeAppearance({pin,selected,routeRole});
     const flags=statusFlags(pin);
     const safeColor=/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i.test(color)?color:"#3676c4";
-    // Three 120-degree sectors: top-left note, top-right URL, bottom GPX.
+    // Three 120-degree sectors: top-left note, top-right URL, bottom gallery.
     // Status is derived entirely from existing persisted pin fields.
     const palette=objectStatus.COLORS;
     const noteColor=flags.note?palette.note:palette.empty;
     const urlColor=flags.url?palette.url:palette.empty;
-    const gpxColor=flags.gpx?"#8f989f":"#e8edf2";
+    const imageColor=flags.image?"var(--p2m-transfer-green)":palette.empty;
     const html='<div class="pin-marker'+(selected?' selected':'')+'" style="color:'+safeColor+'">'
       +'<svg class="pin-marker-shape" viewBox="0 0 30 40" aria-hidden="true">'
       +'<path d="'+PIN_PATH+'" fill="currentColor" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>'
       +'<g class="pin-status-segments">'
       +'<path class="pin-sector-note" d="M15 14 8.1 18A8 8 0 0 1 15 6Z" fill="'+noteColor+'"/>'
       +'<path class="pin-sector-url" d="M15 14 15 6A8 8 0 0 1 21.9 18Z" fill="'+urlColor+'"/>'
-      +'<path class="pin-sector-gpx" d="M15 14 21.9 18A8 8 0 0 1 8.1 18Z" fill="'+gpxColor+'"/>'
+      +'<path class="pin-sector-image" d="M15 14 21.9 18A8 8 0 0 1 8.1 18Z" fill="'+imageColor+'"/>'
       +'<circle cx="15" cy="14" r="8" fill="none" stroke="#fff" stroke-width="1.1"/>'
       +'<path d="M15 14V6M15 14 8.1 18M15 14 21.9 18" stroke="#fff" stroke-width="1.05" stroke-linecap="round"/>'
       +'</g></svg></div>';

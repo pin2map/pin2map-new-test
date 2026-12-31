@@ -79,7 +79,7 @@
         if(this.open&&!editor.contains(event.target)&&!event.target.closest?.(".note-image-viewer"))this.close();
       });
       doc.addEventListener("keydown",event=>{
-        if(this.open&&!this.linkDialog?.open&&event.key==="Escape"){event.preventDefault();this.close();}
+        if(this.open&&!this.linkDialog?.open&&event.key==="Escape"&&!doc.querySelector?.(".note-image-viewer[open]")){event.preventDefault();this.close();}
       });
     }
     refreshToolbar(){
@@ -89,12 +89,12 @@
         if(kind!=="horizontal_rule")button.setAttribute("aria-pressed",String(this.surface.active(kind)));
       }
     }
-    editLink(range){
+    editLink(range,image=null){
       if(this.linkDialog?.open)return;
       const doc=this.document;
       const dialog=this.linkDialog=doc.createElement("dialog");
       dialog.className="note-link-dialog";
-      const titleText=range.href?"Hyperlink bearbeiten":"Hyperlink anlegen";
+      const titleText=image?(range.href?"Bildadresse bearbeiten":"Bild hinzufügen"):range.href?"Hyperlink bearbeiten":"Hyperlink anlegen";
       dialog.setAttribute("aria-label",titleText);
       const header=doc.createElement("header"),title=doc.createElement("h2");
       title.textContent=titleText;
@@ -113,24 +113,54 @@
         label.className="focus-field";
         legend.textContent=title;
         const input=controls[key]=doc.createElement("input");
-        input.value=value;input.required=true;input.setAttribute("aria-label",title);
+        input.value=value||"";input.required=!image||key==="href";
+        if(image)input.maxLength=key==="href"?8192:512;
+        input.setAttribute("aria-label",title);
         input.addEventListener("input",()=>input.setCustomValidity(""));
         label.append(legend,input);form.append(label);
       }
       controls.href.setAttribute("inputmode","url");
+      const errorText=image?doc.createElement("div"):null;
+      if(errorText){
+        errorText.setAttribute("role","alert");
+        errorText.hidden=true;
+        form.append(errorText);
+        form.addEventListener("input",()=>{errorText.hidden=true;});
+      }
       const save=(label,href)=>{dialog.close();this.surface.applyLink(range,label,href);};
       const footer=doc.createElement("footer");
       footer.className="note-link-dialog-actions";
-      if(range.href){
+      if(!image&&range.href){
         const remove=round("unlink","Verknüpfung entfernen","destructive");
         remove.addEventListener("click",()=>save(range.label,null));
         footer.append(remove);
       }
       footer.append(round("check","Bestätigen","confirm","submit"));
       form.append(footer);
-      form.addEventListener("submit",event=>{
+      form.addEventListener("submit",async event=>{
         event.preventDefault();
         const label=controls.label.value;
+        if(image){
+          const submit=footer.querySelector('[type="submit"]');
+          if(submit.disabled)return;
+          submit.disabled=true;
+          controls.label.readOnly=controls.href.readOnly=true;
+          try{
+            const data=await this.gallery.prepare(controls.href.value,label,range);
+            if(!dialog.open)return;
+            image.save(data);
+            dialog.close();
+          }catch(error){
+            if(dialog.open){
+              controls.href.readOnly=controls.label.readOnly=false;
+              errorText.textContent=error.message;
+              errorText.hidden=false;
+              controls.href.focus();
+              submit.disabled=false;
+            }
+          }
+          return;
+        }
         if(!label.trim()){
           controls.label.setCustomValidity("Bitte einen Anzeigetext eingeben.");
           controls.label.reportValidity();return;
@@ -155,8 +185,16 @@
         if(pressedBackdrop&&hitBackdrop(event))dialog.close();
         pressedBackdrop=false;
       });
-      dialog.addEventListener("close",()=>{dialog.remove();this.linkDialog=null;},{once:true});
-      dialog.append(header,form);this.el("pinMobileNoteEditor").append(dialog);
+      dialog.addEventListener("close",()=>{
+        dialog.remove();
+        if(this.linkDialog===dialog)this.linkDialog=null;
+        if(image?.viewer.open)image.returnFocus().focus({preventScroll:true});
+      },{once:true});
+      dialog.append(header,form);
+      if(image){
+        dialog.addEventListener("keydown",event=>event.stopPropagation());
+        image.viewer.append(dialog);
+      }else this.el("pinMobileNoteEditor").append(dialog);
       controls.href.autofocus=true;dialog.showModal();
     }
     layoutViewport(bounds){
@@ -188,6 +226,7 @@
       editor.classList.remove("hidden");
       this.document.body.classList.add("pin-note-editor-open");
       this.open=true;
+      this.gallery?.refresh();
       this.makeSurface().setContent(note,noteLinks);
       this.note=note;this.noteLinks=noteLinks;
       this.el("pinNoteEditorText").scrollTop=0;
@@ -203,6 +242,7 @@
       if(!this.open)return;
       this.linkDialog?.close();
       this.open=false;
+      this.gallery?.hide();
       this.finishViewport?.();this.finishViewport=null;
       this.viewportHeight=null;
       this.el("pinNoteEditorText").blur();

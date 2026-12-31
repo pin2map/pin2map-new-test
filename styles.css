@@ -2050,7 +2050,6 @@ body.pin-open #app .pin-zoom-buttons{display:none!important}
 #geometryLayerMenu .pin-layer-filter-clear{display:flex;align-items:center;justify-content:center;flex:0 0 34px;width:34px;border:1px solid #dbe2eb;border-radius:50%;background:#f7f9fb;color:#778899}
 #geometryLayerMenu .pin-layer-filter-clear svg{width:20px;height:20px}
 #geometryLayerMenu .pin-layer-filter-empty{margin:6px;padding:8px;color:#61748a}
-#geometryMobileNoteEditor #geometryNoteEditorText{box-sizing:border-box;flex:1;min-height:70px;width:100%;padding:12px;border:1px solid #c7cfd9;border-radius:11px;resize:none;overflow-y:auto;font:400 16px/1.4 system-ui}
 
 /* The destructive area action uses the same region asset as search, visibly crossed out. */
 #app .geometry-editor .geometry-remove{position:relative}
@@ -2515,6 +2514,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
 
 
 /* Center the file actions with one map-control diameter of space between them. */
+:root{--p2m-transfer-green:#278348}
 #app .transfer-map-button.p2m-icon-control{
   position:absolute;
   left:calc(50% + var(--p2m-transfer-offset) * var(--p2m-map-circle-size));right:auto;
@@ -2522,7 +2522,7 @@ body:not(.pin-open) #app #settingsPanel.panel:not(.hidden){
   display:grid;place-items:center;
   width:var(--p2m-map-circle-size,44px);height:var(--p2m-map-circle-size,44px);
   border-radius:50%;border:1px solid #9badbe;
-  --p2m-map-control-bg:#278348;
+  --p2m-map-control-bg:var(--p2m-transfer-green);
   --p2m-map-control-pressed:#216e3d;
   --p2m-map-control-border:#216e3d;
   --p2m-map-control-ink:#fff;
@@ -3802,7 +3802,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,.project-tag-chip,.layer-palette-dot,
- .note-format-toolbar > button,.note-image-open,.temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
+ .note-format-toolbar > button,.note-image-thumbnail,.note-image-status,.temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
 #app .dialog-button:not(.dialog-confirm){
  box-sizing:border-box;
@@ -4508,31 +4508,81 @@ button:focus-visible{--control-focus-ink:currentColor}
  position:sticky;top:0;z-index:2;background:#fff;
 }
 
-/* Shared note image presentation. ProseMirror owns the original link ranges. */
-.note-image-slot{display:inline-block;width:1px;height:1px;vertical-align:middle}
-.note-image-slot.has-image{width:auto;height:auto;max-width:100%;vertical-align:middle}
-.note-image-source{display:none}
-.note-image-open{
-  display:block;max-width:100%;padding:0;border:0;background:none;color:inherit;
-  line-height:0;cursor:zoom-in;
+/* Use the space above the text up to the preceding control. The legend,
+   the fieldset and the 145px text surface keep their native dimensions. */
+.object-editor-notes{
+ --note-status-height:36px;--note-inset:5px;--note-bar-offset:5px;
 }
-.note-image-open img{
-  display:block;width:auto;height:auto;max-width:min(100%,480px);max-height:300px;object-fit:contain;
+.pin-detail-region.object-editor-notes{
+ --note-status-height:38px;--note-inset:4px;--note-bar-offset:3.5px;
 }
-@media (max-width:700px), (pointer:coarse) and (max-height:500px){
-  .note-image-open img{max-width:100%;max-height:240px}
+.pin-gpx-actions:not(.hidden) + .object-editor-notes{--note-status-height:28px}
+.note-image-indicators:not([hidden]){
+ display:flex;position:absolute;right:4px;top:var(--note-inset);transform:translateY(-100%);
 }
+.object-editor-notes .note-image-indicators button.note-image-status{
+ display:grid;place-items:end center;box-sizing:border-box;width:44px;height:var(--note-status-height);
+ border:0;border-radius:0;background:transparent;padding:0 0 var(--note-bar-offset);box-shadow:none;
+}
+.note-image-status > span{
+ width:32px;height:13px;border-radius:4px;box-sizing:border-box;
+ border:1px solid #9badbe;background:#e8edf2;
+}
+.note-image-status.is-filled > span{background:var(--p2m-transfer-green);border-color:#216e3d}
+.note-image-status:focus-visible > span{outline:2px solid #1764bf;outline-offset:1px}
+.object-editor-notes:is(.pin-routing-start,.pin-routing-target) .note-image-indicators{display:none}
+/* The image strip and toolbar are siblings of the scrolling text. */
+.note-image-strip{
+ display:flex;justify-content:center;align-items:center;gap:10px;flex:none;
+ --thumbnail-edge:56px;
+}
+@media(min-width:701px) and (min-height:501px){
+ .note-image-strip{--thumbnail-edge:64px}
+}
+.note-image-strip .note-image-thumbnail{
+ display:grid;place-items:center;box-sizing:border-box;width:var(--thumbnail-edge);height:var(--thumbnail-edge);
+ border:1px dashed #92a2b2;background:#e8edf2;color:#53687d;overflow:hidden;padding:0;
+}
+.note-image-thumbnail.is-filled{border-style:solid}
+.note-image-thumbnail img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain}
+.note-image-thumbnail svg,.gallery-add svg{width:21px;height:21px}
+.note-image-thumbnail[data-image-state="error"]::after{content:"!";font-weight:700}
 .note-image-viewer{
-  position:fixed;inset:0 auto auto 0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
-  padding:0;border:0;border-radius:0;background:#000;overflow:hidden;color:#fff;
+ position:fixed;inset:0 auto auto 0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;
+ padding:0;border:0;border-radius:0;background:#000;overflow:hidden;color:#fff;box-sizing:border-box;
+ --gallery-left:calc(10px + env(safe-area-inset-left,0px));
+ --gallery-right:calc(10px + env(safe-area-inset-right,0px));
+ --gallery-top:calc(10px + env(safe-area-inset-top,0px));
+ --gallery-bottom:calc(10px + env(safe-area-inset-bottom,0px));
 }
 .note-image-viewer::backdrop{background:#000}
 .note-image-viewer-stage{
-  display:grid;place-items:center;position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;
+ display:grid;place-items:center;position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;
 }
 .note-image-viewer-stage img{
-  display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;transform-origin:center;
+ display:block;position:absolute;max-width:none;max-height:none;object-fit:contain;pointer-events:none;transform-origin:center;
 }
-.note-image-viewer>.p2m-icon-control{
-  position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));
+.note-image-viewer>.gallery-control,.note-image-viewer .gallery-index,.note-image-viewer .gallery-actions{
+ position:absolute;z-index:1;
 }
+.note-image-viewer>.gallery-control{
+ --p2m-button-bg:#252a30e6;--p2m-button-border:#8c99a6;--p2m-button-ink:#fff;
+ top:50%;transform:translateY(-50%);
+}
+.note-image-viewer>.gallery-close{top:var(--gallery-top);right:var(--gallery-right);transform:none}
+.note-image-viewer>.gallery-back{left:var(--gallery-left)}
+.note-image-viewer>.gallery-next{right:var(--gallery-right)}
+.gallery-index{
+ top:var(--gallery-top);left:var(--gallery-left);border-radius:8px;
+ padding:8px 12px;background:#000b;color:#fff;font-size:16px;font-weight:700;
+}
+.gallery-actions{
+ bottom:var(--gallery-bottom);left:var(--gallery-left);right:var(--gallery-right);
+ display:flex;align-items:center;justify-content:center;gap:12px;pointer-events:none;
+}
+.gallery-actions button{pointer-events:auto}
+.gallery-actions .gallery-add:not([hidden]){display:flex;align-items:center;gap:8px}
+.gallery-error{display:grid;justify-items:center;gap:10px;max-width:calc(100% - 130px);overflow-wrap:anywhere;text-align:center}
+.gallery-error p{margin:0}
+.gallery-error a{color:#a7d6ff}
+.gallery-empty{color:#c1ced9}

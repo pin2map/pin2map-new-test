@@ -12,6 +12,7 @@
   const NS="http://www.w3.org/2000/svg";
   // Node tuples follow Lucide's SVG icon-node representation.
   const SHAPES=Object.freeze({
+    "image-plus": [["path",{"d":"M16 5h6M19 2v6M21 11v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8"}],["circle",{"cx":"8.5","cy":"8.5","r":"1.5"}],["path",{"d":"m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"}]],
     "lock-keyhole": [["rect",{"width":"18","height":"11","x":"3","y":"11","rx":"2"}],["path",{"d":"M7 11V7a5 5 0 0 1 10 0v4M12 16v2"}]],
     "bold": [["path",{"d":"M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"}]],
     "code": [["polyline",{"points":"16 18 22 12 16 6"}],["polyline",{"points":"8 6 2 12 8 18"}]],

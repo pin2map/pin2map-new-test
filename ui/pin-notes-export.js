@@ -1,5 +1,6 @@
 "use strict";
 (function(root){
+  const images=root.Pin2MapNoteImageSlots||(typeof require==="function"?require("../domain/note-image-slots.js"):null);
   const dateFormat=new Intl.DateTimeFormat("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
   const timeFormat=new Intl.DateTimeFormat("de-DE",{hour:"2-digit",minute:"2-digit"});
   function formatCreatedAt(value){
@@ -131,7 +132,7 @@
         fragment.append(form);
         this.rows.set(field,{
           id:item.id,type,form,heading:heading.textContent,coords:coords.textContent,
-          created:created.textContent,note:field.value
+          created:created.textContent,note:field.value,noteImages:item.noteImages
         });
       }
       this.list.replaceChildren(fragment);
@@ -172,25 +173,25 @@
     updateEmptyFilter(){
       this.emptyToggle.textContent=this.hideEmpty?"Leere einblenden":"Leere ausblenden";
       this.emptyToggle.setAttribute("aria-pressed",String(this.hideEmpty));
-      for(const [field,{form}] of this.rows)form.hidden=this.hideEmpty&&!field.value.trim();
+      for(const [field,row] of this.rows)row.form.hidden=this.hideEmpty&&!field.value.trim()&&!images?.occupied(row);
     }
     commit(field){
       const row=this.rows?.get(field);
       if(!row||field.value===row.note.replace(/\r\n?/g,"\n"))return;
       this.updateNote(row.type,row.id,field.value);
       row.note=field.value;
-      row.form.hidden=this.hideEmpty&&!row.note.trim();
+      row.form.hidden=this.hideEmpty&&!row.note.trim()&&!images?.occupied(row);
     }
     commitActive(){this.commit(this.document.activeElement);}
     text(markdown=false){
       const blocks=[];
-      for(const {form,heading,coords,created,note} of this.rows.values()){
+      for(const {form,heading,coords,created,note,noteImages} of this.rows.values()){
         if(form.hidden)continue;
         const title=markdown?"---\n#### "+heading:heading;
         const header=[title,coords,created].filter(Boolean).join("\n");
         if(markdown){
           const lines=note?note.split(/\r\n?|\n/).length:0;
-          blocks.push(header+"\n<!-- pin2map-note-lines:"+lines+" -->"+(lines?"\n"+note:""));
+          blocks.push(header+"\n<!-- pin2map-note-lines:"+lines+" -->"+(lines?"\n"+note:"")+(images?.trailer({noteImages})||""));
         }else blocks.push(header+(note.trim()?"\n"+note:""));
       }
       const content=blocks.join("\n\n");

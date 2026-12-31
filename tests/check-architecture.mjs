@@ -117,6 +117,10 @@ assert.doesNotMatch(app,/function confirmBulkDeletion\(id\)\{\s*const result=lay
 assert.match(app,/Pin2MapLayerView/,"App must use layer presentation");
 assert.match(app,/pinEditorView\.render/,"Pin editor must render through its view");
 const html=source("index.html");
+for(const asset of ["domain/note-image-slots.js","application/project-note-transfer.js"]){
+  assert.ok(html.includes('src="./'+asset+'"')&&source("sw.js").includes('"./'+asset+'"'));
+}
+assert.doesNotMatch(source("ui/note-rich-text.js"),/Pin2MapNoteImage|note-image-slot/);
 const domain=html.indexOf('src="./domain/project-model.js"');
 const pinFilter=html.indexOf('src="./domain/pin-filter.js"');
 const pinOperations=html.indexOf('src="./application/pin-operations.js"');

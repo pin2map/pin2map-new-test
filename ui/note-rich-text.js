@@ -107,7 +107,6 @@
       Object.assign(this,{field,editable,onChange,onSelection,onLinkEdit});
       this.doc=field.ownerDocument;
       this.pasteCount=0;
-      this.images=root.Pin2MapNoteImages?new root.Pin2MapNoteImages(this):null;
       this.statePlugins=[
         pm.history(),
         pm.keymap({
@@ -127,11 +126,6 @@
       ];
       this.view=new pm.EditorView({mount:field},{
         state:this.makeState("",[]),editable,
-        decorations:state=>{
-          if(!this.images)return null;
-          const {automatic,marked}=noteLinks(state.doc);
-          return this.images.decorations(state,[...marked,...automatic]);
-        },
         dispatchTransaction:tr=>this.apply(tr),
         handleTextInput:(view,from,to,text,nativeChange)=>dateShortcuts&&
           (this.typeDateShortcut(view,from,to,text)||this.typeMarkdown(view,from,to,text,nativeChange)),

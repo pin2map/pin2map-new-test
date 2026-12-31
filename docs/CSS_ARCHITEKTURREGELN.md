@@ -183,3 +183,9 @@ Die Auswahl beim Zusammenführen von Ebenen hält die fokussierte Checkbox im DO
 `ui/dialog-viewport.js` liest einmal pro Viewport-Ereignis Lage und Größe des sichtbaren Rechtecks. CSS verwendet dessen Einrückungen zusammen mit den Safe Areas für native modale Dialoge. Verankerte Panels beziehen das Rechteck über denselben Eigentümer und halten ihre fachlichen Anker, Kopfzeilen und inneren Scrollbereiche. Die Subskription eines geöffneten Dialogs endet beim Schließen. Der stabile Kartenrahmen behält seine eigenständige Aufgabe und folgt der Softwaretastatur nicht.
 
 Das abgerundete Eingabefeld für die allgemeine Schlagwortverwaltung mit Stiftsymbol ist eine `.focus-field`. Es erhält die gemeinsame 1-px-Innenkontur auf der sichtbaren Gesamtfläche. Tab-Fokus auf getrennten Schaltflächen bleibt bei der 2-px-Aktionskontur.
+
+## v547 · NB02 · Drei feste Bildplätze
+
+Nutzerentscheidung zur vorhandenen Geometrie vom 31.12.2026. Dialoghöhe und 145 CSS-Pixel hohe Textfläche sind fest. Die drei 32 × 13 Pixel großen Balken stehen rechts in der vorhandenen Legende. Jeder Platz erhält 44 Pixel Breite. Die Höhe der transparenten Trefferfläche beträgt beim Pin 38 Pixel, mit GPX-Aktionen 28 Pixel und in allen vier Geometriedialogen 36 Pixel. Das ersetzt hier das ursprüngliche 44 × 44-Ziel. Die rechteckigen Trefferflächen enden vor dem Text und überdecken keine anderen Aktionen. Grün folgt `--p2m-transfer-green` (#278348), leer dem bisherigen Sektor-Grau (#e8edf2).
+
+Die gemeinsame Leiste bleibt zwischen Kopfzeile und Textfeld. Sie enthält drei zentrierte, unverzerrte Vorschaubilder im Abstand von 10 Pixeln. Das Sichtmaß beträgt mobil 56 × 56 und auf Tablet und Desktop 64 × 64 Pixel. Nur der Text scrollt. Kopfzeile, untere Toolbar und ihre Prioritäten bleiben bestehen. Die gemeinsame Textfeldregel erlaubt bei sichtbarer Tastatur weniger als 70 Pixel Höhe. Im 220-Pixel-Prüfprofil sind 60 Pixel für den Text und 4 Pixel unter der Toolbar verfügbar.

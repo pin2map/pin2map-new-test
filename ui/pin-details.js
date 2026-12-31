@@ -17,6 +17,7 @@
    if(!pin){this.pinId=null;this.el("pinGpxActions")?.classList.add("hidden");return;}
    if(this.pinId!==pin.id){
     this.pinId=pin.id;
+    this.onNoteOwner?.();
     this.setRouting(null);
    }
    this.renderNote(pin);

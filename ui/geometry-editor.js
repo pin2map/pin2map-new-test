@@ -264,6 +264,7 @@
         this.noteEditor.bind();
         this.core.bindNoteLaunch({
           textarea:this.notesInput,editor:this.noteEditor,
+          getObject:()=>this.model,saveImages:noteImages=>this.update({noteImages}),
           getName:()=>this.model?.name||"",getFallbackTitle:()=>this.notesLegend.textContent,getNote:()=>this.inlineNotes.note,getNoteLinks:()=>this.model?.noteLinks,
           closeTransient:()=>this.dismissPopup(),
           matchMedia:query=>this.doc.defaultView?.matchMedia?.(query)
@@ -325,6 +326,7 @@
       this.layerButton.setAttribute("aria-label","Ebene: "+(this.layers.find(l=>l.id===item.layerId)?.name||"Privat"));
       this.nameInput.value=item.name||"";
       this.inlineNotes.setContent(item.note,item.noteLinks);
+      this.noteEditor?.gallery?.refresh();
       const noteType=kind==="track"?"Track-Notizen":this.notesLegend.textContent;
       this.noteNodes.pinMobileNoteEditor.setAttribute("aria-label",noteType);
       this.noteNodes.pinNoteEditorText.setAttribute("aria-label",noteType+" bearbeiten");

@@ -80,6 +80,10 @@
   }
 
   function updateNote(object,patch){
+    if(Object.hasOwn(patch,"noteImages")){
+      const images=root.Pin2MapNoteImageSlots||require("./note-image-slots.js");
+      object.noteImages=images.validate(patch.noteImages).slice();
+    }
     if(!Object.hasOwn(patch,"note"))return;
     const note=String(patch.note??"");
     const previous=String(object.note??"");

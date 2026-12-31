@@ -57,7 +57,7 @@
     if(item.trackSamples)track.trackSamples=structuredClone(item.trackSamples);
     if(item.trackElevationLine)track.trackElevationLine={...item.trackElevationLine};
     if(item.tagIds?.length)track.tagIds=[...item.tagIds];
-    if(item.noteLinks)notes.updateNote(track,item);
+    if(item.noteLinks||item.noteImages)notes.updateNote(track,item);
     return track;
   }
   function createRiver(state,{id,name,chains,note="",color=null,createdAt=""},privateLayerId="private"){
@@ -76,6 +76,7 @@
     const collection=type==="river"?state.rivers:state.areas;
     const item=collection.find(x=>x.id===id);
     if(!item)return null;
+    if(Object.hasOwn(patch,"noteImages")&&!Object.hasOwn(patch,"note"))notes.updateNote(item,patch);
     for(const key of ["name","note","layerId","color"]){
       if(Object.hasOwn(patch,key)){
         if(key==="layerId"&&!state.layers.some(l=>l.id===patch.layerId))throw new Error("Unknown layer");

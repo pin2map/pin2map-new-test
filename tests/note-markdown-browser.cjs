@@ -388,23 +388,34 @@ async function verify(browser,engine,width,height){
   });
   await launch();
   if(width>=1000){await dateShortcuts(page,field);await desktopCommands(page,field,panel);}
-  if(width===390){
+  if(width===390||width===320){
+   const strip=panel.locator(".note-image-strip");
+   const before=await strip.boundingBox();
    await field.fill(Array.from({length:40},(_,i)=>"Lange Notiz "+i).join("\n"));
    await field.press("Control+End");
    await field.evaluate(el=>{el.scrollTop=el.scrollHeight;});
    await take(page,engine,width,"05-gescrollt");
+   assert.deepEqual(await strip.boundingBox(),before);
    const panelHeight=await panel.evaluate(el=>el.getBoundingClientRect().height);
-   await page.evaluate(()=>{
+   const visible=width===320?220:280;
+   await page.evaluate(value=>{
     const viewport=visualViewport;
-    Object.defineProperty(viewport,"height",{configurable:true,value:280});
+    Object.defineProperty(viewport,"height",{configurable:true,value});
     viewport.dispatchEvent(new Event("resize"));
-   });
+   },visible);
    assert.ok(await panel.evaluate(node=>node.classList.contains("is-keyboard-visible")),JSON.stringify(await page.evaluate(()=>({
     actual:visualViewport.height,height:innerHeight,desktop:window.noteFixture.editor.noteEditor.desktop,
     outer:window.noteFixture.editor.noteNodes.pinMobileNoteEditor.style.height
    }))));
    const box=await panel.locator(".note-format-toolbar").boundingBox();
-   assert.ok(box.y+box.height<=280&&panelHeight>280);
+   const previews=await strip.boundingBox(),text=await field.boundingBox();
+   const title=await panel.locator(".pin-note-editor-header").boundingBox();
+   assert.ok(box.y+box.height<=visible&&panelHeight>visible);
+   assert.ok(title.y+title.height<=previews.y&&previews.y+previews.height<=text.y);
+   assert.ok(text.y+text.height<=box.y&&text.height>=44);
+   assert.equal(previews.height,56);
+   assert.ok(await field.evaluate(el=>el.scrollTop>0));
+   console.log(engine,width,"keyboard viewport",visible,JSON.stringify({title,previews,text,box}));
    await take(page,engine,width,"06-simulierte-Tastatur");
   }
   await panel.getByRole("button",{name:"Speichern und schließen",exact:true}).click();

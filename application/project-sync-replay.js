@@ -3,8 +3,9 @@
 (function(root) {
   const commonJS = typeof module !== "undefined" && module.exports;
   const { collections, legacyChanges, equal } = commonJS ? require("../domain/project-change-journal.js") : root.Pin2MapProjectChangeJournal;
-  const { safeProject } = commonJS ? require("./project-transfer.js") : root.Pin2MapProjectTransfer;
+  const { safeProject } = commonJS ? require("./project-note-transfer.js") : root.Pin2MapProjectNoteTransfer || root.Pin2MapProjectTransfer;
   const { prepareAttachment, restorePin } = commonJS ? require("./sync-pilot-gpx.js") : root.Pin2MapSyncPilotGpx;
+  const images = commonJS ? require("../domain/note-image-slots.js") : root.Pin2MapNoteImageSlots;
   const ordered = new Set(["layers", "favorites"]);
   const operationKey = ({ collection, type, id }) => JSON.stringify([collection, type === "order" ? null : id]);
   const validId = id => typeof id === "string" && id.length > 0 && id.length <= 256;
@@ -205,6 +206,20 @@
           const items = new Map(server[collection].map(item => [item.id, item]));
           for (const { id, value } of reviewedOperations) items.set(id, value);
           project[collection] = [...items.values()];
+        }
+        // Respect the existing reviewed conflict choice for competing text.
+        // If only one side touched non-image fields it is the sole text author.
+        if (!serverDeleted && choice !== "merge") {
+          const { collection, id, value: local } = entry;
+          const remote = server[collection].find(item => item.id === id);
+          const original = base.baseProject[collection].find(item => item.id === id);
+          if (remote && (local.noteImages || remote.noteImages)) {
+            const nonImageFields = ({ tagIds, noteImages, ...fields }) => fields;
+            const unchanged = item => original && equal(nonImageFields(item), nonImageFields(original));
+            const chosen = unchanged(local) ? remote : unchanged(remote) ? local : choice === "local" ? local : remote;
+            const combined = { ...chosen, noteImages: images.merge(local, remote) };
+            project[collection] = project[collection].map(item => item.id === id ? combined : item);
+          }
         }
         validateActiveRoute(project);
         const checked = restoreLocalTags(safeProject(project), current);

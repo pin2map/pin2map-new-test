@@ -59,18 +59,40 @@ async function initialize(page,url){
   await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
   await page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated",null,{timeout:35000});
 }
-async function fixture(page,note){
-  await page.evaluate(note=>{
+// The link text remains a normal note. Only explicit, separate slot records
+// feed the image fixtures. A group of more than three uses independent owners.
+async function fixture(page,note,refs){
+  await page.evaluate(({note,refs})=>{
     const holder=document.body.appendChild(document.createElement("section"));
-    holder.style.cssText="position:fixed;inset:30px 14px;z-index:5000;background:white;overflow:hidden;padding:0;";
+    holder.style.cssText="position:fixed;inset:30px 14px;z-index:5000;background:white;overflow:auto;padding:0;";
     const field=holder.appendChild(document.createElement("div"));
-    field.className="note-link-field";field.id="nb01-test-note";
-    field.style.cssText="height:100%;overflow:auto;";
+    field.className="note-link-field";holder.id="nb01-test-note";
     window.fixtureChanges=0;
     window.fixture=new window.Pin2MapNoteRichText(field,{onChange:()=>window.fixtureChanges++});
     fixture.setContent(note,[]);
-  },note);
-  return page.locator("#nb01-test-note");
+    const galleries=[];
+    for(let i=0;i<refs.length;i+=3){
+      const region=holder.appendChild(document.createElement("fieldset"));
+      const target=region.appendChild(document.createElement("div"));
+      region.style.cssText="border:none;min-width:0;padding:0;margin:6px";
+      const item={id:"test-"+i,noteImages:[null,null,null]};
+      refs.slice(i,i+3).forEach(([label,href],j)=>item.noteImages[j]={label,href,at:new Date().toISOString()});
+      const editor={open:true,el:()=>target};
+      const images=new Pin2MapNoteImages({editor,textarea:target,getObject:()=>item,closeTransient:()=>{}});
+      images.status.hidden=true;
+      galleries.push(images);
+    }
+    window.clearFixture=()=>{
+      galleries.forEach(view=>view.hide());
+      fixture.view.destroy();holder.remove();
+    };
+  },{note,refs});
+  const container=page.locator("#nb01-test-note");
+  assert.equal(await container.locator(".note-link-field img,.note-image-slot").count(),0);
+  return container;
+}
+function thumbnail(parent,label){
+  return parent.locator(".note-image-thumbnail").filter({has:parent.page().getByRole("img",{name:label,exact:true})});
 }
 const catalog=page=>page.evaluate(async()=>{
   const scope=(await navigator.serviceWorker.getRegistration()).scope;
@@ -84,14 +106,174 @@ async function waited(action,description){
   }
   throw Error(description);
 }
-async function objectNotes(page,engine,width,url){
-  for(const kind of width===390?["pin"]:["pin","area","lake","river","track"]){
-    await page.evaluate(async({kind,url})=>{
+async function checkLegend(compact,hitHeight){
+  const values=await compact.evaluate(el=>{
+    const group=el.closest("fieldset"),legend=group.querySelector("legend").getBoundingClientRect();
+    const text=el.getBoundingClientRect();
+    const previous=document.querySelector(el.id==="pinNotes"?
+      "#pinGpxActions:not(.hidden) #pinGpxExport":"#geometryTagField")||document.querySelector("#pinTagField");
+    const green=getComputedStyle(document.querySelector(".transfer-map-button")).backgroundColor;
+    return Array.from(group.querySelectorAll(".note-image-status"),(button,i)=>{
+      const box=button.getBoundingClientRect(),bar=button.firstElementChild;
+      const rect=bar.getBoundingClientRect();
+      const hit=[1,box.width/2,box.width-1].every(x=>[1,box.height/2,box.height-1].every(y=>
+        button.contains(document.elementFromPoint(box.x+x,box.y+y))));
+      const full=button.classList.contains("is-filled");
+      const color=getComputedStyle(bar).backgroundColor;
+      return [box.width,box.height,rect.width,rect.height,text.height,
+        hit,box.y>=previous.getBoundingClientRect().bottom-.01,box.bottom<=text.y+.01,
+        box.x>=legend.right,Math.abs(rect.y+rect.height/2-legend.y-legend.height/2)<=1.1,
+        color===(full?green:"rgb(232, 237, 242)"),
+        button.getAttribute("aria-label").startsWith("Bildplatz "+(i+1)+", "+(full?"belegt":"leer"))];
+    });
+  });
+  assert.equal(values.length,3);
+  for(const row of values)assert.deepEqual(row,[44,hitHeight,32,13,145,true,true,true,true,true,true,true]);
+}
+async function manageGallery(page,id,url,compact,panel,record,pin,width){
+  const badges=compact.locator("xpath=ancestor::fieldset[1]").locator(".note-image-status");
+  const flags=async()=>badges.evaluateAll(els=>els.map(el=>el.classList.contains("is-filled")));
+  const color=async full=>{
+    if(!pin)return;
+    const green=await page.locator(".transfer-map-button").first().evaluate(n=>getComputedStyle(n).backgroundColor);
+    assert.equal(green,"rgb(39, 131, 72)");
+    const sector=page.locator(".pin-sector-image").first();
+    assert.equal(await sector.evaluate(n=>getComputedStyle(n).fill),full?green:"rgb(232, 237, 242)");
+  };
+  const old=await record(),gallery=page.locator(".note-image-viewer");
+  const at=async index=>{
+    await gallery.waitFor();
+    assert.equal(await gallery.locator(".gallery-index").innerText(),index+"/3");
+  };
+  const cancel=async()=>{
+    await page.keyboard.press("Escape");
+    await form.waitFor({state:"detached"});
+    assert.equal(await gallery.isVisible(),true);
+  };
+  const close=async()=>{
+    await page.keyboard.press("Escape");
+    await gallery.waitFor({state:"detached"});
+  };
+  const form=gallery.locator(".note-link-dialog");
+  const enter=async (href,label,fail=false)=>{
+    await form.getByLabel("Internetadresse").fill(href);
+    await form.getByLabel("Anzeigetext").fill(label);
+    const submit=form.getByRole("button",{name:"Bestätigen",exact:true});
+    await submit.click();
+    if(fail){
+      await waited(()=>submit.isEnabled(),"retry unavailable");
+      assert.ok(await form.isVisible());
+      await form.getByRole("alert").waitFor();
+      return;
+    }
+    await form.waitFor({state:"detached"});
+    await gallery.locator("img").waitFor();
+  };
+  const remove=async()=>{
+    await gallery.getByRole("button",{name:"Bild entfernen"}).click();
+    await form.getByRole("button",{name:"Entfernen bestätigen"}).click();
+    await form.waitFor({state:"detached"});
+    await gallery.locator(".gallery-empty").waitFor();
+  };
+  const add=()=>gallery.locator(".gallery-add").click();
+  const edit=()=>gallery.getByRole("button",{name:"Bildadresse bearbeiten"}).click();
+  const base=url.slice(0,url.lastIndexOf("/")+1),hits=()=>counts.get(new URL(url).pathname)||0;
+  assert.deepEqual(await flags(),[false,false,false]);await color(false);
+  await checkLegend(compact,pin?28:36);
+  assert.equal(hits(),0);
+  await screenshot(page,id+"-empty");
+  if(width<1000)await badges.nth(1).tap();else await badges.nth(1).press("Enter");
+  await at(2);await screenshot(page,id+"-blank");
+  const stage=gallery.locator(".note-image-viewer-stage");
+  const box=await stage.boundingBox();
+  await page.mouse.move(box.width*.7,box.height*.4);await page.mouse.down();
+  await page.mouse.move(box.width*.3,box.height*.4,{steps:5});await page.mouse.up();
+  await at(3);
+  await page.keyboard.press("ArrowLeft");await at(2);
+  await add();await screenshot(page,id+"-address");
+  await enter("http://invalid.example/image","Fehler",true);await cancel();
+  assert.deepEqual(await record(),old);
+  await add();await enter(url,"Zwei");
+  assert.deepEqual(await flags(),[false,true,false]);await color(true);
+  await edit();await enter(base+"corrupt","Kaputt",true);await cancel();
+  assert.equal(await gallery.locator("img").getAttribute("alt"),"Zwei");
+  await edit();await enter(base+"tall","Hochformat");
+  await page.keyboard.press("ArrowRight");await at(3);
+  await add();await enter(url,"Drei");
+  await gallery.locator(".gallery-next").click();await at(1);
+  await add();await enter(base+"tiny","");
+  assert.deepEqual(await flags(),[true,true,true]);await color(true);
+  await close();await checkLegend(compact,pin?28:36);
+  await screenshot(page,id+"-three");
+  await compact.press("Enter");await panel.waitFor();
+  const field=panel.locator(".note-link-field"),thumbs=panel.locator(".note-image-thumbnail");
+  await thumbs.nth(2).locator("img").waitFor();
+  await screenshot(page,id+"-editor-full");
+  await field.evaluate(el=>{
+    el.focus();getSelection().collapse(el.querySelector("p").firstChild,1);
+    window.thirdImage=el.parentNode.querySelectorAll(".note-image-thumbnail")[2].querySelector("img");
+  });
+  const first=hits();
+  const geometry=()=>thumbs.evaluateAll(buttons=>buttons.map(button=>{
+    const {x,y,width,height}=button.getBoundingClientRect();
+    return [x,y,width,height];
+  }));
+  const start=await geometry();
+  await field.evaluate(el=>{
+    window.rebuiltImages=0;
+    new MutationObserver(list=>{window.rebuiltImages+=list.length;})
+      .observe(el.parentNode.querySelector(".note-image-strip"),{subtree:true,childList:true});
+  });
+  await page.keyboard.type("abcde",{delay:75});
+  const state=()=>field.evaluate(el=>[el.innerText,getSelection().anchorOffset,el.scrollTop,document.activeElement===el]);
+  const draft=await state();
+  assert.equal(await page.evaluate(()=>window.rebuiltImages),0);
+  assert.deepEqual(await geometry(),start);
+  assert.equal(await field.locator("img").count(),0);
+  assert.equal(hits(),first);
+  assert.match(draft[0],/abcde/);
+  assert.equal(draft[3],true);
+  await thumbs.nth(1).click();await at(2);
+  await gallery.getByRole("button",{name:"Bild entfernen"}).click();await cancel();
+  await remove();await close();
+  assert.deepEqual(await state(),draft);
+  assert.deepEqual(await flags(),[true,false,true]);
+  assert.ok(await thumbs.nth(2).locator("img").evaluate(el=>el===window.thirdImage));
+  assert.equal(hits(),first);
+  await panel.getByRole("button",{name:"Rückgängig",exact:true}).click();
+  assert.doesNotMatch((await state())[0],/abcde/);
+  await screenshot(page,id+"-editor-gap");
+  await panel.getByRole("button",{name:"Speichern und schließen"}).click();
+  await panel.waitFor({state:"hidden"});
+  await screenshot(page,id+"-gap");
+  await waited(async()=>(await record()).noteImages?.[2]?.label==="Drei"&&!(await record()).noteImages[1]?.href,"missing persisted gap");
+  const stored=await record();
+  assert.equal(stored.note,old.note);
+  assert.deepEqual(stored.noteLinks,old.noteLinks);
+  assert.equal(stored.noteImages[0].href,base+"tiny");
+  assert.equal(stored.noteImages[2].href,url);
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
+  await page.locator(pin?".pin-marker":".p2m-area-name-wrap .p2m-feature-marker").first().click();
+  assert.deepEqual(await flags(),[true,false,true]);
+  await badges.nth(0).click();await at(1);await remove();
+  await page.keyboard.press("ArrowLeft");await at(3);await remove();
+  await close();await color(false);
+  assert.deepEqual(await flags(),[false,false,false]);
+  assert.ok((await catalog(page)).some(row=>row.url===url));
+  console.log(id,"0→1→3→gap→0, validation, cancel, edit, selection, text undo, persistence, retained cache passed");
+}
+async function objectNotes(page,engine,width,url,management=null){
+  const kinds=management?[management]:width===390?["pin"]:["pin","area","lake","river","track"];
+  for(const kind of kinds){
+    await page.evaluate(async({kind,url,management})=>{
       const store=await Pin2MapIndexedDBProjectStore.open();
       const project=Pin2MapProjectModel.defaultProject();
       project.viewport={lat:49,lng:8,zoom:12};
       const item={id:"image-note",name:"Notizprobe "+kind,note:`Vorher [Kartenbild](${url}) danach`,
-        kind,lat:49,lng:8,layerId:"private"};
+        kind,lat:49,lng:8,layerId:"private",noteImages:[null,{href:url,label:"Kartenbild",at:"2026-12-31T12:00:00.000Z"},null]};
+      if(management)delete item.noteImages;
+      if(management&&kind==="pin")item.gpxKey="historical-test";
       if(kind==="pin")project.pins.push(item);
       else if(kind==="track"||kind==="river"){
         item.chains=[[[49,8],[49.004,8.005],[49.007,8.011],[49.015,8.021]]];
@@ -101,7 +283,7 @@ async function objectNotes(page,engine,width,url){
         project.areas.push(item);
       }
       try{await store.saveProject(project);}finally{store.close();}
-    },{kind,url});
+    },{kind,url,management});
     await page.reload({waitUntil:"domcontentloaded"});
     await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
     async function record(){
@@ -110,7 +292,7 @@ async function objectNotes(page,engine,width,url){
         try{
           const project=await store.loadProject({trackRevision:true});
           const item=[...project.pins,...project.areas,...project.rivers].find(row=>row.id==="image-note");
-          return {note:item.note,noteLinks:item.noteLinks||[],revision:store.revision};
+          return {note:item.note,noteImages:item.noteImages,noteLinks:item.noteLinks||[],revision:store.revision};
         }finally{store.close();}
       });
     }
@@ -120,28 +302,36 @@ async function objectNotes(page,engine,width,url){
     await page.locator(target).first().click();
     const compact=page.locator(pin?"#pinNotes":"#geometryNotes");
     const panel=page.locator(pin?"#pinMobileNoteEditor":"#geometryMobileNoteEditor");
+    if(management){
+      await manageGallery(page,engine+"-"+width+"-"+kind,url,compact,panel,record,pin,width);
+      continue;
+    }
     const viewer=page.getByRole("dialog",{name:"Kartenbild",exact:true});
-    const imageButton=parent=>parent.getByRole("button",{name:"Kartenbild vergrößern"});
-    await imageButton(compact).waitFor();
+    const status=compact.locator("xpath=ancestor::fieldset[1]").locator(".note-image-status");
+    const badge=status.nth(1);
+    assert.equal(await status.count(),3);
+    assert.equal(await compact.locator("img").count(),0);
+    assert.equal(await compact.getByRole("link",{name:"Kartenbild"}).count(),1);
+    assert.deepEqual(await status.evaluateAll(nodes=>nodes.map(el=>el.classList.contains("is-filled"))),[false,true,false]);
+    await checkLegend(compact,pin?38:36);
     await screenshot(page,engine+"-"+width+"-"+kind+"-compact");
-    if(width<1000)await imageButton(compact).tap();else await imageButton(compact).click();
+    if(width<1000)await badge.tap();else await badge.press("Enter");
     await viewer.waitFor();
+    assert.equal(await viewer.locator(".gallery-index").textContent(),"2/3");
+    await viewer.locator("img").waitFor();
     assert.equal(await panel.isVisible(),false);
     await viewer.getByRole("button",{name:"Bild schließen"}).click();
     await viewer.waitFor({state:"detached"});
     await compact.press("Enter");
     await panel.waitFor();
-    const image=imageButton(panel);
+    const image=thumbnail(panel,"Kartenbild");
     await image.waitFor();
-    const inlineStyle=await image.evaluate(el=>({
-      background:getComputedStyle(el).backgroundColor,
-      border:getComputedStyle(el).borderTopWidth,
-      height:el.getBoundingClientRect().height,
-      imageHeight:el.querySelector("img").getBoundingClientRect().height
-    }));
-    assert.equal(inlineStyle.background,"rgba(0, 0, 0, 0)");
-    assert.equal(inlineStyle.border,"0px");
-    assert.equal(inlineStyle.height,inlineStyle.imageHeight,"The image is the only visible control");
+    assert.equal(await panel.locator(".note-link-field img").count(),0);
+    assert.equal(await panel.locator(".note-image-thumbnail").count(),3);
+    const box=await image.boundingBox();
+    assert.equal(box.width,width<701?56:64);
+    assert.equal(box.height,box.width);
+    assert.equal(await image.locator("img").evaluate(el=>getComputedStyle(el).objectFit),"contain");
     await screenshot(page,engine+"-"+width+"-"+kind+"-editor");
     await image.click();
     await viewer.waitFor();
@@ -149,16 +339,19 @@ async function objectNotes(page,engine,width,url){
     await page.keyboard.press("Escape");
     await viewer.waitFor({state:"detached"});
     assert.equal(await panel.isVisible(),true);
-    const box=await image.boundingBox();
-    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
-    await page.mouse.down();
     const link=page.getByRole("dialog",{name:"Hyperlink bearbeiten"});
-    await link.waitFor();
-    await page.mouse.up();
+    const hyperlink=panel.getByRole("link",{name:"Kartenbild",exact:true});
+    const hold=async()=>{
+      const target=await hyperlink.boundingBox();
+      await page.mouse.move(target.x+target.width/2,target.y+target.height/2);
+      await page.mouse.down();
+      await link.waitFor();
+      await page.mouse.up();
+    };
+    await hold();
     assert.equal(await link.getByRole("textbox",{name:"Internetadresse"}).inputValue(),url);
     await screenshot(page,engine+"-"+width+"-"+kind+"-link");
-    const close=link.getByRole("button",{name:"Schließen",exact:true});
-    await close.click();
+    await link.getByRole("button",{name:"Schließen",exact:true}).click();
     await panel.getByRole("button",{name:"Speichern und schließen"}).click();
     await panel.waitFor({state:"hidden"});
     assert.deepEqual(await record(),before,kind);
@@ -166,18 +359,15 @@ async function objectNotes(page,engine,width,url){
       await compact.press("Enter");
       await panel.waitFor();
       await image.waitFor();
-      const target=await image.boundingBox();
-      await page.mouse.move(target.x+target.width/2,target.y+target.height/2);
-      await page.mouse.down();
-      await link.waitFor();
-      await page.mouse.up();
+      await hold();
       await link.getByRole("button",{name:"Verknüpfung entfernen"}).click();
-      await image.waitFor({state:"hidden"});
+      await hyperlink.waitFor({state:"hidden"});
+      assert.ok(await image.isVisible());
       await panel.getByRole("button",{name:"Rückgängig",exact:true}).click();
-      await image.waitFor();
+      await hyperlink.waitFor();
       await panel.getByRole("button",{name:"Speichern und schließen"}).click();
     }
-    console.log(engine,kind,"NB01 compact, full-size, link and unchanged revision passed");
+    console.log(engine,kind,"NB02 compact, full-size, text link and unchanged revision passed");
   }
 }
 async function scenario(browser,engine,width,height,url,origin){
@@ -192,17 +382,19 @@ async function scenario(browser,engine,width,height,url,origin){
     const links=Object.fromEntries(names.map(name=>[name,origin+id+"/"+name+"?case=NB01"]));
     const note=`Vorne [Panorama](${links.wide})\n\n[Opakes Bild](${links.opaque})\n\n[Webseite](${links["bad.jpg"]})\n\n[Klein](${links.tiny}) [No-store](${links["no-store"]}) [Weiter](${links.redirect})`;
     assert.equal([...counts.keys()].some(url=>url.includes(id)),false,"No image requests during application startup");
-    const field=await fixture(page,note);
+    const refs=["Panorama","Opakes Bild","Klein","Webseite","No-store","Weiter"].map((label,i)=>[label,links[names[i]]]);
+    const field=await fixture(page,note,refs);
     const state=await page.evaluate(()=>fixture.view.state.doc.toJSON());
     const htmlLink=field.getByRole("link",{name:"Webseite",exact:true});
     assert.equal(await htmlLink.evaluate(el=>el.parentElement.innerText),"Webseite");
-    const wideImage=field.getByRole("button",{name:"Panorama vergrößern"});
+    const wideImage=thumbnail(field,"Panorama");
     await wideImage.waitFor({timeout:26000});
-    await field.getByRole("button",{name:"Opakes Bild vergrößern"}).waitFor();
+    await thumbnail(field,"Opakes Bild").waitFor();
     const box=await wideImage.locator("img").boundingBox();
     assert.ok(box.width<=Math.min(width<700?width:480,width-28)+.5);
     assert.ok(box.height<=(width<700?240:300)+.5);
-    assert.ok(Math.abs(box.width/box.height-1000/380)<.035);
+    assert.equal(box.width,box.height);
+    assert.deepEqual(await wideImage.locator("img").evaluate(el=>[el.naturalWidth,el.naturalHeight,getComputedStyle(el).objectFit]),[1000,380,"contain"]);
     await screenshot(page,id+"-note");
     if(width<1000)await wideImage.tap();else await wideImage.click();
     const viewer=page.getByRole("dialog",{name:"Panorama"});
@@ -222,6 +414,12 @@ async function scenario(browser,engine,width,height,url,origin){
         dispatch("pointermove",2,240);dispatch("pointerup",1,100);dispatch("pointerup",2,240);
       });
       assert.match(await viewer.locator("img").evaluate(el=>el.style.transform),/scale\(1\.75\)/);
+      await stage.evaluate(el=>{
+        const drag=(type,x)=>el.dispatchEvent(new PointerEvent(type,{pointerType:"touch",pointerId:3,clientX:x,clientY:120,button:0}));
+        drag("pointerdown",190);drag("pointermove",65);drag("pointerup",65);
+      });
+      assert.equal(await viewer.locator(".gallery-index").innerText(),"1/3");
+      assert.match(await viewer.locator("img").evaluate(el=>el.style.transform),/scale\(1\.75\)/);
       await screenshot(page,id+"-zoom");
       await page.setViewportSize({width:height,height:width});
       const close=viewer.getByRole("button",{name:"Bild schließen"});
@@ -237,10 +435,11 @@ async function scenario(browser,engine,width,height,url,origin){
     assert.equal(await page.evaluate(()=>fixtureChanges),0);
     assert.deepEqual(await page.evaluate(()=>fixture.view.state.doc.toJSON()),state);
     assert.equal(await field.getByRole("link",{name:"Webseite"}).count(),1);
-    await field.getByRole("button",{name:"Weiter vergrößern"}).scrollIntoViewIfNeeded();
-    await field.getByRole("button",{name:"Weiter vergrößern"}).waitFor();
-    const tinyBox=await field.getByRole("button",{name:"Klein vergrößern"}).locator("img").boundingBox();
-    assert.equal(Math.round(tinyBox.width),29);assert.equal(Math.round(tinyBox.height),17);
+    await thumbnail(field,"Weiter").scrollIntoViewIfNeeded();
+    await thumbnail(field,"Weiter").waitFor();
+    const tinyBox=await thumbnail(field,"Klein").locator("img").boundingBox();
+    assert.equal(tinyBox.width,tinyBox.height);
+    assert.deepEqual(await thumbnail(field,"Klein").locator("img").evaluate(el=>[el.naturalWidth,el.naturalHeight,getComputedStyle(el).objectFit]),[29,17,"contain"]);
     await waited(async()=>(await catalog(page)).some(item=>item.url===links.opaque),"Opaque image was not persisted after decode");
     assert.equal((await catalog(page)).some(item=>item.url===links["no-store"]),false);
     assert.equal((await catalog(page)).some(item=>item.url===links["bad.jpg"]),false);
@@ -275,9 +474,9 @@ async function scenario(browser,engine,width,height,url,origin){
         offlineApp=true;
         await page.reload({waitUntil:"domcontentloaded"});
         await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
-        const offlineField=await fixture(page,note);
+        const offlineField=await fixture(page,note,refs);
         for(const name of ["Panorama","Opakes Bild"]){
-          const image=offlineField.getByRole("button",{name:name+" vergrößern"}).locator("img");
+          const image=thumbnail(offlineField,name).locator("img");
           await image.waitFor();
           assert.ok(await image.evaluate(el=>el.complete&&el.naturalWidth>0));
         }
@@ -290,7 +489,9 @@ async function scenario(browser,engine,width,height,url,origin){
       }
     }
     if(width===390||width===1280)await objectNotes(page,engine,width,links.tiny);
-    console.log(engine,width,height,"NB01 actual image and worker cache passed",JSON.stringify(box));
+    if(width===320||width===1280)
+      await objectNotes(page,engine,width,origin+engine+width+"/manage/wide",width===320?"pin":"area");
+    console.log(engine,width,height,"NB02 actual image and worker cache passed",JSON.stringify(box));
   }finally{await context.close();nextWorker=false;offlineApp=false;}
 }
 async function publishedScenario(browser,engine,width,height,revision){
@@ -304,8 +505,9 @@ async function publishedScenario(browser,engine,width,height,revision){
     const opaque="https://github.com/pin2map/pin2map-new-test/raw/"+file;
     const note=`Vorher [Panorama](${direct})\n\n[Opakes Bild](${opaque}) danach`;
     const id=engine+"-"+width;
-    const field=await fixture(page,note);
-    const image=(parent,label)=>parent.getByRole("button",{name:label+" vergrößern",exact:true});
+    const refs=[["Panorama",direct],["Opakes Bild",opaque]];
+    const field=await fixture(page,note,refs);
+    const image=thumbnail;
     const panorama=image(field,"Panorama");
     await panorama.waitFor({timeout:26000});
     await image(field,"Opakes Bild").waitFor();
@@ -331,12 +533,9 @@ async function publishedScenario(browser,engine,width,height,revision){
       await page.reload({waitUntil:"domcontentloaded"});
       await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
     }else{
-      await field.evaluate(el=>{
-        fixture.view.destroy();
-        el.parentElement.remove();
-      });
+      await page.evaluate(()=>clearFixture());
     }
-    const reopened=await fixture(page,note);
+    const reopened=await fixture(page,note,refs);
     for(const [label,url] of [["Panorama",direct],["Opakes Bild",opaque]]){
       const img=image(reopened,label).locator("img");
       await img.waitFor();
@@ -347,7 +546,7 @@ async function publishedScenario(browser,engine,width,height,revision){
     await context.setOffline(false);
     await objectNotes(page,engine,width,
       "https://raw.githubusercontent.com/pin2map/pin2map-new-test/"+root+"note-image-nb01-small.png");
-    console.log(engine,width,height,"NB01 published HTTPS direct, opaque redirect and offline cache passed",
+    console.log(engine,width,height,"NB02 published HTTPS direct, opaque redirect and offline cache passed",
       JSON.stringify({dimensions,offline:engine==="chromium"?"complete reload":"reopened note"}));
   }finally{await context.close();}
 }
@@ -359,24 +558,47 @@ async function refreshAndFailureCases(browser,engine,url,provider){
     const origin=provider+engine+"/revalidation/";
     const note=(...parts)=>parts.map(name=>`[${name}](${origin}${name})`).join("\n\n");
     const render=async(...parts)=>{
-      await page.evaluate(()=>{if(window.fixture){fixture.destroy?.();document.querySelector("#nb01-test-note")?.parentElement.remove();}});
-      return fixture(page,note(...parts));
+      await page.evaluate(()=>{window.clearFixture?.();});
+      return fixture(page,note(...parts),parts.map(name=>[name,origin+name]));
     };
     const f=await render("refresh","svg","corrupt","forbidden","not-found","aborted","opaque","tall");
-    const img=name=>f.getByRole("button",{name:name+" vergrößern"}).locator("img");
+    const img=name=>thumbnail(f,name).locator("img");
     await img("refresh").waitFor();
     await img("svg").waitFor();
     await img("tall").scrollIntoViewIfNeeded();
-    assert.equal(await img("svg").evaluate(el=>el.naturalWidth),48);
+    // WebKit reports the CSS viewport for SVG inside a sized <img>.
+    // Check intrinsic dimensions on the actual decoded resource before layout.
+    assert.deepEqual(await img("svg").evaluate(async el=>{
+      const source=new Image();
+      source.src=el.src;await source.decode();
+      return [source.naturalWidth,source.naturalHeight,getComputedStyle(el).objectFit];
+    }),[48,24,"contain"]);
     assert.equal(await page.evaluate(()=>window.nb01Executed),undefined);
     const tallBox=await img("tall").boundingBox();
-    assert.ok(Math.abs((tallBox.width/tallBox.height)-.5)<.02);
+    assert.equal(tallBox.width,tallBox.height);
+    assert.deepEqual(await img("tall").evaluate(el=>[el.naturalWidth,el.naturalHeight,getComputedStyle(el).objectFit]),[450,900,"contain"]);
     await waited(()=>["corrupt","forbidden","not-found","aborted"].every(name=>counts.has(new URL(origin+name).pathname)),
       "Not every broken fixture was requested");
     for(const name of ["corrupt","forbidden","not-found","aborted"]){
       assert.equal(await f.getByRole("link",{name,exact:true}).count(),1);
       assert.equal(await img(name).count(),0);
     }
+    const failed=f.getByRole("button",{name:"Bildplatz 3, belegt, corrupt",exact:true});
+    await failed.click();
+    const gallery=page.locator(".note-image-viewer");
+    const fallback=gallery.getByRole("link",{name:"corrupt",exact:true});
+    await fallback.waitFor();
+    assert.equal(await fallback.getAttribute("href"),origin+"corrupt");
+    assert.equal(await fallback.getAttribute("rel"),"noopener noreferrer");
+    await screenshot(page,engine+"-retry");
+    const path=new URL(origin+"corrupt").pathname;
+    const attempts=counts.get(path);
+    await gallery.getByRole("button",{name:"Erneut versuchen"}).click();
+    await waited(()=>counts.get(path)>attempts,"No provider retry");
+    await fallback.waitFor();
+    await page.keyboard.press("Escape");
+    await gallery.waitFor({state:"detached"});
+    assert.ok(await failed.isVisible());
     const current=async()=>(await catalog(page)).find(row=>row.url===origin+"refresh");
     await waited(current,"The original image never reached the durable cache");
     const before=await current();
