@@ -35,6 +35,12 @@ async function rendered(page){
     return renderer?.isStyleLoaded()&&renderer.queryRenderedFeatures().some(f=>!!f.sourceLayer);
   },null,{timeout:35000});
 }
+async function waitForSavedBasemap(page,id){
+  await page.waitForFunction(async id=>{
+    const store=await Pin2MapIndexedDBProjectStore.open();
+    try{return (await store.loadProject())?.basemap===id;}finally{store.close();}
+  },id);
+}
 async function screenshot(page,tag){
   if(!artifacts)return;
   await fs.mkdir(artifacts,{recursive:true});
@@ -279,15 +285,15 @@ async function scenario(browser,engine,width,height){
       await choose(page,"openfreemap-liberty");
       await choose(page,"street");
       assert.equal(await page.locator(".maplibregl-canvas").count(),0);
+      // Start from a different saved selection so an earlier Bright write cannot satisfy the reload check.
+      await waitForSavedBasemap(page,"street");
       await choose(page,"openfreemap-bright");
       await rendered(page);
-      await page.waitForFunction(async()=>{
-        const store=await Pin2MapIndexedDBProjectStore.open();
-        try{return (await store.loadProject())?.basemap==="openfreemap-bright";}finally{store.close();}
-      });
+      await waitForSavedBasemap(page,"openfreemap-bright");
       await page.reload({waitUntil:"domcontentloaded"});await ready(page);
+      const restored=menu.locator('[data-basemap][aria-pressed="true"]');
+      assert.equal(await restored.getAttribute("data-basemap"),"openfreemap-bright","Basemap selection after reload");
       await rendered(page);
-      assert.equal(await menu.locator('[data-basemap="openfreemap-bright"]').getAttribute("aria-pressed"),"true");
       if(engine==="chromium"){
         await page.waitForFunction(()=>navigator.serviceWorker.controller,null,{timeout:25000});
         failStyle=true;
