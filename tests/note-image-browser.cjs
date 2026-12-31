@@ -472,11 +472,30 @@ async function scenario(browser,engine,width,height,url,origin){
         const before=await workerVersion();
         const expected=before.replace(/v\d+$/,"v1544");
         nextWorker=true;
-        await page.evaluate(async()=>{
-          const registration=await navigator.serviceWorker.register("./sw.js?nb01-update=1",{updateViaCache:"none"});
+        // The entire shell must install before the controller can change. Use
+        // the same versioned registration as PWA refresh and the initialization
+        // deadline for activation, then check control and GET_VERSION separately.
+        const scriptURL=new URL("./sw.js",page.url());
+        scriptURL.searchParams.set("__p2m_release",expected);
+        await page.evaluate(async url=>{
+          const registration=await navigator.serviceWorker.register(url,{scope:"./",updateViaCache:"none"});
           await registration.update();
-        });
-        await waited(async()=>(await workerVersion())===expected,"NB01 worker update never took control");
+        },scriptURL.href);
+        try{
+          await page.waitForFunction(async url=>{
+            const {active}=await navigator.serviceWorker.getRegistration();
+            return active?.scriptURL===url&&active.state==="activated";
+          },scriptURL.href,{timeout:35000});
+          await waited(async()=>(await workerVersion())===expected,"NB01 worker update never took control");
+          assert.equal(await page.evaluate(async()=>
+            (await navigator.serviceWorker.getRegistration()).active===navigator.serviceWorker.controller),true);
+        }catch(error){
+          console.error(engine,expected,await page.evaluate(async()=>{
+            const {installing,waiting,active}=await navigator.serviceWorker.getRegistration();
+            return [installing,waiting,active,navigator.serviceWorker.controller].map(w=>w&&[w.scriptURL,w.state]);
+          }));
+          throw error;
+        }
         console.log(engine,"NB01 version-independent image cache",before,"→",expected);
         const reads=names=>names.map(name=>counts.get(new URL(links[name]).pathname));
         const beforeReload=reads(["wide","opaque"]);
