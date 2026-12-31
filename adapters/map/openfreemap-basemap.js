@@ -101,7 +101,7 @@
       };
       const missing=new Set();
       let attempts=0;
-      if(!local)active.gaps=new root.Pin2MapOfflineMapGaps(this.map,pane,missing);
+      if(!local&&root.Pin2MapOfflineMapGaps)active.gaps=new root.Pin2MapOfflineMapGaps(this.map,pane,missing);
       const retry=()=>{
         if(this.current!==active||root.navigator.onLine===false)return;
         if(!active.lease){
@@ -119,14 +119,14 @@
           const [,z,x,y]=k.split("/").map(Number);
           return {z,x,y};
         });
-        missing.clear();active.gaps.redraw();active.reported=false;attempts++;
+        missing.clear();active.gaps?.redraw();active.reported=false;attempts++;
         if(tiles.length)gl.refreshTiles("openmaptiles",tiles);
         else if(gl.getSource("openmaptiles"))gl.refreshTiles("openmaptiles");
       };
       const gap=key=>{
         if(this.current!==active)return;
         if(missing.size>=1024)missing.clear();
-        missing.add(key);active.gaps.redraw();
+        missing.add(key);active.gaps?.redraw();
         if(!active.reported){
           fail();
           root.clearTimeout(active.reconnect);
@@ -148,13 +148,13 @@
         const binding=await load();
         if(this.current!==active)return;
         const lease=local?await root.Pin2MapOfflineMapProtocol.prepare(root.maplibregl,local.manifest,local.library):
-          catalog&&await root.Pin2MapOfflineMapHybrid.prepare(root.maplibregl,{
+          catalog&&root.Pin2MapOfflineMapHybrid&&await root.Pin2MapOfflineMapHybrid.prepare(root.maplibregl,{
             catalog,style:id.slice("openfreemap-".length),viewport,gap
           }).catch(()=>null);
         active.lease=lease;
         if(this.current!==active){lease?.release();return;}
         active.release=lease?.release;
-        if(!local){
+        if(active.gaps){
           active.gaps.keys=lease?.group?.keys;
           if(!lease&&root.navigator.onLine===false)gap("style");
         }
@@ -200,7 +200,7 @@
           if(this.current!==active||!event.tile||event.tile.state!=="loaded")return;
           const coord=event.tile.tileID?.canonical;
           if(coord)missing.delete("tile/"+coord.z+"/"+coord.x+"/"+coord.y);
-          if(missing.delete("style")||active.gaps.visible)active.gaps.redraw();
+          if(missing.delete("style")||active.gaps?.visible)active.gaps?.redraw();
         });
         renderer.once("idle",()=>{
           present();

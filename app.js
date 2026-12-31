@@ -1945,10 +1945,10 @@
         state[field]=savedProject.pinInfoPeriod;
     }
     syncPinInfoDisplay();
-    // A previous worker may still serve the pre-OFM02 shell on the first
-    // navigation after deployment. Keep its map and update button usable.
+    // A previous worker may pair v544 (no library) or v547 (no grid)
+    // HTML with current scripts. Keep the map and update button usable.
     const offlineDialog=$("offlineMapLibrary");
-    if(offlineDialog){
+    if(offlineDialog&&window.Pin2MapOfflineMapManager){
       const selectionKey="pin2map-offline-map-selection-v1";
       offlineMaps=new window.Pin2MapOfflineMapLibraryController({
         dialog:offlineDialog,map:mapAdapter,gridButton:$("basemapOffline"),storage:appStorage,getStyle:()=>state.basemap,

@@ -4,6 +4,13 @@
   class OfflineMapLibraryController {
     constructor({map,gridButton,storage,getStyle,getSources,dialog,launchers,onBeforeOpen,onDisplay,onRestore,onDownload,onError,readSelection,writeSelection}){
       Object.assign(this,{map,getSources,dialog,onDisplay,onRestore,onDownload,onError,readSelection,writeSelection});
+      // Also guard the reverse mix: previous app.js calling this controller.
+      if(!gridButton||!storage||!root.Pin2MapOfflineMapManager||!root.Pin2MapOfflineGridView||
+        !root.Pin2MapOfflineMapGrid||!root.Pin2MapOfflineMapConnection||!root.Pin2MapOfflineMapQueue){
+        const update=()=>onError("Für Offline-Karten bitte „Neueste Version laden“ wählen.");
+        for(const button of [...launchers,gridButton])button?.addEventListener("click",update);
+        return;
+      }
       this.view=new root.Pin2MapOfflineMapLibraryView({
         dialog,inventory:root.Pin2MapOfflineMapInventory,
         onPrepare:pkg=>this.prepare(pkg),
@@ -156,6 +163,7 @@
     }
 
     async restore(){
+      if(!this.manager)return false;
       try{
         const id=this.readSelection();
         if(!id)return false;

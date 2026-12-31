@@ -344,7 +344,10 @@ async function scenario(browser,engine,width,height){
       for(const [width,height] of live?[[960,720]]:[[320,568],[768,1024],[1280,800]])
         await scenario(browser,engine,width,height);
       await require("./offline-map-library-browser.cjs")(browser,engine,base,artifacts);
-      if(!live)await require("./offline-map-grid-browser.cjs")(browser,engine,base,artifacts);
+      if(!live){
+        await require("./offline-map-upgrade-browser.cjs")(browser,engine,base);
+        await require("./offline-map-grid-browser.cjs")(browser,engine,base,artifacts);
+      }
     }finally{await browser.close();}
   }
 })().catch(err=>{console.error(err);process.exitCode=1;});
