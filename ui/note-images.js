@@ -91,7 +91,8 @@
         if(this.rendered.has(key)&&!focusedLink){
           decorations.push(pm.Decoration.inline(range.start,range.end,{class:"note-image-source"}));
         }
-        decorations.push(pm.Decoration.widget(range.end,()=>this.widget(range,key,url),{
+        // A trailing widget forces ProseMirror to add a line break to plain links.
+        decorations.push(pm.Decoration.widget(range.start,()=>this.widget(range,key,url),{
           side:1,marks:[],key,ignoreSelection:true,stopEvent:()=>true,
           destroy:element=>element.releaseImage?.()
         }));
@@ -174,7 +175,14 @@
           if(navigator.serviceWorker?.controller)workerReady();
           else navigator.serviceWorker?.addEventListener("controllerchange",workerReady,{once:true});
         }
-        if(result.stale)void sharedLoad(url,true);
+        if(result.stale){
+          const current=slot.querySelector("img");
+          const replacement=await sharedLoad(url,true);
+          if(live&&replacement&&slot.contains(current)){
+            add(replacement);
+            this.rendered.set(key,replacement);
+          }
+        }
       };
       this.observer.observe(slot);
       return slot;

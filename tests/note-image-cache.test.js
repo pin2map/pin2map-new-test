@@ -141,3 +141,16 @@ test("byte reservations evict least recently used images and preserve the prior 
   await h.seen(replacement.src);
   assert.equal((await h.get(first)).src,old);
 });
+test("parallel decoded images share duplicate requests and safely publish under the budget",async()=>{
+  const h=harness({limited:true});
+  const one=base+"concurrent-one",two=base+"concurrent-two",large=base+"large";
+  h.providers.set(large,{body:"x".repeat(200)});
+  const [a,duplicate,b,oversize]=await Promise.all([h.get(one),h.get(one),h.get(two),h.get(large)]);
+  assert.equal(duplicate.src,a.src);
+  assert.equal(h.requests.filter(row=>row.url===one).length,1);
+  assert.equal((await h.fetchImage(oversize.src)).ok,true);
+  await Promise.all([a,b,oversize].map(entry=>h.seen(entry.src)));
+  const entries=await h.list();
+  assert.deepEqual(entries.map(row=>row.url).sort(),[one,two]);
+  assert.ok(entries.reduce((sum,row)=>sum+row.size,0)<=150);
+});

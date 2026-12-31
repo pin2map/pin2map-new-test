@@ -3802,7 +3802,7 @@ body:has(> dialog[open].transfer-fixed-surface, > dialog[open].notes-fixed-surfa
 }
 :is(dialog,#app .panel,#pinPanel,#geometryEditor,#carRoutePanel,#plateAreaConfirm,#pinMobileNoteEditor,#notesMapReturn)
  button:not(:where(.p2m-icon-control,.geometry-round,.car-route-round,.car-route-leg,.close,.danger,.pin-ok-button,.project-tag-object,.project-tag-chip,.layer-palette-dot,
- .note-format-toolbar > button,.temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
+ .note-format-toolbar > button,.note-image-open,.temporary-layer-eye,.journey-icon,.journey-pill,.journey-choice,.journey-all,.journey-return,.journey-card,[role="option"],[aria-pressed="true"],[aria-selected="true"],.is-active,.is-copied,.dialog-confirm,.project-tag-confirm,.project-tag-merge-confirm,
  #pinNoteEditorDone,#geometryNoteEditorDone,.project-tag-controls button:last-child)),
 #app .dialog-button:not(.dialog-confirm){
  box-sizing:border-box;

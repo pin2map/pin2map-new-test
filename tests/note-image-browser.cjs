@@ -13,6 +13,7 @@ const site=process.env.PIN2MAP_NOTE_IMAGE_SITE||path.resolve(__dirname,"..");
 const live=process.env.PIN2MAP_NOTE_IMAGE_LIVE;
 const resources=new Map();
 const counts=new Map();
+let conditionalHits=0;
 let nextWorker=false,offlineApp=false;
 function png(width,height,green){
   function chunk(name,data){
@@ -131,6 +132,15 @@ async function objectNotes(page,engine,width,url){
     await panel.waitFor();
     const image=imageButton(panel);
     await image.waitFor();
+    const inlineStyle=await image.evaluate(el=>({
+      background:getComputedStyle(el).backgroundColor,
+      border:getComputedStyle(el).borderTopWidth,
+      height:el.getBoundingClientRect().height,
+      imageHeight:el.querySelector("img").getBoundingClientRect().height
+    }));
+    assert.equal(inlineStyle.background,"rgba(0, 0, 0, 0)");
+    assert.equal(inlineStyle.border,"0px");
+    assert.equal(inlineStyle.height,inlineStyle.imageHeight,"The image is the only visible control");
     await screenshot(page,engine+"-"+width+"-"+kind+"-editor");
     await image.click();
     await viewer.waitFor();
@@ -179,10 +189,12 @@ async function scenario(browser,engine,width,height,url,origin){
     const id=engine+"-"+width;
     const names=["wide","opaque","tiny","bad.jpg","no-store","redirect"];
     const links=Object.fromEntries(names.map(name=>[name,origin+id+"/"+name+"?case=NB01"]));
-    const note=`Vorne [Panorama](${links.wide})\n\n[Opakes Bild](${links.opaque}) [Webseite](${links["bad.jpg"]})\n\n[Klein](${links.tiny}) [No-store](${links["no-store"]}) [Weiter](${links.redirect})`;
+    const note=`Vorne [Panorama](${links.wide})\n\n[Opakes Bild](${links.opaque})\n\n[Webseite](${links["bad.jpg"]})\n\n[Klein](${links.tiny}) [No-store](${links["no-store"]}) [Weiter](${links.redirect})`;
     assert.equal([...counts.keys()].some(url=>url.includes(id)),false,"No image requests during application startup");
     const field=await fixture(page,note);
     const state=await page.evaluate(()=>fixture.view.state.doc.toJSON());
+    const htmlLink=field.getByRole("link",{name:"Webseite",exact:true});
+    assert.equal(await htmlLink.evaluate(el=>el.parentElement.innerText),"Webseite");
     const wideImage=field.getByRole("button",{name:"Panorama vergrößern"});
     await wideImage.waitFor({timeout:26000});
     await field.getByRole("button",{name:"Opakes Bild vergrößern"}).waitFor();
@@ -282,6 +294,68 @@ async function scenario(browser,engine,width,height,url,origin){
     console.log(engine,width,height,"NB01 actual image and worker cache passed",JSON.stringify(box));
   }finally{await context.close();nextWorker=false;offlineApp=false;}
 }
+async function refreshAndFailureCases(browser,engine,url,provider){
+  const c=await browser.newContext({viewport:{width:1280,height:800},ignoreHTTPSErrors:true});
+  try {
+    const page=await c.newPage();
+    await initialize(page,url);
+    const origin=provider+engine+"/revalidation/";
+    const note=(...parts)=>parts.map(name=>`[${name}](${origin}${name})`).join("\n\n");
+    const render=async(...parts)=>{
+      await page.evaluate(()=>{if(window.fixture){fixture.destroy?.();document.querySelector("#nb01-test-note")?.parentElement.remove();}});
+      return fixture(page,note(...parts));
+    };
+    const f=await render("refresh","svg","corrupt","forbidden","not-found","aborted","opaque","tall");
+    const img=name=>f.getByRole("button",{name:name+" vergrößern"}).locator("img");
+    await img("refresh").waitFor();
+    await img("svg").waitFor();
+    await img("tall").scrollIntoViewIfNeeded();
+    assert.equal(await img("svg").evaluate(el=>el.naturalWidth),48);
+    assert.equal(await page.evaluate(()=>window.nb01Executed),undefined);
+    const tallBox=await img("tall").boundingBox();
+    assert.ok(Math.abs((tallBox.width/tallBox.height)-.5)<.02);
+    await waited(()=>["corrupt","forbidden","not-found","aborted"].every(name=>counts.has(new URL(origin+name).pathname)),
+      "Not every broken fixture was requested");
+    for(const name of ["corrupt","forbidden","not-found","aborted"]){
+      assert.equal(await f.getByRole("link",{name,exact:true}).count(),1);
+      assert.equal(await img(name).count(),0);
+    }
+    const current=async()=>(await catalog(page)).find(row=>row.url===origin+"refresh");
+    await waited(current,"The original image never reached the durable cache");
+    const before=await current();
+    const forceDue=()=>page.evaluate(async url=>{
+      const scope=(await navigator.serviceWorker.getRegistration()).scope;
+      const cache=await caches.open("pin2map-note-images-v1:"+scope);
+      const key=new URL("./__note_image_catalog",scope).href;
+      const rows=await (await cache.match(key)).json();
+      for(const row of rows)if(row.url===url)row.nextCheck=0;
+      await cache.put(key,new Response(JSON.stringify(rows)));
+    },origin+"refresh");
+    const oldConditionals=conditionalHits;
+    await forceDue();
+    await render("refresh");
+    await waited(()=>conditionalHits>oldConditionals,"provider never observed ETag or returned genuine 304");
+    await waited(async()=>(await current()).src!==before.src,"304 cached response replacement did not decode");
+    assert.equal(await img("refresh").evaluate(el=>el.naturalWidth),29);
+    const valid=await current();
+    resources.set(new URL(origin+"refresh").pathname,{etag:'"v2"',body:Buffer.from("broken replacement")});
+    await forceDue();
+    await render("refresh");
+    await img("refresh").waitFor();
+    await page.waitForTimeout(1000);
+    assert.equal((await current()).src,valid.src);
+    resources.set(new URL(origin+"refresh").pathname,{etag:'"v3"',body:tall});
+    await forceDue();
+    await render("refresh");
+    await waited(async()=>(await current()).src!==valid.src,"decoded replacement was not persisted");
+    await waited(async()=>(await img("refresh").evaluate(el=>el.naturalWidth))===450,"new image was not visible");
+    const all=await catalog(page);
+    assert.equal(all.filter(row=>row.src&&["corrupt","forbidden","not-found","aborted"].some(n=>row.url===origin+n)).length,0);
+    console.log(JSON.stringify({engine,status:"PASS",format:["PNG","SVG"],svgScript:false,tall:tallBox,
+      badResponses:[403,404,"aborted","corrupt bytes"],realHTTP304:conditionalHits-oldConditionals,
+      retainedAfterBadReplacement:true,newNaturalWidth:450,durableImageEntries:all.length}));
+  } finally {await c.close();}
+}
 
 (async()=>{
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),"p2m-nb01-"));
@@ -308,11 +382,25 @@ async function scenario(browser,engine,width,height,url,origin){
     counts.set(uri.pathname,(counts.get(uri.pathname)||0)+1);
     const fixture=resources.get(uri.pathname)||{};
     const headers={"Access-Control-Allow-Private-Network":"true","Access-Control-Allow-Methods":"GET, OPTIONS",
+      "Access-Control-Allow-Headers":"If-None-Match, If-Modified-Since",
       "Cache-Control":name==="no-store"?"no-store":"public, max-age=600"};
     if(name!=="opaque")headers["Access-Control-Allow-Origin"]="*";
     if(req.method==="OPTIONS"){res.writeHead(204,headers);res.end();return;}
     if(name==="redirect"){
       res.writeHead(302,{...headers,Location:uri.pathname.replace(/redirect$/,"tall")});res.end();return;
+    }
+    if(name==="aborted"){res.destroy();return;}
+    if(name==="forbidden"||name==="not-found"){res.writeHead(name==="forbidden"?403:404,headers);res.end("denied");return;}
+    if(name==="corrupt"){res.writeHead(200,{...headers,"Content-Type":"image/png"});res.end("invalid png");return;}
+    if(name==="svg"){
+      res.writeHead(200,{...headers,"Content-Type":"image/svg+xml"});
+      res.end('<svg xmlns="http://www.w3.org/2000/svg" width="48" height="24"><script>window.nb01Executed=true</script><rect width="48" height="24" fill="green"/></svg>');return;
+    }
+    if(name==="refresh"){
+      const etag=fixture.etag||'"v1"';
+      const responseHeaders={...headers,ETag:etag,"Access-Control-Expose-Headers":"ETag","Content-Type":"image/png"};
+      if(req.headers["if-none-match"]===etag){conditionalHits++;res.writeHead(304,responseHeaders);res.end();return;}
+      res.writeHead(200,responseHeaders);res.end(fixture.body||tiny);return;
     }
     const html=name==="bad.jpg";
     res.writeHead(fixture.status||200,{...headers,"Content-Type":html?"text/html":"image/png"});
@@ -324,6 +412,7 @@ async function scenario(browser,engine,width,height,url,origin){
       try{
         for(const [w,h] of live?[[390,844],[1280,800]]:[[320,568],[375,667],[390,844],[768,1024],[1280,800]])
           await scenario(browser,name,w,h,live||app.origin,provider.origin);
+        if(!live)await refreshAndFailureCases(browser,name,app.origin,provider.origin);
       }finally{await browser.close();}
     }
   }finally{app.instance.close();provider.instance.close();fs.rmSync(directory,{recursive:true,force:true});}
