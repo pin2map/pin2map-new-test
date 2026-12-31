@@ -1,0 +1,41 @@
+"use strict";
+
+(function(root){
+  const installations=new WeakMap();
+
+  function registryFor(renderer){
+    if(installations.has(renderer))return installations.get(renderer);
+    const packages=new Map();
+    renderer.addProtocol("p2mofm",async ({url},signal)=>{
+      signal?.signal?.throwIfAborted();
+      const request=new URL(url);
+      const active=packages.get(request.hostname);
+      if(!active||request.search||request.hash)throw new Error("Offline-Karte ist nicht verfügbar");
+      const key=request.pathname.slice(1).split("/").map(decodeURIComponent).join("/");
+      const entry=active.resources.get(key);
+      if(!entry)throw new Error("Kartenressource fehlt: "+key);
+      const body=await active.readBlob(entry.hash);
+      if(body?.size!==entry.bytes)throw new Error("Kartenressource fehlt: "+key);
+      const data=await body.arrayBuffer();
+      signal?.signal?.throwIfAborted();
+      return {data};
+    });
+    installations.set(renderer,packages);
+    return packages;
+  }
+
+  async function prepare(renderer,manifest,library){
+    const schema=root.Pin2MapOfflineMapPackage;
+    const {keys}=schema.validate(manifest);
+    const entry=keys.get("style");
+    const resource=await library.payload(entry.hash);
+    if(resource?.size!==entry.bytes)throw new Error("Offline-Kartenstil fehlt");
+    const id=root.crypto.randomUUID();
+    const style=schema.offlineStyle(JSON.parse(await resource.text()),id,keys);
+    const registry=registryFor(renderer);
+    registry.set(id,{resources:keys,readBlob:hash=>library.payload(hash)});
+    return {style,release:()=>registry.delete(id)};
+  }
+
+  root.Pin2MapOfflineMapProtocol=Object.freeze({prepare});
+})(typeof window!=="undefined"?window:globalThis);

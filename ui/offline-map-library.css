@@ -1,0 +1,41 @@
+.offline-map-library {
+  width: min(390px, calc(100vw - 24px));
+  max-height: min(680px, calc(100dvh - 24px));
+  padding: 12px;
+}
+.offline-map-library[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.offline-map-library h2 { margin: 0; font-size: 1.15rem; }
+.offline-map-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.offline-map-filters input { flex: 1; min-width: 135px; }
+.offline-map-filters select { width: auto; }
+.offline-map-totals { line-height: 1.4; }
+.offline-map-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  min-height: 36px;
+}
+.offline-map-row, .offline-map-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.offline-map-row {
+  border-bottom: 1px solid var(--panel-border, #cad4df);
+  padding: 6px 0;
+}
+.offline-map-row-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.offline-map-row-title small { display: block; }
+.offline-map-row button, .offline-map-footer button { flex: none; }
+.offline-map-footer { justify-content: space-between; }
+.offline-map-message { margin: 0; }
+.offline-map-message:empty { display: none; }
