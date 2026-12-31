@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v550';
+const CACHE='pin2map-new-v551';
 importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
@@ -372,8 +372,26 @@ function resetViewedTiles(){
   return tileReset;
 }
 
+// The refresh button registers a versioned script. Normal startup can then
+// install the same worker again at its plain URL, using the active cache.
+// An interrupted replacement in Chromium can lose the previous entry.
+async function sameShellAsset(cache,url,response){
+  try{
+    const old=await cache.match(url);
+    if(!old||old.status!==response.status||old.type!==response.type||old.url!==response.url)return false;
+    for(const key of ['content-type','content-security-policy','cross-origin-resource-policy','vary']){
+      if(old.headers.get(key)!==response.headers.get(key))return false;
+    }
+    const a=new Uint8Array(await old.clone().arrayBuffer());
+    const b=new Uint8Array(await response.clone().arrayBuffer());
+    if(a.length!==b.length)return false;
+    for(let i=0;i<a.length;i++)if(a[i]!==b[i])return false;
+    return true;
+  }catch{return false;}
+}
 self.addEventListener('install',event=>{
   event.waitUntil((async()=>{
+    const reinstall=(await caches.keys()).includes(CACHE);
     const cache=await caches.open(CACHE);
     // An install either caches the complete offline shell (including Leaflet)
     // or fails, leaving the previous service worker available.
@@ -393,7 +411,7 @@ self.addEventListener('install',event=>{
           :new Request(releaseURL(url),{cache:'no-store'});
         const response=await fetch(request);
         if(!response.ok)throw Error('Offline app asset failed: '+url);
-        await cache.put(url,response);
+        if(!reinstall||!await sameShellAsset(cache,url,response))await cache.put(url,response);
       }
     }));
     await self.skipWaiting();

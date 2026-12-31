@@ -60,6 +60,23 @@ test("successful installation caches app shell before activation",async()=>{
   assert.ok(await h.cache(workerVersion).match(name),name+" must be cached at install");
  }
 });
+test("reinstalling the same shell never replaces intact assets but repairs damaged or missing ones",async()=>{
+ const h=harness();
+ await h.dispatch("install");
+ const store=h.cache(workerVersion),before=h.fetched.length;
+ const original=store.put.bind(store),writes=[];
+ store.put=async(url,response)=>{writes.push(url);return original(url,response);};
+ const script="./domain/object-search.js",world="./assets/offline-world.json";
+ const expected=await (await store.match(script)).clone().text();
+ await original(script,new Response("X"+expected.slice(1)));
+ await store.delete(world);
+ await h.dispatch("install");
+ assert.equal(h.fetched.length,before*2);
+ assert.deepEqual(writes.sort(),[world,script]);
+ assert.equal(await (await store.match(script)).text(),expected);
+ assert.ok(await store.match(world));
+ assert.equal(h.skipped,2);
+});
 test("activation removes old app shells but preserves previously viewed OSM tiles and metadata",async()=>{
  const h=harness();
  await h.cache("pin2map-new-v1").put("./old.js",new Response("old"));

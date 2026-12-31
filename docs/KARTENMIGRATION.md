@@ -407,7 +407,7 @@ Nach dem Nutzertest von OFM02 ist der technische Ansatz bestätigt, die alltägl
 - Administrative Bibliothek (Suche, Sortierung, Auswahl, Speicher, Aktualisierung, Import/Export, Schutz bei aktiver Navigation) bleibt erhalten. Öffentlich bezogene OFM-Archive bleiben bis zur tatsächlichen Freigabe vom Transfer ausgeschlossen. NAV01-Korridor kann benötigte Felder vorschlagen, niemals automatisch ohne bewusste Nutzeraktionen herunterladen.
 - Priorität iPhone Hochformat/iPad Querformat, gemeinsame bestehende UI-Komponenten, nur kompakte Kopfzeile mit Speicher-/Jobstatus und Schließen, keine neue breite Leiste/Downloadbutton. Siehe ergänzenden UI-Vertrag und eigenständigen Codex-Auftrag. Umsetzung und Grenzen stehen im folgenden Abschnitt. Der Freigabestand steht im Projektstatus.
 
-### OFM03 · v550
+### OFM03 · v551
 
 Beim Größenwechsel unter Linux-WebKit 2215 meldete MapLibre in v549 vollständige Daten und abfragbare Objekte. In fünf von acht Prüfbildern blieb die Vektorkarte trotzdem grau, auch nach weiteren 1,4 Sekunden. Ein zusätzlicher Zeichenaufruf stellte alle acht Ansichten wieder her. Deshalb fordert der Adapter nach einer Größenänderung beim nächsten Ruhezustand einmalig ein weiteres Bild an. Mehrere Größenänderungen bis dahin werden zusammengefasst. Der Browserfall misst die tatsächlich sichtbare Fläche der blauen Testpolygone im Screenshot. Das zuvor verwendete Merkmal der abrufbaren Objekte allein kann diesen Fehler nicht erkennen.
 
