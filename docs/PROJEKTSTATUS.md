@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2026-12-31 (v544 NB01 technisch veröffentlicht und über HTTPS verifiziert. Physische Geräteabnahme offen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2026-12-31 (v544 NB01 technisch veröffentlicht, über HTTPS verifiziert und vom Auftraggeber abgenommen. Physische Einzelprüfungen gesondert dokumentieren.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -37,6 +37,8 @@ Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; no
 4. **NAV01 – Einheitliche Turn-by-Turn- und Pfadnavigation:** nach OFM02. Einheitliche UI für Routen und Pfade, dynamischer vertikaler Annäherungsbalken (60-s-Option unter Routing), Abweichung und unterschiedliche Neuplanungsregeln, Etappenwechsel Anreise/Wanderung, komplette Offline-Vorbereitung und Wiederaufnahme nach Ausschalten. [Routingvertrag](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#nav01--einheitliche-turn-by-turn--und-pfadnavigation-nutzerbeschluss-31122026). Planung dokumentiert, nicht implementiert; endgültige Layout-/Auftragsausarbeitung folgt separat.
 
 ## NB01 · HTTPS-Notizbilder
+
+Der Auftraggeber hat die Umsetzung der Bildintegration abgenommen. Die Abnahmerückmeldung enthält keine Angaben zu einzelnen Prüfungen auf physischen Geräten.
 
 v544 stellt geeignete HTTPS-Bildlinks in allen fünf gespeicherten Objektarten dar. Die gemeinsame Notizansicht und der bestehende Editor teilen sich Dekorationen und Vollbildansicht. Die Rohnotiz und `noteLinks` bleiben beim Anzeigen bytegleich. Der Cache nutzt die ausdrückliche Freigabe zur Speicherung geprüfter opaker Bildantworten und berücksichtigt lesbare Providerregeln. [Objektdialogvertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#v544--nb01--verlinkte-https-bilder) · [PWA-Vertrag](UI_CONTROLS_AND_PWA_REFRESH_2026-11-10.md#v544--nb01--offline-cache-für-notizbilder)
 
