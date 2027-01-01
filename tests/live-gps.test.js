@@ -84,3 +84,34 @@ test("resuming following restores the zoom saved at the first pause of each cycl
  gps.toggle();gps.toggle();receive(51);
  assert.deepEqual(camera.at(-1),[51,undefined]);
 });
+test("pilot and prior GPS share a lock without a simulation watch or late leaks",async()=>{
+ let requests=0,releases=0,resolve;
+ const f=fixture({request:type=>{
+  assert.equal(type,"screen");requests++;
+  return new Promise(done=>{resolve=()=>done({release:async()=>{releases++;},addEventListener(){}});});
+ }});
+ const {gps}=f;
+ gps.pilotScreen(true);gps.pilotScreen(false);
+ resolve();await flush();
+ assert.deepEqual([requests,releases,f.callbacks().watchId],[1,1,0]);
+ gps.toggle();resolve();await flush();
+ gps.pilotScreen(true);gps.pause();gps.pilotScreen(false);
+ assert.deepEqual([requests,releases,f.callbacks().watchId],[2,1,1]);
+ gps.setMode("off");await flush();
+ assert.equal(releases,2);
+});
+test("unexpected screen release recovers once, repeated OS revocation does not loop",async()=>{
+ let count=0,current;
+ const {gps}=fixture({request:async()=>{
+  count++;
+  current=new EventTarget();
+  current.release=async()=>current.dispatchEvent(new Event("release"));
+  return current;
+ }});
+ gps.pilotScreen(true);await flush();
+ await current.release();await flush();assert.equal(count,2);
+ await current.release();await flush();assert.equal(count,2);
+ gps.foreground(false);gps.foreground(true);await flush();assert.equal(count,3);
+ gps.pilotScreen(false);await flush();assert.equal(count,3);
+ assert.equal(gps.lock,null);
+});

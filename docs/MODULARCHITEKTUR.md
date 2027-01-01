@@ -318,3 +318,7 @@ Ab v552 verwaltet `Selection` disjunkte XYZ-Wurzeln je Kartenstil. Beim Herausne
 ### Fester Maßstab ab v560
 
 `domain/navigation-progress.js` liefert die profilbezogene Skalenlänge `axis`, die tatsächlich nutzbare Länge `active` und den zurückgelegten Anteil `fraction`. Die UI zeichnet das Ergebnis. Bei früherer Auslösung des Sprachfensters außerhalb der Skala sichert die bestehende Sitzungsfortschreibung den ersten Messwert innerhalb der Skala zusätzlich als `approach.visible`. Der bisherige Startwert `approach.meters` bleibt erhalten. Vorhandene Sitzungen mit Start innerhalb der Skala nutzen ihn unmittelbar. Bei größerem Start ohne gespeicherten sichtbaren Eintritt beginnt die Füllung mit der ersten bestätigten Messung auf der Skala. Keine Änderung des Datenbankschemas.
+
+### Wake Lock ab v561
+
+`ui/live-gps.js` verwaltet eine gemeinsame Bildschirmanforderung. Der Pilot meldet ihren zusätzlichen Bedarf mit `pilotScreen`. Sichtbarkeit, GPS-Watch und die Gültigkeit einer asynchronen Wake-Lock-Antwort sind getrennt. Verspätete Zusagen werden freigegeben. Eine unerwartete Freigabe durch den Browser kann bei sichtbarer App höchstens einen automatischen Ersatzversuch je zehn Sekunden auslösen. Keine regelmäßige Abfrageschleife und kein zweiter Standortdienst.

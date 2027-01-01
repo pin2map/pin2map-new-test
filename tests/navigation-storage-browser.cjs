@@ -109,7 +109,22 @@ async function storage(browser,engine,source){
     console.log(engine,"PASS N10/12/13/14/17 verified fixture, rollback, lock, reload, reservation loss and release");
   }finally{server.close();server.closeAllConnections();await ctx.close();}
 }
-module.exports={setup,seed,ready,storage};
+async function resizeViewport(p,width,height,minimumWait){
+  // WebKit can expose the new DOM width before dispatching resize.
+  // Require the native event for this viewport, never poll the result under test.
+  await p.evaluate(({width,height})=>{
+    window.viewportResized=false;
+    function observe(){
+      if(innerWidth!==width||innerHeight!==height)return;
+      window.viewportResized=true;
+      window.removeEventListener("resize",observe);
+    }
+    window.addEventListener("resize",observe);
+  },{width,height});
+  await p.setViewportSize({width,height});await p.waitForTimeout(minimumWait);
+  await p.waitForFunction(()=>window.viewportResized,null,{timeout:5000});
+}
+module.exports={setup,seed,ready,storage,resizeViewport};
 if(require.main===module)(async()=>{
   for(const name of ["chromium","webkit"]){
     const browser=await require("playwright")[name].launch();

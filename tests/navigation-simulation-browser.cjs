@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {ready}=require("./navigation-storage-browser.cjs");
+const {ready,resizeViewport}=require("./navigation-storage-browser.cjs");
 
 async function simulation(ctx,engine,base,folder){
   const p=await ctx.newPage(),errors=[];
@@ -80,8 +80,7 @@ async function simulation(ctx,engine,base,folder){
   console.log(engine,"after",after);
   assert.ok(Math.abs(after.angle)<1&&after.zoom===start.zoom);
   await check();
-  await p.setViewportSize({width:1180,height:820});
-  await p.waitForTimeout(500);
+  await resizeViewport(p,1180,820,500);
   await check();await shot("tablet");
   await action("Nord oben");
   await p.evaluate(()=>advance(45));

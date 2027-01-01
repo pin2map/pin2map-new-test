@@ -6,6 +6,7 @@
    this.mode="off";
    this.visible=true;
    this.generation=0;
+   this.screenEpoch=0;
   }
   navigate(active,anchor){
    this.navigationAnchor=active?anchor:undefined;
@@ -65,19 +66,12 @@
    this.onFollow(this.position,zoom);
   }
   sync(){
+   this.syncScreen();
    const active=this.visible&&this.mode!=="off";
    if(!active){
     this.generation++;
     if(this.watch!==undefined)this.geolocation.clearWatch(this.watch);
     this.watch=undefined;
-    if(this.lock){
-     const lock=this.lock;
-     this.lock=null;
-     this.releasing=Promise.resolve(lock.release()).catch(()=>{}).finally(()=>{
-      this.releasing=null;
-      if(this.visible&&this.mode!=="off")this.keepScreenOn();
-     });
-    }
     return;
    }
    if(this.watch===undefined){
@@ -103,21 +97,47 @@
      },{enableHighAccuracy:true,maximumAge:5000,timeout:15000});
     }catch{this.setMode("off");this.onError("Live-GPS ist nicht verfügbar.");return;}
    }
-   this.keepScreenOn();
+  }
+  // The pilot also runs without a position watch. Both callers share one lock.
+  pilotScreen(active){
+   this.pilotActive=active;
+   this.syncScreen();
+  }
+  get wantsScreen(){return this.visible&&(this.pilotActive||this.mode!=="off");}
+  syncScreen(){
+   if(this.wantsScreen){this.keepScreenOn();return;}
+   this.screenEpoch++;
+   this.retryAfter=0;
+   if(!this.lock)return;
+   const lock=this.lock;
+   this.lock=null;
+   this.releasing=Promise.resolve().then(()=>lock.release()).catch(()=>{}).finally(()=>{
+    this.releasing=null;
+    this.keepScreenOn();
+   });
   }
   async keepScreenOn(){
-   if(!this.wakeLock?.request||this.lock||this.requesting||this.releasing)return;
-   const generation=this.generation;
+   if(!this.wantsScreen||!this.wakeLock?.request||this.lock||this.requesting||this.releasing)return;
+   const epoch=this.screenEpoch;
    this.requesting=true;
    try{
     const lock=await this.wakeLock.request("screen");
-    if(generation!==this.generation){await lock.release();return;}
+    if(epoch!==this.screenEpoch||!this.wantsScreen){await lock.release();return;}
     if(lock.released)return;
     this.lock=lock;
-    lock.addEventListener("release",()=>{if(this.lock===lock)this.lock=null;},{once:true});
-   }catch{}finally{
+    lock.addEventListener("release",()=>{
+     if(this.lock!==lock)return;
+     this.lock=null;
+     // A platform revocation may precede visibilitychange. Avoid retry loops
+     // if an energy policy immediately revokes the replacement as well.
+     if(!this.wantsScreen||Date.now()<this.retryAfter)return;
+     this.retryAfter=Date.now()+10000;
+     queueMicrotask(()=>{if(epoch===this.screenEpoch)this.keepScreenOn();});
+    },{once:true});
+   }catch{/* Unsupported or refused. A foreground action can try again. */}
+   finally{
     this.requesting=false;
-    if(generation!==this.generation&&this.visible&&this.mode!=="off")this.keepScreenOn();
+    if(epoch!==this.screenEpoch)this.keepScreenOn();
    }
   }
  }
@@ -133,6 +153,9 @@
    onFollow:(point,zoom)=>map.followLivePosition(point,zoom,gps.navigationAnchor)});
   gps.foreground(!document.hidden);
   button.addEventListener("click",()=>gps.toggle());
+  const retry=()=>{if(gps.pilotActive&&!gps.lock)gps.keepScreenOn();};
+  document.defaultView.addEventListener("focus",retry);
+  document.addEventListener("click",retry,true);
   document.addEventListener("visibilitychange",()=>gps.foreground(!document.hidden));
   document.defaultView.addEventListener("pagehide",()=>gps.foreground(false));
   document.defaultView.addEventListener("pageshow",()=>gps.foreground(!document.hidden));

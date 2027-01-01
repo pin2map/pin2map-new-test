@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const pw=require("playwright");
-const {setup,seed,ready}=require("./navigation-storage-browser.cjs");
+const {setup,seed,ready,resizeViewport}=require("./navigation-storage-browser.cjs");
 async function run(browser,engine,base,folder){
   const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
   const p=await ctx.newPage(),errors=[];
@@ -62,19 +62,7 @@ async function run(browser,engine,base,folder){
     await p.waitForTimeout(500);
     assert.deepEqual(await p.evaluate(()=>requests),[]);
     for(const [width,height] of [[320,568],[1180,820],[390,844]]){
-      // WebKit can expose the new DOM width before dispatching resize.
-      // Require the native event for this viewport, never poll the result under test.
-      await p.evaluate(({width,height})=>{
-        window.viewportResized=false;
-        function observe(){
-          if(innerWidth!==width||innerHeight!==height)return;
-          window.viewportResized=true;
-          window.removeEventListener("resize",observe);
-        }
-        window.addEventListener("resize",observe);
-      },{width,height});
-      await p.setViewportSize({width,height});await p.waitForTimeout(450);
-      await p.waitForFunction(()=>window.viewportResized,null,{timeout:5000});
+      await resizeViewport(p,width,height,450);
       const measured=await p.evaluate(()=>{
         const at=pilot.map.project(pilot.gps.position);
         const point=pilot.map.livePoint.getElement().getBoundingClientRect();

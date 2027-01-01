@@ -80,6 +80,7 @@
       this.follow=true;
       this.camera=null;this.draw();
       this.view.show();
+      gps.pilotScreen(true);
       this.cleanup=new AbortController();
       const {signal}=this.cleanup;
       const button=root.document.getElementById("liveGpsButton");
@@ -261,6 +262,7 @@
       this.gps.navigationFollow=null;this.orient(0);this.drawn=null;
       for(const item of [...this.overlays,this.marker,this.gap])if(item)this.map.removeOverlay(item);
       this.marker=this.gap=null;this.overlays=[];
+      this.gps.pilotScreen(false);
       this.view.hide();this.closeMenus();
       if(simulation){
         const button=root.document.getElementById("liveGpsButton");
