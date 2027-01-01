@@ -175,3 +175,35 @@ NB02 ersetzt die Bilddekoration des Abschnitts v544. Im reproduzierten Fall wech
 In der Legende und in der festen Leiste unter dem Editortitel öffnet jede Schaltfläche den entsprechenden Platz im gemeinsamen Dialog. Pfeile, Pfeiltasten und horizontales Wischen wechseln auch zu leeren Plätzen. Zoom und Pan sperren den Bildwechsel per Wischgeste. Escape schließt zunächst den obersten Dialog. Fokus, Scrollstand und Auswahl kehren zur vorherigen Ansicht zurück. Zum Hinzufügen oder Ersetzen verwendet der Betrachter die vorhandene Linkmaske mit optionalem Anzeigetext. Neue Adressen benötigen HTTPS, erfolgreiche Dekodierung und eine ausdrückliche Bestätigung. Entfernen erfordert eine Bestätigung und lässt alle anderen Plätze an ihren Positionen.
 
 Nur beim Pin zeigt der dritte bestehende Sektor die Belegung mindestens eines Platzes an. Bestehende GPX-Daten und -Aktionen bleiben erhalten. Die übrigen Statussektoren, Markerform und Trefferflächen sind unverändert.
+
+## Obsidian-Einzelnotiz – Nutzerbeschluss 01.01.2027
+
+**Status: fachlich und gestalterisch beschlossen; noch nicht zur Implementierung beauftragt.** Gilt für die fünf gemeinsamen gespeicherten Objektarten Pin, Fläche, See, Fluss und Track. Ergänzt NB02 v547, ersetzt ausschließlich den bisherigen Hyperlink-Indikator im Karten-PIN; die vorhandene Hyperlink-Funktion und drei Bildplätze bleiben erhalten.
+
+### Darstellung und Zustände
+
+- Kompakte Notiz: ein länglicher Obsidian-Indikator rechts vom Notiztitel, unmittelbar links von den drei bestehenden Bildindikatoren; gleiche Höhe und Form wie diese. Kein weiterer permanenter Objekt-Dialog-Button.
+- Erweiterter Editor: ein gleich großes Quadrat unmittelbar links von den drei Bildplätzen, in derselben fixierten Leiste unter dem Editortitel. In beiden Zuständen sichtbares, eindeutig erkennbares Obsidian-Symbol. Die Notizfläche darf nicht durch zusätzliche Bild-/Linkblöcke eingeschränkt werden.
+- Nicht verknüpft: Hell-Lila `#D8C6F0`. Verknüpft: Obsidian-Lila `#9361DB`. Diese bestätigten Farben gelten für Balken und Quadrat gleichermaßen. Grau bleibt den unbelegten Bildplätzen, Grün den belegten Bildplätzen vorbehalten; deren bisherige Farbtöne bleiben unverändert.
+- Im PIN ersetzt ein ausschließlich bei bestehender Obsidian-Verknüpfung sichtbarer Indikator in `#9361DB` den bisherigen Hyperlink-Indikator. Der grüne Bildindikator und die übrigen Statussektoren, Markerform und Trefferflächen bleiben bestehen. Keine Anzeige in Hell-Lila im Karten-PIN.
+
+### Interaktion
+
+| Zustand | Kurzer Tipp/Klick in beiden Notizansichten | Langdruck/Rechtsklick ausschließlich im Editor |
+| --- | --- | --- |
+| Nicht verknüpft | Neue Obsidian-Notiz erzeugen, verknüpfen und öffnen | Neue Notiz erzeugen; vorhandene Notiz verknüpfen |
+| Verknüpft | Bereits verknüpfte Notiz öffnen | Notiz öffnen; Verknüpfung ändern; Verknüpfung entfernen |
+
+Eine vorhandene oder andere Obsidian-Notiz wird durch Eingabe ihres Obsidian-Links zugeordnet. Entfernen hebt nur die Verbindung in pin2map auf, löscht niemals eine Obsidian-Datei und schaltet Balken und Quadrat wieder auf Hell-Lila; der lila Sektor im PIN verschwindet. Die Verwaltung bleibt im Editor; der normale Tipp auf den unbelegten Balken erzeugt ausdrücklich auch in der kompakten Ansicht eine neue Notiz. Ein Langdruck verbraucht die kurze Geste und löst keine unbeabsichtigte Erzeugung oder Öffnung aus. Bedienung und Kontextmenü müssen auch auf Desktop zugänglich sein.
+
+### Neu erzeugte Notiz
+
+- Der bestätigte Dateiname lautet `Objektname - ID.md`, mit der tatsächlichen stabilen Objekt-ID, nicht mit einer laufenden Nummer. Gleichnamige Objekte bleiben unterscheidbar. Bei späterer Objektumbenennung bleibt die bestehende Zuordnung unverändert; keine automatische Umbenennung der Obsidian-Datei.
+- Initialer Markdown-Inhalt (am 01.01.2027 erneut bestätigt): Objektname als Überschrift, Objekttyp, Koordinaten, Erstellungsdatum und vorhandener Notiztext aus pin2map. Die genaue Feldschreibweise und Koordinatenrepräsentation für Nicht-Pins sind in der technischen Auftragsvorbereitung am bestehenden Daten-/Exportvertrag festzulegen, ohne zusätzliche fachliche Inhalte zu unterstellen.
+- Vorhandene Obsidian-Einstellungen für Vault und optionalen Zielordner verwenden. Keine direkte iCloud-Dateischnittstelle oder zusätzlicher Vault-Zugriff erforderlich. Der bestehende Internet-Hyperlink darf nicht überschrieben werden; eine Obsidian-Verknüpfung wird getrennt am Objekt geführt. Bestehende Obsidian-Notizen nie überschreiben oder automatisch löschen.
+
+### Auftragsvorbereitung und Nachweise (noch offen)
+
+Den bestehenden Obsidian-URI-/Exportpfad und den gemeinsamen Objekt-, Persistenz- und Dateisynchronisationsvertrag prüfen. Das dauerhafte Verknüpfungsziel muss über die vorhandenen Projektwege erhalten bleiben; technische Feld-, Zeit- und Konfliktregeln, Sonderzeichen, fehlender Vault/Handler, bereits existierende Zieldatei, Wiederholung einer Erzeugung und Fehler beim nativen Öffnen sind vor Implementierung zu spezifizieren. Ein Aufruf der nativen Obsidian-App allein beweist weder Dateierzeugung noch Dateiexistenz; kein falscher Erfolgsnachweis. Ein Rücklink aus Obsidian auf das Objekt ist nicht verbindlich beschlossen. Die Vorlage ist ein einmaliger Ausgangsinhalt, keine beschlossene laufende bidirektionale Inhaltssynchronisation.
+
+Vor einer technischen Freigabe müssen alle bestehenden FULL-, UI-/Geometrie-, Chromium-, WebKit-, Persistenz-, Upgrade-/Offline- und HTTPS-Preview-Gates gelten; insbesondere vier nebeneinander liegende Ziele auch bei schmalem Viewport, beide Farbstände, Gestentrennung sowie unveränderte NB02-/Linkfunktionen prüfen. Die echte Erzeugung und Öffnung in der installierten Obsidian-App auf den Zielgeräten bleibt als eigenständige reale Geräteprüfung erforderlich. Keine Implementierung, Versionsanhebung oder Preview-Auslieferung durch diese Festlegung.
