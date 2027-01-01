@@ -35,11 +35,18 @@ function assertPilotGeometry(data) {
     assert.equal(new Set(bands.map(band => band[property])).size, 1, property);
   }
   const checks = [...Interface.checks, ...Routing.checks];
-  assert.equal(checks.length, 2);
+  assert.equal(Interface.checks.length, 1);
+  assert.equal(Routing.checks.length, 5);
+  assert.equal(checks.filter(c=>!c.option).length, 2);
+  assert.deepEqual(Routing.checks.map(c=>c.option||c.id),[
+    "settingsHideRoutingPins","automatic","autoZoom","course","speech"
+  ]);
+  assert.equal(checks.length, 6);
   assertAligned(checks, ["x", "w", "h"], "Checkboxen");
   for (const check of checks) {
     assert.equal(check.w, 21);
     assert.equal(check.h, 21);
+    if(check.option)assert.ok(check.target>=44,check.option);
     assert.ok(check.hit);
   }
   assert.equal(Routing.fields.length, 3);
@@ -88,6 +95,7 @@ function assertPilotGeometry(data) {
     const snapshot=node=>{
      const r=node.getBoundingClientRect(),s=getComputedStyle(node);
      return {x:r.x,y:r.y,w:r.width,h:r.height,
+       id:node.id,option:node.dataset.navOption,target:node.closest("label")?.getBoundingClientRect().height,
        font:s.fontFamily,size:s.fontSize,weight:s.fontWeight,lh:s.lineHeight,
        color:s.color,bg:s.backgroundColor,radius:s.borderRadius,border:s.borderTopColor,padding:s.padding,
        hit:r.width>0&&r.height>0&&node.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
@@ -171,6 +179,13 @@ function assertPilotGeometry(data) {
     if(id==="Routing"){
      const box=page.locator("#settingsHideRoutingPins");await box.check();await shot("Routing-checked");await box.uncheck();
      if(release==="pilot"){
+      for(const option of ["automatic","autoZoom","course","speech"]){
+       const control=page.locator('[data-nav-option="'+option+'"]');
+       const initial=option!=="course";
+       assert.equal(await control.isChecked(),initial);
+       await control.click();assert.equal(await control.isChecked(),!initial);
+       await control.click();assert.equal(await control.isChecked(),initial);
+      }
       const field=page.locator('[data-route-time-factor="standard"]');
       for(const value of ["10","500","501","100"]){
        await field.fill(value);await field.press("Tab");
