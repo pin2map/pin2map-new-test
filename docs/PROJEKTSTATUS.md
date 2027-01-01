@@ -26,6 +26,10 @@ Das wiederaufgenommene Vorhaben ist fachlich und gestalterisch beschlossen und f
 
 Als Weiterentwicklung der abgenommenen drei Bildplätze beschlossen und für einen späteren Codex-Auftrag vorgemerkt: freier Platz übernimmt einen geeigneten Bildlink unmittelbar aus der Zwischenablage, ohne zusätzlichen PIN2map-Dialog, Titel oder Bestätigung; manueller URL-Fallback; direkte HTTPS-Bilder und möglichst eindeutige Auflösung von Wikimedia-Commons-Dateiseiten und geeigneten Webseiten; belegter Platz öffnet per kurzem Tipp die Großansicht, im Editor Langdruck/Rechtsklick für Anzeigen, Ersetzen aus Zwischenablage, manuelles Ändern und Entfernen. Bestehende NB02-Galerie, Cache, Offline- und Datentransferregeln bleiben erhalten. Keine private Bilddateiverwaltung oder iCloud-Fotos-Integration. [Verbindlicher Objekt-Dialog-Vertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#nb02--vereinfachte-bildverknüpfung-nutzerbeschluss-01012027). Technische Spezifikation und Umsetzung stehen aus; keine Auswirkung auf aktuelle NAV01-Prioritäten, App-Version, Preview und Freigaben.
 
+## NAV02 – Echtzeit-Verkehrsinformationen (Vormerkung 01.01.2027)
+
+Der Auftraggeber möchte nach NAV01 kostenlose Verkehrsinformationen für die Autonavigation weiterverfolgen. Bestätigtes Ziel: betroffene Abschnitte unmittelbar in der Routenlinie farblich unterscheiden und bei Antippen Details anzeigen. Stauwarnungen, Zeitverlust/ETA und stauabhängige Alternativen werden bei der späteren Spezifikation untersucht. Anbieter, Datenqualität, Zugangs-/Lizenzbedingungen, PWA-Zugriff und genaue Farbrollen sind noch zu prüfen. [Routingvertrag](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#nav02--echtzeit-verkehrsinformationen-vormerkung-01012027). Keine Implementierungsfreigabe, keine Änderung der laufenden NAV01-Prioritäten, App-Version, Preview oder Freigaben.
+
 ## Beschlossene nächste Entwicklungspakete (30.12.2026)
 
 Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; noch offene Abnahmen und geltende Freigabeverträge bleiben davon unberührt.
