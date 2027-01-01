@@ -26,7 +26,7 @@
     el.setAttribute("aria-label",label);el.title=label;
   }
   class NavigationView {
-    constructor({onOverview,onPause,onEnd,onResolve}){
+    constructor({onOverview,onPause,onEnd,onResolve,onVoice,onCourse,onCancel}){
       this.panel=node("section","pilot");
       this.panel.setAttribute("aria-label","Visuelle Pilotführung");
       const top=node("div","top"),head=node("div","head"),info=node("div","info"),line=node("div","line");
@@ -42,7 +42,10 @@
       this.resolve.type="button";this.resolve.onclick=onResolve;
       line.append(this.distance,this.label);
       info.append(line,this.cue,this.source);
-      head.append(this.icon,info,this.notice,this.resolve);
+      this.cancel=node("button","resolve");
+      this.cancel.type="button";this.cancel.onclick=onCancel;
+      this.cancel.hidden=true;
+      head.append(this.icon,info,this.notice,this.resolve,this.cancel);
       const meter=node("div","meter"),track=node("div","track");
       this.fill=node("div","fill");track.append(this.fill);
       meter.setAttribute("role","progressbar");
@@ -60,7 +63,22 @@
       bottom.append(this.pause,action("x","Navigation beenden",onEnd));
       const overview=action("scan","Streckenübersicht",onOverview);
       overview.classList.add("nav-overview");
-      this.panel.append(top,bottom,overview);
+      this.voice=action("volume-x","Sprachführung",onVoice);
+      this.compass=action("navigation","Ausrichtung",onCourse);
+      this.voice.classList.add("nav-voice");this.compass.classList.add("nav-compass");
+      this.panel.append(top,bottom,overview,this.voice,this.compass);
+    }
+    controls({options,speech,angle,simulation,cancel,status}){
+      this.voice.hidden=this.compass.hidden=simulation;
+      const enabled=speech.available&&options.speech;
+      update(this.voice,enabled?"volume-2":"volume-x",!speech.available?speech.status:
+        enabled?"Sprachführung stummschalten":"Sprachführung einschalten");
+      this.voice.setAttribute("aria-pressed",String(enabled));
+      update(this.compass,"navigation",options.course?"Nord oben":"Bewegungsrichtung oben");
+      this.compass.setAttribute("aria-pressed",String(options.course));
+      this.compass.querySelector("svg").style.transform="rotate("+(-45-angle)+"deg)";
+      this.cancel.hidden=!cancel;this.cancel.textContent=cancel;
+      this.panel.dataset.status=status||"";
     }
     show(){
       root.document.body.classList.add("nav-running");

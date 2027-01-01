@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v554';
+const CACHE='pin2map-new-v555';
 importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
@@ -277,6 +277,11 @@ const CORE=[
   "./domain/navigation-plan.js",
   "./domain/navigation-progress.js",
   "./adapters/storage/navigation-runtime.js",
+  "./domain/navigation-guidance.js",
+  "./application/navigation-reroute.js",
+  "./application/navigation-revision.js",
+  "./adapters/map/navigation-bearing.js",
+  "./adapters/navigation-speech.js",
   "./application/navigation-session.js",
   "./ui/navigation-view.js",
   "./ui/navigation-pilot.js",

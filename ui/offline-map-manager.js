@@ -103,9 +103,10 @@
         if(option!==null)await this.open([routes[+option].area]);
       }catch(e){this.view.message.textContent=e.message;}
     }
-    ask(title,text,actions){
+    ask(title,text,actions,extraClass){
       const view=this.view;
       const dialog=view.node("dialog",null,"offline-detail");
+      if(extraClass)dialog.classList.add(extraClass);
       dialog.setAttribute("aria-label",title);
       dialog.append(view.node("h2",title),view.node("p",text));
       for(const [key,name] of [...actions,["","Abbrechen"]]){

@@ -29,6 +29,32 @@
   class NavigationPreparation {
     constructor({pilot,storage,selectMap}){
       this.pilot=pilot;this.session=pilot.session;this.manager=pilot.library.manager;this.selectMap=selectMap;
+      const preferences="pin2map-navigation-options-v1",session=this.session;
+      const fields=[...document.querySelectorAll("[data-nav-option]")];
+      try{
+        const value=JSON.parse(storage.readPreference(preferences)||"{}");
+        for(const k of Object.keys(session.options))if(typeof value[k]==="boolean")session.options[k]=value[k];
+      }catch{/* Defaults apply. */}
+      const sync=()=>{
+        for(const input of fields)input.checked=session.options[input.dataset.navOption];
+        if(!session.speech)return;
+        const output=document.getElementById("navigationVoiceStatus");
+        if(output)output.textContent=session.speech.status;
+        if(this.voice)this.voice.textContent=session.speech.status;
+        if(session.record)pilot.render();
+      };
+      session.speech=new root.Pin2MapNavigationSpeech(sync);
+      pilot.option=(name,value)=>{
+        session.options[name]=value;
+        if(!session.options.speech)session.speech.cancel();
+        try{storage.writePreference(preferences,JSON.stringify(session.options));}
+        catch{pilot.notify("Einstellung konnte nicht gespeichert werden.");}
+        sync();
+      };
+      for(const field of fields)field.onchange=()=>pilot.option(field.dataset.navOption,field.checked);
+      const test=document.getElementById("navigationVoiceTest");
+      if(test)test.onclick=()=>{if(!session.speech.test())pilot.notify(session.speech.status);};
+      sync();
       this.seconds=60;
       const option=document.getElementById("navigationSeconds");
       if(!option)return;
@@ -120,13 +146,16 @@
           }));
         }
       }
-      const style=this.manager.style(),status=node("p","Offline-Karten werden geprüft …","nav-check");
+      const style=request.style||saved?.style||this.manager.style(),status=node("p","Offline-Karten werden geprüft …","nav-check");
       status.setAttribute("role","status");
-      const area=plan.areas(journey);
+      this.voice=node("p",this.session.speech.status,"nav-caption");
+      dialog.append(this.voice);
+      if(saved?.returnTo)dialog.append(node("strong","Zum Pfad zurück · Rückroute gespeichert"));
+      const area=this.session.areas(journey,saved);
       const styleSelect=select(dialog,"Offline-Karte · "+area[0].radiusMeters/1000+" km je Seite",
         [["","OpenFreeMap wählen"],...root.Pin2MapBasemaps.vectorIds.map(id=>[id.slice(12),id.slice(12)[0].toUpperCase()+id.slice(13)])],
         style||"",value=>{
-          if(value){this.selectMap(value);redraw({});}
+          if(value){this.selectMap(value);redraw({style:value});}
           else styleSelect.value=style||"";
         });
       styleSelect.options[0].disabled=true;
@@ -172,7 +201,7 @@
       },"secondary danger"));
       dialog.append(button(saved?"Später":"Abbrechen",close));
       document.body.append(dialog);dialog.showModal();
-      this.session.check(journey,style).then(result=>{
+      this.session.check(journey,style,null,saved).then(result=>{
         if(!dialog.open||this.session.starting)return;
         status.textContent=result.reason;start.disabled=false;
       }).catch(e=>{status.textContent=e.message;});

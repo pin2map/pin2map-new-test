@@ -397,3 +397,9 @@ Die Navigation nutzt die vorhandene Routenleiste und die sechste Aktion im gespe
 ### v554 · Startentfernung je Hinweis
 
 Die Sitzung speichert die erste Distanz im Annäherungsfenster gemeinsam mit dem Hinweisindex im bestehenden Fortschrittsdatensatz. Beim Fortsetzen für denselben Punkt bleibt der Wert erhalten. Bei einer erneuten Zuordnung vor den bisherigen Skalenanfang beginnt die Messung neu. Eine v553-Sitzung ohne diesen Eintrag zeigt bis zur ersten neuen verlässlichen Messung keinen vorweggenommenen Fortschritt. Der Datenbankstand und die Kartenreservierungen bleiben unverändert.
+
+### NAV01b · Pilot und Aktualisierung v555
+
+Die lokale Navigation liest Laufzeitformat 1 und 2. Beim ausdrücklichen Fortsetzen werden alte Reisen mit Revision 0 und unveränderter Skala im Format 2 gesichert. Eine Pause bleibt bis zur Entscheidung sichtbar. Erst neue GPS-Meldungen bestätigen die aktuelle Position. Kartenpakete, Teilstände, Notizbilder und Projekte behalten ihre Speicherorte. Der aktive Verlauf, das Original, Rückkehrentscheidungen, Stand und Sprachereignisse gehören zur lokalen Sitzung.
+
+Unter Routing sind automatische Neuplanung, Autozoom und Sprachführung voreingestellt. Nord oben ist Standard. Der Pilot bietet Kompass und Stummtaste. Nur deutsche Stimmen mit ausdrücklich lokaler Kennzeichnung sind zulässig. Keine Testansage beim Laden. Bei fehlender Stimme bleibt die visuelle Führung aktiv. Keine Zusage für Flugmodus, Hintergrund, gesperrtes Gerät oder Browserdatenbereinigung. Die Kartendarstellung lässt sich unabhängig von der Führung freigeben. Der GPS-Anker bleibt mittig bei zwei Dritteln der Kartenhöhe. Im Tabletprofil stehen beide großen Anzeigen links.

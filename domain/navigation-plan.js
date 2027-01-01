@@ -121,6 +121,16 @@
       timeProfile:data.timeProfile||null,variant:data.selectedVariant??null,reverse,chains,
       originalId:data.id||data.startId||null,revision:data.revision??data.updatedAt??null,
       title:path?data.name||"Gespeicherter Pfad":"Berechnete Route",length:chains.reduce((n,c)=>n+c.length,0)};
+    if(!path&&data.routing){
+      // A precise guide ends a flagged leg. Never promote a soft preference
+      // to a required stop. Ambiguous soft projections stay preferences.
+      const guides=data.routing.guides.map(g=>{
+        const hits=chains.flatMap(c=>geo.matches(c,[g.lat,g.lng]).map(h=>({...h,chain:c.index})));
+        hits.sort((a,b)=>a.cross-b.cross);
+        return {...g,at:hits.length===1?{chain:hits[0].chain,along:hits[0].along}:null};
+      });
+      stage.routing={...data.routing,stops:data.routing.stops.map(s=>({...s})),guides};
+    }
     return freeze({version:1,coordinates:"WGS84 lat,lng",units:"m,s",stages:[stage],warnings:[...warnings]});
   }
   function areas(plan){

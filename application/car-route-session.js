@@ -62,7 +62,13 @@
    if(this.mode==="transit"||!selected||this.loading||this.failed)throw Error("Keine bereite Route.");
    const factor=this.mode==="car"?this.factors[this.timeProfile]:1;
    const legs=splitFerryLegs(selected.legs).map(leg=>({...leg,durationSeconds:leg.durationSeconds*(leg.ferry?1:factor)}));
-   return {...this.plan.snapshot(),mode:this.mode,activeProfile:this.activeProfiles[this.mode],
+   const stops=this.plan.ids().slice(1).map(id=>{
+    const point=this.getPin(id);
+    return {id,lat:point?.lat,lng:point?.lng};
+   });
+   const routing={stops,factor,profile:this.plan.profile,avoidTolls:this.plan.avoidTolls,
+    guides:this.getGuides(this.guideKey()).map(({lat,lng,precise})=>({lat,lng,precise:!!precise}))};
+   return {...this.plan.snapshot(),mode:this.mode,activeProfile:this.activeProfiles[this.mode],routing,
     selectedVariant:this.selectedVariant,timeProfile:this.timeProfile,legs};
   }
   snapshot(){

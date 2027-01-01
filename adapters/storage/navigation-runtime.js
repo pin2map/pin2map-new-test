@@ -4,6 +4,7 @@
   // scoped offline library. This lock only coordinates live tab ownership.
   class NavigationRuntime {
     constructor(expectedVersion){this.expectedVersion=expectedVersion;}
+    online(){return root.navigator.onLine!==false;}
     id(){return "nav:"+root.crypto.randomUUID();}
     claim(){
       if(!root.navigator.locks)throw Error("Sitzungssperre nicht verfügbar.");

@@ -4,14 +4,20 @@ body.nav-running {
   --nav-bottom:calc(29px + env(safe-area-inset-bottom,0px));
   --nav-rail:max(155px,35dvh);
 }
-body.nav-running #app #basemapOffline {display:none!important}
+/* The fixed mobile app frame isolates its menu from the pilot stacking
+   context. Give the open map chooser the same priority as its grid. */
+body.nav-running:has(#basemapMenu:not(.hidden)) .nav-pilot,
+body.offline-grid-open .nav-pilot {visibility:hidden}
+dialog.nav-confirm {margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-height:48dvh}
+dialog.nav-confirm::backdrop {background:#132d4820}
 body.nav-running #map .leaflet-interactive {pointer-events:none}
 .nav-replay-dot {
   display:block;position:absolute;left:16px;top:29px;width:20px;height:20px;box-sizing:border-box;
   background:#1764bf;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #12253a55;
 }
+.nav-replay-dot.nav-target {border:5px solid #1764bf;background:white;outline:2px solid white}
 body.nav-running #app > :not(#map,#basemapButton,#basemapMenu,#liveGpsButton,dialog),
-body.nav-running #map .leaflet-control:not(.pin-zoom-buttons,.leaflet-control-attribution),
+body.nav-running #map .leaflet-control:not(.pin-zoom-buttons,.leaflet-control-attribution,.leaflet-control-scale),
 body.nav-running #app #map .pin-zoom-buttons > :is(button:nth-child(-n+2).pin-zoom-button.p2m-icon-control,.pin-autozoom-row) {
   display:none!important;
 }
@@ -33,7 +39,7 @@ body.nav-running #app #basemapMenu.basemap-menu {
   font-variant-numeric:tabular-nums;--nav-ink:#1764bf;
 }
 .nav-pilot * { box-sizing:border-box }
-.nav-top,.nav-bottom,.nav-overview {position:fixed;z-index:1191}
+.nav-top,.nav-bottom,.nav-overview,.nav-compass,.nav-voice {position:fixed;z-index:1191}
 .nav-top {
   left:var(--nav-left);right:var(--nav-right);max-width:392px;
   top:calc(10px + env(safe-area-inset-top,0px));
@@ -76,6 +82,25 @@ body.nav-running #app #basemapMenu.basemap-menu {
 .nav-pilot .nav-button {--p2m-button-size:44px;cursor:pointer}
 .nav-pilot .nav-bottom .nav-button:last-child {--p2m-button-ink:#b52126;--p2m-button-bg:#fff0f0;--p2m-button-border:#deafb3}
 .nav-overview {right:var(--nav-right);top:calc(var(--nav-rail) + 104px)}
+.nav-compass,.nav-voice {right:var(--nav-right)}
+.nav-compass {top:calc(var(--nav-rail) + 156px)}
+.nav-voice {top:calc(var(--nav-rail) + 208px)}
+.nav-compass[aria-pressed=true] {--p2m-button-bg:#e6f1ff;--p2m-button-ink:#1764bf}
+.nav-pilot[data-status=pending] .nav-head {background:#e6f1ff;border-color:#1764bf}
+.nav-pilot[data-status=pending] :is(.nav-notice,.nav-symbol) {color:#174f87}
+.nav-pilot[data-status=pending] .nav-symbol {background:#1764bf;color:white}
+.nav-pilot[data-status=success] .nav-head {background:#edfff1;border-color:#218747}
+.nav-pilot[data-status=success] .nav-notice {color:#156531}
+body.nav-running #map .leaflet-control-scale {top:auto;bottom:calc(var(--nav-bottom) + var(--nav-zoom-clearance,82px))}
+@media(max-width:699px) and (orientation:portrait){
+  .nav-head {max-height:calc(var(--nav-rail) - 18px - env(safe-area-inset-top,0px));flex-shrink:0}
+  .nav-top {max-height:calc(100dvh - var(--nav-bottom) - env(safe-area-inset-top,0px) - 210px)}
+}
+@media(max-height:610px){
+  .nav-compass,.nav-voice {right:calc(var(--nav-right) + 52px)}
+  .nav-compass {top:var(--nav-rail)}
+  .nav-voice {top:calc(var(--nav-rail) + 52px)}
+}
 /* Tablet touch layout. The zoom controls share the left edge with the status bar. */
 @media (any-pointer:coarse) and (min-width:700px) and (min-height:700px) {
   body.nav-running {--nav-zoom-clearance:max(112px,7.5rem)}
@@ -103,6 +128,7 @@ body.nav-running #app #basemapMenu.basemap-menu {
 }
 @media(max-height:500px) and (orientation:landscape) {
   body.nav-running {--nav-rail:calc(10px + env(safe-area-inset-top,0px))}
+  body.nav-running #map .leaflet-control-scale {left:75%}
   .nav-top {max-width:min(55vw,350px);max-height:calc(100dvh - 26px - env(safe-area-inset-top,0px))}
   .nav-bottom {left:calc(var(--nav-left) + 96px)}
   body.nav-running #map .leaflet-bottom.leaflet-left .pin-zoom-buttons {display:none!important}

@@ -237,15 +237,24 @@
       return this.transaction(["packages","reservations","pending"],"readwrite",async({packages,reservations,pending})=>{
         if(nav){
           const current=await request(pending.get("navigation:plan"));
+          if(session.signal){
+            const tx=pending.transaction;
+            session.signal.throwIfAborted();
+            session.signal.addEventListener("abort",()=>{try{tx.abort();}catch{/* Already committed. */}},{once:true});
+          }
+          if(session.valid&&!session.valid())throw Error("Standort nicht mehr aktuell.");
+          if(session.expectedRevision!=null&&(current?.revision??0)!==session.expectedRevision)
+            throw Error("Andere Navigationsrevision aktiv.");
           if(current?.id!==session.expectedId||!id.startsWith("nav:")||session.expectedId&&session.expectedId!==id)
             throw Error("Andere Navigation vorhanden.");
           await request(pending.put({key:"navigation:plan",...nav,id,packages:unique}));
-          await request(pending.put({key:"navigation:progress",id,packages:unique,progress:session.progress}));
+          await request(pending.put({key:"navigation:progress",id,revision:nav.revision,packages:unique,progress:session.progress}));
         }
         for(const key of unique)if(!await request(packages.getKey(key)))throw new Error("Kartenpaket fehlt");
         // A navigation can be durable without owning any map packages.
         if(unique.length)await request(reservations.put({id,packages:unique}));
         else await request(reservations.delete(id));
+        if(nav&&session.valid&&!session.valid())throw Error("Standort nicht mehr aktuell.");
       });
     }
 
@@ -261,9 +270,10 @@
       });
     }
 
-    navigationCheckpoint(id,progress){
+    navigationCheckpoint(id,progress,revision){
       return this.transaction(["pending","reservations","packages"],"readwrite",async({pending,reservations,packages})=>{
         const current=await request(pending.get("navigation:progress"));
+        if(revision!=null&&current?.revision!==revision)return;
         if(current?.id!==id)throw Error("Navigation nicht mehr aktiv.");
         const lock=await request(reservations.get(id));
         for(const key of current.packages){

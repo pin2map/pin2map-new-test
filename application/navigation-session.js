@@ -3,6 +3,8 @@
   const progress=root.Pin2MapNavigationProgress||require("../domain/navigation-progress.js");
   const plan=root.Pin2MapNavigationPlan||require("../domain/navigation-plan.js");
   const geo=root.Pin2MapNavigationGeometry||require("../domain/navigation-geometry.js");
+  const Revisions=root.Pin2MapNavigationRevision||require("./navigation-revision.js");
+  const guidance=root.Pin2MapNavigationGuidance||require("../domain/navigation-guidance.js");
   const stopped=["gap","arrived","paused","ended","resume"];
   function checkpoint(state){
     // Persist only confirmed progress. Never replay a previous position or a
@@ -11,22 +13,34 @@
     return value;
   }
   class NavigationSession {
-    constructor({runtime,service,onChange,onError,now=()=>Date.now()}){
-      Object.assign(this,{runtime,service,onChange,onError,now});
+    constructor({runtime,service,calculate,onChange,onError,now=()=>Date.now()}){
+      Object.assign(this,{runtime,service,calculate,onChange,onError,now});
+      this.options={automatic:true,autoZoom:true,course:false,speech:true};
+      this.revisions=new Revisions(this);
       this.writes=Promise.resolve();
     }
     get stage(){return this.record?.journey.stages[0];}
     async saved(){
       const saved=await (await this.service()).store.navigation();
       if(!saved)return null;
-      if(!saved.id?.startsWith("nav:")||saved.version!==1||saved.journey?.version!==1)
+      if(!saved.id?.startsWith("nav:")||![1,2].includes(saved.version)||saved.journey?.version!==1)
         throw Error("Navigationsversion nicht unterstützt.");
+      if(saved.version===1)Object.assign(saved,{version:2,revision:0,original:saved.journey,source:"original"});
+      plan.freeze(saved.original);
       plan.freeze(saved.journey);
       return saved;
     }
-    async check(journey,style,reservation){
-      const areas=plan.areas(journey);
+    areas(journey,record){
+      return [...plan.areas(journey),...record?.returnTo?plan.areas(record.original):[]];
+    }
+    async check(journey,style,reservation,record=reservation?.navigation||this.record){
+      const areas=this.areas(journey,record);
       const shell=await this.runtime.shell(),service=await this.service();
+      if(reservation){
+        reservation.navigation.offlineReady=false;
+        reservation.navigation.mapRevision=null;
+        reservation.shell=shell;
+      }
       const outside=areas.some(area=>area.chains.some(c=>c.some(p=>Math.abs(p[0])>85.05112878)));
       if(!style||outside){
         if(reservation)await service.store.reserve(reservation,[]);
@@ -35,6 +49,8 @@
       }
       const result=await service.coverage(areas,7,14,style,reservation);
       const ready=shell&&result.state==="complete"&&result.packages.length>0;
+      // Do not run any fallible presentation analysis after the atomic write.
+      if(reservation)return {ready,packages:result.packages,revision:result.revision};
       const missing=new Set(result.missing);
       const parts=[];
       if(missing.size){
@@ -63,9 +79,13 @@
         const state=existing?["gap","arrived"].includes(existing.progress.state)?existing.progress:
           progress.suspend(existing.progress,"locating","Neuen Standort abwarten"):
           progress.initial(journey.stages[0],entry,seconds);
-        const record={id,journey,entry,style,version:1,simulation};
+        const {key,progress:prior,reserved,...base}=existing||{};
+        const record={revision:0,original:journey,source:"original",...base,id,journey,entry,style,version:2,simulation};
+        this.revisions.reset();
+        this.revisions.retryAt=Math.max(this.revisions.retryAt,state.retryAt||0);
+        this.fix=null;
         if(!simulation){
-          const result=await this.check(journey,style,{id,expectedId:existing?.id,navigation:record,progress:checkpoint(state)});
+          const result=await this.check(journey,style,{id,expectedId:existing?.id,expectedRevision:existing?.revision,navigation:record,progress:checkpoint(state)});
           record.offlineReady=result.ready;
           record.packages=result.packages;
         }
@@ -85,23 +105,51 @@
         await (await this.service()).release(saved.id);
       }finally{await unlock();}
     }
+    checkpoint(){return checkpoint(this.state);}
+    async replace(record,state,job,valid){
+      const old=this.record;
+      await this.writes;
+      if(!valid())throw Error("Ungültiger Wechsel.");
+      const result=await this.check(record.journey,record.style,{id:old.id,expectedId:old.id,
+        expectedRevision:old.revision,navigation:record,progress:checkpoint(state),signal:job.signal,valid});
+      record.offlineReady=result.ready;record.packages=result.packages;
+      this.record=record;
+      this.state=state;
+      this.lastSave=this.now();this.failure=null;
+    }
+    say(event){
+      if(!event||this.failure||this.record.simulation||this.state.spoken?.includes(event.id))return false;
+      this.state={...this.state,spoken:[...(this.state.spoken||[]).slice(-63),event.id]};
+      if(this.options.speech)this.speech?.say(event);
+      return true;
+    }
     save(){
-      const {id,simulation}=this.record;
+      const {id,simulation,revision}=this.record;
       if(simulation)return;
       const value=checkpoint(this.state);
       this.lastSave=this.now();
       this.writes=this.writes.then(async()=>{
         const service=await this.service();
-        await service.store.navigationCheckpoint(id,value);
+        await service.store.navigationCheckpoint(id,value,revision);
       }).catch(e=>{
         if(this.record?.id!==id||this.failure)return;
+        this.speech?.cancel();this.revisions.reset();
         this.failure="Offline-Schutz nicht bestätigt. "+e.message;
         this.onChange();
       });
     }
     set(state,force=false){
       const prior=this.state;
+      if(state.state==="off"&&prior.state!=="off")state={...state,incident:(prior.incident||0)+1};
+      const cue=state.passed!=null&&this.stage.chains[state.chain].cues[state.passed];
+      if(cue?.kind==="waypoint")state={...state,visited:[...(state.visited||[]),cue.roleId]};
       this.state=state;
+      if(prior.state!==state.state||prior.next!==state.next||state.passed!=null)this.speech?.cancel();
+      if(!this.record.simulation){
+        const event=guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
+        force=this.say(event)||force;
+        this.revisions.update();
+      }
       if(force||prior.state!==state.state||prior.next!==state.next||
         prior.approach!==state.approach||this.now()-this.lastSave>=5000)this.save();
       this.onChange();
@@ -109,19 +157,28 @@
     position(fix){
       if(!this.record||this.record.simulation||this.ending)return;
       if(!fix){this.interrupt();return;}
-      this.set(progress.fix(this.stage,this.state,fix,this.now()));
+      const next=progress.fix(this.stage,this.state,fix,this.now());
+      if(next!==this.state){
+        this.fix=fix;this.set({...next,accuracy:fix.accuracy});
+      }
     }
     interrupt(){
       if(!this.record||this.ending)return;
+      this.speech?.cancel();this.revisions.reset();
       if(!stopped.includes(this.state.state))this.set(progress.suspend(this.state),true);
       else this.save();
     }
     tick(){
-      if(!this.record||this.ending||stopped.includes(this.state.state)||this.state.choices?.length)return;
+      if(!this.record||this.ending||this.state.choices?.length)return;
+      if(this.record.returnTo&&this.state.state==="arrived")this.revisions.update();
+      if(stopped.includes(this.state.state))return;
       const s=this.state,now=this.now();
       if(!this.record.simulation){
         if(now-s.sampleTime>15000&&s.reason!=="GPS unterbrochen")this.interrupt();
-        else if(now-this.lastSave>=5000)this.save();
+        else{
+          this.revisions.update();
+          if(now-this.lastSave>=5000)this.save();
+        }
         return;
       }
       const profile=plan.profiles[this.stage.mode],chain=this.stage.chains[s.chain];
@@ -134,6 +191,7 @@
     }
     pause(){
       if(!this.record||this.ending||["gap","arrived"].includes(this.state.state))return;
+      this.revisions.reset();
       const paused=this.state.state==="paused";
       this.set(progress.suspend(this.state,paused?"locating":"paused",paused?"Standort wird ermittelt":"Pausiert"),true);
     }
@@ -149,7 +207,7 @@
     }
     async end(){
       if(!this.record||this.ending)return;
-      this.ending=true;
+      this.ending=true;this.speech?.cancel();this.revisions.reset();
       try{
         await this.writes;
         if(!this.record.simulation)await (await this.service()).release(this.record.id);

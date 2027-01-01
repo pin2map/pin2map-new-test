@@ -220,6 +220,10 @@
         }
         const result=root.Pin2MapOfflineMapInventory.coverTileKeys(manifests,required,style);
         const used=manifests.filter(p=>result.packages.includes(p.id));
+        if(session?.navigation){
+          session.navigation.offlineReady=!!session.shell&&result.state==="complete"&&used.length>0;
+          session.navigation.mapRevision=result.revision;
+        }
         if(session?.navigation||session&&result.state==="complete"&&used.length)
           await this.store.reserve(session,result.packages);
         return {...result,bytes:root.Pin2MapOfflineMapInventory.inventory(used).unique};

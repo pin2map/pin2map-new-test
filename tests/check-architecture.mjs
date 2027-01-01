@@ -133,6 +133,16 @@ const searchView=html.indexOf('src="./ui/search-results.js"');
 const uiState=html.indexOf('src="./ui/ui-state.js"');
 const pinEditor=html.indexOf('src="./ui/pin-editor.js"');
 const adapter=html.indexOf('src="./map-adapter-leaflet.js"');
+const guidanceFiles=["domain/navigation-guidance.js","application/navigation-reroute.js","application/navigation-revision.js",
+  "adapters/map/navigation-bearing.js","adapters/navigation-speech.js","application/navigation-session.js",
+  "ui/navigation-view.js","ui/navigation-pilot.js","ui/navigation-preparation.js"];
+let navIndex=-1;
+for(const file of guidanceFiles){
+  const n=html.indexOf('src="./'+file+'"');
+  assert.ok(n>navIndex,"Ordered navigation dependency: "+file);
+  assert.ok(source("sw.js").includes('"./'+file+'"'),"Missing offline asset: "+file);
+  navIndex=n;
+}
 const application=html.indexOf('src="./app.js"');
 assert.ok(domain>=0&&pinFilter>domain&&pinOperations>pinFilter&&filterOperations>pinOperations&&layerOperations>filterOperations&&layerView>layerOperations&&storage>layerView&&ui>storage&&searchView>ui&&uiState>searchView&&pinEditor>uiState&&adapter>pinEditor&&application>adapter,
   "Domain → repository → UI modules → map adapter → app load order required");

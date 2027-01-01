@@ -57,7 +57,7 @@
     return null;
    }
   }
-  async calculate({waypoints,shapePoints=[],activeProfile,signal}={}){
+  async calculate({waypoints,shapePoints=[],activeProfile,signal,navigation=false}={}){
    const mode=this.mode,bicycle=mode==="bicycle";
    const profile=activeProfile||(bicycle?"everyday":"normal");
    const points=[waypoints[0],...shapePoints,waypoints[1]];
@@ -80,7 +80,7 @@
     if(candidates.length===3)break;
    }
    const [primary,...alternatives]=await Promise.all(candidates.map(async({route,trip})=>({
-    ...route,ascentMeters:bicycle?await this.estimateAscent(trip,options,signal):null
+    ...route,ascentMeters:bicycle&&!navigation?await this.estimateAscent(trip,options,signal):null
    })));
    return {...primary,alternatives};
   }

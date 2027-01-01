@@ -197,6 +197,12 @@
       ["circle",{cx:12,cy:12,r:8}],["circle",{cx:12,cy:12,r:3}]
     ],
     // Canonical Lucide SVG geometries, locally bundled for offline navigation.
+    "volume-2": [
+      ["path",{d:"M11 5 6 9H2v6h4l5 4V5z"}],["path",{d:"M15.54 8.46a5 5 0 0 1 0 7.07M19.07 4.93a10 10 0 0 1 0 14.14"}]
+    ],
+    "volume-x": [
+      ["path",{d:"M11 5 6 9H2v6h4l5 4V5z"}],["path",{d:"m22 9-6 6m0-6 6 6"}]
+    ],
     "map-pin-check": [
       ["path",{d:"M19.43 12.935c.357-.967.57-1.955.57-2.935a8 8 0 0 0-16 0c0 4.993 5.539 10.193 7.399 11.799a1 1 0 0 0 1.202 0 32.197 32.197 0 0 0 .813-.728"}],
       ["circle",{cx:12,cy:10,r:3}],["path",{d:"m16 18 2 2 4-4"}]

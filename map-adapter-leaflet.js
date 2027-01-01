@@ -129,6 +129,10 @@
     }
     containsPoint(point){
       const p=latLng(point);
+      if(this.bearing?.angle){
+        const at=this.project(p),size=this.getSize();
+        return at.x>=0&&at.y>=0&&at.x<=size.x&&at.y<=size.y;
+      }
       return Number.isFinite(p.lat)&&Number.isFinite(p.lng)&&this.map.getBounds().contains([p.lat,p.lng]);
     }
     getMarkerViewport(){
@@ -173,7 +177,7 @@
       this.map.doubleClickZoom?.disable();
     }
     getSize() {
-      const size=this.map.getSize();
+      const size=this.bearing?.viewport()||this.map.getSize();
       return {x:size.x,y:size.y};
     }
     metersForPixels(position,pixels){
@@ -182,11 +186,12 @@
       return this.map.distance(start,end);
     }
     project(position) {
-      const p=this.map.latLngToContainerPoint(latLng(position));
+      const raw=this.map.latLngToContainerPoint(latLng(position));
+      const p=this.bearing?.angle?this.bearing.screen(raw):raw;
       return {x:p.x,y:p.y};
     }
     unproject(position) {
-      const p=this.map.containerPointToLatLng(xy(position));
+      const p=this.map.containerPointToLatLng(this.bearing?.angle?this.bearing.world(xy(position)):xy(position));
       return {lat:p.lat,lng:p.lng};
     }
     projectAtZoom(position,zoom){
@@ -196,7 +201,7 @@
     stopPan(){this.map.stop();}
     panBy(position,options={}) {
       const p=xy(position);
-      this.map.panBy([p.x,p.y],options);
+      this.map.panBy(this.bearing?.angle?this.bearing.rotate(p,1):[p.x,p.y],options);
     }
     showLivePosition(point){
       if(!point){
@@ -215,16 +220,26 @@
       this.livePoint.setLatLng(coordinates);
     }
     getPersistableViewport(){return this.beforeLiveCamera||this.getViewport();}
+    setNavigationBearing(angle){
+      if(!angle&&!this.bearing)return;
+      this.bearing??=new root.Pin2MapBearing(this.map);
+      this.liveCameraChanging=true;
+      try{this.bearing.set(angle);}
+      finally{this.liveCameraChanging=false;}
+    }
     followLivePosition(point,zoom,verticalAnchor=.5){
       // Automatic GPS moves do not enter project storage or view history.
       this.beforeLiveCamera??=this.getViewport();
       this.liveCameraChanging=true;
       try{
         let center=[point.lat,point.lng];
+        if(Number.isFinite(zoom))zoom=Math.min(this.map.getMaxZoom(),Math.max(this.map.getMinZoom(),zoom));
         if(verticalAnchor!==.5){
           const level=Number.isFinite(zoom)?zoom:this.map.getZoom();
           const pixel=this.map.project(center,level);
-          pixel.y-=(verticalAnchor-.5)*this.map.getSize().y;
+          const offset=window.L.point(0,(verticalAnchor-.5)*this.getSize().y);
+          const delta=this.bearing?.angle?this.bearing.rotate(offset,1):offset;
+          pixel.x-=delta.x;pixel.y-=delta.y;
           center=this.map.unproject(pixel,level);
         }
         if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
@@ -383,7 +398,7 @@
         const point=visible||(fallback&&fallback.x>=0&&fallback.x<=size.x&&
           fallback.y>=0&&fallback.y<=size.y?fallback:null);
         if(point){
-          marker.setLatLng(this.map.containerPointToLatLng([point.x,point.y]));
+          marker.setLatLng(this.unproject([point.x,point.y]));
           marker.setOpacity(1);
         }else marker.setOpacity(0);
       };
@@ -516,7 +531,7 @@
         const anchor=window.Pin2MapRiverLabelAnchor.findVisibleAnchor(
           entry.chains,p=>this.project(p),width,height,40);
         if(!anchor){marker.setOpacity(0);return;}
-        marker.setLatLng(this.map.containerPointToLatLng([anchor.x,anchor.y]));
+        marker.setLatLng(this.unproject([anchor.x,anchor.y]));
         marker.setOpacity(1);
       };
       this.temporaryPlateArea={group,reposition,labelMarker:marker};
@@ -861,7 +876,7 @@
         marker.setOpacity(point?1:0);
         const element=marker.getElement();
         if(element)element.style.pointerEvents=point?"":"none";
-        if(point)marker.setLatLng(this.map.containerPointToLatLng([point.x,point.y]));
+        if(point)marker.setLatLng(this.unproject([point.x,point.y]));
       };
       this.map.on("moveend zoomend resize",update);
       marker.p2mRouteLabelCleanup=()=>this.map.off("moveend zoomend resize",update);
@@ -931,7 +946,7 @@
           item.marker.setOpacity(0);
           continue;
         }
-        item.marker.setLatLng(this.map.containerPointToLatLng([point.x,point.y]));
+        item.marker.setLatLng(this.unproject([point.x,point.y]));
         item.marker.setOpacity(1);
       }
     }
@@ -1021,7 +1036,7 @@
         icon.style.visibility="";
         const x=Math.round(point.x),y=Math.round(point.y);
         occupied.push(boxAt(x,y));
-        item.marker.setLatLng(this.map.containerPointToLatLng([x,y]));
+        item.marker.setLatLng(this.unproject([x,y]));
       }
     }
     updateFeatureLabels(){

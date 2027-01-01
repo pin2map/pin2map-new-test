@@ -59,6 +59,7 @@
   }
   follow(){
    if(!this.visible||this.mode!=="follow"||this.overviewOpen||!this.position)return;
+   if(this.beforeNavigation&&this.navigationFollow)return this.navigationFollow();
    const zoom=this.resumeZoom;
    this.resumeZoom=undefined;
    this.onFollow(this.position,zoom);

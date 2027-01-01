@@ -1972,7 +1972,7 @@
     if(!await offlineMaps?.restore())setTileLayer();
     if(offlineMaps?.manager&&window.Pin2MapNavigationPilot){
       const runtime=new window.Pin2MapNavigationRuntime(document.querySelector('meta[name="pin2map-preview-version"]')?.content);
-      const session=new window.Pin2MapNavigationSession({runtime,service:()=>offlineMaps.service()});
+      const session=new window.Pin2MapNavigationSession({runtime,calculate:request=>routingCore.calculate(request),service:()=>offlineMaps.service()});
       navigationPilot=new window.Pin2MapNavigationPilot({session,library:offlineMaps,map:mapAdapter,
         gps:liveGps,notify:showNotice,closeMenus:closeAllMapMenus});
       if(window.Pin2MapNavigationPreparation){

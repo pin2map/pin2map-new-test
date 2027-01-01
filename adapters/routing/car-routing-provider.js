@@ -82,7 +82,10 @@
    let reason="";
    try{const body=await response.json();reason=String(body?.error||body?.message||body?.status_message||"").slice(0,180)}
    catch{}
-   throw new Error("Routing provider HTTP "+response.status+(reason?": "+reason:""));
+   const retry=response.headers?.get?.("Retry-After");
+   const retryMs=retry?(/^\d+$/.test(retry)?Number(retry)*1000:Date.parse(retry)-Date.now()):0;
+   throw Object.assign(new Error("Routing provider HTTP "+response.status+(reason?": "+reason:"")),
+    {status:response.status,retryMs:Math.max(0,retryMs||0)});
   }
   try{return await response.json()}
   catch{throw new Error("Routing provider returned invalid JSON")}

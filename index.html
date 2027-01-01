@@ -240,6 +240,11 @@
 <script defer src="./domain/navigation-plan.js"></script>
 <script defer src="./domain/navigation-progress.js"></script>
 <script defer src="./adapters/storage/navigation-runtime.js"></script>
+<script defer src="./domain/navigation-guidance.js"></script>
+<script defer src="./application/navigation-reroute.js"></script>
+<script defer src="./application/navigation-revision.js"></script>
+<script defer src="./adapters/map/navigation-bearing.js"></script>
+<script defer src="./adapters/navigation-speech.js"></script>
 <script defer src="./application/navigation-session.js"></script>
 <script defer src="./ui/navigation-view.js"></script>
 <script defer src="./ui/navigation-pilot.js"></script>
@@ -629,6 +634,12 @@
     <summary class="settings-band"><span>Routing</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
     <div class="settings-inset"><label class="settings-check-row"><span>Beim Routing andere Pins ausblenden</span><input id="settingsHideRoutingPins" type="checkbox"></label>
       <label class="settings-row nav-time"><span>Annäherungszeit</span><select id="navigationSeconds" aria-label="Annäherungszeit"></select></label>
+      <label class="settings-check-row"><span>Routen automatisch neu berechnen</span><input type="checkbox" data-nav-option="automatic"></label>
+      <label class="settings-check-row"><span>Automatischer Zoom</span><input type="checkbox" data-nav-option="autoZoom"></label>
+      <label class="settings-check-row"><span>Bewegungsrichtung oben</span><input type="checkbox" data-nav-option="course"></label>
+      <label class="settings-check-row"><span>Sprachführung</span><input type="checkbox" data-nav-option="speech"></label>
+      <button type="button" class="settings-row" id="navigationVoiceTest">Sprachausgabe testen</button>
+      <p class="settings-help" id="navigationVoiceStatus" role="status"></p>
     </div>
   </details>
   <details class="settings-section" open>
