@@ -262,5 +262,20 @@
       this.gps.follow();
     }
   }
-  root.Pin2MapNavigationPilot=NavigationPilot;
+  // The v554 worker can return cached HTML alongside newer network scripts.
+  // Expose the pilot only when its dependencies have actually loaded.
+  function complete(){
+    return root.Pin2MapNavigationGuidance&&root.Pin2MapNavigationReroute&&root.Pin2MapNavigationRevision&&
+      root.Pin2MapBearing&&root.Pin2MapNavigationSpeech;
+  }
+  if(complete())root.Pin2MapNavigationPilot=NavigationPilot;
+  else root.Pin2MapLoadNavigationPilot=async()=>{
+    if(!root.Pin2MapNavigationGuidance)await import("../domain/navigation-guidance.js");
+    if(!root.Pin2MapNavigationReroute)await import("../application/navigation-reroute.js");
+    if(!root.Pin2MapNavigationRevision)await import("../application/navigation-revision.js");
+    if(!root.Pin2MapBearing)await import("../adapters/map/navigation-bearing.js");
+    if(!root.Pin2MapNavigationSpeech)await import("../adapters/navigation-speech.js");
+    if(!complete())throw Error("Navigation unvollständig.");
+    root.Pin2MapNavigationPilot=NavigationPilot;
+  };
 })(window);

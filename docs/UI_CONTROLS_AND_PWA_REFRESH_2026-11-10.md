@@ -398,7 +398,9 @@ Die Navigation nutzt die vorhandene Routenleiste und die sechste Aktion im gespe
 
 Die Sitzung speichert die erste Distanz im Annäherungsfenster gemeinsam mit dem Hinweisindex im bestehenden Fortschrittsdatensatz. Beim Fortsetzen für denselben Punkt bleibt der Wert erhalten. Bei einer erneuten Zuordnung vor den bisherigen Skalenanfang beginnt die Messung neu. Eine v553-Sitzung ohne diesen Eintrag zeigt bis zur ersten neuen verlässlichen Messung keinen vorweggenommenen Fortschritt. Der Datenbankstand und die Kartenreservierungen bleiben unverändert.
 
-### NAV01b · Pilot und Aktualisierung v555
+### NAV01b · Pilot und Aktualisierung v556
+
+Ein steuernder älterer Worker kann beim Update das v554-Dokument und aktuellere Skripte kombinieren. Der Pilot registriert sich erst nach seinen Abhängigkeiten. Nur bei fehlenden Modulen lädt er diese im eigenen Scope nach. Scheitert das Nachladen, bleibt die App mit Aktualisierungshinweis startfähig. Der reguläre Start verwendet die Skripte aus dem aktuellen HTML und dem bestehenden Worker-CORE. Der Regressionstest `tests/navigation-upgrade-browser.cjs` prüft beide Übergangsfälle in Chromium und WebKit.
 
 Die lokale Navigation liest Laufzeitformat 1 und 2. Beim ausdrücklichen Fortsetzen werden alte Reisen mit Revision 0 und unveränderter Skala im Format 2 gesichert. Eine Pause bleibt bis zur Entscheidung sichtbar. Erst neue GPS-Meldungen bestätigen die aktuelle Position. Kartenpakete, Teilstände, Notizbilder und Projekte behalten ihre Speicherorte. Der aktive Verlauf, das Original, Rückkehrentscheidungen, Stand und Sprachereignisse gehören zur lokalen Sitzung.
 

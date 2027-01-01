@@ -3,8 +3,6 @@
   const progress=root.Pin2MapNavigationProgress||require("../domain/navigation-progress.js");
   const plan=root.Pin2MapNavigationPlan||require("../domain/navigation-plan.js");
   const geo=root.Pin2MapNavigationGeometry||require("../domain/navigation-geometry.js");
-  const Revisions=root.Pin2MapNavigationRevision||require("./navigation-revision.js");
-  const guidance=root.Pin2MapNavigationGuidance||require("../domain/navigation-guidance.js");
   const stopped=["gap","arrived","paused","ended","resume"];
   function checkpoint(state){
     // Persist only confirmed progress. Never replay a previous position or a
@@ -16,6 +14,8 @@
     constructor({runtime,service,calculate,onChange,onError,now=()=>Date.now()}){
       Object.assign(this,{runtime,service,calculate,onChange,onError,now});
       this.options={automatic:true,autoZoom:true,course:false,speech:true};
+      const Revisions=root.Pin2MapNavigationRevision||require("./navigation-revision.js");
+      this.guidance=root.Pin2MapNavigationGuidance||require("../domain/navigation-guidance.js");
       this.revisions=new Revisions(this);
       this.writes=Promise.resolve();
     }
@@ -146,7 +146,7 @@
       this.state=state;
       if(prior.state!==state.state||prior.next!==state.next||state.passed!=null)this.speech?.cancel();
       if(!this.record.simulation){
-        const event=guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
+        const event=this.guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
         force=this.say(event)||force;
         this.revisions.update();
       }

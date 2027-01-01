@@ -1970,6 +1970,10 @@
       showNotice("Für Offline-Karten bitte „Neueste Version laden“ wählen.");
     }
     if(!await offlineMaps?.restore())setTileLayer();
+    if(offlineMaps?.manager&&window.Pin2MapLoadNavigationPilot){
+      try{await window.Pin2MapLoadNavigationPilot();}
+      catch{showNotice("Für die Navigation bitte „Neueste Version laden“ wählen.");}
+    }
     if(offlineMaps?.manager&&window.Pin2MapNavigationPilot){
       const runtime=new window.Pin2MapNavigationRuntime(document.querySelector('meta[name="pin2map-preview-version"]')?.content);
       const session=new window.Pin2MapNavigationSession({runtime,calculate:request=>routingCore.calculate(request),service:()=>offlineMaps.service()});

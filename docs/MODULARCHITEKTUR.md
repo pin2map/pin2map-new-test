@@ -304,7 +304,7 @@ Ab v552 verwaltet `Selection` disjunkte XYZ-Wurzeln je Kartenstil. Beim Herausne
 - `adapters/storage/navigation-runtime.js` prüft App-Shell und Fenstersperre. Die Offline-Bibliothek sichert Reise und Karten gemeinsam. Projektformat, Sync und GPX nehmen keine Navigationssitzung auf.
 - `ui/navigation-preparation.js`, `ui/navigation-pilot.js` und `ui/navigation-view.js` trennen Vorbereitung, Kartensteuerung und Darstellung. Die Kartenposition wird über den vorhandenen Adapter verschoben. Für die isolierte, mit Leaflet gebündelte Preview laufen zusätzlich die Skripte `tests/navigation-{entry,storage,pilot}-browser.cjs` mit `PIN2MAP_TEST_URL` auf dem lokalen HTTP-Server. Die Browserdaten und Fixes sind Testdaten.
 
-## NAV01b · v555
+## NAV01b · v556
 
 - An der Grenze zum Pilot kopiert `CarRouteSession.navigationSnapshot()` die tatsächlich geordnete Liste der Restziele, Koordinaten, Profil, Zeitfaktor, Mautoption und Flaggen der gewählten Variante. `domain/navigation-plan.js` friert die Reise ein. `domain/navigation-guidance.js` entscheidet über Zuverlässigkeit, Wiedereinstiege, Kamera und Sprachereignisse. Die Skala bleibt bei `navigation-progress.js`.
 - `application/navigation-reroute.js` verwendet eine getrennte Instanz des bestehenden Planers mit denselben Dienstports. `application/navigation-revision.js` begrenzt Versuche, verwirft veraltete Antworten und steuert den Revisionswechsel über `NavigationSession`. Die Laufzeitdaten bleiben im lokalen Scope der Offline-Bibliothek. Es gibt keinen Projekt- oder Sync-Eintrag.
