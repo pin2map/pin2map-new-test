@@ -1,6 +1,6 @@
 # pin2map NEW – zentraler Projektstatus
 
-**Stand:** 2027-01-01 (NAV01a v554 in Prüfung. NAV01a v553 technisch über HTTPS geprüft, physische Geräteabnahme offen. OFM03a v552 technisch über HTTPS geprüft und vom Auftraggeber persönlich abgenommen. OFM03 v551 prinzipiell abgenommen. NB02 v547 technisch über HTTPS geprüft und vom Auftraggeber abgenommen. OFM02 v546 technisch geprüft. Exportfreigabe für öffentliche Pakete und physische Geräteabnahme offen. NB01 v544 abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
+**Stand:** 2027-01-01 (NAV01a v554 technisch über HTTPS geprüft, physische Geräteabnahme offen. OFM03a v552 technisch über HTTPS geprüft und vom Auftraggeber persönlich abgenommen. OFM03 v551 prinzipiell abgenommen. NB02 v547 technisch über HTTPS geprüft und vom Auftraggeber abgenommen. OFM02 v546 technisch geprüft. Exportfreigabe für öffentliche Pakete und physische Geräteabnahme offen. NB01 v544 abgenommen.) · **Pflege:** bei jedem größeren Arbeitsschritt und bei jeder Änderung der nächsten Priorität.
 **Statusart:** GitHub-verifizierter Feature-Branch- und Preview-Stand; technisch veröffentlicht bedeutet nicht automatisch persönliche Geräteabnahme und keine Freigabe für `main`.
 
 > **Einstieg nach Chatwechsel:** Diese Datei zuerst lesen, dann `AGENTS.md`, `docs/PROJEKTWEGWEISER.md` und die unten für die Aufgabe genannten Fachdokumente. Den Branch und die zuletzt geänderten Quelldateien in GitHub erneut prüfen. Nicht nur diese Statuszusammenfassung als Beleg verwenden. Ein einfaches **„ok“** bedeutet: eigenständig mit dem nächsten sinnvollen Schritt weitermachen.
@@ -40,7 +40,20 @@ Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; no
 
 ## NAV01a v554 · Entfernungsanzeige
 
-Die Skala beginnt je Hinweis bei der tatsächlichen Entfernung im Annäherungsfenster. Prüfung und Auslieferung stehen aus.
+Die [HTTPS-Preview](https://pin2map.github.io/pin2map-new-test/preview/) für [v554 · `a1a2e126bb3b04b64dbe596df33f9d7b2d298bcb`](https://github.com/pin2map/pin2map-new-test/commit/a1a2e126bb3b04b64dbe596df33f9d7b2d298bcb) wurde am 01.01.2027 technisch geprüft. In v553 war der Balken bei 150 m Rest und 300 m Skalenweite schon zu 50,1 % gefüllt. In v554 beginnen kurze Annäherungen leer. Bei längeren Strecken bestimmen Annäherungszeit und Tempo den Beginn der Füllung. Der erste zuverlässige Abstand innerhalb dieses Zeitfensters legt die Skala bis zum Punkt fest. [Funktionsvertrag](ROUTING_FUNKTIONALE_REFERENZ_UND_ANFORDERUNGEN.md#nav01a-v553--visueller-pilot-vom-01012027).
+
+| Reststrecke im HTTPS-Test | Skala | Füllung |
+| --- | --- | --- |
+| 150 m | 150 m | 0 % |
+| 75 m | 150 m | 50 % |
+| 0 m | 150 m | 100 % |
+
+- N05/N06 prüften auch 50 m, 300 m, Wechsel zwischen zwei Hinweisen und verändertes Tempo. In Chromium und WebKit lag der erste Messwert innerhalb der 85-m-Grenze bei 83 m. Der Balken war 0 px hoch. Bei 43 m Rest zeigte er 48 %. Zehn Fenstergrößen pro Engine, große Schrift, GPS-Start und Fortsetzen ohne Offline-Karten geprüft.
+- Nach dem Wechsel von v553 auf v554 begann der Balken für eine bestehende Sitzung mit dem ersten neu bestätigten Abstand von 66 m leer. Eine unter v554 gestartete Sitzung behielt beim Offline-Kaltstart in beiden Engines die Skala von 102 m und zeigte nach dem Fortsetzen bei 66 m Rest 36 %. Die GPS-Messungen waren simuliert. Bestehende Testpakete, Reservierungen, Teilstand, Notiz, Bildplätze und Bildcache wurden verglichen. Chromium konnte für zwei Kartenausschnitte reguläre Details aus dem HTTP-Cache laden. Der zusätzliche Test der Weltübersicht nutzte daher eine Kopie des Testprofils ohne diesen Browsercache.
+- [Architektur](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171059), [Modular Core](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171323), [WebKit-Geometrie](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171176), [Autorouting](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171174), [Pages](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171164) und [Pages-Abschlussprüfung](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171164/job/164562359725) bestanden. Lokal bestanden 999 von 999 Node-Tests, zwölf Prüfungen der Auslieferungsnachweise und die Architekturprüfung.
+- [Auslieferungsbeleg](https://pin2map.github.io/pin2map-new-test/preview/release-evidence.json) für Lauf 53137171164, SHA-256 `a7266baf53422ca6cd7533e7a12a65f68d978b8fcbe2948b0ed9c0b2905ab6a4`. Alle 473 Dateien über HTTPS geprüft, 285 Preview-Dateien bytegleich zum lokalen Paket. Die übrigen 188 Dateien stimmen mit v553 überein. Worker `pin2map-preview-v554`, SHA-256 `cc5c5ef3494963f1d6d7b4bf48da485099aecc0a13d094924b74fa88eb0c7d80`. Manifest `8bc2d335d28a47c4028096b4f16837186917d1000bee07e8d21c63529e82c226`.
+- [Im ersten Pages-Versuch](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171164/job/164546550178) war nach einer Kartenbewegung ein Klickziel unsichtbar. [Im zweiten](https://github.com/pin2map/pin2map-new-test/actions/runs/53137171164/job/164554544709) lief die Wartezeit von WebKit beim Setzen des GPX-Testordners ab. Der vollständige OpenFreeMap-Gegentest lokal und der separate Ordnerimport über HTTPS bestanden in beiden Engines. Die Ursachen sind ungeklärt. Pages bestand mit Versuch 3.
+- Physische Geräte-, Safari-PWA-, Flugmodus- und GPS-Prüfung bleiben offen. Die Folgepakete von NAV01 und die Schutzbranches blieben unverändert.
 
 ## NAV01a v553 · visueller Pilot
 
