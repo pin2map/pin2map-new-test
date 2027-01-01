@@ -22,6 +22,10 @@
 
 Das wiederaufgenommene Vorhaben ist fachlich und gestalterisch beschlossen und für einen späteren Codex-Auftrag vorgemerkt. Der verbindliche [Objekt-Dialog-Vertrag zur Obsidian-Einzelnotiz](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#obsidian-einzelnotiz--nutzerbeschluss-01012027) enthält die vollständige bestätigte Anordnung, die beiden Lilatöne, den Ersatz des PIN-Hyperlink-Indikators, die kurz/lang/Rechtsklick-Interaktion, das Ändern/Entfernen und die erneut bestätigte Dateinamen- und Inhaltsvorlage. Die technische Auftragsvorbereitung und der Nachweis der nativen Obsidian-Erzeugung/Öffnung auf den Zielgeräten stehen aus. Keine Änderung der laufenden NAV01-Prioritäten, Freigaben, Anwendungs-/Cache-Version oder Preview; keine Implementierung durch diese Dokumentation.
 
+## NB02 – Vereinfachte Bildverknüpfung (Nutzerbeschluss 01.01.2027)
+
+Als Weiterentwicklung der abgenommenen drei Bildplätze beschlossen und für einen späteren Codex-Auftrag vorgemerkt: freier Platz übernimmt einen geeigneten Bildlink unmittelbar aus der Zwischenablage, ohne zusätzlichen PIN2map-Dialog, Titel oder Bestätigung; manueller URL-Fallback; direkte HTTPS-Bilder und möglichst eindeutige Auflösung von Wikimedia-Commons-Dateiseiten und geeigneten Webseiten; belegter Platz öffnet per kurzem Tipp die Großansicht, im Editor Langdruck/Rechtsklick für Anzeigen, Ersetzen aus Zwischenablage, manuelles Ändern und Entfernen. Bestehende NB02-Galerie, Cache, Offline- und Datentransferregeln bleiben erhalten. Keine private Bilddateiverwaltung oder iCloud-Fotos-Integration. [Verbindlicher Objekt-Dialog-Vertrag](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#nb02--vereinfachte-bildverknüpfung-nutzerbeschluss-01012027). Technische Spezifikation und Umsetzung stehen aus; keine Auswirkung auf aktuelle NAV01-Prioritäten, App-Version, Preview und Freigaben.
+
 ## Beschlossene nächste Entwicklungspakete (30.12.2026)
 
 Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; noch offene Abnahmen und geltende Freigabeverträge bleiben davon unberührt.
