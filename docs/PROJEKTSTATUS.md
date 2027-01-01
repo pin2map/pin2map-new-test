@@ -18,6 +18,10 @@
 - Die Vorgänger-App `pin2map/pin2map` ist funktionale und gestalterische Referenz, **keine** zu übernehmende Architekturvorlage.
 
 
+## Obsidian-Einzelnotiz – beschlossene Spezifikation vom 01.01.2027
+
+Das wiederaufgenommene Vorhaben ist fachlich und gestalterisch beschlossen und für einen späteren Codex-Auftrag vorgemerkt. Der verbindliche [Objekt-Dialog-Vertrag zur Obsidian-Einzelnotiz](OBJECT_DIALOG_FOUNDATION_CONTRACT_2026-11-16.md#obsidian-einzelnotiz--nutzerbeschluss-01012027) enthält die vollständige bestätigte Anordnung, die beiden Lilatöne, den Ersatz des PIN-Hyperlink-Indikators, die kurz/lang/Rechtsklick-Interaktion, das Ändern/Entfernen und die erneut bestätigte Dateinamen- und Inhaltsvorlage. Die technische Auftragsvorbereitung und der Nachweis der nativen Obsidian-Erzeugung/Öffnung auf den Zielgeräten stehen aus. Keine Änderung der laufenden NAV01-Prioritäten, Freigaben, Anwendungs-/Cache-Version oder Preview; keine Implementierung durch diese Dokumentation.
+
 ## Beschlossene nächste Entwicklungspakete (30.12.2026)
 
 Die Reihenfolge der nächsten Feature-Pakete ist vom Auftraggeber bestätigt; noch offene Abnahmen und geltende Freigabeverträge bleiben davon unberührt.
