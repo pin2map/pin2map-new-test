@@ -3,7 +3,7 @@
   const geo=root.Pin2MapNavigationGeometry||require("./navigation-geometry.js");
   const plan=root.Pin2MapNavigationPlan||require("./navigation-plan.js");
   const validSeconds=n=>Number.isInteger(n)&&n>=15&&n<=180&&n%15===0;
-  const fraction=(meters,range)=>geo.clamp(1-meters/range,0,1);
+  const fraction=(meters,range)=>meters<=0?1:range>0?geo.clamp(1-meters/range,0,1):0;
   function scale(speed,seconds){
     const m=speed*seconds,step=m<150?5:m<500?25:m<1000?50:100;
     return Math.max(step,Math.round(m/step)*step);
@@ -93,7 +93,15 @@
         else next++;
       }else if(!end||s.started&&s.along>s.entry&&s.approached)passing=next;
     }
-    return {...sample,...movement(s,f,profile),along,state,next,passed,passing,seen,near:2,away:0,
+    const motion=movement(s,f,profile);
+    // The time horizon only arms the bar. Anchor it to the first distance
+    // actually shown, including after a one-fix passage of the previous cue.
+    const index=passed??next;
+    const distance=Math.max(0,chain.cues[index].along-along);
+    let approach=s.approach?.index===index?s.approach:null;
+    if(approach&&distance>approach.meters+.001)approach=null;
+    if(!approach&&distance>0&&distance<=motion.range+.001)approach={index,meters:distance};
+    return {...sample,...motion,approach,along,state,next,passed,passing,seen,near:2,away:0,
       started:true,jump:false,recover:false,confirmed:null,reason:null,deviation:null,lastTime:f.time,
       approached:s.approached||chain.length-along>2*tolerance};
   }
@@ -102,7 +110,9 @@
     const meters=s.passed!=null||s.state==="arrived"||s.state==="gap"?0:Math.max(0,cue.along-s.along);
     const remaining=chain.length-s.along;
     const seconds=plan.remainingTime(chain,s.along);
-    return {cue,meters,range:s.range,fraction:fraction(meters,s.range),remaining,
+    const start=s.approach?.index===(s.passed??s.next)?s.approach.meters:null;
+    const range=start??(s.started&&meters>0?meters:null);
+    return {cue,meters,range,fraction:fraction(meters,range),remaining,
       seconds,eta:seconds!=null&&s.lastTime&&s.state==="active"?s.lastTime+seconds*1000:null};
   }
   const api={validSeconds,initial,fix,display,suspend,accept,fraction,scale,reliable};

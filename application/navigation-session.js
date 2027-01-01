@@ -102,7 +102,8 @@
     set(state,force=false){
       const prior=this.state;
       this.state=state;
-      if(force||prior.state!==state.state||prior.next!==state.next||this.now()-this.lastSave>=5000)this.save();
+      if(force||prior.state!==state.state||prior.next!==state.next||
+        prior.approach!==state.approach||this.now()-this.lastSave>=5000)this.save();
       this.onChange();
     }
     position(fix){

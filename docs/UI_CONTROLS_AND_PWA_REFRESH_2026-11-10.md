@@ -393,3 +393,7 @@ Die v551-Regeln zur unmittelbaren Downloadaktion per Feld und zur fehlenden zent
 ## NAV01a · v553
 
 Die Navigation nutzt die vorhandene Routenleiste und die sechste Aktion im gespeicherten Trackdialog. Die GPS-Taste wechselt beim Führen zwischen freier Karte und Nachführen. Pause und Beenden sind eigene Aktionen. Die Simulation trägt dauerhaft eine Kennzeichnung. Die Wiederaufnahme nach einem Neustart erfordert eine Bestätigung und neue Messungen. Der Worker beantwortet `CHECK_NAVIGATION_SHELL` für die aktive Version und prüft die Cacheeinträge von CORE und Leaflet. Die bestehende Cache-Isolation, Kartenbibliothek und der NB02-Bildcache bleiben erhalten.
+
+### v554 · Startentfernung je Hinweis
+
+Die Sitzung speichert die erste Distanz im Annäherungsfenster gemeinsam mit dem Hinweisindex im bestehenden Fortschrittsdatensatz. Beim Fortsetzen für denselben Punkt bleibt der Wert erhalten. Bei einer erneuten Zuordnung vor den bisherigen Skalenanfang beginnt die Messung neu. Eine v553-Sitzung ohne diesen Eintrag zeigt bis zur ersten neuen verlässlichen Messung keinen vorweggenommenen Fortschritt. Der Datenbankstand und die Kartenreservierungen bleiben unverändert.

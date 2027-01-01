@@ -122,6 +122,52 @@ test("N05 range, passage and loop goal need confirmed forward movement",()=>{
   }
   assert.deepEqual(events,[0,1,2]);assert.equal(d.s.state,"arrived");
 });
+test("N05 approach starts empty at the first measured distance and keeps that scale",()=>{
+  for(const length of [50,150,300]){
+    const stage=path([xy(0),xy(length)]),d=drive(stage);
+    const show=()=>progress.display(stage,d.s);
+    d.move(0);d.move(0);
+    close(show().range,length);assert.equal(show().fraction,0);
+    for(let i=1;i<=10;i++)d.move(length*i/20,0,{speed:12});
+    close(show().range,length);close(show().fraction,.5);
+    d.s=progress.suspend(JSON.parse(JSON.stringify(d.s)),"paused");
+    close(show().fraction,.5);
+    d.s=progress.suspend(d.s,"locating");
+    d.move(length/2);d.move(length/2);
+    close(show().range,length);close(show().fraction,.5);
+    for(let i=11;i<=20;i++)d.move(length*i/20);
+    d.move(length);close(show().range,length);assert.equal(show().fraction,1);
+  }
+});
+test("N05 the next visible turn starts at its own distance after confirmed passage",()=>{
+  const stage=path([xy(0),xy(100),xy(100,58)]),d=drive(stage);
+  for(let m=0;m<=100;m+=5){if(!m)d.move(0);d.move(m);}
+  d.move(100,3);
+  assert.equal(d.s.passed,0);assert.equal(progress.display(stage,d.s).fraction,1);
+  const next=progress.display(stage,d.move(100,8));
+  close(next.meters,50);close(next.range,50);assert.equal(next.fraction,0);
+  d.move(100,18);close(progress.display(stage,d.move(100,33)).fraction,.5);
+});
+test("N06 speed controls activation, a fix inside the window never credits untravelled metres",()=>{
+  const stage=path([xy(0),xy(350)]),d=drive(stage);
+  d.move(0);d.move(0);d.move(20);d.move(40);
+  assert.equal(progress.display(stage,d.s).fraction,0);
+  d.move(60);
+  const start=progress.display(stage,d.s);
+  close(start.range,290);assert.equal(start.fraction,0);
+  for(let i=1;i<=10;i++)d.move(60+i*14.5,0,{speed:1});
+  close(progress.display(stage,d.s).fraction,.5);
+  delete d.s.approach; // v553 checkpoint
+  d.s=progress.suspend(d.s,"locating");
+  d.move(205);d.move(205);
+  const restored=progress.display(stage,d.s);
+  close(restored.range,145);assert.equal(restored.fraction,0);
+  assert.ok(d.s.range<restored.meters);
+  const resumed=progress.display(stage,d.move(220));
+  close(resumed.range,130);assert.equal(resumed.fraction,0);
+  assert.ok(d.s.approach);
+  close(progress.display(stage,d.move(233)).fraction,.1);
+});
 test("N06 units, profile fallback, bounds and smoothing",()=>{
   for(const value of [-1,0,14,16,181,NaN])assert.equal(progress.validSeconds(value),false);
   for(const [mode,range] of [["car",1200],["pedestrian",85],["bicycle",300]]){

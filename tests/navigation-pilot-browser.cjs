@@ -44,7 +44,9 @@ async function pilotTest(browser,engine,base,folder){
         now+=1000;
         receive({timestamp:now,coords:{latitude:48.777+m/111195,longitude:9.179+east/73200,accuracy:3,speed:1.4}});
       };
-      send(0);send(0);for(let n=4;n<=68;n+=4)send(n);
+      send(0);send(0);
+      // The next turn is at 111.2 m. The 85 m horizon is crossed at 83.2 m.
+      for(let n=4;n<=28;n+=4)send(n);
     },journey);
     const shot=async label=>{
       if(!folder)return;
@@ -68,6 +70,20 @@ async function pilotTest(browser,engine,base,folder){
         gl.triggerRepaint();
       }));
     };
+    await mapReady();
+    const meter=()=>page.evaluate(()=>{
+      const view=pilot.view;
+      return [view.distance.textContent,view.scale.textContent,view.meter.getAttribute("aria-valuenow"),
+        view.meter.getAttribute("aria-valuetext"),view.fill.getBoundingClientRect().height];
+    });
+    const first=await meter();
+    console.log(engine,"first approach",first);
+    assert.deepEqual(first,["83 m","83 m","0","83 m verbleibend, Skala 83 m",0]);
+    await shot("approach-start");
+    await page.evaluate(()=>{for(let n=32;n<=68;n+=4)send(n);});
+    const middle=await meter();
+    assert.deepEqual(middle.slice(0,4),["43 m","83 m","48","43 m verbleibend, Skala 83 m"]);
+    assert.ok(middle[4]>0);
     const sizes=[[320,568],[375,667],[390,844],[430,932],[1024,768],[1180,820],[1366,1024],[768,1024],[1280,800],[667,375]];
     for(const [width,height] of sizes){
       await page.setViewportSize({width,height});
