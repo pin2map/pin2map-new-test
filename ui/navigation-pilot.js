@@ -21,7 +21,9 @@
         onCourse:()=>{
           this.option("course",!session.options.course);
           if(!session.options.course)this.orient(0);
-          this.camera=null;this.gps.follow();
+          this.camera=null;
+          if(session.record.simulation)this.move(true);
+          else this.gps.follow();
         },
         onCancel:()=>{
           if(session.revisions.job){
@@ -53,7 +55,14 @@
     }
     move(force=false){
       const {map,session,gps}=this;
-      if(this.moving||gps.mode!=="follow"||!session.record||session.record.simulation)return;
+      if(this.moving||!session.record)return;
+      if(session.record.simulation){
+        if(!this.follow||!session.fix)return;
+        if(!["active","off"].includes(session.state.state)){
+          map.followLivePosition(session.fix,undefined,positionAnchor);
+          return;
+        }
+      }else if(gps.mode!=="follow")return;
       const size=map.getSize();
       const camera=root.Pin2MapNavigationGuidance.camera(session.stage,session.state,session.fix,this.camera||{},
         {...session.options,force:force||!this.follow,pixels:Math.min(size.x*.31,size.y*.24)});
@@ -81,7 +90,7 @@
         button.title="Simulierte Position zentrieren";button.setAttribute("aria-label",button.title);
         button.addEventListener("click",event=>{
           event.stopImmediatePropagation();
-          this.follow=true;this.render();
+          this.follow=true;this.move(true);
         },{signal,capture:true});
         session.tick();
       }else{
@@ -93,8 +102,7 @@
         },{signal});
       }
       this.unresize=map.on("resize",()=>{
-        if(simulation)this.render();
-        else if(!map.liveCameraChanging)this.move(true);
+        if(!map.liveCameraChanging)this.move(true);
       });
       root.document.getElementById("basemapOffline")?.addEventListener("click",event=>{
         event.stopImmediatePropagation();
@@ -102,8 +110,9 @@
       },{signal,capture:true});
       this.unbind=map.on("dragstart zoomstart",()=>{if(!this.moving&&!map.liveCameraChanging)this.free();});
       root.document.addEventListener("visibilitychange",()=>{
-        if(root.document.hidden&&!simulation)session.interrupt();
-        else if(!root.document.hidden)this.verify();
+        if(root.document.hidden&&simulation)session.speech.cancel();
+        else if(root.document.hidden)session.interrupt();
+        else this.verify();
       },{signal});
       const container=map.getContainer();
       for(const type of ["click","contextmenu"])container.addEventListener(type,event=>{
@@ -181,21 +190,21 @@
       }
       if(!s.started){cue.text="Zum Einstieg";data.meters=null;data.fraction=0;cue.kind="neutral";}
       if(stage.chains.length>1)cue.source+=" · Abschnitt "+(s.chain+1)+"/"+stage.chains.length;
-      this.view.controls({options:session.options,speech:session.speech,angle:this.angle||0,simulation:record.simulation,
+      this.view.controls({options:session.options,speech:session.speech,angle:this.angle||0,
         status:status?.kind,cancel:restoring?"":job?"Berechnung abbrechen":record.returnTo?"Rückroute abbrechen":""});
       this.view.render({...data,cue,resolve,message,paused:s.state==="paused",simulation:record.simulation,warning:s.state==="off"});
       this.view.pause.hidden=["arrived","gap"].includes(s.state);
       if(this.gap)map.removeOverlay(this.gap);
       this.gap=s.deviation?map.createLine(unwrap([s.deviation.point,s.deviation.to],map.getViewport().center.lng),
         {color:"#d9650b",weight:5,dashArray:"7 8",interactive:false,className:"nav-deviation"}):null;
-      if(record.simulation&&session.replayPoint){
-        const point=session.replayPoint;
+      if(record.simulation&&session.fix){
+        const point=session.fix;
         if(!this.marker){
           this.marker=map.createMarker(point,{interactive:false,keyboard:false,title:"Simulation"});
           map.setMarkerAppearance(this.marker,{html:'<span class="nav-replay-dot"></span>',title:"Simulation"});
         }
         map.setMarkerPosition(this.marker,point);
-        if(this.follow)map.followLivePosition(point,undefined,positionAnchor);
+        this.move();
       }
     }
     async resolve(){

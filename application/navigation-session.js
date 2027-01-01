@@ -118,7 +118,7 @@
       this.lastSave=this.now();this.failure=null;
     }
     say(event){
-      if(!event||this.failure||this.record.simulation||this.state.spoken?.includes(event.id))return false;
+      if(!event||this.failure||this.state.spoken?.includes(event.id))return false;
       this.state={...this.state,spoken:[...(this.state.spoken||[]).slice(-63),event.id]};
       if(this.options.speech)this.speech?.say(event);
       return true;
@@ -145,11 +145,9 @@
       if(cue?.kind==="waypoint")state={...state,visited:[...(state.visited||[]),cue.roleId]};
       this.state=state;
       if(prior.state!==state.state||prior.next!==state.next||state.passed!=null)this.speech?.cancel();
-      if(!this.record.simulation){
-        const event=this.guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
-        force=this.say(event)||force;
-        this.revisions.update();
-      }
+      const event=this.guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
+      force=this.say(event)||force;
+      if(!this.record.simulation)this.revisions.update();
       if(force||prior.state!==state.state||prior.next!==state.next||
         prior.approach!==state.approach||this.now()-this.lastSave>=5000)this.save();
       this.onChange();
@@ -184,9 +182,13 @@
       const profile=plan.profiles[this.stage.mode],chain=this.stage.chains[s.chain];
       const speed=profile.speed;
       // One synthetic observation each tick, no wall-clock catch-up.
-      const [lat,lng]=geo.pointAt(chain,this.replayAt);
-      this.replayPoint={lat,lng};
-      this.set(progress.fix(this.stage,s,{lat,lng,time:now,speed,accuracy:3},now));
+      const point=geo.pointAt(chain,this.replayAt);
+      // The tangent follows the chosen direction, never a chord across a gap.
+      const ahead=geo.pointAt(chain,this.replayAt+1);
+      const heading=this.replayAt<chain.length?(geo.bearing(point,ahead)+360)%360:undefined;
+      const fix={lat:point[0],lng:point[1],time:now,speed,heading,accuracy:3};
+      this.fix=fix;
+      this.set(progress.fix(this.stage,s,fix,now));
       if(this.state.started&&!this.state.choices)this.replayAt=Math.min(chain.length,this.replayAt+speed);
     }
     pause(){
@@ -212,7 +214,7 @@
         await this.writes;
         if(!this.record.simulation)await (await this.service()).release(this.record.id);
         this.state={state:"ended"};this.record=null;
-        this.replayPoint=null;
+        this.fix=null;
         await this.unlock();
       }finally{this.ending=false;}
     }

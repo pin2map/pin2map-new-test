@@ -232,3 +232,33 @@ test("B16 B18 v554 resume preserves real scale and cannot fabricate parameters",
   assert.throws(()=>routing.parameters(s.stage,s.state),/Routingparameter/);
   assert.equal(e.calls.length,0);
 });
+
+for(const mode of ["car","pedestrian","bicycle"]){
+  test("Simulation "+mode+" uses route guidance without GPS, rerouting or durable writes",async()=>{
+    const journey=await route(mode);
+    let time=1000;
+    const spoken=[],forbidden=()=>assert.fail("Unexpected provider or storage call");
+    const s=new Session({runtime:{id:()=>"nav:test",claim:()=>()=>{}},now:()=>time,
+      service:()=>({store:{navigation:()=>null,reserve:forbidden,navigationCheckpoint:forbidden},release:forbidden}),
+      calculate:forbidden,onChange(){}});
+    s.speech={cancel(){},say:event=>spoken.push(event)};
+    await s.start({journey,entry:{chain:0,along:0},simulation:true});
+    const step=()=>{time+=1000;s.tick();};
+    step();step();
+    const fix=s.fix;
+    assert.equal(fix.speed,plan.profiles[mode].speed);
+    assert.ok(Math.abs(fix.heading-90)<.01);
+    s.position({time:time+10,lat:50,lng:8,accuracy:2});
+    assert.equal(s.fix,fix);
+    assert.equal(s.revisions.eligible,false);
+    s.pause();step();assert.equal(s.fix,fix);
+    s.pause();
+    for(let i=0;i<650&&s.state.state!=="arrived";i++)step();
+    assert.equal(s.state.state,"arrived");
+    assert.ok(spoken.some(e=>e.text.includes("Rechts abbiegen")));
+    assert.equal(spoken.at(-1).text,"Ziel erreicht");
+    assert.equal(new Set(spoken.map(e=>e.id)).size,spoken.length);
+    await s.end();
+    assert.equal(s.fix,null);
+  });
+}

@@ -68,8 +68,7 @@
       this.voice.classList.add("nav-voice");this.compass.classList.add("nav-compass");
       this.panel.append(top,bottom,overview,this.voice,this.compass);
     }
-    controls({options,speech,angle,simulation,cancel,status}){
-      this.voice.hidden=this.compass.hidden=simulation;
+    controls({options,speech,angle,cancel,status}){
       const enabled=speech.available&&options.speech;
       update(this.voice,enabled?"volume-2":"volume-x",!speech.available?speech.status:
         enabled?"Sprachführung stummschalten":"Sprachführung einschalten");
