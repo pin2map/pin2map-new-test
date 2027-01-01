@@ -160,4 +160,4 @@ Die Schritte nach v147 waren **gezielte Risikobegrenzung, keine neue allgemeine 
 
 ### NAV01b · 01.01.2027
 
-Der Kandidat v557 erweitert den abgenommenen Pilot um Neuplanung, bestätigte Pfadrückkehr, Autozoom, optionale Kursausrichtung und lokale Sprachführung. Nachweis und offene Abnahmen stehen im Projektstatus. NAV01c bleibt separat für die vollständige Reise einschließlich Anreise, Wanderung, Anschlussfahrten, angekündigtem Etappen- und Profilwechsel sowie gesamter Offline-Vorbereitung.
+Der Kandidat v558 erweitert den abgenommenen Pilot um Neuplanung, bestätigte Pfadrückkehr, Autozoom, optionale Kursausrichtung und lokale Sprachführung. Nachweis und offene Abnahmen stehen im Projektstatus. NAV01c bleibt separat für die vollständige Reise einschließlich Anreise, Wanderung, Anschlussfahrten, angekündigtem Etappen- und Profilwechsel sowie gesamter Offline-Vorbereitung.

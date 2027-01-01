@@ -196,4 +196,4 @@ Die gemeinsame Leiste bleibt zwischen Kopfzeile und Textfeld. Sie enthält drei 
 
 ## NAV01b · Navigation und Sprachtest
 
-Die neuen Kompass- und Sprachtasten übernehmen im Pilot 44 px aus dem Bedientastenvertrag. Die vier neuen Schalter verwenden die vorhandenen 48 px hohen Einstellungszeilen. Der Sprachtest in den Routingeinstellungen setzt in `ui/navigation.css` die gemeinsame Variable `--dialog-button-height` lokal auf 44 px. G1 prüft die tatsächliche Antippfläche in beiden Browsern.
+Die neuen Kompass- und Sprachtasten übernehmen im Pilot 44 px aus dem Bedientastenvertrag. Die vier neuen Schalter verwenden die vorhandenen 48 px hohen Einstellungszeilen. Sprachtest, Auswahl und Bestätigung der Pfadrückkehr setzen in `ui/navigation.css` die gemeinsame Variable `--dialog-button-height` lokal auf 44 px. G1 prüft den Sprachtest. Der Navigationstest prüft die tatsächlichen Trefferflächen beider Schritte der Pfadrückkehr in beiden Browsern. Andere Dialoge behalten ihre bisherigen Werte.

@@ -77,7 +77,19 @@ async function run(browser,engine,base,folder){
       assert.ok(measured[5]&&[1,3].every(i=>Math.abs(measured[i]-width/2)<2&&Math.abs(measured[i+1]-height*2/3)<2));
       await shot("off-"+width);
     }
-    await action("Zum Pfad zurück");await p.getByRole("button",{name:/Letzter bestätigter Punkt/}).click();
+    const checkActions=async name=>{
+      const dialog=p.getByRole("dialog",{name,exact:true});
+      await dialog.waitFor();
+      const targets=await dialog.getByRole("button").evaluateAll(buttons=>buttons.map(button=>{
+        const {x,y,width,height}=button.getBoundingClientRect();
+        return [button.textContent,width,height,button.contains(document.elementFromPoint(x+width/2,y+height/2))];
+      }));
+      assert.ok(targets.length>=2&&targets.every(([,w,h,hit])=>w>=44&&h>=44&&hit),JSON.stringify(targets));
+      console.log(engine,name,targets);
+    };
+    await action("Zum Pfad zurück");await checkActions("Zum Pfad zurück");
+    await p.getByRole("button",{name:/Letzter bestätigter Punkt/}).click();
+    await checkActions("Wiedereinstieg bestätigen");
     await p.waitForTimeout(300);
     await shot("decision");
     assert.ok(await p.evaluate(()=>{

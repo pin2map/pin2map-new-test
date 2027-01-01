@@ -209,7 +209,7 @@
           Math.round(o.heading)+"°"+(o.skip?" · "+Math.round(o.skip)+" m auslassen":"");
         const selected=await this.library.manager.ask("Zum Pfad zurück",
           "Abschnitt "+(s.chain+1)+" · "+(session.stage.reverse?"Rückwärts":"Vorwärts")+" · Entfernung ab Abschnittsbeginn",
-          choices.map((o,i)=>[String(i),label(o)]));
+          choices.map((o,i)=>[String(i),label(o)]),"nav-reentry");
         if(selected==null||session.record!==record||session.state.incident!==incident)return;
         const target=choices[selected],point=target.point;
         const marker=this.map.createMarker(point,{interactive:false,keyboard:false,title:"Wiedereinstieg"});
