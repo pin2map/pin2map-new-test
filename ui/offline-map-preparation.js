@@ -110,12 +110,7 @@
     }
     start.onclick=async()=>{
       if(working||(!pending&&!name.value.trim())){status.textContent="Bitte einen Paketnamen eingeben.";return;}
-      const estimateBytes=Math.min(50000000,2000000+(pending?.part||parts[+segment.value]).tiles.length*100000);
-      try{
-        const approval=await controller.manager.authorize(estimateBytes);
-        if(!approval)return;
-        service=await controller.service(approval.grant);
-      }catch(error){status.textContent=error.message;return;}
+      try{controller.manager.authorize();}catch(error){status.textContent=error.message;return;}
       working=true;body.inert=true;stop.hidden=false;discard.hidden=true;start.hidden=true;
       abort=new AbortController();
       try{

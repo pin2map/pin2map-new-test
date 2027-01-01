@@ -12,14 +12,25 @@ test("grid anchors geographic cells across pan, world wrap, poles and overzoom",
   const camera={left:-28,top:-10,width:375,height:812,zoom:10};
   const fields=grid.visible(camera,"bright");
   const next=grid.visible({...camera,left:-11},"bright");
-  assert.equal(fields[0].x,2047);
+  assert.equal(fields[0].x,1023);
   assert.equal(fields[0].id,next[0].id);
   assert.equal(next[0].left,fields[0].left-17);
-  assert.equal(fields[0].id,grid.cell("bright",11,2047,0).id);
-  assert.equal(fields[0].part.detail.length,64);
-  assert.equal(fields[0].part.tiles.length,89);
-  assert.equal(new Set(fields[0].part.tiles).size,89);
-  assert.equal(grid.cell("bright",10,0,0).part,undefined);
+  assert.equal(fields[0].id,grid.cell("bright",10,1023,0).id);
+  assert.equal(fields[0].part.detail.length,256);
+  assert.equal(fields[0].part.tiles.length,344);
+  assert.equal(new Set(fields[0].part.tiles).size,344);
+  assert.equal(grid.cell("bright",9,0,0).part,undefined);
+  assert.equal(fields[0].width,256);
+  const parts=new grid.Selection("bright");
+  parts.set(fields[0],true);
+  const old=[...parts.parts()];
+  assert.equal(old.length,4);
+  assert.ok(old.every(f=>f.z===11&&f.part.detail.length===64&&f.part.tiles.length===89));
+  assert.deepEqual(new Set(old.flatMap(f=>f.part.detail)),new Set(fields[0].part.detail));
+  const sources=old.map(f=>pkg(f.id,f.part.detail));
+  assert.equal(grid.coverage(fields[0],grid.index(sources)).state,"complete");
+  assert.equal(grid.coverage(fields[0],grid.index(sources.slice(1))).state,"partial");
+  assert.equal(parts.estimate(grid.index(sources.slice(1))).tiles,85);
   assert.throws(()=>grid.cell("bright",11,0,2048));
   assert.ok(grid.visible({...camera,width:5000,height:2600},"bright").length<=256);
   assert.ok(grid.visible({...camera,zoom:19},"bright").every(f=>f.z===14&&f.part.detail.length===1));
@@ -46,16 +57,15 @@ test("coverage requires one compatible edition, style, sprite pair, glyph and ve
   assert.equal(inventory.coverTileKeys([a,pkg("c",field.part.detail.slice(1),undefined,"new")],
     field.part.tiles,"bright").state,"partial");
 });
-test("four transport states and three modes, one-off and session grants, cold start",()=>{
+test("legacy ask and always without modal, explicit WiFi remains fail-closed after cold start",()=>{
   let mode;
   const store={readPreference:()=>mode,writePreference:(_,v)=>{mode=v;}};
   const nav={connection:{effectiveType:"4g",downlink:200},onLine:true};
   const create=()=>new Pin2MapOfflineMapConnection(store,nav);
   const c=create();
-  assert.equal(c.mode,"ask");assert.equal(c.transport(),"unknown");
-  assert.equal(c.policy("unknown"),"allow");assert.equal(c.policy(),"ask");
-  c.session="unknown";assert.equal(c.policy(),"allow");assert.equal(create().policy(),"ask");
-  for(const [key,expected] of [["ask",["allow","ask","ask"]],["wifi",["allow","blocked","blocked"]],
+  assert.equal(c.mode,"always");assert.equal(c.transport(),"unknown");
+  assert.equal(c.policy(),"allow");assert.equal(create().policy(),"allow");
+  for(const [key,expected] of [["ask",["allow","allow","allow"]],["wifi",["allow","blocked","blocked"]],
     ["always",["allow","allow","allow"]]]){
     c.mode=key;
     for(const [i,t] of ["wifi","cellular","ethernet"].entries()){
@@ -65,30 +75,64 @@ test("four transport states and three modes, one-off and session grants, cold st
     }
   }
   nav.onLine=true;c.mode="ask";nav.connection.type="cellular";
-  assert.equal(c.policy("unknown"),"ask");
+  assert.equal(c.policy(),"allow");
 });
-test("only eight explicit jobs, serial, deduplicated and connection checked again before each start",async t=>{
+test("disjoint choice survives parent, child, world wrap, partial deselection and more than eight jobs",()=>{
+  const choice=new grid.Selection("bright");
+  const parent=grid.cell("bright",10,0,0),child=grid.cell("bright",14,16384,0);
+  choice.set(child,true);
+  assert.equal(choice.state(parent),"some");
+  choice.set(parent,true);choice.set(child,true);
+  assert.equal(choice.size,1);assert.equal(choice.state(child),"all");
+  choice.set(child,false);assert.equal(choice.state(parent),"some");
+  const details=[...choice.parts()].flatMap(f=>f.part.detail);
+  assert.equal(new Set(details).size,255);assert.ok(!details.includes("14/0/0"));
+  for(let i=1;i<=16;i++)choice.set(grid.cell("bright",10,i,0),true);
+  const unique=new Set([...choice.parts()].flatMap(f=>f.part.tiles));
+  const result=choice.estimate([]);
+  assert.equal(result.tiles,unique.size);
+  assert.ok(result.blocks>2&&result.bytes>50000000);
+  assert.equal(choice.state(grid.cell("bright",14,16,0)),"all");
+  choice.set(parent,false);
+  assert.equal(choice.size,16);
+});
+test("one explicit start, immutable choice and no automatic restart or double start",async t=>{
   const original=globalThis.Pin2MapOfflineMapService;
   t.after(()=>{globalThis.Pin2MapOfflineMapService=original;});
   let unblock,network=true;
   const starts=[];
   globalThis.Pin2MapOfflineMapService=class{lock(run){return run();}};
   const queue=new Pin2MapOfflineMapQueue({connection:{watch(){},policy:()=>network?"allow":"blocked"},
-    change(){},installed(){},notice(){}});
-  queue.run=async(_,job)=>{
-    starts.push(job.id);
+    store:{unfinished:()=>[],pending:()=>null,saveBlock(){}},change(){},refresh(){},notice(){}});
+  queue.run=async(_,block)=>{
+    starts.push(block.number);
     await new Promise(resolve=>{unblock=resolve;});
   };
-  for(let id=1;id<=8;id++)assert.ok(queue.enqueue({id}));
-  assert.equal(queue.enqueue({id:3}),false);
-  assert.throws(()=>queue.enqueue({id:9}),/Acht/);
-  queue.cancel(2);
-  assert.deepEqual(starts,[1]);unblock();
+  await queue.restore();
+  for(let i=0;i<12;i++)queue.toggle(grid.cell("bright",13,200+i,101),[]);
+  assert.deepEqual(starts,[]);
+  const done=queue.start("bright");
+  await queue.start("bright");
   await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(starts,[1,3]);
+  assert.throws(()=>queue.toggle(field,[]),/Blockende/);
+  assert.deepEqual(starts,[1]);
   network=false;queue.check();assert.equal(queue.active.abort.signal.aborted,true);
-  unblock();await new Promise(resolve=>setImmediate(resolve));
-  assert.deepEqual(starts,[1,3]);assert.equal(queue.paused.size,5);
+  unblock();await done;network=true;queue.check();
+  assert.deepEqual(starts,[1]);
+  const next=queue.start("bright");
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.deepEqual(starts,[1,2]);unblock();await next;
+});
+test("shared budget refuses tile 3001 and next reservation after 48 MB, including failures",async()=>{
+  let calls=0;
+  const service=new Pin2MapOfflineMapService({pending:()=>null},async()=>{calls++;throw Error("transport");});
+  const read=budget=>service.read(Pin2MapOfflineMapPlan.host+"/a","tile",budget,new AbortController().signal,async()=>{});
+  const budget={bytes:46000001,tiles:2998};
+  await assert.rejects(read(budget),/transport/);
+  assert.deepEqual(budget,{bytes:48000001,tiles:2999});
+  await assert.rejects(read(budget),{code:"BLOCK_FULL"});
+  await assert.rejects(read({bytes:0,tiles:3000}),{code:"BLOCK_FULL"});
+  assert.equal(calls,1);
 });
 test("provider pause survives the next job, oversized streams and failed transport checks do not publish",async()=>{
   for(const status of [429,503]){

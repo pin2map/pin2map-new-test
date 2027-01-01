@@ -20,7 +20,7 @@
       enter.onclick=()=>this.open();
       const policy=view.node("select",null,"settings-field");
       policy.setAttribute("aria-label","Verbindung für Kartendownloads");
-      for(const [key,name] of [["ask","Bei Mobilfunk nachfragen"],["wifi","Nur über WLAN laden"],["always","Immer erlauben"]])
+      for(const [key,name] of [["wifi","Nur über WLAN laden"],["always","Immer erlauben"]])
         policy.add(new Option(name,key));
       policy.value=this.connection.mode;
       policy.onchange=()=>{
@@ -42,8 +42,17 @@
       if(!this.queue){
         this.queue=new root.Pin2MapOfflineMapQueue({store,connection:this.connection,
           release:id=>this.map.releaseOfflineDisplay([id]),restoreDisplay:()=>this.controller.onRestore(),
-          change:()=>{this.pending.hidden=![...this.queue.paused.keys()].some(id=>!this.queue.find(id));this.grid.refresh();},
-          installed:()=>this.reload(true),notice:message=>this.grid.notice(message)});
+          change:()=>{this.pending.hidden=!!this.queue.active||!this.queue.paused.size;this.grid.refresh();},
+          installed:pkg=>{
+            this.packages=this.packages.filter(p=>p.id!==pkg.id).concat(pkg);
+            this.groups=grid.index(this.packages);
+            this.partialBytes.delete(pkg.id);
+            this.installedBytes=root.Pin2MapOfflineMapInventory.inventory(this.packages).unique;
+            this.grid.draw();
+          },refresh:redraw=>this.reload(redraw),notice:message=>{
+            if(this.dialog.open)this.view.message.textContent=message;
+            this.grid.notice(message);
+          }});
       }
       return store;
     }
@@ -55,8 +64,8 @@
     get bytes(){
       if(this.installedBytes==null)return null;
       const partial=new Map(this.partialBytes);
-      for(const job of [...this.queue.paused.values(),this.queue.active])
-        if(job?.status)partial.set(job.id,job.status.stored);
+      const job=this.queue.active;
+      if(job?.status)partial.set(job.partId,job.status.stored);
       return this.installedBytes+[...partial.values()].reduce((a,b)=>a+b,0);
     }
     async reload(redraw=false){
@@ -69,7 +78,7 @@
       this.groups=grid.index(packages);
       this.installedBytes=root.Pin2MapOfflineMapInventory.inventory(packages).unique;
       this.partialBytes=new Map(saved.map(s=>[s.id,s.resources.reduce((t,row)=>t+row.bytes,0)]));
-      if(!this.queue.active)await this.queue.restore();
+      if(!this.queue.active||this.queue.active.finished)await this.queue.restore(this.groups);
       this.grid.draw();
       if(this.dialog.open)this.view.setPackages(await this.controller.packages());
       if(redraw&&this.style()&&!this.map.refreshOfflineDisplay())this.controller.onRestore();
@@ -89,7 +98,7 @@
     async routes(){
       try{
         const routes=this.controller.getSources().filter(c=>c.area.kind==="corridor");
-        const option=await this.ask("Streckenraster","Die Markierung zeigt nur den Bedarf. Jedes Feld einzeln laden.",
+        const option=await this.ask("Streckenraster","Die Markierung zeigt nur den Bedarf. Felder auswählen und mit Laden starten.",
           routes.map(({name},i)=>[String(i),name]));
         if(option!==null)await this.open([routes[+option].area]);
       }catch(e){this.view.message.textContent=e.message;}
@@ -110,30 +119,23 @@
         dialog.showModal();
       });
     }
-    async authorize(estimate){
-      const connection=this.connection,policy=connection.policy();
+    authorize(){
+      const policy=this.connection.policy();
       if(policy==="offline")throw new Error("Offline. Bei Verbindung erneut tippen.");
-      if(policy==="blocked")throw new Error("WLAN nicht sicher erkannt. Unter Einstellungen → Offline-Karten die Verbindung wählen.");
-      if(policy==="allow")return {grant:null};
-      const type=connection.transport();
-      const answer=await this.ask(type==="unknown"?"Verbindungstyp nicht ermittelbar":"Mobile Daten verwenden?",
-        "Geschätzt "+this.view.size(estimate)+" für diesen Bereich. Maximal 50 MB pro Download.",
-        [["once","Laden"],["session","Mobilfunk für diese Sitzung erlauben"]]);
-      if(!answer)return null;
-      if(connection.transport()!==type)throw new Error("Verbindung geändert. Bitte erneut tippen.");
-      if(answer==="session")connection.session=type;
-      return {grant:type};
+      if(policy==="blocked")throw new Error("WLAN nicht sicher erkannt. Nur WLAN ist eingestellt.");
+    }
+    start(){
+      try{
+        this.authorize();
+        return this.queue.start(this.style());
+      }catch(error){this.grid.notice(error.message);}
     }
     async choose(field){
-      const queue=this.queue;
-      if(!queue||!this.packages)throw new Error("Bibliothek wird geprüft.");
-      const {job,pause}=queue.forField(field);
-      if(job){queue.cancel(job.id);return;}
-      if(pause)return this.resume(pause);
+      if(!this.queue||!this.packages)throw new Error("Bibliothek wird geprüft.");
+      if(this.queue.active)throw new Error("Auswahl nach Blockende wieder möglich.");
       const coverage=grid.coverage(field,this.groups);
       if(coverage.state==="complete")return this.details(field,coverage.group);
-      const consent=await this.authorize(coverage.estimate);
-      if(consent)queue.enqueue(field,consent.grant);
+      this.queue.toggle(field,this.groups);
     }
     async details(field,group){
       const keys=new Set(field.part.detail.map(k=>"tile/"+k));
@@ -158,25 +160,31 @@
       }
       if(action==="update"){
         const part=root.Pin2MapOfflineMapPlan.section(pkg.detail,pkg.min,pkg.style==="liberty");
-        const consent=await this.authorize(Math.min(50000000,2000000+part.tiles.length*100000));
-        if(consent)this.queue.enqueue({...field,id:pkg.id,part,label:pkg.region},consent.grant,pkg);
+        this.authorize();
+        await this.queue.start(pkg.style,{field:{...field,id:pkg.id,part,label:pkg.region},id:pkg.id,existing:pkg});
       }
     }
     async resume(job){
-      const actions=job.exhausted?[]:[["resume","Fortsetzen"]];
-      actions.push(["delete","Teilstand verwerfen"]);
-      const result=await this.ask(job.name||job.field.label,job.reason+(job.exhausted?
-        " Für einen kleineren Bereich näher heranzoomen.":""),actions);
+      const result=await this.ask(job.name||job.field.label,"Teilstand vorhanden",
+        [["resume","Fortsetzen"],["delete","Teilstand verwerfen"]]);
       if(result==="delete"){
         await this.queue.discard(job.id);await this.reload();
       }else if(result){
-        const consent=await this.authorize(grid.coverage(job.field,this.groups).estimate);
-        if(consent)this.queue.enqueue(job.field,consent.grant,job.existing);
+        if(job.expected){
+          this.authorize();
+          await this.queue.start(job.style,job);
+          return;
+        }
+        if(job.style!==this.style())throw new Error("Zuerst OpenFreeMap "+job.style+" in der Kartenwahl wählen.");
+        const plan=this.queue.plans.get(job.style);
+        if(plan.selection.state(job.field)!=="all")this.queue.toggle(job.field,this.groups);
+        plan.number||=1;
+        await this.open();
       }
     }
     async showPending(){
       try{
-        const jobs=[...this.queue.paused.values()].filter(job=>!this.queue.find(job.id));
+        const jobs=[...this.queue.paused.values()];
         const key=await this.ask("Pausierte Downloads","Bitte einen Teilstand wählen.",
           jobs.map(({field,name},i)=>[String(i),name||field.label]));
         if(key!==null)await this.resume(jobs[+key]);

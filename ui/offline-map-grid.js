@@ -1,8 +1,9 @@
 "use strict";
 (function(root){
   const grid=root.Pin2MapOfflineMapGrid;
-  const labels={unavailable:["lock-keyhole","OpenFreeMap wählen"],complete:["check","Verfügbar"],active:["download","Lädt"],waiting:["clock","Wartet"],
-    partial:["download","Teilweise"],missing:["download","Laden"],paused:["refresh-cw","Fortsetzen"],overview:["zoom-in","Zoomen"]};
+  const labels={unavailable:["lock-keyhole","OpenFreeMap wählen"],complete:["check","Verfügbar"],
+    active:["download","Lädt"],selected:["check","Gewählt"],mixed:["check","Teilauswahl"],
+    partial:["download","Teilweise"],missing:["download","Auswählen"],overview:["zoom-in","Zoomen"]};
   class OfflineGridView {
     constructor(owner){
       this.owner=owner;this.map=owner.map;this.doc=owner.dialog.ownerDocument;
@@ -11,12 +12,26 @@
     }
     open(suggested){
       if(this.layer)return;
-      this.suggested=suggested;
+      this.suggested=suggested;this.lastAction=-Infinity;
       const node=this.node,container=this.map.getContainer();
       this.head=node("section",null,"offline-grid-head");
       this.totals=node("div");this.totals.setAttribute("role","status");
       const close=this.owner.view.action("x","Offline-Karten schließen",()=>this.close());
-      this.head.append(node("strong","Offline-Karten"),this.totals,close);
+      const info=node("div");
+      info.append(node("strong","Offline-Karten"),this.totals);
+      this.action=node("button",null,"offline-grid-action");
+      this.action.type="button";
+      this.action.onkeydown=event=>{if(event.repeat)event.preventDefault();};
+      this.action.onclick=event=>{
+        if(event.detail>1||event.detail&&event.timeStamp-this.lastAction<340)return;
+        this.lastAction=event.timeStamp;
+        if(this.owner.queue?.active)this.owner.queue.cancel();
+        else{
+          this.notice("");
+          this.owner.start();
+        }
+      };
+      this.head.append(info,this.action,close);
       this.message=node("div",null,"offline-grid-message");
       this.message.setAttribute("role","status");
       this.layer=node("div",null,"offline-grid");
@@ -57,7 +72,7 @@
         this.last={...press,at:performance.now()};
         const action=()=>{if(this.layer&&press.target.isConnected)this.activate(press.target);};
         // A second nearby tap cancels the tentative first tap. Distinct cells
-        // retain their own actions, including quick consecutive queue entries.
+        // retain their own actions, including quick consecutive selections.
         this.tap=setTimeout(action,340);
       },{signal,capture:true});
       for(const type of ["pointercancel","wheel"])this.layer.addEventListener(type,invalidate);
@@ -92,7 +107,7 @@
     }
     hint(){
       return !this.owner.style()?"Für Downloads in der Kartenwahl einen OpenFreeMap-Stil wählen.":
-        this.suggested?"Markierte Felder entlang der Strecke einzeln laden.":"";
+        this.suggested?"Markierte Felder entlang der Strecke auswählen.":"";
     }
     activate(button){
       if(button.classList.contains("clipped")||this.doc.querySelector("dialog[open]"))return;
@@ -110,6 +125,7 @@
       if(!this.layer)return;
       const camera=this.map.offlineCamera();
       if(!this.message.textContent)this.message.textContent=this.hint();
+      this.message.style.top=(this.head.getBoundingClientRect().bottom+6)+"px";
       const edge=Math.max(this.head.getBoundingClientRect().bottom,this.message.getBoundingClientRect().bottom)+4;
       const keep=new Set();
       const limit=camera.height-Math.max(30,camera.bottomInset+3);
@@ -142,28 +158,50 @@
     refresh(){
       if(!this.layer)return;
       const {queue,view,bytes}=this.owner;
-      const paused=queue?[...queue.paused.keys()].filter(id=>!queue.find(id)).length:0;
-      const jobs=[queue?.active?"1 lädt":"",queue?.waiting.length?queue.waiting.length+(queue.waiting.length===1?" wartet":" warten"):"",
-        paused?paused+" pausiert":""].filter(Boolean).join(" · ");
-      this.totals.textContent=(bytes==null?"Prüfe …":view.size(bytes))+(jobs?"\n"+jobs:"");
+      const active=queue?.active,plan=queue?.plans.get(this.owner.style());
+      const choice=plan?.selection;
+      const buttonText=active?"Abbrechen":plan?.number?"Weiter":"Laden";
+      if(this.action.textContent!==buttonText){
+        this.action.replaceChildren(root.Pin2MapIcons.svg(active?"x":"download",this.doc),buttonText);
+      }
+      this.action.disabled=active?active.finished||active.abort.signal.aborted:!choice?.size;
+      const stored=bytes==null?"Prüfe …":view.size(bytes)+" lokal";
+      let text=stored;
+      if(!active)this.totals.removeAttribute("aria-label");
+      if(active){
+        const {number,total,budget}=active;
+        text="Block "+number+(total>1?"/~"+total:"")+" · "+view.size(budget.bytes);
+        this.totals.setAttribute("aria-label",text+" · "+budget.tiles+" Kachelabrufe");
+      }else if(choice?.size){
+        const {estimate,number}=plan;
+        const remaining="ca. "+Math.ceil(estimate.bytes/1000000)+" MB";
+        text=number?"Block "+(number+1)+"/~"+(number+estimate.blocks)+" · "+remaining:
+          choice.size+" gewählt · "+remaining+(estimate.blocks>1?" · ~"+estimate.blocks+" Blöcke":"");
+      }
+      this.totals.textContent=text;
+      this.totals.title=stored;
       for(const button of this.cells.values()){
         const {field,coverage}=button;
-        const {job,pause}=queue?.forField(field)||{};
-        const state=!field.style?"unavailable":!field.part?"overview":job?job===queue.active?"active":"waiting":pause?"paused":coverage.state;
-        const progress=job?.status;
+        const selected=choice?.state(field)||"none";
+        const loading=active?.field?.id===field.id;
+        const state=!field.style?"unavailable":!field.part?"overview":coverage.state==="complete"?"complete":
+          loading?"active":selected==="all"?"selected":selected==="some"?"mixed":coverage.state;
+        const progress=loading&&active.status;
         const count=progress?progress.tiles+"/"+progress.total:"";
         const [icon,label]=labels[state];
-        const description=state==="overview"&&coverage.state==="partial"?"Teilweise · Zoomen":
-          state==="paused"&&pause.exhausted?"Teilen":label;
-        const key=state+description+count+this.owner.style();
+        const description=state==="overview"&&coverage.state==="partial"?"Teilweise · Zoomen":label;
+        const key=state+description+count+this.owner.style()+selected+coverage.state;
         if(button.rendered===key)continue;
         button.rendered=key;button.dataset.state=state;
-        const instruction=job?" · Abbrechen":"";
-        button.setAttribute("aria-label","Kartenfeld "+field.label+" · "+description+" "+count+instruction);
+        if(field.part&&field.style&&state!=="complete")
+          button.setAttribute("aria-pressed",selected==="some"?"mixed":String(selected==="all"));
+        else button.removeAttribute("aria-pressed");
+        const partial=coverage.state==="partial"&&selected!=="none";
+        button.setAttribute("aria-label","Kartenfeld "+field.label+" · "+description+" "+count+(partial?" · Teilweise vorhanden":""));
         const badge=this.node("span",null,"offline-grid-badge");
         badge.append(root.Pin2MapIcons.svg(icon,this.doc));
-        if(["paused","partial","overview","active"].includes(state))
-          badge.append(this.node("small",count||description));
+        if(["partial","overview","active","mixed"].includes(state)||partial)
+          badge.append(this.node("small",count||(partial&&state==="selected"?"Teilweise":description)));
         if(state==="active"){
           const bar=this.node("progress");
           if(progress){bar.max=progress.total;bar.value=progress.tiles;}

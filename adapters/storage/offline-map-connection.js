@@ -6,29 +6,24 @@
       this.storage=storage;this.nav=nav;
     }
     get mode(){
-      try{return this.storage.readPreference(key)||"ask";}catch{return "ask";}
+      try{return this.storage.readPreference(key)==="wifi"?"wifi":"always";}catch{return "wifi";}
     }
     set mode(value){
       this.storage.writePreference(key,value);
-      this.session=null;
     }
     transport(){
       if(this.nav.onLine===false)return "offline";
       const type=this.nav.connection?.type;
       return type==="wifi"||type==="cellular"?type:"unknown";
     }
-    policy(grant){
+    policy(){
       const type=this.transport();
       if(type==="offline")return "offline";
       if(type==="wifi"||this.mode==="always")return "allow";
-      if(this.mode==="wifi")return "blocked";
-      return this.session===type||grant===type?"allow":"ask";
+      return "blocked";
     }
     watch(check){
-      const changed=()=>{
-        if(this.session!==this.transport())this.session=null;
-        check();
-      };
+      const changed=()=>check();
       this.nav.connection?.addEventListener("change",changed);
       for(const event of ["online","offline","storage"])root.addEventListener(event,changed);
     }

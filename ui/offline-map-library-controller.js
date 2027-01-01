@@ -62,9 +62,9 @@
       button.focus();
     }
 
-    async service(grant){
+    async service(){
       return new root.Pin2MapOfflineMapService(await this.storage(),undefined,
-        ()=>this.manager.connection.policy(grant)==="allow");
+        ()=>this.manager.connection.policy()==="allow");
     }
 
     async prepare(pkg){

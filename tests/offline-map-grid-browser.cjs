@@ -74,7 +74,7 @@ async function scenario(browser,engine,base,folder){
     },archive);
     console.log(engine,"transport",unsupported);
     const menu=page.locator("#basemapButton"),open=page.locator("#basemapOffline");
-    const close=page.locator(".offline-grid-head button"),cells=page.locator(".offline-grid-cell:not(.clipped)");
+    const close=page.locator(".offline-grid-head button:last-child"),cells=page.locator(".offline-grid-cell:not(.clipped)");
     await menu.click();await open.scrollIntoViewIfNeeded();await shot("menu");await open.click();await close.waitFor();
     assert.match(await page.locator(".offline-grid-message").innerText(),/OpenFreeMap/);
     await close.click();
@@ -85,20 +85,28 @@ async function scenario(browser,engine,base,folder){
     await page.waitForFunction(()=>manager.packages&&!manager.packages.length);
     assert.equal(await page.locator("#basemapMenu").isVisible(),false);
     assert.ok(await page.evaluate(()=>JSON.stringify(before)===JSON.stringify(manager.map.getViewport())));
-    assert.equal(await page.locator(".offline-grid-head button").count(),1);
+    const action=page.locator(".offline-grid-action");
+    assert.equal(await page.locator(".offline-grid-head button").count(),2);
+    assert.ok(await action.isDisabled());
     const first=cells.first();
+    assert.deepEqual(await first.evaluate(e=>[e.field.z,e.field.width,e.field.part.detail.length]),[13,256,4]);
+    await shot("initial");
     await page.evaluate(()=>{manager.connection.mode="wifi";});
     await first.tap();
+    await page.waitForFunction(()=>manager.queue.plans.get("bright").selection.size===1);
+    assert.equal(await page.locator(".offline-detail").count(),0);
+    assert.equal(await page.evaluate(()=>calls.length),0);
+    await shot("selected");
+    await action.click();
     await page.getByText(/WLAN nicht sicher erkannt/).waitFor();
     assert.equal(await page.evaluate(()=>calls.length),0);
     await page.evaluate(()=>{manager.connection.mode="ask";manager.grid.notice("");});
     await page.waitForTimeout(360);
     await first.tap();
-    await page.getByText("Verbindungstyp nicht ermittelbar",{exact:true}).waitFor();
-    await shot("unknown");
-    await page.getByRole("button",{name:"Abbrechen",exact:true}).click();
+    await page.waitForFunction(()=>!manager.queue.plans.get("bright").selection.size);
+    assert.equal(await page.locator(".offline-detail").count(),0);
     assert.equal(await page.evaluate(()=>calls.length),0);
-    await page.evaluate(()=>{manager.connection.transport=()=>"wifi";window.hold=true;});
+    await page.evaluate(()=>{window.hold=true;});
     const point=await first.boundingBox();
     await page.mouse.move(point.x+40,point.y+40);
     await page.mouse.down();await page.waitForTimeout(540);await page.mouse.up();
@@ -110,22 +118,70 @@ async function scenario(browser,engine,base,folder){
     await first.dblclick();
     await page.waitForTimeout(430);
     assert.equal(await page.evaluate(()=>calls.length),0);
-    await first.tap();
-    await page.waitForFunction(()=>manager.queue.active?.status);
-    await cells.nth(2).tap();await cells.nth(1).tap();
-    await page.waitForFunction(()=>manager.queue.waiting.length===2);
+    await page.mouse.move(203,431);
+    await page.mouse.wheel(0,-390);
+    await page.waitForTimeout(900);
+    const wheel=await page.evaluate(()=>[manager.map.getViewport().zoom,calls.length]);
+    console.log(engine,"wheel",wheel);assert.equal(wheel[1],0);
+    if(engine==="chromium"){
+      const cdp=await context.newCDPSession(page);
+      const touch=(type,delta)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:delta?[{x:190,y:400-delta,id:1},{x:190,y:400+delta,id:2}]:[]});
+      await touch("touchStart",60);await touch("touchMove",88);await touch("touchMove",133);await touch("touchEnd",0);
+    }else{
+      await first.evaluate(el=>{
+        const send=(type,id)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:"touch",pointerId:id,
+          isPrimary:id===1,clientX:el.getBoundingClientRect().x+40,clientY:el.getBoundingClientRect().y+40}));
+        send("pointerdown",1);send("pointerdown",2);send("pointerup",2);send("pointerup",1);
+      });
+    }
+    await page.waitForTimeout(700);
+    const pinch=await page.evaluate(()=>[manager.map.getViewport().zoom,calls.length]);
+    console.log(engine,"pinch / two pointers",pinch);assert.equal(pinch[1],0);
+    assert.ok(await action.isDisabled());
+    await page.evaluate(()=>manager.map.setView({center:{lat:48.777,lng:9.179},zoom:14},{animate:false}));
+    await page.waitForFunction(()=>manager.map.offlineCamera().zoom===14);
+    await page.waitForTimeout(320);
+    const at=y=>page.locator('.offline-grid-cell[data-id="ofm_planet_bright_14_8609_'+y+'"]');
+    const primary=at(5641),second=at(5642);
+    await primary.tap();await second.tap();
+    await page.waitForFunction(()=>manager.queue.plans.get("bright").selection.size===2);
+    assert.equal(await page.evaluate(()=>calls.length),0);
     await shot("queue");
-    await cells.nth(2).tap();
-    await page.waitForFunction(()=>manager.queue.waiting.length===1);
-    await first.tap();
-    await page.waitForFunction(()=>manager.queue.paused.size===1&&manager.queue.active);
+    await action.dblclick();
+    await page.waitForFunction(()=>manager.queue.active?.status);
+    await page.waitForFunction(()=>calls.some(c=>c.endsWith(".pbf")));
+    await shot("active");
+    const secondary=await context.newPage();
+    await secondary.goto(base,{waitUntil:"domcontentloaded"});
+    await secondary.waitForFunction(()=>window.Pin2MapOfflineMapService);
+    const problem=await secondary.evaluate(async()=>{
+      try{await new Pin2MapOfflineMapService({}).lock(()=>{throw Error("lock bypassed");});}
+      catch(e){return e.message;}
+    });
+    console.log(engine,"two windows",problem);
+    assert.ok(problem.includes("anderen Fenster"));
+    await secondary.close();
+
+    await page.waitForTimeout(450);
+    await action.click();
+    await page.waitForFunction(()=>manager.queue.paused.size===1&&!manager.queue.active);
+    const stopped=await page.evaluate(()=>calls.length);
+    await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(()=>calls.length),stopped);
+    assert.equal(await action.innerText(),"Weiter");
     await shot("paused");
     assert.ok(await page.evaluate(async()=>{
       const store=manager.queue.store;
       const recovered=new Pin2MapOfflineMapQueue({store,connection:{watch(){}},change(){}});
       await recovered.restore();
-      return recovered.paused.has([...manager.queue.paused.keys()][0])&&!recovered.active&&!recovered.waiting.length;
+      return recovered.paused.has([...manager.queue.paused.keys()][0])&&!recovered.active&&
+        recovered.plans.get("bright").selection.size===2;
     }));
+    await second.tap();
+    await page.waitForFunction(()=>manager.queue.plans.get("bright").selection.size===1);
+    await action.click();
+    await page.waitForFunction(()=>manager.queue.active?.status);
     await close.click();
     await page.evaluate(()=>{
       window.hold=false;window.blankFrames=0;
@@ -141,15 +197,15 @@ async function scenario(browser,engine,base,folder){
     await page.waitForFunction(()=>!manager.queue.active&&manager.packages.length===1);
     await page.locator("#settingsButton").click();await page.locator("#settingsOfflineMaps").click();
     await page.locator(".offline-entry").click();
-    await page.waitForFunction(()=>manager.queue.paused.size===1);
-    await first.tap();
-    await page.getByRole("button",{name:"Fortsetzen",exact:true}).click();
+    await page.waitForFunction(()=>manager.queue.paused.size===0);
+    await second.focus();await page.keyboard.press("Enter");
+    await action.click();
     await page.waitForFunction(()=>!manager.queue.active&&manager.packages.length===2);
     await page.waitForFunction(()=>renderer.current?.lease?.group.packages.length===2);
     await page.waitForFunction(()=>!renderer.current.previous);
     assert.equal(await page.evaluate(()=>{cancelAnimationFrame(frame);return blankFrames;}),0);
     assert.equal(await page.locator('.offline-grid-cell[data-state="complete"]').count(),2);
-    await first.tap();
+    await primary.tap();
     await page.getByText("Kartenfeld verfügbar",{exact:true}).waitFor();
     await shot("details");
     await page.getByRole("button",{name:"Abbrechen",exact:true}).click();
@@ -162,11 +218,13 @@ async function scenario(browser,engine,base,folder){
       });
       await page.waitForTimeout(180);
       const result=await page.locator(".offline-grid-head").evaluate(head=>{
-        const [title,status,close]=Array.from(head.children,n=>n.getBoundingClientRect());
+        const [info,action,close]=Array.from(head.children,n=>n.getBoundingClientRect());
         const h=head.getBoundingClientRect();
         const badges=[...document.querySelectorAll(".offline-grid-cell:not(.clipped) .offline-grid-badge")];
         return {width:innerWidth,height:h.height,cells:badges.length,ok:h.left>=0&&h.right<=innerWidth&&
-          title.right<=status.left&&status.right<=close.left&&close.width>=44&&close.height>=44&&
+          info.right<=action.left&&action.right<=close.left&&action.width>=44&&action.height>=44&&
+          head.children[1].contains(document.elementFromPoint(action.x+22,action.y+22))&&
+          head.scrollWidth<=head.clientWidth&&close.width>=44&&close.height>=44&&
           head.lastChild.contains(document.elementFromPoint(close.x+22,close.y+22))&&badges.every(b=>{
             const r=b.getBoundingClientRect();
             return r.top>=h.bottom&&r.bottom<innerHeight&&b.parentNode.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
@@ -291,13 +349,15 @@ async function scenario(browser,engine,base,folder){
     assert.equal(await available.count(),0,"Damaged data cannot be presented as complete");
     await page.evaluate(()=>{manager.connection.transport=()=>"cellular";});
     await page.locator('.offline-grid-cell.suggested[data-id="'+damaged+'"]:not(.clipped)').tap();
-    await page.getByRole("button",{name:"Mobilfunk für diese Sitzung erlauben",exact:true}).click();
+    await action.click();
+    assert.equal(await page.locator(".offline-detail").count(),0);
     await page.waitForFunction(()=>!manager.queue.active&&manager.packages[0].available);
     assert.equal(await available.count(),1);
     assert.deepEqual(await page.evaluate(()=>manager.packages.map(pkg=>pkg.id)),[damaged]);
-    assert.ok(await page.evaluate(()=>manager.connection.mode==="ask"&&manager.connection.session==="cellular"));
+    assert.ok(await page.evaluate(()=>manager.connection.mode==="always"&&!manager.connection.session));
     await close.click();
     await page.waitForFunction(()=>renderer.current?.layer?.getMaplibreMap().loaded());
+    await largeField(page,engine,shot,menu,open,action,close);
     await menu.click();await page.locator('[data-basemap="street"]').click();
     await page.waitForFunction(()=>!renderer.current);
     await page.reload({waitUntil:"domcontentloaded"});
@@ -320,6 +380,63 @@ async function scenario(browser,engine,base,folder){
     console.log(engine,"OFM03 multi-package",local,"world",colors);
     assert.deepEqual(errors,[]);
   }finally{await context.close();}
+}
+// Account a synthetic Content-Length larger than the decoded test vector.
+// Only the download port sees this fixture. Normal renderer traffic is separate.
+async function largeField(page,engine,shot,menu,open,action,close){
+  await page.setViewportSize({width:320,height:568});
+  const id=await page.evaluate(()=>{
+    const f=Pin2MapOfflineMapGrid.cell("bright",10,513,514);
+    manager.map.setView({center:{lat:f.center[0],lng:f.center[1]},zoom:10},{animate:false});
+    window.downloads=[];
+    manager.queue.request=async(url,options)=>{
+      const response=await fetch(url,options);
+      downloads.push(new URL(url).pathname);
+      if(url.includes("/planet/"))response.headers.set("Content-Length","200000");
+      return response;
+    };
+    return f.id;
+  });
+  await menu.click();await open.click();
+  const field=page.locator('.offline-grid-cell[data-id="'+id+'"]');
+  await field.tap();
+  await page.waitForFunction(()=>manager.queue.plans.get("bright").selection.size===1);
+  assert.equal(await page.evaluate(()=>downloads.length),0);
+  await action.dblclick();
+  await page.waitForFunction(()=>manager.queue.active?.budget.tiles>3);
+  await shot("block-active");
+  await close.click();
+  await menu.click();await open.click();
+  await page.waitForFunction(()=>!manager.queue.active&&manager.queue.paused.size===1,null,{timeout:100000});
+  const first=await page.evaluate(async()=>{
+    const [state]=await manager.queue.store.unfinished();
+    return {budget:state.budget,count:downloads.length,installed:manager.packages.length,partial:state.resources.length};
+  });
+  console.log(engine,"block 1",first);
+  assert.equal(first.installed,3);
+  assert.ok(first.budget.bytes>48000000&&first.budget.bytes<=50000000&&first.partial>8);
+  assert.equal(await field.evaluate(e=>e.coverage.state),"partial");
+  assert.equal(await action.innerText(),"Weiter");
+  await shot("block-end");
+  await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+  await page.waitForTimeout(600);
+  assert.equal(await page.evaluate(()=>downloads.length),first.count);
+  await action.click();
+  await page.waitForFunction(()=>!manager.queue.active&&manager.packages.length===5,null,{timeout:100000});
+  const result=await page.evaluate(async()=>{
+    const tiles=downloads.filter(path=>path.startsWith("/planet/"));
+    const db=manager.queue.store;
+    for(const pkg of manager.packages)await db.verify(pkg);
+    return {tiles:tiles.length,different:new Set(tiles).size,unfinished:(await db.unfinished()).length,
+      sizes:manager.packages.map(p=>p.detail.length).sort((a,b)=>a-b)};
+  });
+  console.log(engine,"block 2",result);
+  assert.deepEqual(result,{tiles:344,different:344,unfinished:0,sizes:[1,64,64,64,64]});
+  assert.equal(await field.evaluate(e=>e.coverage.state),"complete");
+  assert.ok(await action.isDisabled());
+  assert.equal(await page.locator(".offline-grid-message").textContent(),"");
+  await shot("block-complete");
+  await close.click();
 }
 module.exports=scenario;
 if(require.main===module)(async()=>{

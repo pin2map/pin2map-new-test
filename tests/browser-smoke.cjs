@@ -1154,6 +1154,7 @@ async function longPress(page,x,y,ms=725){
       "Upper pin information remains visible after closing the editor");
     await page.locator("#layersButton").click();
     // Historical monthly normals are NOT forecasts. Mock both provider contracts.
+    const sunYear=await page.evaluate(()=>new Date().getFullYear());
     const climateRequests=[],sunRequests=[];
     await page.route("https://power.larc.nasa.gov/api/temporal/climatology/point**",async route=>{
       const q=new URL(route.request().url()).searchParams;
@@ -1171,8 +1172,8 @@ async function longPress(page,x,y,ms=725){
       sunRequests.push(q);
       const mo=q.get("date").slice(5,7);
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({
-        sunrise:"2026-"+mo+"-15T06:35:00+01:00",
-        sunset:"2026-"+mo+"-15T18:20:00+01:00"
+        sunrise:sunYear+"-"+mo+"-15T06:35:00+01:00",
+        sunset:sunYear+"-"+mo+"-15T18:20:00+01:00"
       })});
     });
     const nextMode=async(mode,match)=>{
@@ -1196,7 +1197,7 @@ async function longPress(page,x,y,ms=725){
       .some(el=>el.textContent.includes("15. Jan")&&el.textContent.includes("06:35")),
       null,{timeout:6000});
     assert.equal(sunRequests.length,2);
-    assert.ok(sunRequests.every(q=>q.get("date")==="2026-01-15"));
+    assert.ok(sunRequests.every(q=>q.get("date")===sunYear+"-01-15"));
     assert.equal(await page.locator('.p2m-info-month-prefix svg').count(),0);
     await showInfoMenu();
     assert.equal(await infoMenu.locator("#pinInfoSunPeriod").inputValue(),"01");

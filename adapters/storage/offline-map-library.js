@@ -53,6 +53,16 @@
       return this.transaction(["pending"],"readonly",({pending})=>request(pending.get(key)));
     }
 
+    saveBlock(style,record,expectedId){
+      return this.transaction(["pending"],"readwrite",async({pending})=>{
+        const key="grid:block:"+style;
+        // A stale tab editing its own selection cannot replace a newer start.
+        const current=await request(pending.get(key));
+        if(expectedId&&current?.id!==expectedId)return;
+        await request(pending.put({...current,...record,key}));
+      });
+    }
+
     async unfinished(){
       return this.transaction(["pending"],"readonly",async({pending})=>{
         const keys=await request(pending.getAllKeys());

@@ -24,7 +24,8 @@
       if(pause>Date.now())throw new Error("Bitte bis "+new Date(pause).toLocaleTimeString()+" warten.");
       const tile=kind==="tile"||kind==="earth";
       const cap=kind==="source"?128000:kind==="style"?512000:2000000;
-      if(budget.bytes+cap>limits.bytes||tile&&budget.tiles>=limits.tiles)throw new Error(errorLimit);
+      if(budget.bytes+cap>limits.bytes||tile&&budget.tiles>=limits.tiles)
+        throw Object.assign(new Error(errorLimit),{code:"BLOCK_FULL"});
       if(!url.startsWith(plan.host+"/"))throw new Error("Unzulässige Kartenquelle");
       // Persist the entire reservation before I/O, even across a crash or abort.
       const before=budget.bytes;
@@ -45,7 +46,7 @@
           throw new Error("Kartenressource nicht verfügbar ("+response.status+").");
         if(kind==="tile")verifyEdition(url,response);
         const length=Number(response.headers.get("content-length"));
-        if(!Number.isSafeInteger(length)||length<0||length>cap)throw new Error(errorLimit);
+        if(!Number.isSafeInteger(length)||length<0||length>cap)throw new Error("Größenlimit einer Kartenressource überschritten ("+cap+" Byte).");
         const blob=await readBody(response,cap,signal);
         budget.bytes=before+Math.max(blob.size,length);
         return blob;
@@ -66,10 +67,15 @@
       }
       return packages;
     }
-    async source(signal){
-      const budget={bytes:0,tiles:0};
-      const source=await this.read(plan.host+"/planet","source",budget,signal,async()=>{});
+    async source(signal,budget={bytes:0,tiles:0},checkpoint=async()=>{}){
+      const source=await this.read(plan.host+"/planet","source",budget,signal,checkpoint);
       return {...plan.metadata(await json(source)),source:await source.arrayBuffer(),bytes:budget.bytes};
+    }
+    async localSource(group){
+      const row=group.keys.get("source");
+      const source=await this.store.payload(row.hash);
+      if(!source||await digest(source)!==row.hash)throw new Error("Lokale Quelle hat sich geändert.");
+      return {...plan.metadata(await json(source)),source:await source.arrayBuffer(),bytes:0};
     }
     metadata(signal){return this.lock(()=>this.source(signal));}
     discard(prefix=""){
@@ -82,12 +88,23 @@
     async download(input,signal,progress,prefix="",beforeReplace){
       return this.lock(async()=>this.transfer(input,signal,progress,prefix,beforeReplace));
     }
-    async transfer(input,signal,progress,prefix,beforeReplace){
+    async transfer(input,signal,progress,prefix,beforeReplace,block){
         const pending=await this.store.pending(prefix+"state");
         if(pending&&input)throw new Error("Zuerst den begonnenen Abschnitt fortsetzen oder verwerfen.");
         if(!pending&&!input)throw new Error("Kein ausstehender Download");
         const state=pending||{...input,resources:[],budget:{bytes:input.meta.bytes??input.meta.source.byteLength,tiles:0}};
+        // A continuation has a new explicit block, never a new allowance
+        // inside an existing block. Retain the previous reservation for audit.
+        if(block){
+          if(pending)state.previousBudget=state.budget;
+          state.budget=block.budget;
+          state.blockId=block.id;
+        }
         const {part,meta,style,resources,budget}=state;
+        const parsed=plan.metadata(await json(new Blob([meta.source])));
+        if(parsed.template!==meta.template||parsed.revision!==meta.revision||parsed.min>part.min||parsed.max<part.max)
+          throw new Error("Ungültige Quelle im Teilstand");
+        const startBytes=budget.bytes;
         const map=new Map(resources.map(row=>[row.key,row]));
         const payloads=new Map();
         const previous=(await this.store.list()).filter(pkg=>pkg.origin==="openfreemap-public"&&pkg.revision===meta.revision);
@@ -98,6 +115,11 @@
           if(!pkg.resources.some(row=>row.key==="source"&&row.hash===sourceHash))continue;
           for(const row of pkg.resources)if(row.kind==="tile"||row.kind==="earth")reuse.set(row.key,row);
         }
+        // The verified group pins one source, original style, both sprite
+        // scales and compatible glyphs across the whole geographic area.
+        const group=block?.group;
+        if(group&&!state.expected&&group.keys.get("source")?.hash===sourceHash)
+          for(const [key,row] of group.keys)if(key==="original"||row.kind==="tile")reuse.set(key,row);
         const checkpoint=()=>this.store.checkpoint(state,null,prefix);
         await checkpoint();
         const get=async(key,kind,url,custom)=>{
@@ -112,6 +134,16 @@
             if(existing){
               body=await this.store.payload(existing.hash);
               if(!body||await digest(body)!==existing.hash)body=null;
+            }
+            // A smaller new choice may intersect a larger paused field.
+            // Reuse only bytes with the same TileJSON and a verified digest.
+            const partial=block?.partial?.get(sourceHash+":"+key);
+            if(!body&&partial){
+              const data=(await this.store.pending(partial.key))?.data;
+              if(data){
+                const candidate=new Blob([data]);
+                if(await digest(candidate)===partial.hash)body=candidate;
+              }
             }
             body??=custom||await this.read(url,kind,budget,signal,checkpoint);
             row={key,kind,hash:await digest(body),bytes:body.size};
@@ -129,6 +161,7 @@
         if(!state.expected){
           for(const pkg of previous){
             if(pkg.style!==style||!pkg.resources.some(row=>row.key==="original"&&row.hash===map.get("original").hash))continue;
+            if(group&&!group.packages.some(p=>p.id===pkg.id))continue;
             for(const row of pkg.resources)if(["sprite","sprite-index","glyph"].includes(row.kind))reuse.set(row.key,row);
           }
         }
@@ -159,7 +192,7 @@
         const {name,id,automatic,region,expected}=state;
         const manifest={version:1,id,name,automatic,region,origin:"openfreemap-public",style,
           revision:meta.revision,date:new Date().toISOString(),resources,detail:part.detail,min:part.min,max:part.max,
-          center:part.center,corners:part.corners,bytes:budget.bytes,fonts,ranges:[...ranges]};
+          center:part.center,corners:part.corners,bytes:block?budget.bytes-startBytes:budget.bytes,fonts,ranges:[...ranges]};
         const schema=root.Pin2MapOfflineMapPackage;
         schema.offlineStyle(local,id,schema.validate(manifest).keys);
         if(expected)await beforeReplace?.();
