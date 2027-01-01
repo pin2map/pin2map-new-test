@@ -1,6 +1,6 @@
 /* pin2map NEW PWA: offline app shell and on-demand, previously viewed OSM tiles.
    Tile policy: no prefetch, bulk download or offline-area download. */
-const CACHE='pin2map-new-v552';
+const CACHE='pin2map-new-v553';
 importScripts('./domain/note-image-url.js','./workers/note-image-cache.js');
 const TILE_CACHE='pin2map-viewed-osm-tiles-v1';
 const TILE_META_CACHE='pin2map-viewed-osm-tile-metadata-v1';
@@ -273,6 +273,15 @@ const CORE=[
   "./ui/transit-guidance-view.js",
   "./ui/transit-route-panel.js",
   "./ui/car-route-panel.js",
+  "./domain/navigation-geometry.js",
+  "./domain/navigation-plan.js",
+  "./domain/navigation-progress.js",
+  "./adapters/storage/navigation-runtime.js",
+  "./application/navigation-session.js",
+  "./ui/navigation-view.js",
+  "./ui/navigation-pilot.js",
+  "./ui/navigation-preparation.js",
+  "./ui/navigation.css",
   "./app.js",
   "./styles.css",
   "./manifest.webmanifest"
@@ -427,6 +436,12 @@ self.addEventListener('message',event=>{
   if(self.Pin2MapNoteImageCache.reply(event))return;
   if(event.data?.type==='GET_VERSION'){
     event.ports?.[0]?.postMessage({version:CACHE});
+  }else if(event.data?.type==='CHECK_NAVIGATION_SHELL'){
+    event.waitUntil((async()=>{
+      const cache=await caches.open(CACHE);
+      const urls=new Set((await cache.keys()).map(key=>key.url));
+      return [...CORE,...LEAFLET].every(path=>urls.has(new URL(path,self.registration.scope).href));
+    })().catch(()=>false).then(ok=>event.ports?.[0]?.postMessage({ok,version:CACHE})));
   }else if(event.data?.type==='RESET_VIEWED_TILES'){
     event.waitUntil(resetViewedTiles().then(
       ()=>event.ports?.[0]?.postMessage({ok:true}),

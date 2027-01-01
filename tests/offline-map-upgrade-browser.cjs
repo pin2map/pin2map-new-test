@@ -30,5 +30,23 @@ module.exports=async function upgrade(browser,engine,base){
     assert.ok(await page.locator("#refreshButton").isEnabled());
     assert.deepEqual(failures,[]);
     console.log(engine,"v547 document with new scripts retains map, settings and refresh");
+    await page.unroute(base);
+    // Previous document with the v552 grid but without any NAV modules or
+    // controls must still expose the manual PWA refresh after deployment.
+    await page.route(base,async route=>{
+      const response=await route.fetch();
+      const html=(await response.text()).split("\n").filter(line=>
+        !/routeNavigate|navigationSeconds|\/navigation(?:-|\.css)/.test(line));
+      await route.fulfill({response,body:html.join("\n")});
+    });
+    await page.reload({waitUntil:"domcontentloaded"});
+    await page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
+    assert.equal(await page.evaluate(()=>typeof window.Pin2MapNavigationPilot),"undefined");
+    assert.equal(await page.locator("#basemapOffline").count(),1);
+    await page.locator("#settingsButton").click();
+    await page.locator("#settingsPanel").waitFor();
+    assert.ok(await page.locator("#refreshButton").isEnabled());
+    assert.deepEqual(failures,[]);
+    console.log(engine,"v552 document with new scripts retains grid and refresh");
   }finally{await page.close();}
 };

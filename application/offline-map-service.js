@@ -52,17 +52,20 @@
         return blob;
       }catch(error){await response.body?.cancel().catch(()=>{});throw error;}
     }
+    async checkManifest(pkg){
+      try{
+        await this.store.verify(pkg);
+        const source=pkg.resources.find(r=>r.key==="source");
+        const meta=plan.metadata(await json(await this.store.payload(source.hash)));
+        return meta.revision===pkg.revision&&meta.max>=pkg.max&&meta.min<=pkg.min;
+      }catch{return false;}
+    }
     async verified(style){
       const packages=await this.store.list();
       for(const pkg of packages){
         if(pkg.origin!=="openfreemap-public"||style&&pkg.style!==style)continue;
         const release=await this.store.hold(pkg.id);
-        try{
-          await this.store.verify(pkg);
-          const source=pkg.resources.find(r=>r.key==="source");
-          const meta=plan.metadata(await json(await this.store.payload(source.hash)));
-          pkg.available=meta.revision===pkg.revision&&meta.max>=pkg.max&&meta.min<=pkg.min;
-        }catch{pkg.available=false;}
+        try{pkg.available=await this.checkManifest(pkg);}
         finally{await release();}
       }
       return packages;
@@ -200,17 +203,25 @@
         return manifest;
     }
     async coverage(areas,min,max,style,session){
-      const required=new Set(areas.flatMap(area=>root.Pin2MapOfflineMapCoverage.plan(area,min,max)).map(k=>"tile/"+k));
-      const manifests=await this.store.list();
+      let required;
+      try{
+        required=new Set(areas.flatMap(area=>root.Pin2MapOfflineMapCoverage.plan(area,min,max)).map(k=>"tile/"+k));
+      }catch(error){
+        if(!(error instanceof RangeError))throw error;
+        if(session?.navigation)await this.store.reserve(session,[]);
+        return {state:"unavailable",packages:[],missing:[],reason:error.message};
+      }
+      const manifests=(await this.store.list()).filter(p=>p.style===style&&p.origin==="openfreemap-public");
       const releases=[];
       try{
-        for(const pkg of manifests.filter(p=>p.style===style&&p.origin==="openfreemap-public")){
+        for(const pkg of manifests){
           releases.push(await this.store.hold(pkg.id));
-          try{await this.store.verify(pkg);pkg.available=true;}catch{pkg.available=false;}
+          pkg.available=await this.checkManifest(pkg);
         }
         const result=root.Pin2MapOfflineMapInventory.coverTileKeys(manifests,required,style);
         const used=manifests.filter(p=>result.packages.includes(p.id));
-        if(session&&result.state==="complete"&&used.length)await this.store.reserve(session,result.packages);
+        if(session?.navigation||session&&result.state==="complete"&&used.length)
+          await this.store.reserve(session,result.packages);
         return {...result,bytes:root.Pin2MapOfflineMapInventory.inventory(used).unique};
       }finally{for(const release of releases)release();}
     }

@@ -4,11 +4,12 @@
  */
 (function(root){
   class GeometryEditor{
-    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,onTrackReverse,onTrackDownload,makeTagField=null,renderTagSummary=null}){
+    constructor({document:doc,icons,onUpdate,onDelete,onClose,onWikipedia,onFitArea,onTrackReverse,onTrackDownload,onNavigate,makeTagField=null,renderTagSummary=null}){
       this.doc=doc;this.icons=icons;this.core=root.Pin2MapObjectDialogCore;
       if(!this.core)throw new TypeError("Object dialog core must be loaded");
       this.makeTagField=makeTagField;this.renderTagSummary=renderTagSummary;
       this.onUpdate=onUpdate;this.onDelete=onDelete;this.onFitArea=onFitArea;
+      this.onNavigate=onNavigate;
       this.onTrackReverse=onTrackReverse;this.onTrackDownload=onTrackDownload;
       this.onClose=onClose||(()=>{});this.onWikipedia=onWikipedia;
       this.model=null;this.type=null;this.draft=null;this.layers=[];
@@ -121,6 +122,10 @@
       },"geometry-track-action");
       const download=this.makeButton("download","GPX herunterladen",()=>{
         this.flush();this.onTrackDownload?.(this.model);
+      },"geometry-track-action");
+      this.navigate=this.makeButton("navigation","Navigation vorbereiten",()=>{
+        this.flush();
+        this.onNavigate?.(this.model,()=>this.close());
       },"geometry-track-action");
       Object.assign(this,{reverse,download,wiki});
       actions.classList.add("geometry-actions");
@@ -294,9 +299,11 @@
       if(savedTrack&&this.colorButton.parentNode===this.actions){
         this.colorButton.replaceWith(this.reverse);
         this.wiki.replaceWith(this.download);
+        if(this.onNavigate)this.actions.insertBefore(this.navigate,this.ok);
       }else if(!savedTrack&&this.reverse.parentNode===this.actions){
         this.reverse.replaceWith(this.colorButton);
         this.download.replaceWith(this.wiki);
+        this.navigate.remove();
       }
       this.removeButton.classList.toggle("hidden",Boolean(draft));
       if(draft){

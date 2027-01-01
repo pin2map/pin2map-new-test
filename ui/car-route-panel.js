@@ -10,13 +10,14 @@
  const variantDistance=new Intl.NumberFormat("de-DE",{maximumFractionDigits:1});
  const fmtTime=s=>{const m=Math.round(s/60),h=Math.floor(m/60);return (h?h+" h ":"")+ (m%60)+" min";};
  class CarRoutePanel {
-  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface=()=>false}){
+  constructor({document:doc,getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onNavigate,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface=()=>false}){
    if(!doc||!getElement||!icons)throw new TypeError("Route panel UI dependencies required");
-   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface});
+   Object.assign(this,{doc,el:getElement,icons,getPin,onMode,onActiveProfile,onVariantSelect,variantColors,transitPanel,onNavigate,onLegSelect,onEnd,confirmEnd,onReverse,onAll,onOrder,onTimeProfile,readTimeFactors,writeTimeFactors,onOptions,onApple,onToggle,onLayoutChange,onShowNotice,onAssignLayer,onOpen,pinRoleColors,isMapSurface});
    this.snapshot=null;this.visible=true;
   }
   bind(){
    this.transitPanel?.bind();
+   this.el("routeNavigate")?.addEventListener("click",()=>this.onNavigate?.());
    if(this.pinRoleColors){
     for(const [role,color] of Object.entries(this.pinRoleColors))
      this.doc.documentElement.style.setProperty("--pin-route-"+role,color);
@@ -159,6 +160,8 @@
    const panel=this.el("carRoutePanel"),transit=snapshot?.mode==="transit";
    this.syncVisibility();
    panel.classList.toggle("transit-route-active",transit);
+   const navigate=this.el("routeNavigate");
+   if(navigate)navigate.hidden=!this.onNavigate||transit||!active||!snapshot.legs?.length||snapshot.loading||snapshot.failed;
    if(!transit||!active){
     panel.classList.remove("transit-mode-picker");
     this.transitPanel?.hideJourneyStatus();

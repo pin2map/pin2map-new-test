@@ -76,7 +76,8 @@ const inputs=readdirSync(fixtures).sort().map(file=>readFileSync(path.join(fixtu
      throw error;
     });
     const buttons=editor.locator(".geometry-actions > button:visible");
-    assert.equal(await buttons.count(),5);
+    assert.equal(await buttons.count(),6);
+    assert.ok(await editor.getByRole("button",{name:"Navigation vorbereiten"}).isVisible());
     const edges=await buttons.evaluateAll(nodes=>nodes.map(node=>{
      const r=node.getBoundingClientRect();
      const hit=[.25,.5,.75].every(f=>node.contains(document.elementFromPoint(r.x+r.width*f,r.y+r.height/2)));

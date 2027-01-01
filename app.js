@@ -52,6 +52,7 @@
   });
   let activeTrackId=null;
   let mapActionChooser,geometryEditor,searchTypeMenu,gpsLocation,liveGps,liveTrack,platePanel,temporaryLayerPicker,quickRouteDialog;
+  let navigationPilot,navigationPreparation;
    let routeSession=null,routePanel=null,routeMapView=null;
    let routeGuideSession=null;
    let renderRouteGuides=()=>{};
@@ -1617,6 +1618,7 @@
     const clearRouteGuides=()=>{state.routeGuides=[];state.routeGuideOptions={};};
     routePanel=new window.Pin2MapCarRoutePanel.CarRoutePanel({
       transitPanel,
+      onNavigate:()=>navigationPreparation?.open(()=>routeSession.navigationSnapshot()),
       isMapSurface:target=>$("map").contains(target)||target.closest?.("#liveGpsButton,#mapActionChooser"),
       document,getElement:$,icons:window.Pin2MapIcons,getPin:routePinById,
       onLegSelect:index=>{routeMapView.fit(index);routeMapView.flash(index);},
@@ -1700,6 +1702,7 @@
     renderRouteGuides();
     geometryEditor=new window.Pin2MapGeometryEditor({
       document,icons:window.Pin2MapIcons,onUpdate:saveGeometry,
+      onNavigate:window.Pin2MapNavigationPreparation?(item,close)=>navigationPreparation?.open(()=>item,close):undefined,
       onTrackReverse:item=>{
         window.Pin2MapTrackGeometry.reverse(item);save();renderGeometry();
         void dbWrite().catch(()=>showNotice("Track konnte nicht gespeichert werden"));
@@ -1749,7 +1752,7 @@
       map:mapAdapter,geolocation:navigator.geolocation,wakeLock:navigator.wakeLock,onError:showNotice,
       onTrackMode:(mode,previous)=>{
         if(mode==="off")liveTrack.breakSection();
-        if(previous==="off"&&mode==="follow"){
+        if(previous==="off"&&mode==="follow"&&!liveGps?.beforeNavigation){
           mapAdapter.closeLiveTrackActions();
           liveTrack.reset();
         }
@@ -1757,6 +1760,7 @@
       onTrackFix:(point,time)=>{
         if($("settingsLiveGpsTrack").checked)liveTrack.fix(point,time);
       },
+      onNavigationFix:fix=>navigationPilot?.session.position(fix),
       onTrackBreak:()=>liveTrack.breakSection()});
     quickRouteDialog=new window.Pin2MapQuickMapRouteDialog({document,getElement:$,
       searchPins:window.Pin2MapObjectSearch.matchNavigationPins
@@ -1966,6 +1970,16 @@
       showNotice("Für Offline-Karten bitte „Neueste Version laden“ wählen.");
     }
     if(!await offlineMaps?.restore())setTileLayer();
+    if(offlineMaps?.manager&&window.Pin2MapNavigationPilot){
+      const runtime=new window.Pin2MapNavigationRuntime(document.querySelector('meta[name="pin2map-preview-version"]')?.content);
+      const session=new window.Pin2MapNavigationSession({runtime,service:()=>offlineMaps.service()});
+      navigationPilot=new window.Pin2MapNavigationPilot({session,library:offlineMaps,map:mapAdapter,
+        gps:liveGps,notify:showNotice,closeMenus:closeAllMapMenus});
+      if(window.Pin2MapNavigationPreparation){
+        navigationPreparation=new window.Pin2MapNavigationPreparation({pilot:navigationPilot,storage:appStorage,
+          selectMap:style=>basemapMenu.onSelect("openfreemap-"+style)});
+      }
+    }
     bind();
     if(state.activeRouting){
       routePanel.setVisible(false);
@@ -1982,6 +1996,7 @@
     }
     // Observe only completed initialization: handlers, project and map views are ready.
     document.documentElement.dataset.pin2mapReady="true";
+    void navigationPreparation?.restore();
     if("serviceWorker" in navigator && (location.protocol==="https:" || ["localhost","127.0.0.1"].includes(location.hostname)))navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(()=>{});
   }
   document.addEventListener("DOMContentLoaded",init);

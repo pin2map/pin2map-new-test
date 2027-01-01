@@ -68,7 +68,8 @@ const files=["01-Tracks.gpx","02-Nur-Wegpunkte.gpx"].map(name=>
      return box.bottom<=innerHeight&&box.right<=innerWidth;
     });
     const buttons=editor.locator(".geometry-actions > button:visible");
-    assert.equal(await buttons.count(),5);
+    assert.equal(await buttons.count(),6);
+    assert.ok(await editor.getByRole("button",{name:"Navigation vorbereiten"}).isVisible());
     assert.ok(await buttons.evaluateAll(nodes=>nodes.every(el=>{
      const r=el.getBoundingClientRect();
      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));

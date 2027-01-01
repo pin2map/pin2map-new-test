@@ -45,6 +45,26 @@
   if(coords.length<2)throw new Error("Valhalla returned too few geometry points");
   return coords;
  }
+ // Keep semantics beside the provider's ordered shape sections. The navigation
+ // snapshot checks them against the final variant after ferry/guide splitting.
+ const label=value=>typeof value==="string"?value.trim().slice(0,240):"";
+ function osrmCue(step){
+  const m=step.maneuver,first=step.geometry?.coordinates?.[0];
+  if(!m||!first||m.location?.[0]!==first[0]||m.location?.[1]!==first[1])return;
+  const direction=/^(?:slight |sharp )?(left|right)$/.exec(m.modifier)?.[1];
+  const kind=["turn","end of road","fork","off ramp","on ramp"].includes(m.type)?direction:
+   ["depart","arrive"].includes(m.type)?m.type:null;
+  return {provider:"osrm",type:label(m.type),modifier:label(m.modifier),kind:kind||"neutral",
+   street:label(step.name),location:first.slice(0,2)};
+ }
+ function valhallaCue(step,points){
+  const {begin_shape_index:a,end_shape_index:b,type}=step;
+  if(!Number.isInteger(a)||!Number.isInteger(b)||a<0||b<a||b>=points.length||!Number.isInteger(type))return;
+  const kind=[1,2,3].includes(type)?"depart":[4,5,6].includes(type)?"arrive":
+   [9,10,11,18,20,23].includes(type)?"right":[14,15,16,19,21,24].includes(type)?"left":"neutral";
+  return {provider:"valhalla",type,kind,street:label(step.street_names?.[0]),
+   instruction:type>=1&&type<=29?label(step.instruction):"",location:points[a].slice(),begin:a,end:b};
+ }
  function normalized(provider,profile,coords,distanceMeters,durationSeconds,details={}){
   if(!Array.isArray(coords)||coords.length<2||!coords.every(p=>Array.isArray(p)&&p.length>=2&&p.slice(0,2).every(Number.isFinite)))
    throw new Error("Routing response has invalid geometry");
@@ -93,7 +113,7 @@
     const route=data?.routes?.[0];
     if(!route||route.geometry?.type!=="LineString")
      throw new Error("OSRM returned no usable route");
-    return normalized("osrm",profile,route.geometry.coordinates,route.distance,route.duration,{avoidTolls:false,timeSections:route.legs?.flatMap(leg=>(leg.steps||[]).map(step=>({coordinates:step.geometry?.coordinates,seconds:step.duration,
+    return normalized("osrm",profile,route.geometry.coordinates,route.distance,route.duration,{avoidTolls:false,timeSections:route.legs?.flatMap(leg=>(leg.steps||[]).map(step=>({cue:osrmCue(step),coordinates:step.geometry?.coordinates,seconds:step.duration,
       distanceMeters:step.distance,ferry:step.mode==="ferry",ferryName:step.mode==="ferry"?step.name:undefined})))});
    }
    // The selected soft country-road profile is a tentative parameter (0.35)
@@ -127,7 +147,7 @@
      if(step.type===28){ferry=true;ferryName=step.street_names?.[0];}
      else if(step.type===29){ferry=false;ferryName=undefined;}
      timeSections.push({
-      coordinates:each.slice(step.begin_shape_index,step.end_shape_index+1),
+      cue:valhallaCue(step,each),coordinates:each.slice(step.begin_shape_index,step.end_shape_index+1),
       seconds:step.time,distanceMeters:step.length*1000,ferry,ferryName
      });
     }

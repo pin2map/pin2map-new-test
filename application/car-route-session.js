@@ -55,6 +55,16 @@
    const comparison=this.transitComparison;
    return comparison?comparison[comparison.active]:this.transitJourneys[this.selectedVariant];
   }
+  // For navigation retain leg boundaries until continuity has been checked.
+  // Joining separate snapped ends for the panel would create a fictitious segment.
+  navigationSnapshot(){
+   const selected=this.variants[this.selectedVariant];
+   if(this.mode==="transit"||!selected||this.loading||this.failed)throw Error("Keine bereite Route.");
+   const factor=this.mode==="car"?this.factors[this.timeProfile]:1;
+   const legs=splitFerryLegs(selected.legs).map(leg=>({...leg,durationSeconds:leg.durationSeconds*(leg.ferry?1:factor)}));
+   return {...this.plan.snapshot(),mode:this.mode,activeProfile:this.activeProfiles[this.mode],
+    selectedVariant:this.selectedVariant,timeProfile:this.timeProfile,legs};
+  }
   snapshot(){
    const factor=this.mode==="car"?this.factors[this.timeProfile]:1;
    const transit=this.mode==="transit";

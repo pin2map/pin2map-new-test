@@ -236,7 +236,16 @@
 <script defer src="./ui/transit-guidance-view.js"></script>
 <script defer src="./ui/transit-route-panel.js"></script>
 <script defer src="./ui/car-route-panel.js"></script>
+<script defer src="./domain/navigation-geometry.js"></script>
+<script defer src="./domain/navigation-plan.js"></script>
+<script defer src="./domain/navigation-progress.js"></script>
+<script defer src="./adapters/storage/navigation-runtime.js"></script>
+<script defer src="./application/navigation-session.js"></script>
+<script defer src="./ui/navigation-view.js"></script>
+<script defer src="./ui/navigation-pilot.js"></script>
+<script defer src="./ui/navigation-preparation.js"></script>
 <script defer src="./app.js"></script>
+<link rel="stylesheet" href="./ui/navigation.css">
 </head>
 <body>
 <div id="app">
@@ -255,6 +264,7 @@
     <div id="routeScroll">
     <div class="car-route-head">
       <span class="car-route-heading"><span id="routeModeIcon" data-pin-icon="car" aria-hidden="true"></span><strong id="routeSummary" role="status">Route</strong></span>
+      <button id="routeNavigate" hidden class="car-route-round" type="button" data-pin-icon="navigation" aria-label="Navigation vorbereiten" title="Navigation vorbereiten"></button>
       <button id="transitGuideOpen" class="car-route-round" type="button" data-pin-icon="navigation" aria-label="Reisebegleitung öffnen"></button>
       <button id="transitDb" class="car-route-round" type="button" aria-label="Bei der Bahn suchen">DB</button>
       <button id="routeSetLayer" class="car-route-round" type="button" data-pin-icon="save" aria-label="Route als GPX-Pfad speichern" title="Route als GPX-Pfad speichern"></button>
@@ -610,14 +620,16 @@
     <ul class="settings-gps-states settings-inset">
       <li><span class="settings-gps-icon" data-gps-mode="off" data-pin-icon="locate-off" aria-hidden="true"></span><div><strong>GPS aus</strong><small>Keine Standortbestimmung.</small></div></li>
       <li><span class="settings-gps-icon" data-gps-mode="free" data-pin-icon="locate" aria-hidden="true"></span><div><strong>Freie Kartenansicht</strong><small>GPS bleibt aktiv.</small></div></li>
-      <li><span class="settings-gps-icon" data-gps-mode="follow" data-pin-icon="locate-fixed" aria-hidden="true"></span><div><strong>Karte folgt</strong><small>Dein Standort bleibt in der Mitte.</small></div></li>
+      <li><span class="settings-gps-icon" data-gps-mode="follow" data-pin-icon="locate-fixed" aria-hidden="true"></span><div><strong>Karte folgt</strong><small>Bei der Navigation bleibt dein Standort im unteren Drittel, sonst in der Mitte.</small></div></li>
     </ul>
   </details>
 </div>
 <div id="settingsRoutingContent" class="settings-detail hidden">
   <details class="settings-section" open>
     <summary class="settings-band"><span>Routing</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>
-    <div class="settings-inset"><label class="settings-check-row"><span>Beim Routing andere Pins ausblenden</span><input id="settingsHideRoutingPins" type="checkbox"></label></div>
+    <div class="settings-inset"><label class="settings-check-row"><span>Beim Routing andere Pins ausblenden</span><input id="settingsHideRoutingPins" type="checkbox"></label>
+      <label class="settings-row nav-time"><span>Annäherungszeit</span><select id="navigationSeconds" aria-label="Annäherungszeit"></select></label>
+    </div>
   </details>
   <details class="settings-section" open>
     <summary class="settings-band"><span>Fahrzeiten</span><span class="settings-chevron" data-pin-icon="chevron-down"></span></summary>

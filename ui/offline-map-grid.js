@@ -96,6 +96,7 @@
       this.head.remove();this.layer.remove();this.message.remove();this.layer=null;
       this.cells.clear();this.doc.body.classList.remove("offline-grid-open");
       this.doc.getElementById("basemapButton")?.focus({preventScroll:true});
+      const back=this.onReturn;this.onReturn=null;back?.();
     }
     notice(text){
       if(!this.layer)return;

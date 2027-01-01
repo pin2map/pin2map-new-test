@@ -74,7 +74,7 @@
     async clearPending(pending,prefix){
       const keys=await request(pending.getAllKeys());
       for(const key of keys){
-        if(prefix?key.startsWith(prefix):!key.startsWith("grid:")&&key!=="retry")pending.delete(key);
+        if(prefix?key.startsWith(prefix):!key.startsWith("grid:")&&!key.startsWith("navigation:")&&key!=="retry")pending.delete(key);
       }
     }
 
@@ -229,17 +229,59 @@
       });
     }
 
-    reserve(id,packageIds){
+    reserve(session,packageIds){
+      const nav=typeof session==="object"&&session?.navigation;
+      const id=nav?session.id:session;
       const unique=[...new Set(packageIds)];
-      if(!id||!unique.length)throw new TypeError("Ungültige Kartenreservierung");
-      return this.transaction(["packages","reservations"],"readwrite",async({packages,reservations})=>{
+      if(!id||(!nav&&!unique.length))throw new TypeError("Ungültige Kartenreservierung");
+      return this.transaction(["packages","reservations","pending"],"readwrite",async({packages,reservations,pending})=>{
+        if(nav){
+          const current=await request(pending.get("navigation:plan"));
+          if(current?.id!==session.expectedId||!id.startsWith("nav:")||session.expectedId&&session.expectedId!==id)
+            throw Error("Andere Navigation vorhanden.");
+          await request(pending.put({key:"navigation:plan",...nav,id,packages:unique}));
+          await request(pending.put({key:"navigation:progress",id,packages:unique,progress:session.progress}));
+        }
         for(const key of unique)if(!await request(packages.getKey(key)))throw new Error("Kartenpaket fehlt");
-        await request(reservations.put({id,packages:unique}));
+        // A navigation can be durable without owning any map packages.
+        if(unique.length)await request(reservations.put({id,packages:unique}));
+        else await request(reservations.delete(id));
+      });
+    }
+
+    navigation(){
+      return this.transaction(["pending","reservations"],"readonly",async({pending,reservations})=>{
+        const plan=await request(pending.get("navigation:plan"));
+        if(!plan)return null;
+        const checkpoint=await request(pending.get("navigation:progress"));
+        const lock=await request(reservations.get(plan.id));
+        if(checkpoint?.id!==plan.id)throw Error("Sitzungsstand fehlt.");
+        return {...plan,progress:checkpoint.progress,
+          reserved:plan.packages.length>0&&plan.packages.every(key=>lock?.packages.includes(key))};
+      });
+    }
+
+    navigationCheckpoint(id,progress){
+      return this.transaction(["pending","reservations","packages"],"readwrite",async({pending,reservations,packages})=>{
+        const current=await request(pending.get("navigation:progress"));
+        if(current?.id!==id)throw Error("Navigation nicht mehr aktiv.");
+        const lock=await request(reservations.get(id));
+        for(const key of current.packages){
+          if(!lock?.packages.includes(key))throw Error("Kartenreservierung verloren.");
+          if(!await request(packages.getKey(key)))throw Error("Kartenpaket fehlt.");
+        }
+        await request(pending.put({...current,progress}));
       });
     }
 
     release(id){
-      return this.transaction(["reservations"],"readwrite",({reservations})=>request(reservations.delete(id)));
+      return this.transaction(["reservations","pending"],"readwrite",async({reservations,pending})=>{
+        if(id.startsWith("nav:")&&(await request(pending.get("navigation:plan")))?.id===id){
+          await request(pending.delete("navigation:plan"));
+          await request(pending.delete("navigation:progress"));
+        }
+        await request(reservations.delete(id));
+      });
     }
 
     close(){this.database.close();}

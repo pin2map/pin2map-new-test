@@ -171,6 +171,11 @@ for(const [engineName,engine] of [["Chromium",chromium],["WebKit",webkit]]){
    assert.equal(await page.locator("#pinPanel").isHidden(),true);
    await page.locator("#routeLegs .car-route-leg").first().waitFor();
    assert.equal(await markerAt(1).locator('[data-route-role="start"]').count(),1);
+   await page.locator("#routeNavigate").click();
+   const prep=page.getByRole("dialog",{name:"Navigation vorbereiten"});
+   await prep.waitFor();
+   assert.match(await prep.innerText(),/Auto/);
+   await prep.getByRole("button",{name:"Abbrechen"}).click();
    await page.locator("#settingsButton").click();
    await page.locator("#settingsRoutingTab").click();
    const percent=page.locator('[data-route-time-factor="standard"]');

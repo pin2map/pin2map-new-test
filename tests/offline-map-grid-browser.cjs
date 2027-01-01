@@ -31,47 +31,7 @@ async function scenario(browser,engine,base,folder){
     };
     await page.goto(base,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(()=>document.documentElement.dataset.pin2mapReady==="true");
-    const archive=await setup(page,{archiveOnly:true});
-    const unsupported=await page.evaluate(async archive=>{
-      const {manifests,payloads}=await Pin2MapOfflineMapArchive.read(
-        new Blob([Uint8Array.from(atob(archive),c=>c.charCodeAt(0))]),Pin2MapOfflineMapLibrary.digest);
-      const data=key=>payloads.get(manifests[0].resources.find(row=>row.key===key).hash);
-      const plan=Pin2MapOfflineMapPlan;
-      const style=JSON.parse(await data("style").text());
-      style.sources={openmaptiles:{type:"vector",url:plan.host+"/planet"}};
-      style.sprite=plan.host+"/sprites/ofm_test/ofm";
-      style.glyphs=plan.host+"/fonts/{fontstack}/{range}.pbf";
-      for(const layer of style.layers){
-        if(layer.source)layer.source="openmaptiles";
-        if(layer.layout)layer.layout["text-font"]=["Noto Sans Regular"];
-      }
-      window.calls=[];window.hold=false;window.broken=false;
-      const original=window.fetch;
-      window.fetch=async (input,options={})=>{
-        const url=input.url||String(input);
-        if(!url.startsWith(plan.host+"/"))return original(input,options);
-        const key=new URL(url).pathname;
-        if(!options.referrerPolicy&&key.startsWith("/styles/"))
-          return new Response(JSON.stringify({version:8,sources:{},layers:[style.layers[0]]}));
-        calls.push(key);
-        if(window.hold&&key.endsWith(".pbf")){
-          while(window.hold){options.signal?.throwIfAborted();await new Promise(r=>setTimeout(r,20));}
-        }
-        if(window.broken)throw new TypeError("fixture offline");
-        if(key==="/planet")return new Response(JSON.stringify({minzoom:0,maxzoom:14,
-          tiles:[plan.host+"/planet/20261227_080001_pt/{z}/{x}/{y}.pbf"]}));
-        if(key.startsWith("/styles/"))return new Response(JSON.stringify(style));
-        if(key.startsWith("/sprites/"))return new Response(data("sprite"+key.split("/").pop().slice(3)));
-        if(key.startsWith("/fonts/"))return new Response(data("glyph/Pilot/0-255"));
-        if(!key.startsWith("/planet/"))throw Error("unexpected "+key);
-        const response=new Response(data("tile/0/0/0"),{headers:{
-          "Cache-Control":"max-age=315360000, public","Content-Type":"application/vnd.mapbox-vector-tile"}});
-        Object.defineProperty(response,"url",{value:url});
-        return response;
-      };
-      manager.map.setView({center:{lat:48.777,lng:9.179},zoom:13},{animate:false});
-      return manager.connection.transport();
-    },archive);
+    const unsupported=await syntheticMap(page);
     console.log(engine,"transport",unsupported);
     const menu=page.locator("#basemapButton"),open=page.locator("#basemapOffline");
     const close=page.locator(".offline-grid-head button:last-child"),cells=page.locator(".offline-grid-cell:not(.clipped)");
@@ -438,7 +398,51 @@ async function largeField(page,engine,shot,menu,open,action,close){
   await shot("block-complete");
   await close.click();
 }
+async function syntheticMap(page){
+    const archive=await setup(page,{archiveOnly:true});
+    return page.evaluate(async archive=>{
+      const {manifests,payloads}=await Pin2MapOfflineMapArchive.read(
+        new Blob([Uint8Array.from(atob(archive),c=>c.charCodeAt(0))]),Pin2MapOfflineMapLibrary.digest);
+      const data=key=>payloads.get(manifests[0].resources.find(row=>row.key===key).hash);
+      const plan=Pin2MapOfflineMapPlan;
+      const style=JSON.parse(await data("style").text());
+      style.sources={openmaptiles:{type:"vector",url:plan.host+"/planet"}};
+      style.sprite=plan.host+"/sprites/ofm_test/ofm";
+      style.glyphs=plan.host+"/fonts/{fontstack}/{range}.pbf";
+      for(const layer of style.layers){
+        if(layer.source)layer.source="openmaptiles";
+        if(layer.layout)layer.layout["text-font"]=["Noto Sans Regular"];
+      }
+      window.calls=[];window.hold=false;window.broken=false;
+      const original=window.fetch;
+      window.fetch=async (input,options={})=>{
+        const url=input.url||String(input);
+        if(!url.startsWith(plan.host+"/"))return original(input,options);
+        const key=new URL(url).pathname;
+        if(!options.referrerPolicy&&key.startsWith("/styles/"))
+          return new Response(JSON.stringify({version:8,sources:{},layers:[style.layers[0]]}));
+        calls.push(key);
+        if(window.hold&&key.endsWith(".pbf")){
+          while(window.hold){options.signal?.throwIfAborted();await new Promise(r=>setTimeout(r,20));}
+        }
+        if(window.broken)throw new TypeError("fixture offline");
+        if(key==="/planet")return new Response(JSON.stringify({minzoom:0,maxzoom:14,
+          tiles:[plan.host+"/planet/20261227_080001_pt/{z}/{x}/{y}.pbf"]}));
+        if(key.startsWith("/styles/"))return new Response(JSON.stringify(style));
+        if(key.startsWith("/sprites/"))return new Response(data("sprite"+key.split("/").pop().slice(3)));
+        if(key.startsWith("/fonts/"))return new Response(data("glyph/Pilot/0-255"));
+        if(!key.startsWith("/planet/"))throw Error("unexpected "+key);
+        const response=new Response(data("tile/0/0/0"),{headers:{
+          "Cache-Control":"max-age=315360000, public","Content-Type":"application/vnd.mapbox-vector-tile"}});
+        Object.defineProperty(response,"url",{value:url});
+        return response;
+      };
+      manager.map.setView({center:{lat:48.777,lng:9.179},zoom:13},{animate:false});
+      return manager.connection.transport();
+    },archive);
+}
 module.exports=scenario;
+module.exports.syntheticMap=syntheticMap;
 if(require.main===module)(async()=>{
   for(const name of process.argv.slice(2).length?process.argv.slice(2):["chromium","webkit"]){
     const browser=await require("playwright")[name].launch(name==="chromium"?{args:["--enable-unsafe-swiftshader"]}:{});

@@ -215,12 +215,18 @@
       this.livePoint.setLatLng(coordinates);
     }
     getPersistableViewport(){return this.beforeLiveCamera||this.getViewport();}
-    followLivePosition(point,zoom){
+    followLivePosition(point,zoom,verticalAnchor=.5){
       // Automatic GPS moves do not enter project storage or view history.
       this.beforeLiveCamera??=this.getViewport();
       this.liveCameraChanging=true;
       try{
-        const center=[point.lat,point.lng];
+        let center=[point.lat,point.lng];
+        if(verticalAnchor!==.5){
+          const level=Number.isFinite(zoom)?zoom:this.map.getZoom();
+          const pixel=this.map.project(center,level);
+          pixel.y-=(verticalAnchor-.5)*this.map.getSize().y;
+          center=this.map.unproject(pixel,level);
+        }
         if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
         else this.map.panTo(center,{animate:false});
         this.liveCameraPoint=this.getViewport().center;
