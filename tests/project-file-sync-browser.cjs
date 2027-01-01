@@ -10,6 +10,23 @@ const markdownNote="## Reise\n\n**Wichtig** und *kursiv*\n\n---\n\n![extern](htt
 const sizes=[[320,568],[667,375],[390,844],[768,1024],[1280,800]];
 const ready=page=>page.locator('html[data-pin2map-ready="true"]').waitFor({state:"attached"});
 
+// A fresh WebKit document asks Pages for over 200 modules in one burst.
+// Space real requests across the isolated test contexts, including the three
+// replicas. Keep every response, status, assertion and retry on the live site.
+let nextAsset=Promise.resolve();
+async function pacePages(context,engine){
+  if(engine!=="webkit"||baseline||!base.startsWith("https:"))return;
+  await context.route(url=>url.href.startsWith(base),async route=>{
+    const type=route.request().resourceType();
+    if(type==="script"||type==="stylesheet"){
+      const turn=nextAsset;
+      nextAsset=turn.then(()=>new Promise(resolve=>setTimeout(resolve,16)));
+      await turn;
+    }
+    await route.fallback();
+  });
+}
+
 async function openReleaseScreen(page,engine,size){
   const errors=[],throttled=[];
   page.on("pageerror",error=>errors.push(error.message));
@@ -67,6 +84,7 @@ async function screen(browser,engine,size){
     });
     const published=base.startsWith("https:")&&!baseline;
     if(!published)await blockExternal();
+    else await pacePages(context,engine);
     const page=await context.newPage();
     let reference;
     if(baseline){
@@ -75,7 +93,7 @@ async function screen(browser,engine,size){
       await shot(page,engine,size,"v534-Kartenbuttons");
     }
     if(published){
-      // Routing every request disables HTTP caching even for the hosted app shell.
+      // Apply the external-resource filter after the hosted shell loads.
       await openReleaseScreen(page,engine,size);
       await blockExternal();
     }else{
@@ -179,6 +197,7 @@ async function workflow(browser,engine){
       const url=route.request().url();
       return url.startsWith(base)||url.startsWith("https://unpkg.com/leaflet@")?route.continue():route.abort();
     });
+    for(const context of contexts)await pacePages(context,engine);
     const [mac,ipad,phone]=await Promise.all(contexts.map(context=>context.newPage()));
     await Promise.all([mac,ipad,phone].map(async page=>{await page.goto(base);await ready(page);}));
     await mac.evaluate(async note=>{
