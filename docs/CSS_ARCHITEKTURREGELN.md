@@ -193,3 +193,7 @@ Die gemeinsame Leiste bleibt zwischen Kopfzeile und Textfeld. Sie enthält drei 
 ## NAV01a · Pilotansicht v553
 
 `ui/navigation.css` hält Hinweis, Annäherungsbalken und untere Leiste unabhängig von der Kartenbewegung. Die Leiste lässt unterhalb 29 CSS-Pixel zuzüglich Safe Area frei. Die Bedientasten bleiben mindestens 44 × 44 px groß. Auf Touch-Tablets ab 700 px in beiden Achsen stehen die beiden bis 540 px breiten Leisten links, mit 38 px Distanz, 24 px Statuswerten und 56 px Pausen- und Ende-Tasten bei Standardschrift. Die Position des Standorts berechnet die Kamera. Im Browser werden Markerzentrum, vollständiger sichtbarer Inhalt und die Trefferflächen beider Tasten auch bei 390 × 844 geprüft.
+
+## NAV01b · Navigation und Sprachtest
+
+Die neuen Kompass- und Sprachtasten übernehmen im Pilot 44 px aus dem Bedientastenvertrag. Die vier neuen Schalter verwenden die vorhandenen 48 px hohen Einstellungszeilen. Der Sprachtest in den Routingeinstellungen setzt in `ui/navigation.css` die gemeinsame Variable `--dialog-button-height` lokal auf 44 px. G1 prüft die tatsächliche Antippfläche in beiden Browsern.

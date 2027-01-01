@@ -179,6 +179,10 @@ function assertPilotGeometry(data) {
     if(id==="Routing"){
      const box=page.locator("#settingsHideRoutingPins");await box.check();await shot("Routing-checked");await box.uncheck();
      if(release==="pilot"){
+      const voice=page.locator("#navigationVoiceTest");
+      await voice.click({trial:true});
+      const target=await voice.boundingBox();
+      assert.ok(target.width>=44&&target.height>=44,"Sprachtest "+JSON.stringify(target));
       for(const option of ["automatic","autoZoom","course","speech"]){
        const control=page.locator('[data-nav-option="'+option+'"]');
        const initial=option!=="course";

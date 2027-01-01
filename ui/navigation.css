@@ -136,6 +136,7 @@ body.nav-running #map .leaflet-control-scale {top:auto;bottom:calc(var(--nav-bot
 #app #routeNavigate[hidden] {display:none}
 #app .saved-track-editor .geometry-actions {gap:3px}
 #app .nav-time {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:48px}
+#navigationVoiceTest {--dialog-button-height:44px}
 .nav-time select,.nav-prep select,.nav-prep input {
   font:inherit;font-size:16px;box-sizing:border-box;min-width:0;min-height:42px;padding:5px 8px;
   background:white;color:#253a4b;border:1px solid #b7c5d4;border-radius:8px;
