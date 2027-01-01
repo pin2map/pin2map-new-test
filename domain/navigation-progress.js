@@ -8,6 +8,8 @@
     const m=speed*seconds,step=m<150?5:m<500?25:m<1000?50:100;
     return Math.max(step,Math.round(m/step)*step);
   }
+  // A given distance always covers the same pixels for this profile and setting.
+  const extent=(stage,seconds)=>scale(plan.profiles[stage.mode].speed,seconds);
   function initial(stage,entry={chain:0,along:0},seconds=60){
     const c=stage.chains[entry.chain],m=entry.along;
     if(!c||!Number.isFinite(m)||m<0||m>=c.length||!validSeconds(seconds))throw Error("Ungültiger Einstieg.");
@@ -101,6 +103,13 @@
     let approach=s.approach?.index===index?s.approach:null;
     if(approach&&distance>approach.meters+.001)approach=null;
     if(!approach&&distance>0&&distance<=motion.range+.001)approach={index,meters:distance};
+    // Speech may start beyond the visible ruler. Only credit distance since
+    // the first observation on that ruler, including after a missed sample.
+    const axis=extent(stage,s.seconds);
+    if(approach&&approach.meters>axis+.001){
+      if(approach.visible!=null&&distance>approach.visible+.001)approach={index,meters:approach.meters};
+      if(approach.visible==null&&distance>0&&distance<=axis+.001)approach={...approach,visible:Math.min(distance,axis)};
+    }
     return {...sample,...motion,approach,along,state,next,passed,passing,seen,near:2,away:0,
       started:true,jump:false,recover:false,confirmed:null,reason:null,deviation:null,lastTime:f.time,
       approached:s.approached||chain.length-along>2*tolerance};
@@ -110,9 +119,11 @@
     const meters=s.passed!=null||s.state==="arrived"||s.state==="gap"?0:Math.max(0,cue.along-s.along);
     const remaining=chain.length-s.along;
     const seconds=plan.remainingTime(chain,s.along);
-    const start=s.approach?.index===(s.passed??s.next)?s.approach.meters:null;
+    const axis=extent(stage,s.seconds);
+    const anchor=s.approach?.index===(s.passed??s.next)?s.approach:null;
+    const start=anchor?.meters<=axis+.001?Math.min(axis,anchor.meters):anchor?.visible;
     const range=start??(s.started&&meters>0?meters:null);
-    return {cue,meters,range,fraction:fraction(meters,range),remaining,
+    return {cue,meters,axis,active:start??0,range,fraction:fraction(meters,range),remaining,
       seconds,eta:seconds!=null&&s.lastTime&&s.state==="active"?s.lastTime+seconds*1000:null};
   }
   const api={validSeconds,initial,fix,display,suspend,accept,fraction,scale,reliable};

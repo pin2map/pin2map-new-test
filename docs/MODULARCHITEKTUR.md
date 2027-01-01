@@ -314,3 +314,7 @@ Ab v552 verwaltet `Selection` disjunkte XYZ-Wurzeln je Kartenstil. Beim Herausne
 ### Simulation ab v559
 
 `NavigationSession.tick()` bildet pro Sekunde eine synthetische Beobachtung aus Position, Profiltempo und Kurs auf der aktuellen Kette. Die vorhandenen Rollen für Fortschritt, Kamera und Sprachereignisse verarbeiten sie wie die Beobachtungen der echten Führung. `NavigationPilot` führt den Simulationsmarker unabhängig vom Modus des Live-GPS-Dienstes nach. Die Sperren für reale Standortmeldungen, Neuberechnung und dauerhafte Sitzungsdaten bleiben bestehen.
+
+### Fester Maßstab ab v560
+
+`domain/navigation-progress.js` liefert die profilbezogene Skalenlänge `axis`, die tatsächlich nutzbare Länge `active` und den zurückgelegten Anteil `fraction`. Die UI zeichnet das Ergebnis. Bei früherer Auslösung des Sprachfensters außerhalb der Skala sichert die bestehende Sitzungsfortschreibung den ersten Messwert innerhalb der Skala zusätzlich als `approach.visible`. Der bisherige Startwert `approach.meters` bleibt erhalten. Vorhandene Sitzungen mit Start innerhalb der Skala nutzen ihn unmittelbar. Bei größerem Start ohne gespeicherten sichtbaren Eintritt beginnt die Füllung mit der ersten bestätigten Messung auf der Skala. Keine Änderung des Datenbankschemas.

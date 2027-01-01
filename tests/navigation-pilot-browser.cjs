@@ -78,11 +78,11 @@ async function pilotTest(browser,engine,base,folder){
     });
     const first=await meter();
     console.log(engine,"first approach",first);
-    assert.deepEqual(first,["83 m","83 m","0","83 m verbleibend, Skala 83 m",0]);
+    assert.deepEqual(first,["83 m","85 m","0","83 m verbleibend, Skala 85 m, Beginn bei 83 m",0]);
     await shot("approach-start");
     await page.evaluate(()=>{for(let n=32;n<=68;n+=4)send(n);});
     const middle=await meter();
-    assert.deepEqual(middle.slice(0,4),["43 m","83 m","48","43 m verbleibend, Skala 83 m"]);
+    assert.deepEqual(middle.slice(0,4),["43 m","85 m","48","43 m verbleibend, Skala 85 m, Beginn bei 83 m"]);
     assert.ok(middle[4]>0);
     const sizes=[[320,568],[375,667],[390,844],[430,932],[1024,768],[1180,820],[1366,1024],[768,1024],[1280,800],[667,375]];
     for(const [width,height] of sizes){
@@ -123,7 +123,8 @@ async function pilotTest(browser,engine,base,folder){
           });
         return {point,visibleBar,conflicts,buttons,bars,fonts:[".nav-distance",".nav-cue",".nav-value",".nav-key"].map(font),
           zoomGap:rect(".nav-bottom").top-rect(".pin-zoom-button[data-pin-icon=minus]").bottom,
-          meter:meter.height,fill:fill.height/(track.height-2),gap:track.bottom-fill.bottom,
+          meter:meter.height,fill:fill.height/track.height,gap:track.bottom-fill.bottom,
+          span:track.height/rect(".nav-axis").height,offset:track.top-rect(".nav-axis").top,
           expected:Pin2MapNavigationProgress.display(pilot.session.stage,pilot.session.state).fraction};
       });
       console.log(engine,width,JSON.stringify(measured));await shot(String(width));
@@ -132,7 +133,8 @@ async function pilotTest(browser,engine,base,folder){
       assert.ok(Math.abs(measured.point[0]-width/2)<2&&Math.abs(measured.point[1]-height*2/3)<2,
         "Follow position expected in lower third at "+width+"×"+height+" got "+measured.point);
       assert.ok(measured.meter>=97&&measured.buttons.every(b=>Math.min(...b)>=44));
-      assert.ok(Math.abs(measured.fill-measured.expected)<.015&&Math.abs(measured.gap-1)<1);
+      assert.ok(Math.abs(measured.fill-measured.expected)<.015&&Math.abs(measured.gap)<.1);
+      assert.ok(Math.abs(measured.span-83.195/85)<.001&&Math.abs(measured.offset)<.1);
       const [head,bottom]=measured.bars;
       if(width>=700&&height>=700){
         assert.equal(bottom.left,head.left,"Tablet status and next instruction must align on the left");

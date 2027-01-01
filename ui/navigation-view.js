@@ -47,11 +47,13 @@
       this.cancel.hidden=true;
       head.append(this.icon,info,this.notice,this.resolve,this.cancel);
       const meter=node("div","meter"),track=node("div","track");
+      this.axis=node("div","axis");this.track=track;
       this.fill=node("div","fill");track.append(this.fill);
+      this.axis.append(track);
       meter.setAttribute("role","progressbar");
       meter.setAttribute("aria-label","Annäherung an den nächsten Punkt");
       this.scale=node("span","scale");
-      meter.append(node("span","zero","0 m"),track,this.scale);this.meter=meter;
+      meter.append(node("span","zero","0 m"),this.axis,this.scale);this.meter=meter;
       top.append(head,meter);
       const bottom=node("div","bottom");
       for(const [key,title] of [["remaining","Strecke"],["time","Restzeit"],["arrival","Ankunft"]]){
@@ -83,7 +85,19 @@
       root.document.body.classList.add("nav-running");
       root.document.body.append(this.panel);
     }
-    render({cue,remaining,seconds,eta,meters,range,fraction,paused,warning,message,resolve,simulation}){
+    ruler(axis){
+      if(this.extent===axis)return;
+      this.extent=axis;
+      this.scale.textContent=axis+" m";
+      this.axis.replaceChildren(this.track);
+      const step=[5,10,20,25,50,100,200,250,500,1000].find(n=>n*6>=axis);
+      for(let m=step;m<=axis*.89;m+=step){
+        const tick=node("span","tick",String(m));
+        tick.style.top=(100*m/axis)+"%";
+        this.axis.append(tick);
+      }
+    }
+    render({cue,remaining,seconds,eta,meters,range,axis=range,active=0,fraction,paused,warning,message,resolve,simulation}){
       const name=warning?"route-off":symbols[cue.kind]||"route";
       if(this.icon.dataset.pinIcon!==name)icons.mount(this.icon,name);
       this.label.textContent=simulation?"Pilot · Simulation":"Pilot";
@@ -93,10 +107,11 @@
       this.notice.hidden=!message;this.notice.textContent=message||"";
       this.resolve.hidden=!resolve;this.resolve.textContent=resolve||"";
       this.panel.classList.toggle("nav-warning",!!warning);
-      this.scale.textContent=distance(range);
+      this.ruler(axis);
+      this.track.style.height=(100*active/axis)+"%";
       this.fill.style.height=(fraction*100)+"%";
       this.meter.setAttribute("aria-valuenow",String(Math.round(100*fraction)));
-      this.meter.setAttribute("aria-valuetext",distance(meters)+" verbleibend, Skala "+distance(range));
+      this.meter.setAttribute("aria-valuetext",distance(meters)+" verbleibend, Skala "+axis+" m"+(active?", Beginn bei "+distance(active):""));
       this.remaining.textContent=distance(remaining);
       this.time.textContent=duration(seconds);
       this.arrival.textContent=eta==null?"—":new Date(eta).toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"});

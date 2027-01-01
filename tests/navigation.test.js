@@ -250,3 +250,40 @@ test("N01 preserved variant and guide discontinuity keep their real shape and ti
   assert.equal(plan.remainingTime(stage.chains[0],0),156);
   assert.equal(s.snapshot().legs.length,1);
 });
+
+test("Fixed bicycle ruler gives equal pixels per metre for short and full approaches",()=>{
+  for(const length of [50,150,300]){
+    const stage=path([xy(0),xy(length)]),d=drive(stage);
+    d.move(0);d.move(0);
+    for(let i=0;i<=length;i+=10){
+      const v=progress.display(stage,d.move(i,0,{speed:i<30?3:12}));
+      assert.equal(v.axis,300);close(v.active,length);
+      close(v.active*v.fraction,i);close(v.active*(1-v.fraction),length-i);
+    }
+  }
+});
+test("A fast approach announces first and enters the fixed scale without credit for missed metres",()=>{
+  const stage=path([xy(0),xy(500)]),d=drive(stage);
+  for(let m=0;m<=190;m+=10)d.move(m,0,{speed:12});
+  assert.ok(d.s.approach.meters>300);
+  const show=()=>progress.display(stage,d.s);
+  assert.equal(show().axis,300);assert.equal(show().active,0);
+  d.move(210,0,{speed:12});
+  const first=show();close(first.active,290);assert.equal(first.fraction,0);
+  d.move(230);close(show().active*show().fraction,20);
+  d.s=progress.suspend(JSON.parse(JSON.stringify(d.s)),"paused");
+  close(show().active,290);close(show().active*show().fraction,20);
+  d.s=progress.suspend(d.s,"locating");
+  d.move(230);d.move(230);close(show().active*show().fraction,20);
+});
+test("Confirmed re-entry outside the ruler discards the old visible start",()=>{
+  const stage=path([xy(0),xy(500)]),d=drive(stage);
+  for(let m=0;m<=230;m+=10)d.move(m,0,{speed:12});
+  close(progress.display(stage,d.s).active,300);
+  d.s=progress.accept(d.s,{along:185});
+  d.move(185);d.move(185);
+  assert.equal(progress.display(stage,d.s).active,0);
+  d.move(205);
+  const v=progress.display(stage,d.s);
+  close(v.active,295);assert.equal(v.fraction,0);
+});

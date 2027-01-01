@@ -409,3 +409,7 @@ Unter Routing sind automatische Neuplanung, Autozoom und Sprachführung voreinge
 ### Pilot · Simulation v559
 
 Auch unter „Pilot · Simulation“ stehen der Kompass und die Sprachsteuerung an denselben Positionen wie bei GPS-Führung. Nord oben bleibt die Voreinstellung. „Bewegungsrichtung oben“ dreht die Karte anhand des simulierten Kurses. Die GPS-Taste zentriert die simulierte Position. Der automatische Zoom folgt der Einstellung unter Routing. Die Ansagen verwenden dieselbe lokale Stimme wie im GPS-Betrieb. Bei ausgeblendeter App werden laufende simulierte Ansagen abgebrochen, die Simulation holt keine verstrichene Zeit nach.
+
+### Abbiege-Indikator v560
+
+Die weiße Anzeige links behält ihre Höhe. Die gesamte Skala reicht von 0 m oben bis zur festen Profildistanz unten. Teilstriche rechts zeigen Meter, auf der 300-m-Skala je 50 m. Bei wenig Höhe reduziert sich die Zahl der Zwischenbeschriftungen. Der hell hinterlegte aktive Teil beginnt ohne blaue Füllung. Der untere gestrichelte Teil zählt nie als gefahren oder gegangen. Die große Restdistanz oben bleibt die tatsächliche Entfernung. Die zugängliche Beschreibung nennt Rest, Skala und aktiven Beginn. Der Prozentwert bezieht sich auf den aktiven Abschnitt.

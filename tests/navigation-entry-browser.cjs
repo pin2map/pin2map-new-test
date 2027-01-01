@@ -87,7 +87,9 @@ async function entry(browser,name,base,folder){
     assert.deepEqual(anchor.slice(0,3),["active","active",null]);
     assert.ok(Math.abs(anchor[3]-844*2/3)<2);
     const firstDistance=await panel.locator(".nav-distance").innerText();
-    assert.equal(await panel.locator(".nav-scale").innerText(),firstDistance);
+    assert.equal(await panel.locator(".nav-scale").innerText(),"375 m");
+    assert.equal(await panel.locator(".nav-distance").innerText(),firstDistance);
+    assert.ok((await panel.locator(".nav-meter").getAttribute("aria-valuetext")).endsWith("Beginn bei "+firstDistance));
     assert.equal(await panel.locator(".nav-meter").getAttribute("aria-valuenow"),"0");
     await capture("without-coverage");
     await page.reload({waitUntil:"domcontentloaded"});await ready(page);
@@ -95,7 +97,9 @@ async function entry(browser,name,base,folder){
     await button("Fortsetzen",prep).click();
     await panel.locator(".nav-bottom").waitFor();
     assert.match(await panel.locator(".nav-notice").innerText(),/Kartenlücken/);
-    assert.equal(await panel.locator(".nav-scale").innerText(),firstDistance);
+    assert.equal(await panel.locator(".nav-scale").innerText(),"375 m");
+    assert.equal(await panel.locator(".nav-distance").innerText(),firstDistance);
+    assert.ok((await panel.locator(".nav-meter").getAttribute("aria-valuetext")).endsWith("Beginn bei "+firstDistance));
     assert.equal(await panel.locator(".nav-meter").getAttribute("aria-valuenow"),"0");
     await close();
     await open();
