@@ -48,7 +48,7 @@ async function practice(browser,engine,base,folder){
     const rect=n=>document.querySelector(n).getBoundingClientRect();
     const top=rect(".nav-head").bottom,bottom=rect(".nav-bottom").top;
     const r=rect(".nav-replay-dot"),at=pilot.map.project(s.fix);
-    const y=top+(bottom-top)*5/6,x=innerWidth/2;
+    const y=top+(bottom-top)*(document.querySelector(".nav-compass").getAttribute("aria-pressed")==="true"?5/6:1/2),x=innerWidth/2;
     const zoom=pilot.map.getViewport().zoom;
     return {top,bottom,y,x,dx:r.x+r.width/2-x,dy:r.y+r.height/2-y,px:at.x-x,py:at.y-y,
       z:zoom,angle:pilot.angle,scale:document.querySelector(".leaflet-control-scale")?.innerText,
@@ -106,7 +106,10 @@ async function practice(browser,engine,base,folder){
   await click("Simulation steuern");await p.getByLabel("Tempo",{exact:true}).fill("72");await click("Schließen");
   await click("Nord oben");await sample("north");
   await click("Fortsetzen");await p.evaluate(()=>{clock+=1000;s.tick();drive(100);});
-  await sample("compact");
+  const finalLeg=await sample("compact");
+  assert.equal(await p.locator(".nav-caption").innerText(),"Ziel");
+  assert.match(finalLeg.meters,/^2,8 km$/);
+  assert.equal(await p.locator(".nav-symbol").isVisible(),false);
   if(await p.locator(".nav-meter").isVisible())issues.push("compact");
   await options("#layersButton");await p.locator("#layersButton").click();await p.locator("#layersClose").click();
   await options("#settingsButton");await p.locator("#settingsButton").click();

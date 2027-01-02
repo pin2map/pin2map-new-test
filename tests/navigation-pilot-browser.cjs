@@ -115,15 +115,19 @@ async function pilotTest(browser,engine,base,folder){
         const marker=manager.map.livePoint.getElement().getBoundingClientRect();
         const point=[marker.x+marker.width/2,marker.y+marker.height/2];
         const bottom=rect(".nav-bottom");
+        // Measure the actual credit lines, including wrapping on narrow screens.
+        // N4 replaces the former fixed 29px inset with 8px above this area.
+        const inset=visualViewport.offsetTop+visualViewport.height-bottom.bottom;
+        const clearance=rect(".leaflet-control-attribution").top-bottom.bottom;
         const visibleBar=[...document.querySelectorAll(".nav-bottom *")].every(el=>{
           const box=el.getBoundingClientRect();
           return box.top>=bottom.top&&box.bottom<=bottom.bottom&&box.left>=bottom.left&&box.right<=bottom.right;
-        })&&bottom.bottom<=visualViewport.offsetTop+visualViewport.height-28&&
+        })&&Math.abs(clearance-8)<.5&&inset>=19.5&&
           [...document.querySelectorAll(".nav-bottom button")].every(button=>{
             const r=button.getBoundingClientRect();
             return [.1,.5,.9].every(f=>button.contains(document.elementFromPoint(r.left+r.width/2,r.top+f*r.height)));
           });
-        return {point,visibleBar,conflicts,buttons,bars,fonts:[".nav-distance",".nav-cue",".nav-value",".nav-key"].map(font),
+        return {point,inset,clearance,visibleBar,conflicts,buttons,bars,fonts:[".nav-distance",".nav-cue",".nav-value",".nav-key"].map(font),
           zoomGap:rect(".nav-bottom").top-rect(".pin-zoom-button[data-pin-icon=minus]").bottom,
           meter:meter.height,fill:fill.height/track.height,gap:track.bottom-fill.bottom,
           span:track.height/rect(".nav-axis").height,offset:track.top-rect(".nav-axis").top,
@@ -133,7 +137,7 @@ async function pilotTest(browser,engine,base,folder){
       assert.deepEqual(measured.conflicts,[]);
       assert.ok(measured.visibleBar,"Whole status bar and both controls must remain reachable");
       assert.ok(Math.abs(measured.point[0]-width/2)<2&&Math.abs(measured.point[1]-(await anchorY(page)))<2,
-        "Follow position expected in lower third at "+width+"×"+height+" got "+measured.point);
+        "Follow position expected at the selected orientation anchor at "+width+"×"+height+" got "+measured.point);
       assert.ok(measured.meter>=97&&measured.buttons.every(b=>Math.min(...b)>=44));
       assert.ok(Math.abs(measured.fill-measured.expected)<.015&&Math.abs(measured.gap)<.1);
       assert.ok(Math.abs(measured.span-83.195/85)<.001&&Math.abs(measured.offset)<.1);

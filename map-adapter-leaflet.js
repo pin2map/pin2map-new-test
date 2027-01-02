@@ -158,9 +158,10 @@
         });
       })).addTo(this.map);
     }
+    attributionElement(){return this.map.attributionControl?.getContainer();}
     offlineCamera(){
       const {min}=this.map.getPixelBounds(),size=this.map.getSize();
-      const attribution=this.map.attributionControl?.getContainer();
+      const attribution=this.attributionElement();
       const bottomInset=attribution?.getBoundingClientRect().height||0;
       return {zoom:this.map.getZoom(),left:min.x,top:min.y,width:size.x,height:size.y,bottomInset};
     }
@@ -222,9 +223,11 @@
     navigationViewport(active){
       if(active){
         this.navigationOrigin=this.getPersistableViewport();
+        this.restorePrecision=root.Pin2MapBearing.precision(this.map);
         this.priorSnap=this.map.options.zoomSnap;
         this.map.options.zoomSnap=0;
       }else{
+        this.restorePrecision?.();this.restorePrecision=null;
         this.map.options.zoomSnap=this.priorSnap;
         this.navigationOrigin=null;
       }
@@ -237,7 +240,7 @@
       try{this.bearing.set(angle);}
       finally{this.liveCameraChanging=false;}
     }
-    followLivePosition(point,zoom,verticalAnchor=.5){
+    followLivePosition(point,zoom,verticalAnchor=.5,marker=null){
       // Automatic GPS moves do not enter project storage or view history.
       this.beforeLiveCamera??=this.getViewport();
       this.liveCameraChanging=true;
@@ -252,8 +255,9 @@
           pixel.x-=delta.x;pixel.y-=delta.y;
           center=this.map.unproject(pixel,level);
         }
-        if(this.navigationOrigin&&Number.isFinite(zoom)&&zoom!==this.map.getZoom()){
-          root.Pin2MapBearing.frame(this.map,center,zoom);
+        if(this.navigationOrigin){
+          root.Pin2MapBearing.frame(this.map,center,zoom??this.map.getZoom());
+          root.Pin2MapBearing.alignLayers(this.map,marker);
         }else if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
         else this.map.panTo(center,{animate:false});
         this.liveCameraPoint=this.getViewport().center;

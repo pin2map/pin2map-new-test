@@ -1185,3 +1185,9 @@ Der Auftraggeber bestätigt die vorgeschlagene Konkretisierung der vier Nachbess
 
 Technische Detailparameter (z.B. unterer Abstand, Animationsdauer und Messgrenzen) sind begründet im Browser zu wählen, keine neuen Nutzerverträge. Keine Programmcode-/Preview-Änderung durch Auftragsvorbereitung; Simulation der v565-Kurskorrektur angenommen, Live-GPS persönlich nicht abgenommen. Vollständige Pflichtgates für neuen Kandidaten.
 
+
+### NAV01b v566 · Kompakte Entfernung und Nachführung
+
+Auch außerhalb der Annäherung steht links die Reststrecke entlang der aktiven Geometrie zum nächsten relevanten Hinweis, rechts das Tempo. Die Beschriftung lautet „Nächstes Manöver“ oder benennt den tatsächlichen Ziel-, Zwischen-, Abschnitts- bzw. Wiedereinstiegspunkt. Es gilt dieselbe normalisierte Hinweisfolge wie im erweiterten Zustand. Straße und Simulationszugang bleiben verfügbar. Ohne zugeordnete Strecke bleibt die Entfernung unbekannt. Pfeil, konkrete Anweisung, Balken und Sprachereignisse behalten ihre bisherigen Auslöser.
+
+Nord oben zentriert den Punkt in der freien Höhe. Bei Kurs oben liegt er bei fünf Sechsteln. Die bisherige geschwindigkeitsabhängige Reichweite und die feste Annäherungsskala bleiben bestehen. Die zusätzlich gewünschte gleichmäßige Vorwärtsbewegung betrifft allein die Anzeige zwischen bestätigten Positionen in Simulation und GPS.

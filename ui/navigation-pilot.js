@@ -89,10 +89,23 @@
       // Insets can move the panels without resizing either the panels
       // or the Leaflet surface. Re-anchor both sources, also while paused.
       root.addEventListener("resize",()=>this.move(true),{signal});
+      const credit=map.attributionElement();
+      const measureCredit=()=>{
+        const height=credit?.getBoundingClientRect().height;
+        if(height)root.document.body.style.setProperty("--nav-credit-height",height+"px");
+      };
+      measureCredit();
       this.layoutObserver=new ResizeObserver(()=>{
+        // A wrapping credit can resize both panels. Never change their
+        // geometry inside the observer delivery (WebKit resize loop).
         root.cancelAnimationFrame(this.layoutFrame);
-        this.layoutFrame=root.requestAnimationFrame(()=>this.camera.update(true,true));
+        this.layoutFrame=root.requestAnimationFrame(()=>{
+          measureCredit();
+          this.camera.align();
+          this.camera.update(true,true);
+        });
       });
+      if(credit)this.layoutObserver.observe(credit);
       this.layoutObserver.observe(this.view.head);this.layoutObserver.observe(this.view.bottom);
       this.unresize=map.on("resize",()=>{
         if(!map.liveCameraChanging)this.move(true);
@@ -260,7 +273,7 @@
       for(const item of [...this.overlays,this.marker,this.gap])if(item)this.map.removeOverlay(item);
       this.marker=this.gap=null;this.overlays=[];
       this.gps.pilotScreen(false);
-      this.view.hide();this.closeMenus();
+      this.view.hide();root.document.body.style.removeProperty("--nav-credit-height");this.closeMenus();
       if(simulation){
         const button=root.document.getElementById("liveGpsButton");
         button.title=this.priorLabel;button.setAttribute("aria-label",button.title);

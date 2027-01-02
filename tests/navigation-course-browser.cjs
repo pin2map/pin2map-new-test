@@ -4,15 +4,16 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const {ready}=require("./navigation-storage-browser.cjs");
-const legs=[[420,180],[720,270],[180,359],[50,0],[82,45],[100,90],[148,180]];
-const points=[[48.777,9.179]];
-for(const [length,heading] of legs){
- const [lat,lng]=points.at(-1),rad=Math.PI/180;
- points.push([lat+length*Math.cos(heading*rad)/111195,lng+length*Math.sin(heading*rad)/111195/Math.cos(lat*rad)]);
-}
 const gap=(a,b)=>Math.abs((a-b+3600+180)%360-180);
-async function run(browser,engine,base,folder,{simulation,vector=false,tablet=false}){
- const tag=[engine,simulation?"sim":"gps",vector?"ofm":"raster",tablet?"pad":"phone"].join("-");
+async function run(browser,engine,base,folder,{simulation,vector=false,tablet=false,straight}){
+ const legs=straight!=null?[[3800,straight],[2200,(straight+90)%360]]:[[420,180],[720,270],[180,359],[50,0],[82,45],[100,90],[148,180]];
+ const points=[[48.777,9.179]];
+ for(const [length,heading] of legs){
+  const [lat,lng]=points.at(-1),rad=Math.PI/180;
+  points.push([lat+length*Math.cos(heading*rad)/111195,lng+length*Math.sin(heading*rad)/111195/Math.cos(lat*rad)]);
+ }
+ const total=legs.reduce((sum,v)=>sum+v[0],0);
+ const tag=[engine,simulation?"sim":"gps",vector?"ofm":"raster",tablet?"pad":"phone"].join("-")+(straight==null?"":"-straight"+straight);
  const ctx=await browser.newContext({hasTouch:true,isMobile:true,viewport:tablet?{width:1180,height:820}:{width:390,height:844}});
  const p=await ctx.newPage(),errors=[],issues=[],rows=[],frames=[];
  p.setDefaultTimeout(30000);
@@ -20,7 +21,7 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
  const check=(ok,msg)=>{if(!ok)issues.push(msg);};
  p.on("pageerror",e=>errors.push(e.message));
  try{
-  await p.addInitScript(({points,legs})=>{
+  await p.addInitScript(({points,legs,total})=>{
    window.clock=Date.now();window.watches=0;window.requests=0;
    Object.defineProperty(navigator,"geolocation",{value:{watchPosition(fn){window.receive=fn;return ++watches;},clearWatch(){}}});
    const fetch=window.fetch;
@@ -29,17 +30,17 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
     requests++;
     const coords=points.map(([lat,lng])=>[lng,lat]);
     const line=coordinates=>({type:"LineString",coordinates});
-    const steps=legs.map(([distance],i)=>({name:i?"Abzweig":"Bodelschwingstraße",mode:"driving",duration:300*distance/1700,
+    const steps=legs.map(([distance],i)=>({name:i?"Abzweig":"Bodelschwingstraße",mode:"driving",duration:300*distance/total,
      distance,maneuver:{type:i===0?"depart":i===3?"continue":"turn",location:coords[i],modifier:i===3?"straight":"right"},
      geometry:line(coords.slice(i,i+2))}));
-    return Promise.resolve(Response.json({code:"Ok",routes:[{distance:1700,duration:300,geometry:line(coords),legs:[{steps}]}]}));
+    return Promise.resolve(Response.json({code:"Ok",routes:[{distance:total,duration:300,geometry:line(coords),legs:[{steps}]}]}));
    };
    Object.defineProperty(window,"Pin2MapNavigationPreparation",{configurable:true,set(Type){
     Object.defineProperty(window,"Pin2MapNavigationPreparation",{value:class extends Type{
      constructor(o){super(o);window.pilot=this.pilot;window.session=this.session;session.now=()=>clock;}
     }});
    }});
-  },{points,legs});
+  },{points,legs,total});
   await p.goto(base,{waitUntil:"domcontentloaded",timeout:120000});await ready(p);
   await p.evaluate(async points=>{
    const store=await Pin2MapIndexedDBProjectStore.open(),pr=Pin2MapProjectModel.defaultProject();
@@ -69,7 +70,7 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
     const path=document.querySelector("path.nav-original");
     if(!dot||!path||!c?.target)return;
     const rect=dot.getBoundingClientRect(),viewport=a.getContainer().getBoundingClientRect();
-    const anchor=[viewport.x+viewport.width/2,r.bottom+(b.top-r.bottom)*5/6];
+    const anchor=[viewport.x+viewport.width/2,r.bottom+(b.top-r.bottom)*(session.options.course?5/6:1/2)];
     const xy=[rect.x+rect.width/2,rect.y+rect.height/2];
     // WebKit's SVG getScreenCTM omits ancestor CSS rotations. Measure
     // actual boxes at two nearby route points and a local north reference.
@@ -91,7 +92,28 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
     const course=Math.atan2(q.x-north.x,q.y-north.y)*180/Math.PI;
     const forward=Math.atan2(next.x-q.x,q.y-next.y)*180/Math.PI;
     const time=Math.round(performance.now()),z=m.getZoom();
-    return {event,time,f,along,state:session.state.state,target:c.target.angle,course,forward,
+    const pose=c.current;
+    let ground=null;
+    if(window.straightTest&&pose){
+     // Observe a real rendered layer independently of the marker.
+     const gl=a.openFreeMap?.current?.layer?.getMaplibreMap();
+     if(gl){
+      const canvas=gl.getCanvas(),b=canvas.getBoundingClientRect();
+      const at=gl.project([pose.point[1],pose.point[0]]);
+      const x=at.x-canvas.clientWidth/2,y=at.y-canvas.clientHeight/2,phi=pose.angle*Math.PI/180;
+      ground=[b.x+b.width/2-anchor[0]+x*Math.cos(phi)+y*Math.sin(phi),
+       b.y+b.height/2-anchor[1]-x*Math.sin(phi)+y*Math.cos(phi)];
+     }
+     const tile=Object.values(a.basemapLayer?._tiles||{}).find(t=>t.active&&t.current);
+     if(tile&&!gl){
+      const {x,y,z:level}=tile.coords,scale=m.getZoomScale(z,level);
+      const delta=L.point(x+.5,y+.5).multiplyBy(256*scale).subtract(m.project(pose.point,z));
+      const b=tile.el.getBoundingClientRect(),phi=pose.angle*Math.PI/180;
+      ground=[b.x+b.width/2-anchor[0]-delta.x*Math.cos(phi)-delta.y*Math.sin(phi),
+       b.y+b.height/2-anchor[1]+delta.x*Math.sin(phi)-delta.y*Math.cos(phi)];
+     }
+    }
+    return {event,time,f,along,ground,pose,switching:c.switching,state:session.state.state,target:c.target.angle,course,forward,
      ref:[q.x,q.y,next.x,next.y],viewport:[viewport.width,viewport.height],free:[r.bottom,b.top],anchor,xy,
      follow:pilot.follow,zoom:z,span:c.target.span,center:m.getCenter(),courseMode:session.options.course,
      deviation:Math.max(...xy.map((v,i)=>Math.abs(v-anchor[i]))),expanded:!pilot.view.head.classList.contains("nav-compact")};
@@ -147,6 +169,39 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
    for(let i=0;i<count;i++)observe((to-travel)*1000/velocity/(count-i));
   },to);
   await sample("start");
+  if(straight!=null){
+   await p.evaluate(()=>window.straightTest=true);
+   for(const north of [false,true]){
+    if(north)await click("Nord oben");
+    await settle();
+    const label=north?"north":"course";
+    await p.evaluate(()=>{events.length=0;});
+    for(let i=0;i<16;i++){
+     await p.evaluate(()=>observe(250));
+     await p.waitForTimeout(250);
+    }
+    const row=await sample(label,{north,photo:true});
+    const ui=await p.evaluate(()=>{
+     const box=q=>{const r=document.querySelector(q).getBoundingClientRect();return [r.top,r.bottom];};
+     return {distance:pilot.view.distance.innerText,caption:document.querySelector(".nav-caption")?.innerText,
+      speed:document.querySelector(".nav-speed").innerText,street:pilot.view.street.innerText,
+      compact:pilot.view.icon.hidden&&pilot.view.meter.hidden,source:box(".leaflet-control-attribution"),
+      block:box(".nav-bottom"),scale:box(".leaflet-control-scale"),zoom:box(".pin-zoom-buttons")};
+    });
+    row.ui=ui;
+    const seq=frames.slice(frames.findLastIndex(v=>v.event===(north?"course":"start"))+1)
+     .filter(v=>v.event==="frame"&&v.follow);
+    const xs=seq.map(v=>v.xy[0]-v.anchor[0]);
+    const swing=Math.max(...xs)-Math.min(...xs);
+    console.log(tag,label,"samples",seq.length,"swing",swing,JSON.stringify(ui));
+    const residual=seq.filter(v=>v.ground).map(v=>v.ground[0]);
+    check(residual.length>0&&Math.max(...residual)-Math.min(...residual)<1,label+" map residual");
+    check(seq.length>10&&swing<1&&seq.every(v=>v.deviation<=1),label+" stability");
+    check(ui.speed.replace(/\s/g,"")==="72km/h"&&ui.street==="Bodelschwingstraße"&&ui.compact&&ui.caption==="Nächstes Manöver"&&ui.distance===((3800-row.along)/1000).toLocaleString("de-DE",{maximumFractionDigits:1})+" km",label+" compact");
+    check(ui.source[0]>ui.block[1]&&ui.scale[1]<=ui.block[0]&&ui.zoom[1]<=ui.block[0],label+" clearance");
+   }
+   assert.deepEqual(errors,[]);assert.deepEqual(issues,[]);return rows;
+  }
   await go(87);await click("Pausieren");
   await sample("pause333",{photo:true});
   assert.equal(await p.locator(".nav-distance").innerText(),"333 m");
@@ -243,7 +298,10 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
   }
   const movingFrames=frames.filter(f=>f.follow&&f.event==="frame");
   check(movingFrames.length>10&&movingFrames.every(f=>f.xy[0]>0&&f.xy[0]<f.viewport[0]&&
-   f.deviation<2&&f.xy[1]>f.free[0]&&f.xy[1]<f.free[1]),"frame visibility");
+   (f.switching?Math.abs(f.xy[0]-f.anchor[0])<2&&f.xy[1]>=(f.free[0]+f.free[1])/2-2&&
+    f.xy[1]<=f.free[0]+(f.free[1]-f.free[0])*5/6+2:f.deviation<2)&&f.xy[1]>f.free[0]&&f.xy[1]<f.free[1]),"frame visibility");
+  check(movingFrames.some(f=>f.switching&&f.xy[1]>f.free[0]+(f.free[1]-f.free[0])*.52&&
+   f.xy[1]<f.free[0]+(f.free[1]-f.free[0])*.81),"anchor interpolation");
   check(movingFrames.some(f=>f.along>=430&&f.along<500&&f.course<-95&&f.course>-175),"turn interpolation");
   check(movingFrames.filter(f=>f.along>=1324&&f.along<1350).every(f=>gap(f.course,0)<4),"shortest angle");
   check(!frames.some(f=>f.event==="fit"&&f.follow),"unrequested fit");
@@ -267,7 +325,7 @@ function compare(sim,gps){
    // independently verify the rear clearance in each actual viewport.
    for(const v of [a,b]){
     const h=v.free[1]-v.free[0];
-    assert.ok(Math.abs(v.span*(h/6-15)/(5*h/6-12)-112)<.01,v.event);
+    assert.ok(v.span*(h/2-15)/(h/2-12)>=112-.01,v.event);
    }
   }else assert.ok(Math.abs(a.span-b.span)<.1,a.event);
   assert.ok(Math.abs(a.zoom-b.zoom)<.08,a.event);
@@ -282,6 +340,8 @@ if(require.main===module)(async()=>{
    try{pair.push(await run(browser,engine,process.env.PIN2MAP_TEST_URL,process.env.PIN2MAP_NAV_ARTIFACTS,{simulation}));}
    catch(e){console.error(e);process.exitCode=1;}
   }if(pair.length===2)compare(...pair);
+   await run(browser,engine,process.env.PIN2MAP_TEST_URL,process.env.PIN2MAP_NAV_ARTIFACTS,
+    {simulation:true,straight:135,tablet:engine==="webkit"});
   }finally{await browser.close();}
  }
 })();

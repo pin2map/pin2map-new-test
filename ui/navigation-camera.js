@@ -9,20 +9,24 @@
       const rect=map.getContainer().getBoundingClientRect();
       const top=view.head.getBoundingClientRect().bottom-rect.top;
       const bottom=view.bottom.getBoundingClientRect().top-rect.top;
-      const y=top+(bottom-top)*5/6;
+      const y=top+(bottom-top)*(this.pilot.session.options.course?5/6:1/2);
       return {y,anchor:y/rect.height,width:rect.width,pixels:y-top-12,rear:bottom-y,top,bottom,height:rect.height};
     }
     align(){
       // Panel height is layout, not motion. Apply its new anchor in the
       // same render even when parked or waiting for the next GPS sample.
       if(!this.current||!this.pilot.follow||this.pilot.session.hidden)return;
+      if(this.frame!=null&&!this.switching&&this.pilot.session.state.state==="paused"){
+        this.update(true);
+        return;
+      }
       const {anchor}=this.layout();
-      if(this.anchor===anchor)return;
+      if(this.anchor===anchor||this.switching)return;
       this.anchor=anchor;
       this.paint(this.current);
     }
     cancel(){
-      root.cancelAnimationFrame(this.frame);this.frame=null;
+      root.cancelAnimationFrame(this.frame);this.frame=null;this.switching=false;
     }
     reset(direction){
       this.cancel();this.current=null;
@@ -45,33 +49,47 @@
       const target=root.Pin2MapNavigationGuidance.camera(s.stage,sample,fix,old,
         {...s.options,...layout,force});
       if(!target.point||target===old&&!force)return;
-      this.anchor=layout.anchor;
+      // Take the starting anchor from the last painted frame, including
+      // when a fix retargets the animation during a compass change.
+      const switching=this.switching||(this.mode!==undefined&&this.mode!==s.options.course);
+      this.mode=s.options.course;
+      const startAnchor=this.anchor;
+      if(!switching)this.anchor=layout.anchor;
       const dest={...target,zoom:target.zoom??this.overviewZoom??map.getViewport().zoom};
       this.overviewZoom=null;this.target=target;
       const from=this.current;
       this.cancel();
-      if(!from||force&&!reflow||frozen||geo.distance(from.point,dest.point)>200){
+      if(!from||(!switching&&(force&&!reflow||frozen))||geo.distance(from.point,dest.point)>200){
+        this.anchor=layout.anchor;
         this.paint(dest);return;
       }
       // One finite interpolation, retargeted from the last painted frame.
       // Centre and marker always share the very same interpolated position.
       // Match the sampling cadence, regardless of the location source.
+      this.switching=switching;
       const interval=fix.time-old.time;
-      const duration=interval>0?geo.clamp(interval*.9,240,380):380;
+      // Do not ease each metre of travel in and out at every fix. Use
+      // the observed cadence for translation, without extrapolating
+      // across an outage. Keep turns, zoom and layout changes responsive.
+      const duration=interval>0?geo.clamp(interval,100,1000):380;
+      const transition=Math.min(duration,380);
       const start=root.performance.now();
-      let last=-Infinity;
       const draw=now=>{
         this.frame=null;
         if(!s.record||!p.follow||s.hidden)return;
         const t=geo.clamp((now-start)/duration,0,1);
-        if(t===1){this.paint(dest);return;}
-        if(now-last>=32){
-          last=now;
-          const k=t*t*(3-2*t);
-          const lng=from.point[1]+geo.wrap(dest.point[1]-from.point[1])*k;
-          this.paint({point:[blend(from.point[0],dest.point[0],k),geo.wrap(lng)],
-            zoom:blend(from.zoom,dest.zoom,k),angle:from.angle+geo.wrap((dest.angle-from.angle)%360)*k});
+        if(t===1){
+          // A panel resize may already have aligned a newer anchor.
+          // Only the compass transition owns that coordinate here.
+          if(switching)this.anchor=this.layout().anchor;
+          this.switching=false;this.paint(dest);return;
         }
+        const u=geo.clamp((now-start)/transition,0,1);
+        const k=u*u*(3-2*u);
+        if(switching)this.anchor=blend(startAnchor,layout.anchor,k);
+        const lng=from.point[1]+geo.wrap(dest.point[1]-from.point[1])*t;
+        this.paint({point:[blend(from.point[0],dest.point[0],t),geo.wrap(lng)],
+          zoom:blend(from.zoom,dest.zoom,k),angle:from.angle+geo.wrap((dest.angle-from.angle)%360)*k});
         this.frame=root.requestAnimationFrame(draw);
       };
       this.frame=root.requestAnimationFrame(draw);
@@ -85,7 +103,7 @@
         p.orient(frame.angle);
         if(session.record.simulation)map.setMarkerPosition(p.marker,point);
         else map.showLivePosition({...point,accuracy:session.lastReliable.accuracy});
-        map.followLivePosition(point,frame.zoom,this.anchor);
+        map.followLivePosition(point,frame.zoom,this.anchor,session.record.simulation?p.marker:null);
       }finally{p.moving=false;}
     }
     overview(){

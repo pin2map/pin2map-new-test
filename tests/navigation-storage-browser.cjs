@@ -128,7 +128,7 @@ async function anchorY(page){
   return page.evaluate(()=>{
     const top=document.querySelector(".nav-head").getBoundingClientRect().bottom;
     const bottom=document.querySelector(".nav-bottom").getBoundingClientRect().top;
-    return top+(bottom-top)*5/6;
+    return top+(bottom-top)*(document.querySelector(".nav-compass").getAttribute("aria-pressed")==="true"?5/6:1/2);
   });
 }
 module.exports={setup,seed,ready,storage,resizeViewport,anchorY};

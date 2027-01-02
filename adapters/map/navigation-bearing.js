@@ -27,6 +27,32 @@
         }
       });
     }
+    // Leaflet normally snaps both the projected point and the origin to
+    // integer pixels. Their independent errors rotate into the cross-track
+    // axis. Keep the pilot in projected CSS pixels until final composition.
+    static precision(map){
+      const origin=map._getNewPixelOrigin,project=map.latLngToLayerPoint;
+      map._getNewPixelOrigin=function(center,zoom){
+        return this.project(center,zoom).subtract(this.getSize().divideBy(2)).add(this._getMapPanePos());
+      };
+      map.latLngToLayerPoint=function(point){
+        return this.project(root.L.latLng(point)).subtract(this.getPixelOrigin());
+      };
+      return ()=>{map._getNewPixelOrigin=origin;map.latLngToLayerPoint=project;};
+    }
+    static alignLayers(map,marker){
+      // L.Marker.update and GridLayer._setZoomTransform each add a
+      // final round() even with an exact origin. Use the same origin as SVG.
+      if(marker)root.L.DomUtil.setPosition(marker.getElement(),map.latLngToLayerPoint(marker.getLatLng()));
+      map.eachLayer(layer=>{
+        if(!(layer instanceof root.L.GridLayer))return;
+        for(const level of Object.values(layer._levels||{})){
+          const scale=map.getZoomScale(map.getZoom(),level.zoom);
+          const offset=level.origin.multiplyBy(scale).subtract(map.getPixelOrigin());
+          root.L.DomUtil.setTransform(level.el,offset,scale);
+        }
+      });
+    }
     // Leaflet 1.9.4's flyTo finishes with _move / _moveEnd. Reuse
     // this lifecycle for an already interpolated camera. setView during
     // fractional zoom fires viewprereset and discards all loaded tiles.

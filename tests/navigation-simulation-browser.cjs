@@ -59,7 +59,14 @@ async function simulation(ctx,engine,base,folder){
     assert.ok(Math.abs(result.dx)<2&&Math.abs(result.dy)<2);
   };
   await check();
-  assert.ok(start.zoom>18&&start.zoom<19);assert.equal(start.angle,0);
+  // North-up now has half of the free height ahead. Check the same
+  // bicycle range in metres and the original zoom at equivalent height.
+  const height=await p.evaluate(()=>pilot.view.bottom.getBoundingClientRect().top-
+    pilot.view.head.getBoundingClientRect().bottom);
+  const equivalent=start.zoom+Math.log2((height*5/6-12)/(height/2-12));
+  assert.equal(start.span,125);
+  assert.ok(Math.abs((height/2-12)*156543.03392*Math.cos(48.777*Math.PI/180)/2**start.zoom-125)<.1);
+  assert.ok(equivalent>18&&equivalent<19);assert.equal(start.angle,0);
   assert.equal(start.audio.length,2);assert.equal(start.audio[0],"Simulation");assert.match(start.audio[1],/Links halten/);
   await action("Bewegungsrichtung oben");
   const near=await advanceAndSettle(42);

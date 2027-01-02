@@ -336,3 +336,7 @@ Der Kartenadapter trennt interne Größenwechsel der Rotationsebene von echten V
 Der Browsergegenversuch `tests/navigation-course-browser.cjs` braucht eine im Routenpanel berechnete Route. Eine allein gestartete Reise deckt den Konflikt mit dem automatischen Fit nicht ab. Das Testprojekt und die Providerantwort sind synthetisch. Geprüft werden beide Positionseingänge, die DOM-Geometrie der Marker und lokale SVG-Referenzen im transformierten Pfad.
 
 Ab v565 erhalten Simulation und GPS dieselbe Fensterbenachrichtigung für eine neue Bildschirmaufteilung. Auch bei unveränderter Kartengröße und gleich großen Blöcken können sich deren Ränder verschieben. Der Test setzt in der Pause bei unverändertem Viewport andere obere und untere Einzüge und stellt anschließend die ursprünglichen Werte wieder her.
+
+### NAV01b v566 · Kamerabewegung
+
+Nur `ui/navigation-camera.js` interpoliert die Darstellung zwischen zuletzt gezeichnetem Punkt und bestätigtem Ziel. Bei fortlaufenden Messungen erfolgt die Verschiebung linear im Messtakt (100 bis 1000 ms, ohne Vorhersage). Ein neuer Fix setzt am letzten Bild an. Winkel, Zoom und Orientierungswechsel haben eine eigene weich auslaufende Kurve bis 380 ms. Bei ausbleibendem Fix endet die Bewegung spätestens am letzten bestätigten Punkt. Freie Ansicht und ausgeblendeter Pilot stoppen die Animation. Der Leaflet-Adapter und `adapters/map/navigation-bearing.js` setzen pro Bild einen gemeinsamen Ursprung für Marker und Karte um. Die Fachlogik für Vertrauen, Fortschritt, Zeit und Sprache bleibt davon unabhängig.

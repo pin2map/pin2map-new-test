@@ -2,7 +2,8 @@ body.nav-running {
   --p2m-map-circle-size:44px;
   --nav-left:calc(10px + env(safe-area-inset-left,0px));
   --nav-right:calc(10px + env(safe-area-inset-right,0px));
-  --nav-bottom:calc(29px + env(safe-area-inset-bottom,0px));
+  --nav-bottom:calc(8px + max(env(safe-area-inset-bottom,0px),
+    var(--nav-credit-height,var(--p2m-bottom-attribution-height))));
   --nav-rail:max(155px,35dvh);
 }
 /* The fixed mobile app frame isolates its menu from the pilot stacking
@@ -119,7 +120,7 @@ body.nav-running #map .leaflet-control-scale {top:auto;bottom:calc(var(--nav-bot
   body.nav-running {--nav-zoom-clearance:max(112px,7.5rem)}
   .nav-top,.nav-bottom {max-width:540px}
   .nav-top {max-height:calc(100dvh - var(--nav-bottom) - env(safe-area-inset-top,0px) - var(--nav-zoom-clearance) - 120px)}
-  .nav-head {padding:14px;column-gap:16px}
+  .nav-head {padding:14px;column-gap:16px;max-height:calc(var(--nav-rail) - 18px - env(safe-area-inset-top,0px))}
   .nav-symbol {width:80px;height:80px}
   .nav-symbol svg.p2m-lucide {width:52px;height:52px}
   .nav-distance {font-size:2.375rem}
@@ -192,7 +193,8 @@ body.nav-running #app #nameLabelMenu label{min-height:44px}
 .nav-pilot [hidden]{display:none!important}
 .nav-head.nav-compact {grid-template-columns:1fr}
 .nav-line {flex-wrap:nowrap}
-.nav-street {min-width:0;font-size:1.04rem;overflow-wrap:anywhere}
+.nav-caption {font-size:.875em;color:#52606d;margin-top:2px}
+.nav-street {display:block;min-width:0;font-size:1.04rem;overflow-wrap:anywhere}
 .nav-speed {display:flex;align-items:baseline;gap:4px;white-space:nowrap;margin-left:auto;font-size:1.28rem;color:#183954}
 .nav-unit {font-size:.77rem;font-weight:600}
 .nav-info:has(.nav-label:not([hidden])) .nav-source{display:inline}

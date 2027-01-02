@@ -33,6 +33,7 @@
       this.icon=node("div","symbol");
       this.distance=node("strong","distance");
       this.head=head;
+      this.caption=node("div","caption");
       this.street=node("strong","street");
       this.speed=node("strong","speed");
       this.unit=node("small","unit","km/h");
@@ -50,8 +51,8 @@
       this.notice.setAttribute("role","status");
       this.resolve=node("button","resolve");
       this.resolve.type="button";this.resolve.onclick=onResolve;
-      line.append(this.distance,this.street,this.speed);
-      info.append(line,this.cue,this.source,this.label);
+      line.append(this.distance,this.speed);
+      info.append(line,this.caption,this.street,this.cue,this.source,this.label);
       this.cancel=node("button","resolve");
       this.cancel.type="button";this.cancel.onclick=onCancel;
       this.cancel.hidden=true;
@@ -165,8 +166,10 @@
       this.value.textContent=Number.isFinite(speed)?String(Math.round(speed*3.6)):"—";
       this.street.textContent=street;
       this.head.classList.toggle("nav-compact",!expanded);
-      this.street.hidden=expanded;
-      this.icon.hidden=this.distance.hidden=this.cue.hidden=!expanded;
+      this.street.hidden=expanded||!street;
+      this.caption.hidden=expanded;
+      this.caption.textContent=["goal","gap","waypoint"].includes(cue.kind)?cue.text:"Nächstes Manöver";
+      this.icon.hidden=this.cue.hidden=!expanded;
       this.source.hidden=!expanded||!cue.source;
       this.meter.hidden=!expanded||meters==null;
       this.head.dataset.cue=cue.id||"";
