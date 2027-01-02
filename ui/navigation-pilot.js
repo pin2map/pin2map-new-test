@@ -88,13 +88,15 @@
       }
       // Insets can move the panels without resizing either the panels
       // or the Leaflet surface. Re-anchor both sources, also while paused.
-      root.addEventListener("resize",()=>this.move(true),{signal});
       const credit=map.attributionElement();
       const measureCredit=()=>{
         const height=credit?.getBoundingClientRect().height;
         if(height)root.document.body.style.setProperty("--nav-credit-height",height+"px");
       };
       measureCredit();
+      // A viewport change can wrap the credit before the observer's next
+      // frame. Measure it together with the other insets on native resize.
+      root.addEventListener("resize",()=>{measureCredit();this.move(true);},{signal});
       this.layoutObserver=new ResizeObserver(()=>{
         // A wrapping credit can resize both panels. Never change their
         // geometry inside the observer delivery (WebKit resize loop).

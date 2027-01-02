@@ -45,6 +45,14 @@
       // final round() even with an exact origin. Use the same origin as SVG.
       if(marker)root.L.DomUtil.setPosition(marker.getElement(),map.latLngToLayerPoint(marker.getLatLng()));
       map.eachLayer(layer=>{
+        // The vector binding throttles moves for 32 ms. During follow,
+        // close only a pending centre gap, keeping its zoom and bearing.
+        const gl=layer.getMaplibreMap?.();
+        if(gl){
+          const {lat,lng}=map.getCenter(),drawn=gl.getCenter();
+          if(Math.abs(lat-drawn.lat)>1e-10||Math.abs(lng-drawn.lng)>1e-10)
+            gl.jumpTo({center:[lng,lat]});
+        }
         if(!(layer instanceof root.L.GridLayer))return;
         for(const level of Object.values(layer._levels||{})){
           const scale=map.getZoomScale(map.getZoom(),level.zoom);

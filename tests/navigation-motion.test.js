@@ -51,3 +51,19 @@ for(const interval of [250,1000]){
   assert.equal(frame,null);
  });
 }
+
+test("Follow synchronizes a delayed vector layer without a second jump on matching frames",()=>{
+ const window={L:{GridLayer:class{}}};
+ vm.runInNewContext(fs.readFileSync(require.resolve("../adapters/map/navigation-bearing.js"),"utf8"),{window});
+ let center={lat:48.77,lng:9.18},calls=0;
+ const gl={getCenter:()=>center,jumpTo(options){
+  calls++;
+  center={lat:options.center[1],lng:options.center[0]};
+ }};
+ const layer={getMaplibreMap:()=>gl};
+ const map={eachLayer:fn=>fn(layer),getCenter:()=>({lat:48.76995,lng:9.18005})};
+ window.Pin2MapBearing.alignLayers(map);
+ assert.deepEqual(center,map.getCenter());
+ window.Pin2MapBearing.alignLayers(map);
+ assert.equal(calls,1);
+});
