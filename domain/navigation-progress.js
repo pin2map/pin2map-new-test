@@ -28,7 +28,7 @@
     f.accuracy>0&&f.accuracy<=p.accuracy&&Number.isFinite(f.time)&&f.time<=now+1000&&now-f.time<=15000;
   function measured(s,f,profile,point,dt){
     if(Number.isFinite(f.speed)&&f.speed>=0&&f.speed<=profile.max){
-      return f.speed===0||f.simulated||s.measured==null?f.speed:s.measured*.5+f.speed*.5;
+      return f.speed===0||s.measured==null?f.speed:s.measured*.5+f.speed*.5;
     }
     if(!s.previous||dt<.5||dt>15)return null;
     const d=geo.distance(s.previous,point);
@@ -107,7 +107,10 @@
     if(s.pendingSeconds&&s.approach?.index!==(passed??next)){
       s={...s,seconds:s.pendingSeconds,pendingSeconds:null,range:scale(s.speed,s.pendingSeconds)};
     }
-    const motion=movement(s,{measured:value},profile);
+    // Only the camera needs the same filtered observation for both
+    // sources. Preserve the replay ruler's existing speed input.
+    const replay=f.simulated&&Number.isFinite(f.speed)&&f.speed>=0&&f.speed<=profile.max;
+    const motion=movement(s,{measured:replay?f.speed:value},profile);
     // The time horizon only arms the bar. Anchor it to the first distance
     // actually shown, including after a one-fix passage of the previous cue.
     const index=passed??next;

@@ -12,11 +12,23 @@
       const y=top+(bottom-top)*5/6;
       return {y,anchor:y/rect.height,width:rect.width,pixels:y-top-12,rear:bottom-y,top,bottom,height:rect.height};
     }
+    align(){
+      // Panel height is layout, not motion. Apply its new anchor in the
+      // same render even when parked or waiting for the next GPS sample.
+      if(!this.current||!this.pilot.follow||this.pilot.session.hidden)return;
+      const {anchor}=this.layout();
+      if(this.anchor===anchor)return;
+      this.anchor=anchor;
+      this.paint(this.current);
+    }
     cancel(){
       root.cancelAnimationFrame(this.frame);this.frame=null;
     }
-    reset(){
-      this.cancel();this.current=null;this.target=null;
+    reset(direction){
+      this.cancel();this.current=null;
+      // An explicit position choice also selects its outgoing segment,
+      // including when the user has set replay speed to zero.
+      this.target=Number.isFinite(direction)?{direction:geo.wrap(direction)}:null;
     }
     update(force=false,reflow=false){
       const p=this.pilot,{session:s,map}=p;
@@ -24,7 +36,7 @@
       const sim=s.record.simulation;
       if(!sim&&p.gps.mode!=="follow")return;
       const fix=s.lastReliable||(sim?s.fix:null);
-      if(!fix||!sim&&s.now()-fix.time>15000)return;
+      if(!fix||s.state.state!=="paused"&&s.now()-fix.time>15000)return;
       const layout=this.layout();
       const old=this.target||{};
       const state=s.state;
@@ -33,18 +45,20 @@
       const target=root.Pin2MapNavigationGuidance.camera(s.stage,sample,fix,old,
         {...s.options,...layout,force});
       if(!target.point||target===old&&!force)return;
-      const dest={...target,anchor:layout.anchor,zoom:target.zoom??this.overviewZoom??map.getViewport().zoom};
+      this.anchor=layout.anchor;
+      const dest={...target,zoom:target.zoom??this.overviewZoom??map.getViewport().zoom};
       this.overviewZoom=null;this.target=target;
-      // A compact/expanded header changes the anchor immediately. Let any
-      // zoom and bearing transition continue from the last rendered view.
-      const from=reflow&&this.current?{...this.current,anchor:dest.anchor}:this.current;
+      const from=this.current;
       this.cancel();
       if(!from||force&&!reflow||frozen||geo.distance(from.point,dest.point)>200){
         this.paint(dest);return;
       }
       // One finite interpolation, retargeted from the last painted frame.
       // Centre and marker always share the very same interpolated position.
-      const start=root.performance.now(),duration=sim?240:380;
+      // Match the sampling cadence, regardless of the location source.
+      const interval=fix.time-old.time;
+      const duration=interval>0?geo.clamp(interval*.9,240,380):380;
+      const start=root.performance.now();
       let last=-Infinity;
       const draw=now=>{
         this.frame=null;
@@ -56,8 +70,7 @@
           const k=t*t*(3-2*t);
           const lng=from.point[1]+geo.wrap(dest.point[1]-from.point[1])*k;
           this.paint({point:[blend(from.point[0],dest.point[0],k),geo.wrap(lng)],
-            zoom:blend(from.zoom,dest.zoom,k),angle:from.angle+geo.wrap(dest.angle-from.angle)*k,
-            anchor:blend(from.anchor,dest.anchor,k)});
+            zoom:blend(from.zoom,dest.zoom,k),angle:from.angle+geo.wrap((dest.angle-from.angle)%360)*k});
         }
         this.frame=root.requestAnimationFrame(draw);
       };
@@ -72,7 +85,7 @@
         p.orient(frame.angle);
         if(session.record.simulation)map.setMarkerPosition(p.marker,point);
         else map.showLivePosition({...point,accuracy:session.lastReliable.accuracy});
-        map.followLivePosition(point,frame.zoom,frame.anchor);
+        map.followLivePosition(point,frame.zoom,this.anchor);
       }finally{p.moving=false;}
     }
     overview(){

@@ -141,3 +141,37 @@ test("K26 K27 elapsed time, stop, manual jump, pause and restart without writes"
   assert.equal(s.failure,null);
  }
 });
+test("Course K04 K15 identical fixes have the same camera at every speed",()=>{
+ for(const mode of ["car","bicycle","pedestrian"]){
+  const stage=plan.journey({chains:[[[0,0],[0,.02]]]}, {mode}).stages[0];
+  const run=simulated=>{
+   let state=progress.initial(stage),pose={};
+   return [1,1,2,3,1,0,2].map((speed,i)=>{
+    const fix={lat:0,lng:i/111195,speed,heading:90,time:1000+1000*i,accuracy:3,simulated};
+    state=progress.fix(stage,state,fix,fix.time);
+    pose=guide.camera(stage,state,fix,pose,{course:true,autoZoom:true,pixels:200});
+    return [pose.span,pose.zoom,pose.angle,pose.speed];
+   });
+  };
+  assert.deepEqual(run(true),run(false));
+ }
+});
+test("Course K06 K07 K16 retain the last valid direction when stationary, even through north-up",()=>{
+ const a=frame(50,1500,{},92);
+ const fix={time:a.time+1000,speed:0,heading:266,accuracy:3};
+ const s={...progress.initial(stage),previous:a.point,measured:0,along:210,sampleTime:fix.time,state:"active"};
+ const update=(old,course)=>guide.camera(stage,s,fix,old,{course,force:true,autoZoom:true});
+ const north=update(a,false);
+ assert.equal(north.angle,0);
+ assert.equal(update(north,true).angle,a.angle);
+ assert.equal(update({},true).angle,0);
+});
+test("Course K12 replay heading stays on the incoming segment up to the corner",()=>{
+ const s=new Session({now:()=>1,onChange(){}});
+ const journey=plan.journey({chains:[[[0,0],[0,.01],[.01,.01]]]}, {mode:"car"});
+ s.record={journey,simulation:true};s.state=progress.initial(s.stage);
+ s.replaySpeed=10;s.replayAt=s.stage.chains[0].offsets[1]-.25;
+ s.replayFix(1000);
+ assert.ok(Math.abs(s.fix.heading-90)<.01,"Do not look through the corner: "+s.fix.heading);
+ s.replayAt+=.25;s.replayFix(1250);assert.ok(Math.abs(s.fix.heading)<.01);
+});

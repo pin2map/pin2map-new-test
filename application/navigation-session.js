@@ -243,7 +243,8 @@
       if(s.state==="active"&&dt<=3)this.replayAt=Math.min(chain.length,this.replayAt+speed*dt);
       this.replayTime=now;
       const point=geo.pointAt(chain,this.replayAt);
-      const ahead=geo.pointAt(chain,this.replayAt+1);
+      // Use the tangent of this segment, even within a metre of a turn.
+      const ahead=chain.points[geo.locate(chain.offsets,this.replayAt)+1];
       const heading=this.replayAt<chain.length?(geo.bearing(point,ahead)+360)%360:undefined;
       const fix={lat:point[0],lng:point[1],time:now,speed,heading,accuracy:3,simulated:true};
       this.fix=fix;

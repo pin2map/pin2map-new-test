@@ -80,23 +80,26 @@
     const measured=s.measured??fix.speed;
     const moving=measured==null?distance>Math.max(3,fix.accuracy):measured>.4&&measured<=profile.max;
     if(old.point&&(!moving||distance<.5)&&!options.force)return old;
-    let angle=options.course?old.angle||0:0;
-    if(options.course&&moving&&(old.time!==fix.time||options.force)){
+    // Keep the last reliable course independent of the display mode.
+    // Reflow and compass toggles must not filter the same fix twice.
+    let direction=old.direction??old.angle??0;
+    if(moving&&old.time!==fix.time){
       const course=Number.isFinite(fix.heading)&&fix.heading>=0&&fix.heading<360?fix.heading:
         old.directionPoint&&geo.distance(old.directionPoint,point)>Math.max(5,fix.accuracy*1.5)?
           geo.bearing(old.directionPoint,point):null;
       if(course!=null){
-        const delta=geo.wrap(course-angle);
-        if(Math.abs(delta)>2)angle+=old.oriented&&Math.abs(delta)<20?delta*.55:delta;
+        const delta=geo.wrap((course-direction)%360);
+        if(Math.abs(delta)>2)direction+=old.oriented&&Math.abs(delta)<20?delta*.55:delta;
         old={...old,directionPoint:point,oriented:true};
       }
     }
+    const angle=options.course?direction:0;
     const speed=moving&&measured>0?measured:old.speed||s.speed||profile.speed;
     const frame=framing(stage,s,speed,old,angle,options);
     const mpp=156543.03392*Math.cos(point[0]*Math.PI/180);
     let zoom=options.autoZoom?geo.clamp(Math.log2(mpp*frame.pixels/frame.span),1,19):undefined;
     if(old.zoom!=null&&Math.abs(zoom-old.zoom)<.035&&!options.force)zoom=old.zoom;
-    return {...frame,speed,time:fix.time,point,angle,oriented:old.oriented,zoom,directionPoint:old.directionPoint||point};
+    return {...frame,speed,time:fix.time,point,angle,direction,oriented:old.oriented,zoom,directionPoint:old.directionPoint||point};
   }
   const api={camera,announcement,deviation,reentries};
   root.Pin2MapNavigationGuidance=api;

@@ -89,7 +89,7 @@
       }
       if(first||!angle){
         Bearing.frame(map,center,map.getZoom());
-        map.fire("resize",{oldSize,newSize:map.getSize()});
+        map.fire("resize",{oldSize,newSize:map.getSize(),navigationSurface:true});
       }
     }
   }

@@ -1582,7 +1582,9 @@
     routeMapView=new window.Pin2MapCarRouteMapView.CarRouteMapView({
       mapPort:mapAdapter,
       scheduleFrame:callback=>requestAnimationFrame(callback),
-      canAutoFit:()=>!transitPanel.following&&!selectedPin()&&temporarySearchEntry?.kind!=="river",
+      // The pilot owns the viewport, including its free and overview modes.
+      // Check at frame execution: a panel layout may already have queued a fit.
+      canAutoFit:()=>!mapAdapter.navigationOrigin&&!transitPanel.following&&!selectedPin()&&temporarySearchEntry?.kind!=="river",
       getLayout:()=>({
         map:$("map").getBoundingClientRect(),
         obstacles:[...document.querySelectorAll(".topbar,#app > button,#routePanelToggle,#carRoutePanel,#map .leaflet-control")]

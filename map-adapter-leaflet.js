@@ -263,7 +263,11 @@
       const center=latLng(viewport.center);
       this.map.setView([center.lat,center.lng],viewport.zoom,options);
     }
-    onViewportResize(callback){this.map.on("resize",callback);}
+    onViewportResize(callback){
+      // A bearing surface resize is for Leaflet layers only. Even on
+      // pilot teardown it must not schedule a route fit for the next frame.
+      this.map.on("resize",event=>{if(!event.navigationSurface)callback(event);});
+    }
     fitBounds(bounds,{fractionalZoom=false,...options}={}) {
       const pairs=bounds.map(pair=>[latLng(pair).lat,latLng(pair).lng]);
       const snap=this.map.options.zoomSnap;

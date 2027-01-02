@@ -17,7 +17,7 @@
           this.option("speech",!session.options.speech);
         },
         onCourse:()=>this.option("course",!session.options.course),
-        onReplay:()=>this.view.replay(session,()=>{this.camera.reset();this.center();}),
+        onReplay:()=>this.view.replay(session,()=>{this.camera.reset(session.fix?.heading);this.center();}),
         onCancel:()=>{
           if(session.revisions.job){
             session.revisions.reset();session.revisions.attempted=true;session.speech.cancel();this.render();
@@ -188,6 +188,7 @@
         s.state==="active"&&session.now()-s.sampleTime<=15000?s.measured:null;
       this.view.render({...data,cue,speed,resolve,message,paused:s.state==="paused",simulation:record.simulation,warning:s.state==="off"});
       this.view.pause.hidden=["arrived","gap"].includes(s.state);
+      this.camera.align();
       if(this.gap)map.removeOverlay(this.gap);
       this.gap=s.deviation?map.createLine(unwrap([s.deviation.point,s.deviation.to],map.getViewport().center.lng),
         {color:"#d9650b",weight:5,dashArray:"7 8",interactive:false,className:"nav-deviation"}):null;
