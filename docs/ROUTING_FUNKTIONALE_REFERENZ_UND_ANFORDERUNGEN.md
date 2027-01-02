@@ -1174,3 +1174,14 @@ Vier ausdrücklich gewünschte Nachbesserungen:
 
 Die vier Punkte sind Nutzerwünsche für die nächste gezielte Abstimmung/Codex-Übergabe, keine bereits erfolgte Implementierung. Autozoom, korrektes Drehen, Abweichungs-/Pfadlogik, Sprachführung, Offline- und Wiederaufnahmeverträge bleiben geschützt. NAV01b-Nachbesserung vor NAV01c/NAV02. Kein App-/Preview-/Versionswechsel durch diese Dokumentation.
 
+### NAV01b – vier Nachbesserungen: bestätigter Codex-Auftrag (02.01.2027)
+
+Der Auftraggeber bestätigt die vorgeschlagene Konkretisierung der vier Nachbesserungen und die Bündelung in einem gezielten Codex-Paket (kein NAV01c/NAV02).
+
+- Kompakter Pilotblock: große aktuelle Distanz links, Tempo rechts, darunter „Nächstes Manöver“ und der bisherige Straßen-/Wegname soweit verfügbar, Simulationszugang erhalten; bei keinem weiteren Manöver Distanz zum Ziel (bzw. zutreffendem verbindlichen nächsten Reise-/Abschnittspunkt) eindeutig beschriften. Keine künstliche Distanz bei fehlender zuverlässiger Position; bestehende Sonderzustände erhalten. Erweiterte Annäherungsanzeige, Pfeil, konkrete Anweisung, Balken und Sprachereignisse erst wie bisher. Keine zweite Manöverlogik.
+- Ruhige Darstellung: horizontales Wackeln von ca. 2–3 Pixeln in der Simulation anhand tatsächlicher Frame-/Bildschirmdaten reproduzieren und Ursache beheben. Der Marker soll im Follow nahezu unbeweglich am Bildschirmanker stehen, die Karte gleichmäßig darunter laufen. Reale Kurswechsel und Fortschritt nicht wegfiltern oder verschleppen.
+- Richtungsabhängige Anker: Nord oben horizontal mittig und bei 1/2 der freien Kartenhöhe, Kurs oben weiterhin mittig bei 5/6. Beim Wechsel sanft zum neuen Anker gleiten; Pause, Übersicht/Folgeknopf, Layoutänderung und gleichartige GPS-/Simulationsdaten berücksichtigen. Frühere einheitliche 5/6-Vorgabe damit nur für Kurs oben gültig. Den bewährten geschwindigkeitsabhängigen Grund-/Manöverzoom funktional schützen.
+- Unteren Block so weit wie möglich absenken, kleiner verbleibender Abstand zur tatsächlichen Kartenquellenangabe und sicheren Systemfläche. Maßstab und Zoomknöpfe entsprechend nach unten, Sichtbarkeit/Antippflächen unverändert, iPhone hoch und iPad quer. Keine feste Geräte-Pixelannahme.
+
+Technische Detailparameter (z.B. unterer Abstand, Animationsdauer und Messgrenzen) sind begründet im Browser zu wählen, keine neuen Nutzerverträge. Keine Programmcode-/Preview-Änderung durch Auftragsvorbereitung; Simulation der v565-Kurskorrektur angenommen, Live-GPS persönlich nicht abgenommen. Vollständige Pflichtgates für neuen Kandidaten.
+
