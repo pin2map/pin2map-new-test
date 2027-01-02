@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {ready,resizeViewport}=require("./navigation-storage-browser.cjs");
+const {ready,resizeViewport,anchorY}=require("./navigation-storage-browser.cjs");
 
 async function simulation(ctx,engine,base,folder){
   const p=await ctx.newPage(),errors=[];
@@ -27,7 +27,7 @@ async function simulation(ctx,engine,base,folder){
     }});
     window.advance=count=>{
       for(let i=0;i<count;i++){clock+=1000;s.tick();}
-      return {zoom:pilot.map.getViewport().zoom,angle:pilot.angle||0,along:s.state.along,audio:[...audio]};
+      return {span:pilot.camera.target?.span,zoom:pilot.map.getViewport().zoom,angle:pilot.angle||0,along:s.state.along,audio:[...audio]};
     };
   });
   await p.goto(base,{waitUntil:"domcontentloaded",timeout:120000});await ready(p);
@@ -35,28 +35,34 @@ async function simulation(ctx,engine,base,folder){
   await p.locator(".nav-prep").getByLabel("Modus").selectOption("bicycle");
   await action("Simulation ohne GPS");
   await p.locator(".nav-bottom").waitFor();
-  const start=await p.evaluate(()=>{clearInterval(pilot.timer);return advance(2);});
+  const advanceAndSettle=async count=>{
+    await p.evaluate(count=>advance(count),count);
+    await p.waitForFunction(()=>pilot.camera.frame==null);
+    return p.evaluate(()=>advance(0));
+  };
+  await p.evaluate(()=>clearInterval(pilot.timer));
+  const start=await advanceAndSettle(2);
   await shot("start");
   console.log(engine,"start",start);
   assert.match(await p.locator(".nav-label").innerText(),/Simulation/);
   const check=async()=>{
-    const result=await p.evaluate(()=>{
+    const result=await p.evaluate(anchor=>{
       const boxes=[".nav-compass",".nav-voice"].map(selector=>{
         const el=document.querySelector(selector),r=el.getBoundingClientRect();
         return [r.width,r.height,el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))];
       });
       const dot=document.querySelector(".nav-replay-dot").getBoundingClientRect();
-      return {boxes,dx:dot.x+dot.width/2-innerWidth/2,dy:dot.y+dot.height/2-innerHeight*2/3};
-    });
+      return {boxes,dx:dot.x+dot.width/2-innerWidth/2,dy:dot.y+dot.height/2-anchor};
+    },await anchorY(p));
     console.log(engine,result);
     assert.ok(result.boxes.every(([w,h,hit])=>w>=44&&h>=44&&hit));
     assert.ok(Math.abs(result.dx)<2&&Math.abs(result.dy)<2);
   };
   await check();
-  assert.equal(start.zoom,15);assert.equal(start.angle,0);
-  assert.equal(start.audio.length,1);assert.match(start.audio[0],/Links halten/);
+  assert.ok(start.zoom>18&&start.zoom<19);assert.equal(start.angle,0);
+  assert.equal(start.audio.length,2);assert.equal(start.audio[0],"Simulation");assert.match(start.audio[1],/Links halten/);
   await action("Bewegungsrichtung oben");
-  const near=await p.evaluate(()=>advance(42));
+  const near=await advanceAndSettle(42);
   console.log(engine,"turn",near);
   assert.ok(Math.abs(near.angle-90)<1&&near.zoom>start.zoom);
   await shot("turn");await check();
@@ -66,29 +72,34 @@ async function simulation(ctx,engine,base,folder){
   await p.evaluate(()=>advance(5));
   assert.equal(await p.evaluate(()=>audio.filter(t=>t==="Links halten").length),1);
   await action("Sprachführung stummschalten");
-  const corner=await p.evaluate(()=>advance(5));
-  assert.ok(corner.angle>0&&corner.angle<near.angle);
-  const north=await p.evaluate(()=>advance(8));
-  assert.ok(Math.abs(north.angle)<4&&north.zoom===start.zoom);
+  await p.evaluate(()=>{
+    window.angles=[];
+    const paint=pilot.camera.paint.bind(pilot.camera);
+    pilot.camera.paint=frame=>{angles.push(frame.angle);paint(frame);};
+  });
+  const corner=await advanceAndSettle(5);
+  assert.ok(Math.abs(corner.angle)<4&&await p.evaluate(()=>angles.some(a=>a>1&&a<89)));
+  const north=await advanceAndSettle(8);
+  assert.ok(Math.abs(north.angle)<4&&north.span===start.span&&north.zoom<near.zoom);
   await action("Streckenübersicht");
   const overview=await p.evaluate(()=>advance(0));
   const free=await p.evaluate(()=>advance(3));
   assert.equal(free.angle,0);assert.equal(free.zoom,overview.zoom);
   assert.ok(free.along>overview.along);
   await action("Simulierte Position zentrieren");
-  const after=await p.evaluate(()=>advance(4));
+  const after=await advanceAndSettle(4);
   console.log(engine,"after",after);
-  assert.ok(Math.abs(after.angle)<1&&after.zoom===start.zoom);
+  assert.ok(Math.abs(after.angle)<1&&after.span===start.span&&after.zoom<near.zoom);
   await check();
   await resizeViewport(p,1180,820,500);
   await check();await shot("tablet");
   await action("Nord oben");
   await p.evaluate(()=>advance(45));
-  assert.equal(await p.evaluate(()=>audio.length),2);
+  assert.equal(await p.evaluate(()=>audio.length),4);
   await action("Sprachführung einschalten");
   await p.evaluate(()=>advance(80));
   assert.equal(await p.evaluate(()=>s.state.state),"arrived");
-  assert.deepEqual(await p.evaluate(()=>audio.slice(2)),["Ziel","Ziel erreicht"]);
+  assert.deepEqual(await p.evaluate(()=>audio.slice(4)),["Sprachführung aktiviert","Ziel","Ziel erreicht"]);
   await action("Ankunft bestätigen");
   await p.locator(".nav-pilot").waitFor({state:"detached"});
   assert.deepEqual(await p.evaluate(async()=>[watches,requests,await s.saved(),pilot.angle]),[0,0,null,0]);

@@ -1,7 +1,7 @@
 "use strict";
 (function(root){
   const icons=root.Pin2MapIcons;
-  const symbols={left:"corner-up-left",right:"corner-up-right",goal:"goal",waypoint:"flag",gap:"route-off"};
+  const symbols={uturn:"navigation-uturn",circle:"navigation-circle",left:"corner-up-left",right:"corner-up-right",goal:"goal",waypoint:"flag",gap:"route-off"};
   const distance=m=>m==null?"—":m<1000?Math.round(m)+" m":
     (m/1000).toLocaleString("de-DE",{maximumFractionDigits:1})+" km";
   const duration=s=>{
@@ -26,13 +26,23 @@
     el.setAttribute("aria-label",label);el.title=label;
   }
   class NavigationView {
-    constructor({onOverview,onPause,onEnd,onResolve,onVoice,onCourse,onCancel}){
+    constructor({onOverview,onPause,onEnd,onResolve,onVoice,onCourse,onCancel,onReplay}){
       this.panel=node("section","pilot");
       this.panel.setAttribute("aria-label","Visuelle Pilotführung");
       const top=node("div","top"),head=node("div","head"),info=node("div","info"),line=node("div","line");
       this.icon=node("div","symbol");
       this.distance=node("strong","distance");
-      this.label=node("span","label");
+      this.head=head;
+      this.street=node("strong","street");
+      this.speed=node("strong","speed");
+      this.unit=node("small","unit","km/h");
+      this.value=node("span","number");
+      this.speed.append(this.value,this.unit);
+      this.label=node("button","label","Simulation");
+      this.label.type="button";this.label.onclick=onReplay;
+      this.label.setAttribute("aria-label","Simulation steuern");
+      this.label.setAttribute("aria-haspopup","dialog");
+      const chevron=node("span","chevron");icons.mount(chevron,"chevron-down");this.label.append(chevron);
       this.cue=node("div","cue");
       this.cue.setAttribute("aria-live","polite");
       this.source=node("div","source");
@@ -40,8 +50,8 @@
       this.notice.setAttribute("role","status");
       this.resolve=node("button","resolve");
       this.resolve.type="button";this.resolve.onclick=onResolve;
-      line.append(this.distance,this.label);
-      info.append(line,this.cue,this.source);
+      line.append(this.distance,this.street,this.speed);
+      info.append(line,this.cue,this.source,this.label);
       this.cancel=node("button","resolve");
       this.cancel.type="button";this.cancel.onclick=onCancel;
       this.cancel.hidden=true;
@@ -55,7 +65,7 @@
       this.scale=node("span","scale");
       meter.append(node("span","zero","0 m"),this.axis,this.scale);this.meter=meter;
       top.append(head,meter);
-      const bottom=node("div","bottom");
+      const bottom=this.bottom=node("div","bottom");
       for(const [key,title] of [["remaining","Strecke"],["time","Restzeit"],["arrival","Ankunft"]]){
         const metric=node("div","metric");
         this[key]=node("b","value");
@@ -68,7 +78,10 @@
       this.voice=action("volume-x","Sprachführung",onVoice);
       this.compass=action("navigation","Ausrichtung",onCourse);
       this.voice.classList.add("nav-voice");this.compass.classList.add("nav-compass");
-      this.panel.append(top,bottom,overview,this.voice,this.compass);
+      this.options=action("menu","Kartenoptionen",()=>this.optionsOpen(!root.document.body.classList.contains("nav-options-open")));
+      this.options.classList.add("nav-options");
+      this.options.setAttribute("aria-controls","labelsToggle layersButton settingsButton");
+      this.panel.append(top,bottom,overview,this.voice,this.compass,this.options);
     }
     controls({options,speech,angle,cancel,status}){
       const enabled=speech.available&&options.speech;
@@ -81,7 +94,55 @@
       this.cancel.hidden=!cancel;this.cancel.textContent=cancel;
       this.panel.dataset.status=status||"";
     }
+    optionsOpen(value){
+      this.options.setAttribute("aria-expanded",String(value));
+      root.document.body.classList.toggle("nav-options-open",value);
+    }
+    replay(session,center){
+      if(!session.record?.simulation||this.dialog)return;
+      const dialog=this.dialog=node("dialog","replay");
+      dialog.classList.add("offline-detail");
+      dialog.setAttribute("aria-label","Simulation steuern");
+      const {state,stage}=session,chain=stage.chains[state.chain];
+      const input=(title,min,max,value,unit)=>{
+        const field=node("label","field"),caption=node("span","caption"),control=node("input","range");
+        Object.assign(control,{type:"range",min,max,value});
+        control.setAttribute("aria-label",title);
+        const change=()=>{caption.textContent=title+" · "+control.value+" "+unit;};
+        change();control.addEventListener("input",change);
+        field.append(caption,control);dialog.append(field);return control;
+      };
+      const add=(text,run)=>{
+        const button=node("button","command",text);
+        button.type="button";button.classList.add("secondary");
+        button.onclick=()=>{run();dialog.close();};dialog.append(button);
+        return button;
+      };
+      dialog.append(node("h2","title","Simulation"));
+      const speed=input("Tempo",0,{car:180,bicycle:70,pedestrian:18}[stage.mode],Math.round(session.replaySpeed*3.6),"km/h");
+      speed.oninput=()=>session.replayVelocity(+speed.value);
+      const at=input("Position im Abschnitt",Math.floor(state.entry),Math.floor(chain.length),Math.floor(state.along),"m");
+      const jump=run=>{run();center();};
+      add("Zur Position springen",()=>jump(()=>session.seek(+at.value)));
+      const turn=add("Vor das nächste Manöver",()=>jump(()=>session.beforeTurn()));
+      turn.disabled=!chain.cues.some(c=>c.along>state.along+.5&&!["goal","gap","waypoint"].includes(c.kind));
+      add("Neu starten",()=>jump(()=>session.seek(0,true)));
+      add("Schließen",()=>{});
+      dialog.onclose=()=>{dialog.remove();this.dialog=null;};
+      root.document.body.append(dialog);dialog.showModal();
+    }
     show(){
+      const doc=root.document;
+      this.cleanup=new AbortController();
+      const {signal}=this.cleanup;
+      this.optionsOpen(false);
+      doc.addEventListener("pointerdown",e=>{
+        if(!e.target.closest(".nav-options,#labelsToggle,#settingsButton,#layersButton"))this.optionsOpen(false);
+      },{signal,capture:true});
+      doc.addEventListener("click",e=>{
+        if(e.target.closest("#labelsToggle,#layersButton,#settingsButton"))this.optionsOpen(false);
+      },{signal});
+      doc.addEventListener("keydown",e=>{if(e.key==="Escape")this.optionsOpen(false);},{signal});
       root.document.body.classList.add("nav-running");
       root.document.body.append(this.panel);
     }
@@ -97,12 +158,20 @@
         this.axis.append(tick);
       }
     }
-    render({cue,remaining,seconds,eta,meters,range,axis=range,active=0,fraction,paused,warning,message,resolve,simulation}){
+    render({cue,expanded=true,street="",speed,remaining,seconds,eta,meters,range,axis=range,active=0,fraction,paused,warning,message,resolve,simulation}){
       const name=warning?"route-off":symbols[cue.kind]||"route";
       if(this.icon.dataset.pinIcon!==name)icons.mount(this.icon,name);
-      this.label.textContent=simulation?"Pilot · Simulation":"Pilot";
+      this.label.hidden=!simulation;
+      this.value.textContent=Number.isFinite(speed)?String(Math.round(speed*3.6)):"—";
+      this.street.textContent=street;
+      this.head.classList.toggle("nav-compact",!expanded);
+      this.street.hidden=expanded;
+      this.icon.hidden=this.distance.hidden=this.cue.hidden=!expanded;
+      this.source.hidden=!expanded||!cue.source;
+      this.meter.hidden=!expanded||meters==null;
+      this.head.dataset.cue=cue.id||"";
       this.distance.textContent=distance(meters);
-      this.cue.textContent=cue.text;
+      if(this.cue.textContent!==cue.text)this.cue.textContent=cue.text;
       this.source.textContent=cue.source;
       this.notice.hidden=!message;this.notice.textContent=message||"";
       this.resolve.hidden=!resolve;this.resolve.textContent=resolve||"";
@@ -118,6 +187,7 @@
       update(this.pause,paused?"play":"pause",paused?"Fortsetzen":"Pausieren");
     }
     hide(){
+      this.optionsOpen(false);this.cleanup?.abort();this.dialog?.close();
       this.panel.remove();
       root.document.body.classList.remove("nav-running");
     }

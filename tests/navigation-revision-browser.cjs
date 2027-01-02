@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const pw=require("playwright");
-const {setup,seed,ready,resizeViewport}=require("./navigation-storage-browser.cjs");
+const {setup,seed,ready,resizeViewport,anchorY}=require("./navigation-storage-browser.cjs");
 async function run(browser,engine,base,folder){
   const ctx=await browser.newContext({hasTouch:true,viewport:{width:390,height:844}});
   const p=await ctx.newPage(),errors=[];
@@ -74,7 +74,7 @@ async function run(browser,engine,base,folder){
           })];
       });
       console.log(engine,width,measured);assert.equal(measured[0],90);
-      assert.ok(measured[5]&&[1,3].every(i=>Math.abs(measured[i]-width/2)<2&&Math.abs(measured[i+1]-height*2/3)<2));
+      const expectedY=await anchorY(p);assert.ok(measured[5]&&[1,3].every(i=>Math.abs(measured[i]-width/2)<2&&Math.abs(measured[i+1]-expectedY)<2));
       await shot("off-"+width);
     }
     const checkActions=async name=>{
@@ -128,7 +128,7 @@ async function run(browser,engine,base,folder){
     await p.reload({waitUntil:"domcontentloaded"});await ready(p);
     await p.locator(".nav-prep .nav-start").click();
     await p.waitForFunction(()=>s.record?.revision===1);
-    assert.deepEqual(await p.evaluate(()=>[s.record.returnTo.target.chain,s.state.approach.meters,requests,audio]),[0,before[3],[],[]]);
+    assert.deepEqual(await p.evaluate(()=>[s.record.returnTo.target.chain,s.state.approach.meters,requests,audio]),[0,before[3],[],["Navigation"]]);
     await p.locator("#basemapButton").click();await p.locator("#basemapOffline").click();
     await p.locator(".offline-grid").waitFor({state:"attached"});
     await p.locator(".offline-grid-head").waitFor();

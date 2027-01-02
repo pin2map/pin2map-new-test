@@ -89,7 +89,10 @@
       this.onNavigationFix?.({...this.position,time:timestamp,
        speed:Number.isFinite(coords.speed)&&coords.speed>=0?coords.speed:null,
        heading:Number.isFinite(coords.heading)&&coords.heading>=0&&coords.heading<360?coords.heading:null});
-      this.onPosition(this.position);this.follow();
+      // The pilot paints both the marker and map centre from the same
+      // interpolated frame. Avoid painting a raw fix ahead of that frame.
+      if(!this.navigationFollow||this.mode!=="follow")this.onPosition(this.position);
+      this.follow();
      },error=>{
       if(generation!==this.generation)return;
       this.onNavigationFix?.(null);
@@ -146,7 +149,7 @@
   const labels={off:"Live-GPS aktivieren",free:"Zur Position zurückkehren",follow:"Live-GPS deaktivieren"};
   const symbols={off:"locate-off",free:"locate",follow:"locate-fixed"};
   const gps=new LiveGps({...options,onMode:mode=>{
-   const label=gps.beforeNavigation&&mode==="follow"?"Karte frei bewegen":labels[mode];
+   const label=gps.beforeNavigation?"Aktuelle Position zentrieren":labels[mode];
    button.dataset.gpsMode=mode;button.setAttribute("aria-label",label);button.title=label;
    button.setAttribute("aria-pressed",String(mode!=="off"));icons.mount(button,symbols[mode]);
   },getZoom:()=>map.getViewport().zoom,getInitialZoom:()=>Math.max(15,map.getViewport().zoom),onPosition:point=>map.showLivePosition(point),

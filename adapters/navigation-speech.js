@@ -17,14 +17,27 @@
     }
     get available(){return !!(this.voice&&this.Utterance&&!this.failed);}
     get status(){return this.available?"Lokale Stimme · "+this.voice.name:"Sprachausgabe nicht verfügbar";}
+    activate(text){
+      // Enter Web Speech synchronously in the actual user gesture, before
+      // acquiring the tab lock or reading any IndexedDB records.
+      this.cancel();this.refresh();
+      if(this.available)return this.say({text,priority:0,priming:true});
+      const token=this.loading={};
+      for(const ms of [300,1200,3000])setTimeout(()=>{
+        if(token===this.loading&&!this.available)this.refresh();
+      },ms);
+      return false;
+    }
     test(){
       this.cancel();this.refresh();
       return this.say({text:"Die Sprachführung ist aktiviert.",priority:4});
     }
     cancel(){
+      this.loading=null;
+      this.waiting?.finish?.(false);
       this.waiting=null;
       if(!this.current)return;
-      this.current=null;
+      this.current.finish?.(false);this.current=null;
       clearTimeout(this.timer);
       try{this.synth.cancel();}catch{/* Already suspended. */}
     }
@@ -33,7 +46,9 @@
       if(this.current){
         if(event.priority>this.current.priority)this.cancel();
         else{
-          if(event.priority===this.current.priority)this.waiting=event;
+          if(event.priority===this.current.priority){
+            this.waiting?.finish?.(false);this.waiting=event;return true;
+          }
           return false;
         }
       }
@@ -46,10 +61,16 @@
         const u=new this.Utterance(event.text);
         u.voice=this.voice;u.lang=this.voice.lang;
         u.onerror=fail;
-        u.onstart=()=>{if(this.current===event)clearTimeout(this.timer);};
+        let started=false;
+        u.onstart=()=>{
+          if(this.current!==event)return;
+          started=true;clearTimeout(this.timer);this.timer=setTimeout(fail,20000);
+        };
         u.onend=()=>{
           if(this.current!==event)return;
+          if(!started){fail();return;}
           clearTimeout(this.timer);this.current=null;
+          event.finish?.(true);
           const queued=this.waiting;this.waiting=null;
           if(queued)this.say(queued);
         };

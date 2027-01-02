@@ -1,7 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict");
 const fs=require("node:fs/promises");
-const {setup,seed,ready}=require("./navigation-storage-browser.cjs");
+const {setup,seed,ready,anchorY}=require("./navigation-storage-browser.cjs");
 async function pilotTest(browser,engine,base,folder){
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
   try{
@@ -30,19 +30,21 @@ async function pilotTest(browser,engine,base,folder){
     await page.goto(base,{waitUntil:"domcontentloaded"});
     await ready(page);
     await page.waitForFunction(()=>window.pilot);
-    const journey=await seed(page);
+    // At Z19 the old test path lay entirely in the blank margin of the
+    // synthetic Z14 polygon. Keep the same distances within its painted part.
+    const journey=await seed(page,48.771);
     await page.locator("#basemapButton").click();await page.locator('[data-basemap="openfreemap-bright"]').click();
     await page.evaluate(async journey=>{
       const s=pilot.session;
       const t=Date.now();
       window.now=t;
       s.now=()=>window.now;
-      manager.map.setView({center:{lat:48.777,lng:9.179},zoom:16},{animate:false});
+      manager.map.setView({center:{lat:48.771,lng:9.179},zoom:16},{animate:false});
       await s.start({journey,style:"bright",seconds:60});
       pilot.show();
       window.send=(m,east=0)=>{
         now+=1000;
-        receive({timestamp:now,coords:{latitude:48.777+m/111195,longitude:9.179+east/73200,accuracy:3,speed:1.4}});
+        receive({timestamp:now,coords:{latitude:48.771+m/111195,longitude:9.179+east/73200,accuracy:3,speed:1.4}});
       };
       send(0);send(0);
       // The next turn is at 111.2 m. The 85 m horizon is crossed at 83.2 m.
@@ -91,7 +93,7 @@ async function pilotTest(browser,engine,base,folder){
       const measured=await page.evaluate(()=>{
         const rect=sel=>document.querySelector(sel).getBoundingClientRect();
         const meter=rect(".nav-meter"),fill=rect(".nav-fill"),track=rect(".nav-track");
-        const visible=[".nav-head",".nav-meter",".nav-bottom",".nav-overview","#liveGpsButton","#basemapButton",
+        const visible=[".nav-head",".nav-meter",".nav-bottom",".nav-overview",".nav-options",".nav-voice",".nav-compass","#liveGpsButton","#basemapButton",
           ".pin-zoom-button[data-pin-icon=plus]",".pin-zoom-button[data-pin-icon=minus]",".leaflet-control-attribution"];
         const conflicts=[];
         for(const [i,name] of visible.entries()){
@@ -130,7 +132,7 @@ async function pilotTest(browser,engine,base,folder){
       console.log(engine,width,JSON.stringify(measured));await shot(String(width));
       assert.deepEqual(measured.conflicts,[]);
       assert.ok(measured.visibleBar,"Whole status bar and both controls must remain reachable");
-      assert.ok(Math.abs(measured.point[0]-width/2)<2&&Math.abs(measured.point[1]-height*2/3)<2,
+      assert.ok(Math.abs(measured.point[0]-width/2)<2&&Math.abs(measured.point[1]-(await anchorY(page)))<2,
         "Follow position expected in lower third at "+width+"×"+height+" got "+measured.point);
       assert.ok(measured.meter>=97&&measured.buttons.every(b=>Math.min(...b)>=44));
       assert.ok(Math.abs(measured.fill-measured.expected)<.015&&Math.abs(measured.gap)<.1);

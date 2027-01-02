@@ -1,4 +1,5 @@
 body.nav-running {
+  --p2m-map-circle-size:44px;
   --nav-left:calc(10px + env(safe-area-inset-left,0px));
   --nav-right:calc(10px + env(safe-area-inset-right,0px));
   --nav-bottom:calc(29px + env(safe-area-inset-bottom,0px));
@@ -6,7 +7,7 @@ body.nav-running {
 }
 /* The fixed mobile app frame isolates its menu from the pilot stacking
    context. Give the open map chooser the same priority as its grid. */
-body.nav-running:has(#basemapMenu:not(.hidden)) .nav-pilot,
+body.nav-running:has(:is(#basemapMenu,#nameLabelMenu,#settingsPanel,#layersPanel):not(.hidden)) .nav-pilot,
 body.offline-grid-open .nav-pilot {visibility:hidden}
 dialog.nav-confirm {margin:auto auto calc(10px + env(safe-area-inset-bottom,0px));max-height:48dvh}
 dialog.nav-confirm::backdrop {background:#132d4820}
@@ -16,7 +17,7 @@ body.nav-running #map .leaflet-interactive {pointer-events:none}
   background:#1764bf;border:3px solid white;border-radius:50%;box-shadow:0 1px 5px #12253a55;
 }
 .nav-replay-dot.nav-target {border:5px solid #1764bf;background:white;outline:2px solid white}
-body.nav-running #app > :not(#map,#basemapButton,#basemapMenu,#liveGpsButton,dialog),
+body.nav-running #app > :not(#map,#basemapButton,#basemapMenu,#liveGpsButton,#labelsToggle,#settingsButton,#layersButton,#nameLabelMenu,#settingsPanel,#layersPanel,dialog),
 body.nav-running #map .leaflet-control:not(.pin-zoom-buttons,.leaflet-control-attribution,.leaflet-control-scale),
 body.nav-running #app #map .pin-zoom-buttons > :is(button:nth-child(-n+2).pin-zoom-button.p2m-icon-control,.pin-autozoom-row) {
   display:none!important;
@@ -30,7 +31,7 @@ body.nav-running #app #liveGpsButton {
   right:var(--nav-right)!important;top:var(--nav-rail)!important;
   transform:none!important;translate:none;
 }
-body.nav-running #app #liveGpsButton {top:calc(var(--nav-rail) + 52px)!important}
+body.nav-running #app #liveGpsButton {top:calc(var(--nav-rail) + 156px)!important}
 body.nav-running #app #basemapMenu.basemap-menu {
   z-index:2600;top:auto!important;bottom:var(--nav-bottom)!important;max-height:70dvh;overflow:auto;
 }
@@ -95,8 +96,8 @@ body.nav-running #app #basemapMenu.basemap-menu {
 .nav-pilot .nav-bottom .nav-button:last-child {--p2m-button-ink:#b52126;--p2m-button-bg:#fff0f0;--p2m-button-border:#deafb3}
 .nav-overview {right:var(--nav-right);top:calc(var(--nav-rail) + 104px)}
 .nav-compass,.nav-voice {right:var(--nav-right)}
-.nav-compass {top:calc(var(--nav-rail) + 156px)}
-.nav-voice {top:calc(var(--nav-rail) + 208px)}
+.nav-compass {top:calc(var(--nav-rail) + 208px)}
+.nav-voice {top:calc(var(--nav-rail) + 260px)}
 .nav-compass[aria-pressed=true] {--p2m-button-bg:#e6f1ff;--p2m-button-ink:#1764bf}
 .nav-pilot[data-status=pending] .nav-head {background:#e6f1ff;border-color:#1764bf}
 .nav-pilot[data-status=pending] :is(.nav-notice,.nav-symbol) {color:#174f87}
@@ -110,8 +111,8 @@ body.nav-running #map .leaflet-control-scale {top:auto;bottom:calc(var(--nav-bot
 }
 @media(max-height:610px){
   .nav-compass,.nav-voice {right:calc(var(--nav-right) + 52px)}
-  .nav-compass {top:var(--nav-rail)}
-  .nav-voice {top:calc(var(--nav-rail) + 52px)}
+  .nav-compass {top:calc(var(--nav-rail) + 104px)}
+  .nav-voice {top:calc(var(--nav-rail) + 156px)}
 }
 /* Tablet touch layout. The zoom controls share the left edge with the status bar. */
 @media (any-pointer:coarse) and (min-width:700px) and (min-height:700px) {
@@ -168,3 +169,51 @@ dialog.nav-prep {
 .nav-prep .nav-check {margin:7px 0;color:#43566a;font-size:14px}
 .nav-prep button.nav-start {background:#1764bf;color:#fff;font-weight:650}
 .nav-prep button:disabled {background:#e5ebf1;color:#536478}
+
+/* The options shortcut exposes the original controls, including label long press. */
+.nav-options {position:fixed;z-index:1191;right:var(--nav-right);top:calc(var(--nav-rail) + 52px)}
+.nav-options[aria-expanded=true]{--p2m-button-bg:#e6f1ff;--p2m-button-ink:#1764bf}
+body.nav-running:not(.nav-options-open) #app > :is(#labelsToggle,#settingsButton,#layersButton),
+body.nav-running #app :is(#settingsDeleteProject,#settingsRestoreProject,#settingsResetData){display:none!important}
+body.nav-options-open #app > :is(#labelsToggle,#settingsButton,#layersButton).p2m-icon-control{
+  position:fixed!important;top:calc(var(--nav-rail) + 52px)!important;
+  bottom:auto!important;left:auto!important;right:calc(var(--nav-right) + var(--nav-offset))!important;
+  transform:none!important;translate:none!important;width:44px!important;height:44px!important;
+  display:grid!important;place-items:center;z-index:1190!important;
+}
+#labelsToggle{--nav-offset:156px}
+#layersButton{--nav-offset:104px}
+#settingsButton{--nav-offset:52px}
+body.nav-running #app #nameLabelMenu.basemap-menu{
+  inset:auto var(--nav-right) var(--nav-bottom) auto!important;max-height:80dvh;
+  overflow:auto;transform:none!important;z-index:2600;
+}
+body.nav-running #app #nameLabelMenu label{min-height:44px}
+.nav-pilot [hidden]{display:none!important}
+.nav-head.nav-compact {grid-template-columns:1fr}
+.nav-line {flex-wrap:nowrap}
+.nav-street {min-width:0;font-size:1.04rem;overflow-wrap:anywhere}
+.nav-speed {display:flex;align-items:baseline;gap:4px;white-space:nowrap;margin-left:auto;font-size:1.28rem;color:#183954}
+.nav-unit {font-size:.77rem;font-weight:600}
+.nav-info:has(.nav-label:not([hidden])) .nav-source{display:inline}
+.nav-info .nav-label{
+  display:inline-flex;align-items:center;gap:3px;min-height:44px;border:0;
+  background:none;color:#174f87;padding:0 6px;font-family:inherit;cursor:pointer;
+}
+.nav-chevron svg.p2m-lucide{width:16px;height:16px}
+.nav-replay {box-sizing:border-box;width:min(350px,calc(100vw - 20px));max-height:85dvh;overflow:auto}
+.nav-replay::backdrop{background:#132d4826}
+.nav-field{display:block;text-align:left;font-weight:600}
+.nav-range{width:100%;height:44px;accent-color:#1764bf;margin:0}
+.nav-replay .nav-command{min-height:44px}
+@media (any-pointer:coarse) and (min-width:700px) and (min-height:700px){
+ .nav-street,.nav-speed{font-size:1.8rem}
+ .nav-unit{font-size:1rem}
+}
+@media(max-width:365px){
+ .nav-speed{font-size:1.08rem}
+ .nav-unit{font-size:.7rem}
+}
+@media(max-height:500px) and (orientation:landscape){
+ .nav-options-open .nav-top{visibility:hidden}
+}

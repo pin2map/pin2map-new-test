@@ -219,7 +219,17 @@
         color:"#fff",weight:3,fillColor:"#1764bf",fillOpacity:1}).addTo(this.map);
       this.livePoint.setLatLng(coordinates);
     }
-    getPersistableViewport(){return this.beforeLiveCamera||this.getViewport();}
+    navigationViewport(active){
+      if(active){
+        this.navigationOrigin=this.getPersistableViewport();
+        this.priorSnap=this.map.options.zoomSnap;
+        this.map.options.zoomSnap=0;
+      }else{
+        this.map.options.zoomSnap=this.priorSnap;
+        this.navigationOrigin=null;
+      }
+    }
+    getPersistableViewport(){return this.navigationOrigin||this.beforeLiveCamera||this.getViewport();}
     setNavigationBearing(angle){
       if(!angle&&!this.bearing)return;
       this.bearing??=new root.Pin2MapBearing(this.map);

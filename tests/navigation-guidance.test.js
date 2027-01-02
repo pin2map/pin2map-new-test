@@ -44,7 +44,7 @@ async function setup(journey,calculate=provider){
   const runtime={online:()=>env.online,shell:()=>true,id:()=>"nav:test",claim:()=>()=>{}};
   const session=env.session=new Session({runtime,now:()=>env.now,service:()=>({store,release(){}}),
     onChange(){},calculate:r=>{env.calls.push(r);return calculate(r);}});
-  session.speech={cancel(){},say:e=>env.spoken.push(e)};
+  session.speech={cancel(){},say:e=>{env.spoken.push(e);e.finish(true);return true;}};
   env.send=(x,y=0,extra={})=>{
     env.now+=1000;
     session.position({...pin(null,x,y),time:env.now,accuracy:3,...extra});
@@ -78,9 +78,11 @@ for(const mode of ["car","pedestrian","bicycle"]){
     const step=(along,time,old,next=0)=>guide.camera(stage,{...s,sampleTime:time,along,next,previous:geo.pointAt(stage.chains[0],along)},
       {speed:s.speed,accuracy:3,time},old,{autoZoom:true,pixels:200});
     const far=step(0,0),near=step(1180,8000,far),passed=step(1201,9000,near,1);
-    assert.equal(near.zoom,far.zoom+1);
-    assert.equal(passed.zoom,near.zoom);
-    assert.equal(step(1430,20000,passed,stage.chains[0].cues.length-1).zoom,far.zoom);
+    assert.ok(near.span<far.span);
+    assert.ok(near.zoom>far.zoom||near.zoom===19&&far.zoom===19);
+    assert.ok(passed.zoom>=near.zoom-.12,"keep the nearby second junction in view");
+    assert.ok(passed.span<=near.span*1.12||passed.zoom===19);
+    assert.equal(step(1430,20000,passed,stage.chains[0].cues.length-1).span,far.span);
   });
 }
 test("B02 B03 B04 B05 manual, GPS loss, abort and late result",async()=>{
@@ -241,7 +243,7 @@ for(const mode of ["car","pedestrian","bicycle"]){
     const s=new Session({runtime:{id:()=>"nav:test",claim:()=>()=>{}},now:()=>time,
       service:()=>({store:{navigation:()=>null,reserve:forbidden,navigationCheckpoint:forbidden},release:forbidden}),
       calculate:forbidden,onChange(){}});
-    s.speech={cancel(){},say:event=>spoken.push(event)};
+    s.speech={cancel(){},say:event=>{spoken.push(event);event.finish(true);return true;}};
     await s.start({journey,entry:{chain:0,along:0},simulation:true});
     const step=()=>{time+=1000;s.tick();};
     step();step();

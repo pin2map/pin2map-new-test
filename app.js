@@ -712,6 +712,7 @@
   };
   const dbWrite = () => persistence.writeNow();
   function persistViewport() {
+    if(mapAdapter.navigationOrigin)return;
     if(notesMapView||searchTypeMenu?.previewing)return;
     persistence.saveViewport(mapAdapter.getPersistableViewport());
   }
@@ -723,7 +724,7 @@
       setView:(view,options)=>mapAdapter.setView(view,options),
       updateZoomHistory:availability=>mapAdapter.updateZoomHistory(availability),
       addZoomControls:handlers=>mapAdapter.addZoomControls(handlers),
-      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",()=>{if(!notesMapView&&!searchTypeMenu?.previewing)handler();})
+      onMoveEnd:handler=>mapAdapter.on("moveend zoomend",()=>{if(!mapAdapter.navigationOrigin&&!notesMapView&&!searchTypeMenu?.previewing)handler();})
     },
     loadHistory:()=>projectStore?.loadViewHistory(),
     saveHistory:value=>projectStore?.saveViewHistory(value),

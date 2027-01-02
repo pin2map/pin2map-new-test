@@ -10,11 +10,11 @@ async function setup(page){
     }});
   });
 }
-async function seed(page){
+async function seed(page,latitude=48.777){
   await syntheticMap(page);
-  return page.evaluate(async()=>{
+  return page.evaluate(async latitude=>{
     const journey=Pin2MapNavigationPlan.journey({name:"Testpfad",chains:[[
-      [48.777,9.179],[48.778,9.179],[48.778,9.181]
+      [latitude,9.179],[latitude+.001,9.179],[latitude+.001,9.181]
     ]]});
     const service=await manager.controller.service();
     const signal=new AbortController().signal;
@@ -24,7 +24,7 @@ async function seed(page){
     for(const [i,part] of parts.entries())await service.download({name:"Teststrecke",id:"nav_test_"+i,
       meta,style:"bright",part},signal,()=>{},"grid:nav_test_"+i+":");
     return journey;
-  });
+  },latitude);
 }
 const ready=page=>page.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated"&&
   document.documentElement.dataset.pin2mapReady==="true",{},{timeout:120000});
@@ -124,7 +124,14 @@ async function resizeViewport(p,width,height,minimumWait){
   await p.setViewportSize({width,height});await p.waitForTimeout(minimumWait);
   await p.waitForFunction(()=>window.viewportResized,null,{timeout:5000});
 }
-module.exports={setup,seed,ready,storage,resizeViewport};
+async function anchorY(page){
+  return page.evaluate(()=>{
+    const top=document.querySelector(".nav-head").getBoundingClientRect().bottom;
+    const bottom=document.querySelector(".nav-bottom").getBoundingClientRect().top;
+    return top+(bottom-top)*5/6;
+  });
+}
+module.exports={setup,seed,ready,storage,resizeViewport,anchorY};
 if(require.main===module)(async()=>{
   for(const name of ["chromium","webkit"]){
     const browser=await require("playwright")[name].launch();

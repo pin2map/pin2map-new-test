@@ -135,7 +135,7 @@ const pinEditor=html.indexOf('src="./ui/pin-editor.js"');
 const adapter=html.indexOf('src="./map-adapter-leaflet.js"');
 const guidanceFiles=["domain/navigation-guidance.js","application/navigation-reroute.js","application/navigation-revision.js",
   "adapters/map/navigation-bearing.js","adapters/navigation-speech.js","application/navigation-session.js",
-  "ui/navigation-view.js","ui/navigation-pilot.js","ui/navigation-preparation.js"];
+  "ui/navigation-view.js","ui/navigation-camera.js","ui/navigation-pilot.js","ui/navigation-preparation.js"];
 let navIndex=-1;
 for(const file of guidanceFiles){
   const n=html.indexOf('src="./'+file+'"');

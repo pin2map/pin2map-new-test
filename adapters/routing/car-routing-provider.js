@@ -55,6 +55,8 @@
   const kind=["turn","end of road","fork","off ramp","on ramp"].includes(m.type)?direction:
    ["depart","arrive"].includes(m.type)?m.type:null;
   return {provider:"osrm",type:label(m.type),modifier:label(m.modifier),kind:kind||"neutral",
+   exit:Number.isSafeInteger(m.exit)&&m.exit>0?m.exit:undefined,
+   choice:step.intersections?.[0]?.entry?.filter(Boolean).length>1,
    street:label(step.name),location:first.slice(0,2)};
  }
  function valhallaCue(step,points){
@@ -63,6 +65,7 @@
   const kind=[1,2,3].includes(type)?"depart":[4,5,6].includes(type)?"arrive":
    [9,10,11,18,20,23].includes(type)?"right":[14,15,16,19,21,24].includes(type)?"left":"neutral";
   return {provider:"valhalla",type,kind,street:label(step.street_names?.[0]),
+   exit:Number.isSafeInteger(step.roundabout_exit_count)&&step.roundabout_exit_count>0?step.roundabout_exit_count:undefined,
    instruction:type>=1&&type<=29?label(step.instruction):"",location:points[a].slice(),begin:a,end:b};
  }
  function normalized(provider,profile,coords,distanceMeters,durationSeconds,details={}){

@@ -26,8 +26,16 @@
   }
   const reliable=(f,now,p)=>f&&geo.valid([f.lat,f.lng])&&Number.isFinite(f.accuracy)&&
     f.accuracy>0&&f.accuracy<=p.accuracy&&Number.isFinite(f.time)&&f.time<=now+1000&&now-f.time<=15000;
+  function measured(s,f,profile,point,dt){
+    if(Number.isFinite(f.speed)&&f.speed>=0&&f.speed<=profile.max){
+      return f.speed===0||f.simulated||s.measured==null?f.speed:s.measured*.5+f.speed*.5;
+    }
+    if(!s.previous||dt<.5||dt>15)return null;
+    const d=geo.distance(s.previous,point);
+    return d>Math.max(3,f.accuracy+(s.accuracy||f.accuracy))&&d/dt<=profile.max?d/dt:null;
+  }
   function movement(s,fix,profile){
-    const speed=Number.isFinite(fix.speed)&&fix.speed>.4&&fix.speed<=profile.max?fix.speed:profile.speed;
+    const speed=fix.measured>.4?fix.measured:s.speed;
     const target=s.speed*.78+.22*geo.clamp(speed,s.speed*.5,s.speed*2);
     const proposed=scale(target,s.seconds);
     return {speed:target,range:Math.abs(proposed-s.range)>s.range*.14?proposed:s.range};
@@ -95,7 +103,11 @@
         else next++;
       }else if(!end||s.started&&s.along>s.entry&&s.approached)passing=next;
     }
-    const motion=movement(s,f,profile);
+    const value=measured(s,f,profile,point,dt);
+    if(s.pendingSeconds&&s.approach?.index!==(passed??next)){
+      s={...s,seconds:s.pendingSeconds,pendingSeconds:null,range:scale(s.speed,s.pendingSeconds)};
+    }
+    const motion=movement(s,{measured:value},profile);
     // The time horizon only arms the bar. Anchor it to the first distance
     // actually shown, including after a one-fix passage of the previous cue.
     const index=passed??next;
@@ -110,7 +122,7 @@
       if(approach.visible!=null&&distance>approach.visible+.001)approach={index,meters:approach.meters};
       if(approach.visible==null&&distance>0&&distance<=axis+.001)approach={...approach,visible:Math.min(distance,axis)};
     }
-    return {...sample,...motion,approach,along,state,next,passed,passing,seen,near:2,away:0,
+    return {...sample,...motion,measured:value,approach,along,state,next,passed,passing,seen,near:2,away:0,
       started:true,jump:false,recover:false,confirmed:null,reason:null,deviation:null,lastTime:f.time,
       approached:s.approached||chain.length-along>2*tolerance};
   }
@@ -123,7 +135,9 @@
     const anchor=s.approach?.index===(s.passed??s.next)?s.approach:null;
     const start=anchor?.meters<=axis+.001?Math.min(axis,anchor.meters):anchor?.visible;
     const range=start??(s.started&&meters>0?meters:null);
-    return {cue,meters,axis,active:start??0,range,fraction:fraction(meters,range),remaining,
+    const street=chain.segments?.findLast(part=>part.along<=s.along)?.street||"";
+    const expanded=!!anchor||["arrived","gap"].includes(s.state)||s.passed!=null||s.passing!=null;
+    return {cue,street,expanded,meters,axis,active:start??0,range,fraction:fraction(meters,range),remaining,
       seconds,eta:seconds!=null&&s.lastTime&&s.state==="active"?s.lastTime+seconds*1000:null};
   }
   const api={validSeconds,initial,fix,display,suspend,accept,fraction,scale,reliable};

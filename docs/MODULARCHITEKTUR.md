@@ -322,3 +322,9 @@ Ab v552 verwaltet `Selection` disjunkte XYZ-Wurzeln je Kartenstil. Beim Herausne
 ### Wake Lock ab v561
 
 `ui/live-gps.js` verwaltet eine gemeinsame Bildschirmanforderung. Der Pilot meldet ihren zusätzlichen Bedarf mit `pilotScreen`. Sichtbarkeit, GPS-Watch und die Gültigkeit einer asynchronen Wake-Lock-Antwort sind getrennt. Verspätete Zusagen werden freigegeben. Eine unerwartete Freigabe durch den Browser kann bei sichtbarer App höchstens einen automatischen Ersatzversuch je zehn Sekunden auslösen. Keine regelmäßige Abfrageschleife und kein zweiter Standortdienst.
+
+### NAV01b · Gemeinsame Führung ab v562
+
+- `domain/navigation-plan.js` normalisiert belegte Entscheidungen und führt die Straßenabschnitte getrennt. Beim Lesen älterer Sitzungen ordnet `migrate` die Indizes des aktuellen und des geparkten Fortschritts den erhaltenen IDs zu. Eine bisherige Skala gilt nur für den zugehörigen erhaltenen Hinweis. Fehlende historische Straßennamen bleiben unbekannt. Die Kennung `cueVersion: 2` gehört zum Laufzeitsnapshot. Projekt, Datenbankschema und Kartenreservierungen bleiben unverändert.
+- `domain/navigation-progress.js` liefert die Anzeige, `domain/navigation-guidance.js` Ansage und metrischen Kamerawunsch. `ui/navigation-camera.js` misst die Panels und interpoliert die gemeinsame Position von Marker und Kartenkamera, Winkel und Zoom. Der Kartenadapter hält den vorigen Kartenausschnitt für die Projektspeicherung fest.
+- `application/navigation-session.js` integriert Simulationstempo × vergangene Vordergrundzeit bei nominell 250 ms Takt. Unterbrechungen über drei Sekunden werden verworfen. Erfolgreich gesprochene IDs werden erst nach Bestätigung durch den Sprachadapter fortgeschrieben. Stumm übersprungene Ereignisse bekommen keine Bestätigung.

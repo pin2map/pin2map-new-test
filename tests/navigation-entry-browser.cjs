@@ -2,7 +2,7 @@
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
-const {setup,seed,ready}=require("./navigation-storage-browser.cjs");
+const {setup,seed,ready,anchorY}=require("./navigation-storage-browser.cjs");
 async function entry(browser,name,base,folder){
   const ctx=await browser.newContext({viewport:{width:390,height:844},hasTouch:true});
   const page=await ctx.newPage(),errors=[];
@@ -85,7 +85,7 @@ async function entry(browser,name,base,folder){
       return [s.state.state,(await s.saved()).progress.state,s.failure,b.y+b.height/2];
     });
     assert.deepEqual(anchor.slice(0,3),["active","active",null]);
-    assert.ok(Math.abs(anchor[3]-844*2/3)<2);
+    assert.ok(Math.abs(anchor[3]-(await anchorY(page)))<2);
     const firstDistance=await panel.locator(".nav-distance").innerText();
     assert.equal(await panel.locator(".nav-scale").innerText(),"375 m");
     assert.equal(await panel.locator(".nav-distance").innerText(),firstDistance);
@@ -131,7 +131,7 @@ async function entry(browser,name,base,folder){
     },m);
     const [count,state,x,y]=await fix(0);
     assert.deepEqual([count,state],[1,"active"]);
-    assert.ok(Math.abs(x-195)<2&&Math.abs(y-844*2/3)<2,[x,y]);
+    assert.ok(Math.abs(x-195)<2&&Math.abs(y-(await anchorY(page)))<2,[x,y]);
     await button("Streckenübersicht").click();
     assert.equal(await page.evaluate(()=>pilot.gps.mode),"free");
     await page.locator("#liveGpsButton").click();

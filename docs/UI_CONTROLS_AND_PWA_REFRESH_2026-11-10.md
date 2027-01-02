@@ -413,3 +413,9 @@ Auch unter „Pilot · Simulation“ stehen der Kompass und die Sprachsteuerung 
 ### Abbiege-Indikator v560
 
 Die weiße Anzeige links behält ihre Höhe. Die gesamte Skala reicht von 0 m oben bis zur festen Profildistanz unten. Teilstriche rechts zeigen Meter, auf der 300-m-Skala je 50 m. Bei wenig Höhe reduziert sich die Zahl der Zwischenbeschriftungen. Der hell hinterlegte aktive Teil beginnt ohne blaue Füllung. Der untere gestrichelte Teil zählt nie als gefahren oder gegangen. Die große Restdistanz oben bleibt die tatsächliche Entfernung. Die zugängliche Beschreibung nennt Rest, Skala und aktiven Beginn. Der Prozentwert bezieht sich auf den aktiven Abschnitt.
+
+### NAV01b · Bedienung und lokale Stimme ab v562
+
+Der Optionsbutton im Pilot zeigt die vorhandenen Buttons für Labels, Ebenen und Einstellungen. Kartenwahl und Übersicht bleiben separat. Beide iPad-Anzeigen bleiben links. Geschwindigkeit und gegebenenfalls „Simulation“ sind auch zwischen den Manövern sichtbar. Die Simulationseinstellungen öffnen sich über diese Kennzeichnung. Die Bildschirmanforderung aus v561 gilt weiter.
+
+Start und Fortsetzen initialisieren bei eingeschalteter Sprache die lokale deutsche Stimme direkt in der auslösenden Bedienaktion. Die App prüft die Stimmenliste zusätzlich bei Änderungen und bei zunächst leerer Auswahl nach 300, 1200 und 3000 ms. Der explizite Test bleibt verfügbar. Eine Ansage wartet maximal sechs Sekunden auf den Start und ab Start bis zu zwanzig Sekunden auf das Ende. Pro aktuellem Ereignis sind höchstens zwei Versuche mit mindestens 1,8 s Abstand vorgesehen. Abbruch, ausbleibender Start oder Fehler bestätigen keine Ansage. Nur das Gerät kann die tatsächliche Hörbarkeit, den Flugmodus und das Wachhalten unter iOS bestätigen.

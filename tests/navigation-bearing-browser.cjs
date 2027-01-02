@@ -27,7 +27,9 @@ for(const engine of ["chromium","webkit"]){
     await p.locator("#basemapButton").click();await p.locator('[data-basemap="openfreemap-bright"]').click();
     await p.waitForFunction(()=>adapter.openFreeMap.current?.layer?.getMaplibreMap()?.loaded());
    }
-   for(const a of [45,90,180,270,0]){
+   for(const [i,a] of [45,90,180,270,0,45,90,180,270,359,0].entries()){
+    if(i===5)await p.evaluate(()=>{adapter.navigationViewport(true);map.setView([48.777,9.179],16.35,{animate:false});});
+    if(i>=5)assert.equal(await p.evaluate(()=>map.getZoom()),16.35);
     const pt=await p.evaluate(a=>{map.closePopup();turn.set(a);return xy(pos);},a);
     await p.waitForTimeout(300);
     const [x,y,bx,by]=await p.evaluate(()=>offset());
@@ -46,7 +48,7 @@ for(const engine of ["chromium","webkit"]){
     assert.ok(measured[0]<.1&&measured[1]<2&&measured.slice(2).every(Boolean),JSON.stringify(measured));
     await p.mouse.click(x,y);
     await p.locator(".leaflet-popup").waitFor({timeout:3000});
-    if(process.env.PIN2MAP_NAV_ARTIFACTS)await p.screenshot({path:process.env.PIN2MAP_NAV_ARTIFACTS+"/probe-"+engine+style+a+".png"});
+    if(process.env.PIN2MAP_NAV_ARTIFACTS)await p.screenshot({path:process.env.PIN2MAP_NAV_ARTIFACTS+"/probe-"+engine+style+(i<5?"":"fraction-")+a+".png"});
     await p.evaluate(()=>map.closePopup());
    }
    await p.evaluate(()=>{turn.set(90);map.options.inertia=false;});
@@ -64,7 +66,7 @@ for(const engine of ["chromium","webkit"]){
      return [map.getZoom()-zoom,Math.hypot(p.x-195,p.y-422)];
    });
    console.log(engine,style,"pinch",delta);assert.equal(delta[0],1);assert.ok(delta[1]<2);
-   await p.evaluate(()=>{turn.set(0);map.setView([48.777,9.179],16,{animate:false});});
+   await p.evaluate(()=>{turn.set(0);adapter.navigationViewport(false);map.setView([48.777,9.179],16,{animate:false});});
  }
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

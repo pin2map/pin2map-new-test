@@ -55,6 +55,15 @@ async function screenTest(browser,engine,base){
       await p.locator(".nav-pilot").waitFor({state:"detached"});
       await check(0,prior+3,0);
     }
+    // A real watch already running before simulation must survive it.
+    await p.locator("#liveGpsButton").click();await check(1,7,1);
+    await p.evaluate(()=>prep.open(()=>({name:"Live",chains:[[[48.777,9.179],[48.778,9.179]]]})));
+    await action("Simulation ohne GPS");await p.locator(".nav-bottom").waitFor();
+    await check(1,7,1);
+    await action("Navigation beenden");await action("Beenden");
+    await p.locator(".nav-pilot").waitFor({state:"detached"});
+    assert.equal(await p.evaluate(()=>prep.pilot.gps.mode),"follow");
+    await check(1,7,1);await p.locator("#liveGpsButton").click();await check(0,7,0);
     assert.deepEqual(errors,[]);
   }finally{await ctx.close();}
 }

@@ -3,9 +3,9 @@
   const geo=root.Pin2MapNavigationGeometry||require("./navigation-geometry.js");
   const plan=root.Pin2MapNavigationPlan||require("./navigation-plan.js");
   const tuning={
-    car:{context:14,detail:17,enter:330,near:55},
-    bicycle:{context:15,detail:18,enter:150,near:22},
-    pedestrian:{context:16,detail:19,enter:75,near:10}
+    car:{minimum:60,detail:78,lead:14,near:55},
+    bicycle:{minimum:60,detail:48,lead:15,near:22},
+    pedestrian:{minimum:55,detail:30,lead:22,near:10}
   };
   function deviation(stage,s,now){
     if(s.state!=="off"||!s.started||s.away<2||s.jump||s.recover&&stage.sourceKind!=="path"||!s.previous||
@@ -40,45 +40,63 @@
     const amount=m>=1000?(m/1000).toLocaleString("de-DE",{maximumFractionDigits:1})+" Kilometern":Math.round(m)+" Metern";
     return {id:id+":early",text:"In "+amount+". "+instruction,priority:1};
   }
+  // Distances are real metres ahead of the marker, never scale-bar lengths.
+  function framing(stage,s,speed,old,angle,options){
+    const t=tuning[stage.mode],chain=stage.chains[s.chain],cue=chain.cues[s.next];
+    const meters=Math.max(0,cue.along-s.along);
+    const base=Math.max(t.minimum,speed*25);
+    const complex=cue.kind==="circle"||cue.kind==="uturn"||["off ramp",20,21].includes(cue.type);
+    const detail=Math.min(base,Math.max(t.detail,speed*(complex?6:3.5)));
+    const lead=Math.max(detail*1.25,speed*t.lead);
+    const close=s.state==="active"&&meters<lead;
+    const pixels=Math.max(40,options.pixels||200);
+    let span=base;
+    if(close){
+      const u=geo.clamp((meters-detail*.3)/(lead-detail*.3),0,1);
+      span=Math.min(base,Math.max(meters+detail*.27,detail+(base-detail)*u*u*(3-2*u)));
+      // At a bend or in north-up mode the road may run to the side or
+      // backwards. Fit the decision through the usable screen edges.
+      if(options.width&&options.rear){
+        for(const portion of [.33,.67,1]){
+          const target=geo.pointAt(chain,s.along+meters*portion);
+          const origin=s.previous,rad=(geo.bearing(origin,target)-angle)*Math.PI/180;
+          const d=geo.distance(origin,target);
+          const east=d*Math.sin(rad),ahead=d*Math.cos(rad);
+          const side=Math.max(36,options.width/2-(east<0?98:67));
+          span=Math.max(span,Math.abs(east)*pixels/side,ahead<0?-ahead*pixels/Math.max(28,options.rear-15):ahead+5);
+        }
+      }
+    }
+    // Avoid a zoom-out pulse at a closely spaced following decision.
+    const chained=old.close&&old.index!==s.next&&meters<=Math.max(detail*1.5,speed*6);
+    const hold=chained?old.span:old.index===s.next?old.hold:null;
+    if(hold&&close)span=Math.min(span,Math.max(hold,detail,meters+detail*.27));
+    return {span,close,hold,index:s.next,pixels};
+  }
   function camera(stage,s,fix,old={},options={}){
     if(!["active","off"].includes(s.state)||s.jump||s.recover||!s.previous||!fix||s.sampleTime!==fix.time)return old;
-    const point=s.previous,t=tuning[stage.mode],chain=stage.chains[s.chain];
+    const point=s.previous,profile=plan.profiles[stage.mode];
     const distance=old.point?geo.distance(old.point,point):Infinity;
-    const moving=fix.speed==null?distance>Math.max(3,fix.accuracy):fix.speed>.5&&fix.speed<=plan.profiles[stage.mode].max;
-    if(old.point&&(!moving||distance<.8)&&!options.force)return old;
+    const measured=s.measured??fix.speed;
+    const moving=measured==null?distance>Math.max(3,fix.accuracy):measured>.4&&measured<=profile.max;
+    if(old.point&&(!moving||distance<.5)&&!options.force)return old;
     let angle=options.course?old.angle||0:0;
-    if(options.course&&moving&&old.time!==fix.time){
+    if(options.course&&moving&&(old.time!==fix.time||options.force)){
       const course=Number.isFinite(fix.heading)&&fix.heading>=0&&fix.heading<360?fix.heading:
         old.directionPoint&&geo.distance(old.directionPoint,point)>Math.max(5,fix.accuracy*1.5)?
           geo.bearing(old.directionPoint,point):null;
       if(course!=null){
         const delta=geo.wrap(course-angle);
-        if(Math.abs(delta)>3)angle+=old.oriented?geo.clamp(delta*.45,-40,40):delta;
+        if(Math.abs(delta)>2)angle+=old.oriented&&Math.abs(delta)<20?delta*.55:delta;
         old={...old,directionPoint:point,oriented:true};
       }
     }
-    const cue=chain.cues[s.next],meters=cue.along-s.along;
-    const lead=t.enter+Math.min(t.enter,s.speed*4);
-    const close=s.state==="active"&&meters<lead*(old.close?1.35:1);
-    // Fit forward geometry, allowing for the left rail and the lower GPS anchor.
-    let target=t.context;
-    if(close){
-      const span=Math.max(25,meters+Math.min(t.enter,(chain.cues[s.next+1]?.along??cue.along)-cue.along));
-      const z=Math.log2(156543*Math.cos(point[0]*Math.PI/180)*Math.max(45,options.pixels||100)/span);
-      target=geo.clamp(Math.floor(z),t.context,t.detail);
-    }
-    let zoom=old.zoom,changed=old.changed;
-    if(options.autoZoom){
-      // Resizing is not a new movement sample. Never zoom further in on
-      // the same fix. A shrinking viewport may need immediate context.
-      if(old.time===fix.time&&zoom!=null){
-        if(target<zoom&&options.force){zoom=target;changed=fix.time;}
-      }else if(zoom==null||target!==zoom&&fix.time-changed>=4500){
-        zoom=zoom==null?target:zoom+geo.clamp(target-zoom,-1,1);
-        changed=fix.time;
-      }
-    }else zoom=undefined;
-    return {time:fix.time,point,angle,oriented:old.oriented,zoom,changed,close,directionPoint:old.directionPoint||point};
+    const speed=moving&&measured>0?measured:old.speed||s.speed||profile.speed;
+    const frame=framing(stage,s,speed,old,angle,options);
+    const mpp=156543.03392*Math.cos(point[0]*Math.PI/180);
+    let zoom=options.autoZoom?geo.clamp(Math.log2(mpp*frame.pixels/frame.span),1,19):undefined;
+    if(old.zoom!=null&&Math.abs(zoom-old.zoom)<.035&&!options.force)zoom=old.zoom;
+    return {...frame,speed,time:fix.time,point,angle,oriented:old.oriented,zoom,directionPoint:old.directionPoint||point};
   }
   const api={camera,announcement,deviation,reentries};
   root.Pin2MapNavigationGuidance=api;

@@ -7,7 +7,7 @@
   function checkpoint(state){
     // Persist only confirmed progress. Never replay a previous position or a
     // pending passage as a new observation after reload.
-    const {previous,choices,deviation,passed,passing,confirmed,sampleTime,...value}=state;
+    const {previous,choices,deviation,passed,passing,confirmed,sampleTime,measured,...value}=state;
     return value;
   }
   class NavigationSession {
@@ -26,6 +26,8 @@
       if(!saved.id?.startsWith("nav:")||![1,2].includes(saved.version)||saved.journey?.version!==1)
         throw Error("Navigationsversion nicht unterstützt.");
       if(saved.version===1)Object.assign(saved,{version:2,revision:0,original:saved.journey,source:"original"});
+      saved.original=plan.migrate(saved.original,saved.returnTo?.progress);
+      saved.journey=plan.migrate(saved.journey,saved.progress);
       plan.freeze(saved.original);
       plan.freeze(saved.journey);
       return saved;
@@ -94,6 +96,8 @@
         this.failure=null;this.lastSave=0;
         this.state=state;
         this.replayAt=state.along;
+        this.replaySpeed=plan.profiles[this.stage.mode].speed;
+        this.replayTime=null;this.attempt=null;this.lastReliable=null;this.mutedEvent=null;
       }catch(error){await unlock?.();throw error;}
       finally{this.starting=false;}
     }
@@ -114,14 +118,60 @@
         expectedRevision:old.revision,navigation:record,progress:checkpoint(state),signal:job.signal,valid});
       record.offlineReady=result.ready;record.packages=result.packages;
       this.record=record;
-      this.state=state;
+      this.state=state;this.lastReliable=null;this.attempt=null;
       this.lastSave=this.now();this.failure=null;
     }
     say(event){
-      if(!event||this.failure||this.state.spoken?.includes(event.id))return false;
-      this.state={...this.state,spoken:[...(this.state.spoken||[]).slice(-63),event.id]};
-      if(this.options.speech)this.speech?.say(event);
+      if(event&&!this.options.speech)this.mutedEvent=event.id;
+      if(!event||event.id===this.mutedEvent||this.failure||!this.options.speech||!this.speech||
+        this.state.spoken?.includes(event.id)||this.ending||this.hidden)return false;
+      const record=this.record,now=this.now();
+      if(this.attempt?.id!==event.id)this.attempt={id:event.id,count:0};
+      const attempt=this.attempt;
+      if(attempt.count>=2||attempt.pending||now<attempt.after||this.speech.available===false)return false;
+      attempt.count++;attempt.pending=true;attempt.after=now+1800;
+      const finish=ok=>{
+        attempt.pending=false;
+        if(!ok||this.record!==record||this.ending||this.attempt!==attempt)return;
+        this.state={...this.state,spoken:[...(this.state.spoken||[]).slice(-63),event.id]};
+        this.save();
+      };
+      if(!this.speech.say({...event,finish}))attempt.pending=false;
       return true;
+    }
+    setSeconds(seconds){
+      if(!this.record||!progress.validSeconds(seconds))return;
+      const s=this.state;
+      this.state=s.approach?{...s,pendingSeconds:seconds}:
+        {...s,seconds,range:progress.scale(s.speed,seconds)};
+      this.save();this.onChange();
+    }
+    replayVelocity(kmh){
+      if(!this.record?.simulation||!Number.isFinite(kmh))return;
+      if(this.state.state==="active"&&this.now()>this.replayTime)this.tick();
+      this.replaySpeed=geo.clamp(kmh/3.6,0,plan.profiles[this.stage.mode].max);
+      this.onChange();
+    }
+    seek(meters,restart=false){
+      if(!this.record?.simulation||!Number.isFinite(meters))return;
+      const prior=this.state,entry=restart?this.record.entry:{chain:prior.chain,
+        along:geo.clamp(meters,prior.entry,this.stage.chains[prior.chain].length-.01)};
+      this.speech?.cancel();this.attempt=null;this.lastReliable=null;
+      this.replayAt=entry.along;this.replayTime=null;
+      this.state=progress.initial(this.stage,entry,prior.pendingSeconds||prior.seconds);
+      this.mutedEvent=null;this.skipSpeech=true;
+      const t=this.now();
+      this.replayFix(t-1);this.replayFix(t);
+      this.skipSpeech=false;
+      this.state={...this.state,entry:restart?entry.along:prior.entry};
+      if(prior.state==="paused")this.pause();
+      else this.onChange();
+    }
+    beforeTurn(){
+      const s=this.state,c=this.stage.chains[s.chain];
+      const next=c.cues.find(cue=>cue.along>s.along+.5&&!["goal","gap","waypoint"].includes(cue.kind));
+      if(!next)return;
+      this.seek(Math.max(s.along,next.along-Math.max(10,this.replaySpeed*12)));
     }
     save(){
       const {id,simulation,revision}=this.record;
@@ -144,9 +194,13 @@
       const cue=state.passed!=null&&this.stage.chains[state.chain].cues[state.passed];
       if(cue?.kind==="waypoint")state={...state,visited:[...(state.visited||[]),cue.roleId]};
       this.state=state;
-      if(prior.state!==state.state||prior.next!==state.next||state.passed!=null)this.speech?.cancel();
+      if(state.state==="active"||state.state==="off")this.lastReliable=this.fix;
+      if(prior.state!==state.state||prior.next!==state.next||state.passed!=null){
+        if(stopped.includes(state.state)||this.speech?.current&&!this.speech.current.priming)this.speech?.cancel();
+        this.attempt=null;
+      }
       const event=this.guidance.announcement(this.stage,state,this.record.revision,this.record.returnTo);
-      force=this.say(event)||force;
+      if(!this.skipSpeech)force=this.say(event)||force;
       if(!this.record.simulation)this.revisions.update();
       if(force||prior.state!==state.state||prior.next!==state.next||
         prior.approach!==state.approach||this.now()-this.lastSave>=5000)this.save();
@@ -179,22 +233,28 @@
         }
         return;
       }
-      const profile=plan.profiles[this.stage.mode],chain=this.stage.chains[s.chain];
-      const speed=profile.speed;
-      // One synthetic observation each tick, no wall-clock catch-up.
+      this.replayFix(now);
+    }
+    replayFix(now){
+      const s=this.state,chain=this.stage.chains[s.chain],speed=this.replaySpeed;
+      // Integrate elapsed foreground time only. Discard suspension, never
+      // project across a gap or accelerate to catch up with a sleeping tab.
+      const dt=this.replayTime==null?0:Math.max(0,(now-this.replayTime)/1000);
+      if(s.state==="active"&&dt<=3)this.replayAt=Math.min(chain.length,this.replayAt+speed*dt);
+      this.replayTime=now;
       const point=geo.pointAt(chain,this.replayAt);
-      // The tangent follows the chosen direction, never a chord across a gap.
       const ahead=geo.pointAt(chain,this.replayAt+1);
       const heading=this.replayAt<chain.length?(geo.bearing(point,ahead)+360)%360:undefined;
-      const fix={lat:point[0],lng:point[1],time:now,speed,heading,accuracy:3};
+      const fix={lat:point[0],lng:point[1],time:now,speed,heading,accuracy:3,simulated:true};
       this.fix=fix;
       this.set(progress.fix(this.stage,s,fix,now));
-      if(this.state.started&&!this.state.choices)this.replayAt=Math.min(chain.length,this.replayAt+speed);
     }
     pause(){
       if(!this.record||this.ending||["gap","arrived"].includes(this.state.state))return;
       this.revisions.reset();
       const paused=this.state.state==="paused";
+      this.replayTime=null;
+      if(paused&&this.options.speech)this.speech?.activate?.("Navigation fortgesetzt");
       this.set(progress.suspend(this.state,paused?"locating":"paused",paused?"Standort wird ermittelt":"Pausiert"),true);
     }
     choose(choice){
@@ -204,8 +264,8 @@
     }
     nextChain(){
       if(this.state.state!=="gap")return;
-      this.replayAt=0;
-      this.set(progress.initial(this.stage,{chain:this.state.chain+1,along:0},this.state.seconds),true);
+      this.replayAt=0;this.replayTime=null;this.lastReliable=null;
+      this.set(progress.initial(this.stage,{chain:this.state.chain+1,along:0},this.state.pendingSeconds||this.state.seconds),true);
     }
     async end(){
       if(!this.record||this.ending)return;

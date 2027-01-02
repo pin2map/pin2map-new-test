@@ -47,6 +47,8 @@
       pilot.option=(name,value)=>{
         session.options[name]=value;
         if(!session.options.speech)session.speech.cancel();
+        else if(name==="speech"&&session.record)session.speech.activate("Sprachführung aktiviert");
+        if(session.record&&["autoZoom","course"].includes(name))pilot.reorient();
         try{storage.writePreference(preferences,JSON.stringify(session.options));}
         catch{pilot.notify("Einstellung konnte nicht gespeichert werden.");}
         sync();
@@ -67,7 +69,12 @@
       option.onchange=()=>{
         const seconds=Number(option.value);
         if(progress.validSeconds(seconds)){
-          try{storage.writePreference(key,String(seconds));this.seconds=seconds;}
+          try{storage.writePreference(key,String(seconds));this.seconds=seconds;
+            if(session.record){
+              session.setSeconds(seconds);
+              if(session.state.pendingSeconds)pilot.notify("Neue Zeit ab der nächsten Annäherung.");
+            }
+          }
           catch{pilot.notify("Annäherungszeit konnte nicht gespeichert werden.");}
         }
         option.value=this.seconds;
@@ -181,10 +188,11 @@
         controls.forEach(el=>el.disabled=true);
         status.textContent=simulation?"Simulation startet …":"Karten und Sitzung werden gesichert …";
         try{
+          if(this.session.options.speech)this.session.speech.activate(simulation?"Simulation":"Navigation");
           await this.session.start({journey,entry:{...entry},style,saved,seconds:this.seconds,simulation});
           close();request.close?.();this.pilot.show();
         }catch(e){
-          status.textContent=e.message;controls.forEach(el=>el.disabled=false);
+          this.session.speech.cancel();status.textContent=e.message;controls.forEach(el=>el.disabled=false);
           if(!dialog.open)this.pilot.notify(e.message);
         }
       };

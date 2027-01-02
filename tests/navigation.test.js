@@ -41,7 +41,7 @@ test("N01 OSRM steps use exact selected geometry after guide joins",async()=>{
   const invalid=await provider.calculate({waypoints:[{lat:48,lng:9},{lat:47.999,lng:9.001}]});
   assert.equal(invalid.timeSections[1].cue,undefined);
 });
-test("N01 Valhalla ferry split, neutral unknown, all modes and legacy",()=>{
+test("N01 Valhalla ferry split, silent unknown, all modes and legacy",()=>{
   // Three equal eastbound segments at the equator, encoded at precision six.
   const trip={summary:{length:.3,time:70},legs:[{shape:"???o}@?o}@?o}@",
     maneuvers:[28,29,312].map((type,i)=>({type,time:20,length:.1,begin_shape_index:i,end_shape_index:i+1,
@@ -51,9 +51,10 @@ test("N01 Valhalla ferry split, neutral unknown, all modes and legacy",()=>{
     const legs=splitFerryLegs([raw]);
     assert.equal(legs.length,2);
     const c=plan.journey({mode,legs}).stages[0].chains[0];
-    assert.deepEqual(c.cues.map(t=>t.kind),["ferry","neutral","neutral","goal"]);
-    assert.equal(c.cues[2].text,"Route folgen");
-    assert.equal(c.cues[2].along,c.offsets[2]);
+    assert.deepEqual(c.cues.map(t=>t.kind),["ferry","decision","goal"]);
+    assert.equal(c.cues[1].text,"Fähre verlassen");
+    assert.ok(!c.cues.some(t=>t.text==="Route folgen"||t.text==="Falsche Anweisung"));
+    assert.equal(c.segments.at(-1).along,c.offsets[2]);
     assert.ok(plan.journey({mode,legs:[{geometry:raw.geometry}]}).warnings.length);
   }
   assert.throws(()=>plan.journey({mode:"transit",legs:[]}));
