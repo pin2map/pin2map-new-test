@@ -27,6 +27,15 @@
         }
       });
     }
+    // Leaflet 1.9.4's flyTo finishes with _move / _moveEnd. Reuse
+    // this lifecycle for an already interpolated camera. setView during
+    // fractional zoom fires viewprereset and discards all loaded tiles.
+    static frame(map,center,zoom){
+      const changed=map.getZoom()!==zoom;
+      map._moveStart(changed)._move(root.L.latLng(center),zoom)._moveEnd(changed);
+      // The north-up/rotated viewport changed size without a zoom event.
+      if(!changed)map.fire("viewreset");
+    }
     viewport(){return this.size.call(this.map);}
     rotate(p,sign){
       const theta=this.angle*sign*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
@@ -79,7 +88,7 @@
         map.getSize=this.size;map.mouseEventToContainerPoint=this.mouse;
       }
       if(first||!angle){
-        map.setView(center,map.getZoom(),{reset:true,animate:false});
+        Bearing.frame(map,center,map.getZoom());
         map.fire("resize",{oldSize,newSize:map.getSize()});
       }
     }

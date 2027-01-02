@@ -252,7 +252,9 @@
           pixel.x-=delta.x;pixel.y-=delta.y;
           center=this.map.unproject(pixel,level);
         }
-        if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
+        if(this.navigationOrigin&&Number.isFinite(zoom)&&zoom!==this.map.getZoom()){
+          root.Pin2MapBearing.frame(this.map,center,zoom);
+        }else if(Number.isFinite(zoom))this.map.setView(center,zoom,{animate:false});
         else this.map.panTo(center,{animate:false});
         this.liveCameraPoint=this.getViewport().center;
       }finally{this.liveCameraChanging=false;}
