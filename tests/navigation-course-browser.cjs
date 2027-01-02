@@ -150,6 +150,24 @@ async function run(browser,engine,base,folder,{simulation,vector=false,tablet=fa
   await go(87);await click("Pausieren");
   await sample("pause333",{photo:true});
   assert.equal(await p.locator(".nav-distance").innerText(),"333 m");
+  // Safe-area change with identical outer dimensions and panel sizes.
+  const inset=await p.evaluate(()=>{
+   const style=document.createElement("style");
+   style.id="test-safe-area";
+   style.textContent=".nav-top{top:57px!important}body{--nav-bottom:63px!important}";
+   document.head.append(style);
+   window.dispatchEvent(new Event("resize"));
+   return measure("insets");
+  });
+  const before=rows.at(-1);
+  check(inset.free[0]>before.free[0]+35&&inset.free[1]<before.free[1]-25,"insets applied");
+  await sample("insets");
+  await p.evaluate(()=>{
+   document.getElementById("test-safe-area").remove();
+   window.dispatchEvent(new Event("resize"));
+  });
+  const restored=await sample("restored");
+  assert.deepEqual(restored.free,before.free);
   await click("Fortsetzen");await p.evaluate(()=>{observe(0);observe(250);});
   await go(300);const far=await sample("120");
   await go(412);const near=await sample("8");

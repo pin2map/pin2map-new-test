@@ -82,11 +82,13 @@
       }else{
         gps.navigationFollow=()=>this.move();
         gps.navigate(true);
-        root.addEventListener("resize",()=>this.move(true),{signal});
         for(const name of ["online","offline"])root.addEventListener(name,()=>{
           session.revisions.update();this.render();
         },{signal});
       }
+      // Insets can move the panels without resizing either the panels
+      // or the Leaflet surface. Re-anchor both sources, also while paused.
+      root.addEventListener("resize",()=>this.move(true),{signal});
       this.layoutObserver=new ResizeObserver(()=>{
         root.cancelAnimationFrame(this.layoutFrame);
         this.layoutFrame=root.requestAnimationFrame(()=>this.camera.update(true,true));
